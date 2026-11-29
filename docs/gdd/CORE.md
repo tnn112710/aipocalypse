@@ -1,10 +1,10 @@
 # Core Gameplay
 
-Current design direction, revised 2026-11-07: a first-person shooter with farming, exploration and home defense. Farm, trading, crafting, debt repayment and the daily box live in [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); who raids and how hard in [RAIDS.md](RAIDS.md). Open rules are marked explicitly; proposals, extras and superseded designs are in [IDEAS.md](IDEAS.md).
+Current design direction, revised 2026-11-07: a first-person shooter with farming, exploration and home defense. Farm, trading, crafting and the daily box live in [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); who raids and how hard in [RAIDS.md](RAIDS.md). Open rules are marked explicitly; proposals, extras and superseded designs are in [IDEAS.md](IDEAS.md).
 
 ## Pitch
 
-A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — which turns out to be a broken sandbox made by an AI. The AI claims he owes for tokens he "wasted" in real life; to leave, he must repay the debt or defeat the AI boss behind the sandbox. Build a livelihood with animals, crops and fishing, repair the broken bridge to explore the regions beyond the river and fight their bosses, and bring resources home to prepare for threats. The creatures you fight out there hold a grudge and come for your farm. Animals produce faster when roaming the meadow, but must be brought home before raids, when goblins steal what is left outside. On raid nights, defend the farm against thieves and attackers who cross the river, fly in or appear inside the meadow; on quiet nights, fish, rest or enjoy other activities. Cute service robots handle trading, deposits and a daily reward box.
+A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — which turns out to be a broken sandbox made by an AI. To leave, he must defeat the AI boss behind the sandbox. Build a livelihood with animals, crops and fishing, repair the broken bridge to explore the regions beyond the river and fight their bosses, and bring resources home to prepare for threats. The creatures you fight out there hold a grudge and come for your farm. Animals produce faster when roaming the meadow, but must be brought home before raids, when goblins steal what is left outside. On raid nights, defend the farm against thieves and attackers who cross the river, fly in or appear inside the meadow; on quiet nights, fish, rest or enjoy other activities. Cute service robots handle trading, deposits and a daily reward box.
 
 ## Pillars
 
@@ -20,7 +20,7 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 
 - The MC works in games and is burned out by being forced to use AI for productivity. Emergency sirens sound outside while he is at his PC; light from the computer swallows him, and he wakes on a farm in a remote meadow, unaware it is an AI sandbox.
 - A cute guide **drone** welcomes him and explains the world — it is secretly the eyes of the **AI Lord** who built this sandbox.
-- The drone presents an absurd invoice for the tokens the AI claims he wasted in real life while withholding the world's true nature. **Tokens** are also the world's currency; cumulative repayments buy his first exit. Ending 1 reveals AI-controlled reality and humanity being used to train AI through sandboxes. Story detail, reveal order and the optional return route live in [STORY.md](STORY.md).
+- The drone withholds the world's true nature and won't let him leave; the way out runs through the region bosses to the ultimate AI boss. **Tokens** are the world's currency. Story detail, reveal order and endings live in [STORY.md](STORY.md).
 - Cozy and funny around home; risky beyond the river; frightening after dark. Eclipse events interrupt the ordinary safe-day rhythm.
 - Cute service robots provide the home services. Their exact models, names and presentation are not selected.
 
@@ -47,7 +47,7 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 | --- | --- |
 | Seconds | Shoot, swing, collect produce, harvest, fish, react to theft and threats |
 | One day | Choose local work or exploration, manage roaming animals, and prepare for a raid or use a quiet night for activities such as fishing |
-| Long term | Improve the home and equipment, rescue service robots, beat region bosses, explore farther (later: train the dog) and survive the major event every 10 days, working toward repaying the debt or defeating the ultimate AI boss |
+| Long term | Improve the home and equipment, rescue service robots, beat region bosses, explore farther (later: train the dog) and survive the major event every 10 days, working toward defeating the ultimate AI boss |
 
 ### Loop rules
 
@@ -182,7 +182,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 ## Resources & failure
 
 - **Resources:** Tokens, wood, food, farm products, materials, ammunition and equipment. Trees regrow; their timing is not fixed.
-- **Deposits** with the service robots are safe from death and lost raids, except Tokens: losing a raid costs a share of all Tokens. Tokens repaid on the debt are never lost.
+- **Deposits** with the service robots are safe from death and lost raids, except Tokens: losing a raid costs a share of all Tokens.
 - **What you carry is at risk**, Tokens included.
 - **Losing a raid** (knocked out at home, or not home when it ends): X% of all your Tokens, deposited ones included (upgrades lower X), and some animals; the home takes damage. Losing a Blood Moon or an eclipse costs more. Exact shares are open. A knock-out also means waking the next morning having lost part of the items you carry, and lowers the Threat level ([RAIDS.md](RAIDS.md#losing-a-raid)).
 - **Death in the outer zone:** respawn at home. The previous draft's loss rule is retained for review: 50–70% of carried loot drops into a recoverable grave, a second death loses the grave, and equipped melee and the dog's backpack are protected. Carried-item selection, percentage and grave lifetime need review.
@@ -190,11 +190,9 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 ## Endings
 
-- **Two ways to win:** repay the debt to the AI Lords, or defeat the ultimate AI boss in the final zone without saving up the debt. There is no deadline for repaying. Purchases, upgrades and repayments use one main currency, **Tokens**. The debt is the AI's claim for tokens the protagonist wasted in real life (see [STORY.md](STORY.md)). The total is not decided; 1 billion Tokens is a candidate, not a confirmed balance target.
-- **Cumulative repayments complete the debt route.** Paid Tokens are spent permanently and reduce the remaining debt; spending other Tokens or suffering losses does not undo payments. Holding the target balance or reaching a lifetime earnings total does not count as repayment.
-- **Ending 1:** repayment returns the protagonist to reality, now controlled by AI, revealing enslaved humans training AI in sandboxes. Choose an open-ending resistance cutscene or voluntarily return to the existing sandbox with the farm, equipment and cleared debt retained.
-- **Ending 2:** defeat the ultimate AI boss, directly or after Ending 1 and the return, and leave for reality in 2018, the protagonist's personal happier year and a chance to change the future. Time-travel details remain open.
-- **Ending 3:** after the same boss victory, choose to stay in the surviving sandbox and continue life at the farm. Memories remain; later access to the encounter/exit choice is intended, with replay and post-victory threat rules open. See [STORY.md](STORY.md) for the full structure.
+- **One way to win:** collect every region boss's key, then defeat the ultimate AI boss in the final zone. The debt route was cut on 2026-11-29 (user); Tokens buy supplies and upgrades only.
+- **Ending 1:** after defeating the ultimate AI boss, leave for reality in 2018, the protagonist's personal happier year and a chance to change the future. Time-travel details remain open.
+- **Ending 2:** after the same boss victory, choose to stay in the surviving sandbox and continue life at the farm. Memories remain; later access to the encounter/exit choice is intended, with replay and post-victory threat rules open. See [STORY.md](STORY.md) for the full structure.
 - **Earlier grand trial:** its Megabonk-style run is now the final-boss fight. Its relic gating (replaced by the region keys) and the reveal that this was the protagonist's own game are dropped. The secret lottery-win ending remains on hold.
 
 ## Open decisions
@@ -209,7 +207,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 | Farm and trade | Production rates, drop cap, recipes, prices, daily stock sizes and purchase delivery timing |
 | Services | Rescued-robot roster, station functions, robot presentation and station layout |
 | Progression | The upgrade list, crafting tiers and recipes, gear balance; how HUD upgrades unlock and what each tier shows |
-| Debt and ending | Total debt, repayment service and payment conditions; ultimate boss identity, where the truth is revealed when the player beats the boss without repaying, time travel, final presentation and post-victory/replay rules (STORY) |
+| Ending | Ultimate boss identity, whether and where the truth about occupied reality is revealed, time travel, final presentation and post-victory/replay rules (STORY); how the first Early Access version ends (at the last region boss it has, or no ending yet) |
 | Failure | The Token loss (X%) and shares lost when knocked out, the outer-zone grave, structure damage and economic recovery |
 | Sanity and weather | Effects and rates, refined later |
 

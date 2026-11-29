@@ -16,15 +16,14 @@ The whole game on one page, after Unity's [one-page game design document](https:
 
 Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will shorten the Paradise titles to "Paradise", a crowded name on Steam (including an "AI-powered" crypto game), so the logo must read as one phrase. "Hasta la Vista" alone shares its name with many songs, films and a tabletop game, which crowds search. Before the Steam page: check Steam, itch.io, trademarks, domain and social handles.
 
-**Concept:** A developer burned out by mandatory AI productivity hears emergency sirens and is swallowed by light from his PC. He wakes on a farm without knowing it is an AI sandbox and is billed for tokens the AI claims he wasted in real life. Farm, explore and defend home to earn Tokens and repay the debt, or fight through the regions to the AI boss behind the sandbox. Premise, reveals and endings: [STORY.md](STORY.md).
+**Concept:** A developer burned out by mandatory AI productivity hears emergency sirens and is swallowed by light from his PC. He wakes on a farm without knowing it is an AI sandbox. Farm, explore and defend home to grow strong enough to fight through the regions to the AI boss behind the sandbox. Premise, reveals and endings: [STORY.md](STORY.md).
 
 **Core loop:** farm → explore → prepare → defend → sleep.
 
 **Goal, win, lose**
-- Goal: build a livelihood, improve the farm and home, survive raids and major events, and repay the debt to the AI Lords.
-- Win, route 1: clear the debt through cumulative repayments using **Tokens**, the same currency as purchases and upgrades, with no deadline. Paid progress is permanent. Ending 1 reveals AI-controlled reality and enslaved human training subjects; choose resistance or return to the sandbox.
-- Win, route 2: collect every region boss's key and defeat the ultimate AI boss in the final zone, a Megabonk-style run, without saving up the debt. Then leave for reality in 2018 (Ending 2) or stay at the farm (Ending 3); also open after Ending 1 and the return. The debt amount, time-travel mechanism and replay/post-victory details remain open.
-- Lose: never final. Raids hit the farm whether or not the player is home. Losing one (knocked out, or not home when it ends) costs a share of all Tokens (repaid ones are safe) and maybe animals; deposited items are safe. A lost raid leaves broken fences and stolen animals (3 days to get them back).
+- Goal: build a livelihood, improve the farm and home, survive raids and major events, and beat the region bosses.
+- Win: collect every region boss's key and defeat the ultimate AI boss in the final zone, a Megabonk-style run. Then leave for reality in 2018 (Ending 1) or stay at the farm (Ending 2). The time-travel mechanism and replay/post-victory details remain open. (The debt route was cut on 2026-11-29.)
+- Lose: never final. Raids hit the farm whether or not the player is home. Losing one (knocked out, or not home when it ends) costs a share of all Tokens and maybe animals; deposited items are safe. A lost raid leaves broken fences and stolen animals (3 days to get them back).
 
 **Controls (PC):** WASD move · mouse look · LMB fire / swing · RMB aim · R reload · E interact (hold: repair) · Space jump · Shift sprint · Ctrl crouch · 1–2 guns · V melee · 3–9 quick slots / wheel switch item · Tab inventory · G throw.
 

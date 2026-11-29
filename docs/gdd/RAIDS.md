@@ -78,7 +78,7 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 ## Losing a raid
 
 - **Lost when** the player is knocked out, or not home when the raid ends.
-- **Token loss:** the raiders crack the robots' Token vault and take X% of all the player's Tokens, deposited ones included. Tokens already repaid on the debt are never lost.
+- **Token loss:** the raiders crack the robots' Token vault and take X% of all the player's Tokens, deposited ones included. With no debt, nothing shields Tokens from this loss, so its share may need to be smaller (open).
 - Also damage to the home and some animals, penned ones included ([CORE.md](CORE.md#resources--failure)). A knocked-out player also loses part of the carried items.
 - **Knocked out:** also lowers Threat. Being away doesn't.
 - **Upgrades:** a smaller Token loss.

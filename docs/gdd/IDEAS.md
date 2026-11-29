@@ -8,6 +8,7 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision. The historical notebook pres
 
 - **Tribute bowls** (removed from RAIDS.md by the user, for now): a calm bowl (pay Tokens and resources for a weaker raid) and a provoke bowl (enemy parts as bait for a stronger raid and more consumable rewards), locked at dusk, never raising Threat.
   - If they come back, suggested: one bowl under each forecast plaque; Tokens calm that period one step, enemy parts provoke it one step, and the plaque re-spins to its new mark; boss plaques take no offerings; all lock when the Evening period starts. Needs raids to follow the forecast first ([FORECAST.md](../technicals/FORECAST.md)).
+- **Debt route and its ending** (cut by the user): the drone's invoice for tokens "wasted" in real life, Tokens repaid permanently with no deadline (1 billion a candidate), repaid Tokens safe from raid losses, and Ending 1 "The world outside" (occupied reality and enslaved humans training AI; join the resistance or return to the sandbox to fight the boss). The full text and the invoice jokes are in STORY.md / CORE.md / FARM_AND_ECONOMY.md before 2026-11-29 in git history.
 - **Grudge meter** (simplified in RAIDS.md to angry / calm): a meter per type, filled by kills in the outer zone and cooling down over time, raising the type's join chance and numbers; knock-outs and boss kills lowering it; upgrades for more reduction or faster cool-down.
 
 ## Current review proposals — not confirmed

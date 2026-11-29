@@ -1,15 +1,12 @@
 # Farm & Economy
 
-Current direction from the design discussions on 2026-10-30 and 2026-10-31, with the currency and debt objective agreed on 2026-11-07. [CORE.md](CORE.md) describes the daily loop. Confirmed direction is distinguished below from proposals and open rules; this is a design draft, not implementation status.
+Current direction from the design discussions on 2026-10-30 and 2026-10-31, with the currency agreed on 2026-11-07 and the debt cut on 2026-11-29 (user). [CORE.md](CORE.md) describes the daily loop. Confirmed direction is distinguished below from proposals and open rules; this is a design draft, not implementation status.
 
-## Currency and debt objective
+## Currency
 
-- **Tokens are the main currency for purchases, upgrades and debt repayment.** There is no separate debt-payment currency. Physical products, supplies and materials remain part of the economy.
-- **The debt comes from the AI's claim for tokens the protagonist "wasted" in real life.** Repaying it is one way to leave the sandbox; defeating the ultimate AI boss is the other, with no savings needed. The premise and its comic accounting live in [STORY.md](STORY.md).
-- **Earn the first completion through cumulative repayments to the AI Lords.** Each payment permanently spends Tokens and reduces the remaining debt. Ending 1 depends on the total actually repaid, not current savings or lifetime earnings. Choosing its optional return route retains the cleared debt; the ultimate-boss route and later endings are detailed in [STORY.md](STORY.md).
-- **Savings and repayments are distinct.** Deposited Tokens remain available to spend under the deposit rules below; repaid Tokens cannot be withdrawn or spent again. Death and raid losses do not reverse previous repayments, and the Token loss for a lost raid never touches repaid Tokens, so repaying also protects them.
-- The total debt is open. **1 billion Tokens is a candidate**, not an agreed amount or campaign-length target.
-- **No deadline:** the player repays whenever they choose. The repayment service, payment conditions, interest and milestone rewards remain open. The story branches after each win are agreed in STORY; their detailed progression costs, final-boss replay rewards and post-victory economy remain open.
+- **Tokens are the main currency for purchases and upgrades.** Physical products, supplies and materials remain part of the economy.
+- **No debt** (cut 2026-11-29, user): the only win is the boss route ([STORY.md](STORY.md#ending-structure)). The farm earns what the player needs to get there.
+- **Late-game Tokens** go to upgrades, rescued robots and home improvements. If that isn't enough to keep Tokens worth earning, add expensive late upgrades rather than a debt.
 
 ## Farm and meadow
 
@@ -83,12 +80,11 @@ A small, free daily pick with a gacha feel.
 
 ## How the activities connect
 
-The confirmed connection is simple: collect produce, harvests, fish and exploration loot; keep useful goods for food or other uses, or sell them for Tokens; deposit what must be safe; use purchases, upgrades and the daily box to support the next day and its defense, and spend Tokens on permanent debt repayments toward winning.
+The confirmed connection is simple: collect produce, harvests, fish and exploration loot; keep useful goods for food or other uses, or sell them for Tokens; deposit what must be safe; use purchases, upgrades and the daily box to support the next day and its defense.
 
 ```text
 Animals / crops / fishing -> ingredients -> food
                          -> sales -> Tokens -> purchases (daily stock) and upgrades
-                                           -> cumulative debt repayments -> win
 Exploration -> resources, loot, region materials, rescued robots -> crafting tiers and stations
 Region bosses -> trophy/key toward the final boss, Tokens and materials
 Night defense -> protect animals, player and farm -> enemy loot (ammunition, scrap, Tokens), better daily box
@@ -125,4 +121,4 @@ Deposits -> keep Tokens and items safe from death and raids
 | Fishing | Where and when a monster or boss can be hooked, its chance, and whether the line can be cut |
 | Robots and crafting | Rescued-robot roster and where each is found, station functions, crafting tiers and recipes |
 | Economy balance | Income, daily costs, recovery and the relationship between Tokens and exploration materials |
-| Currency and debt | Total debt, repayment service and conditions, milestones and ending/post-win rules |
+| Late-game Tokens | What absorbs Tokens late in the run (upgrades, robots, home), so they keep their value |
