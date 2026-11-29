@@ -10,7 +10,7 @@ Current direction for the farm, trading and crafting. [CORE.md](CORE.md) describ
 
 ## Farm and meadow
 
-- The yard contains the player's crops and plants; the animals live in a fenced paddock beside it (a map change, not built yet). The surrounding meadow is safe during an ordinary day: enemies stay in the outer zone unless they are chasing the player, and a chaser can follow across the bridge. Eclipse days are an exception to the ordinary daytime rhythm.
+- The yard contains the player's crops and plants; the animals live in a separate fenced **inner paddock** beside it (protecting the herd behind a second layer from outer-fence breaches; a map change, not built yet). The surrounding meadow is safe during an ordinary day: enemies stay in the outer zone unless they are chasing the player, and a chaser can follow across the bridge. Eclipse days are an exception to the ordinary daytime rhythm. The daily loop intentionally mixes **Home/Prep Days** and **Expedition Days**.
 - Animals can stay in the paddock or roam freely in the meadow. Both produce; free-roaming animals produce faster.
 - Animals sleep at night and produce nothing while asleep. On quiet nights, animals left outside sleep where they are.
 - Before a raid, the player rings a bell and the animals walk home on their own, slowly. Interacting with an animal makes it hurry. Animals left outside during a raid can be stolen by goblins.
@@ -22,10 +22,10 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 
 | Animal | Product direction | Still open |
 | --- | --- | --- |
-| Chicken | Eggs as physical drops | Rate, stack size and grazing multiplier |
-| Cow | Milk as physical drops | Pickup presentation, rate and grazing multiplier |
-| Sheep | Wool as physical drops | Rate, uses and grazing multiplier |
-| Pig | Product not yet chosen | Foraged goods, crop-related output or another role |
+| Chicken | Eggs as physical drops — fast food staple & cooking ingredient | Rate, stack size and grazing multiplier |
+| Cow | Milk as physical drops — solves Thirst + Hunger & dairy cooking | Pickup presentation, rate and grazing multiplier |
+| Sheep | Wool as physical drops — bandages/meds & warm bedding (boosts sleep Sanity recovery) | Rate, recipes and grazing multiplier |
+| Pig | Truffles (roaming-only) — high-Token luxury & gourmet Sanity food | Rate, pricing and gourmet recipes |
 
 - Products drop as physical pickups near the animal; the player walks over to collect them, including products left out in the meadow.
 - **Drops never despawn.** Each animal stops producing while its uncollected drops are at a cap, so products never pile up endlessly. The cap size is open.
@@ -35,9 +35,9 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 ## Crops, plants and fishing
 
 - Crops and plants grow inside the fence. Harvests can contribute food or be sold for money.
-- Animal products and harvested ingredients support cooking, eating where applicable, and selling. Exact recipes, edible ingredients and meal effects are open.
+- Animal products, harvests and boiled/clean water support cooking and brewing (core survival support for Hunger, Thirst, Sanity and healing), or selling. Drinks such as coffee and tea also help stave off late-night Sanity drain. Exact recipes and meal/drink effects are open.
 - Fishing provides fish that can be cooked or sold. Night fishing is a quiet-night activity.
-- **Monster on the hook (user, 2026-11-24):** fishing sometimes hooks a monster or a boss instead of a fish, and the player must fight it. Open: where and when it can happen, since ordinary days in the meadow are safe ([CORE.md](CORE.md#loop-rules)), and whether a short window lets the player cut the line. Suggestions in [IDEAS.md](IDEAS.md#gacha-and-random-fun-user-2026-11-24).
+- **Monster on the hook (user, 2026-11-24):** fishing sometimes hooks a monster or a boss instead of a fish, and the player must fight it. **Opt-in & telegraphed:** the home pond stays safe by day on normal bait; monsters hook **at night**, in **outer-zone waters**, or when deliberately using **special bait**, with a brief **sparking-bobber tell** letting the player cut the line or fight. Suggestions in [IDEAS.md](IDEAS.md#gacha-and-random-fun-user-2026-11-24).
 - Crop selection, growth times, replanting, watering, feed crops and fertilizer are undecided. Adding farming to the core loop does not commit to every farming-simulator subsystem.
 
 ## Trading service
@@ -46,25 +46,25 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 - The service is a cute robot (Bolt, [ROBOTS.md](../technicals/ROBOTS.md)); the station layout is open.
 - **Sales pay immediately.** The player can use money from today's produce to buy supplies for the same night's defense.
 - **Daily stock limit:** every item the robot sells, ammunition included, has a limited stock per day. Ammunition also drops from enemies and is crafted from gunpowder (see [Rescued robots and crafting](#rescued-robots-and-crafting)).
-- **Deposits:** items deposited with the service robots are safe from death and lost raids. Deposited Tokens are safe too, except that losing a raid costs X% of all Tokens, deposited ones included, and upgrades lower X ([RAIDS.md](RAIDS.md#losing-a-raid)). What the player carries is at risk.
+- **Deposits:** items **and Tokens** deposited with the service robots are **100% safe** from death and lost raids; this is the home stash. What the player carries (including equipped guns and carried Tokens) is at risk.
 - **Purchase delivery timing: TBD.** Immediate sale payment does not establish instant delivery of purchases or a courier schedule.
-- **Upgrades** are the main way the player and home improve: one upgrade tree bought with Tokens (the skill tree and upgrades are the same thing, user 2026-11-29), which also gives back the HUD (swimming survival, sanity per hour of sleep, better daily boxes, a smaller Token loss on a lost raid…). Upgrade and storage services come from robots found later (below).
+- **Upgrades** are the main way the player improves: one upgrade tree bought with Tokens (the skill tree and upgrades are the same thing, user 2026-11-29), owning the player's body, novice-to-survivor techniques, farm/daily-box perks and HUD unlocks (swimming survival, sanity per hour of sleep, better daily boxes…) — never next-tier guns or gear. Upgrade and storage services come from robots found later (below).
+- **Robot bets:** Bolt and Pip offer voluntary morning dares/bets tied to the Forecast Board (opt-in stakes, never mandatory).
 
 ## Rescued robots and crafting
 
-- **Robots:** the trading robot is home from the start, one more robot is found in the meadow, and the rest are broken robots rescued in the outer zone. Each one brought home opens a station: gunsmith, mechanic, cook, collector… The roster, where each is found and what each station does are decided later.
+- **Robots:** the trading robot is home from the start, one more robot is found in the meadow, and the rest are broken robots rescued in the outer zone. Each one brought home opens a station (gunsmith, mechanic, cook, collector…) and late-game chore automation. The roster, where each is found and what each station does are decided later.
   - Ref: Enshrouded — craftspeople rescued from the world unlock crafting at the base; Escape from Duckov — bunker stations built and upgraded
-- **Crafting** stays as simple as Escape from Duckov: a workbench with tiers, guns and defenses per tier, ammunition from gunpowder. Few materials and recipes.
-- **Region materials:** next-tier materials come only from exploring the regions and beating their bosses, never from raids or the trading robot, so exploring stays the way forward.
-- **Guns** will get rarity and attachments later.
+- **Crafting** stays as simple as Escape from Duckov: a workbench with tiers (guns, attachments, backpacks, armor, defenses, ammunition from gunpowder) and a cooking spot for meals and drinks. Few materials and recipes.
+- **Region materials & 11-gun ladder:** next-tier guns, attachments, armor and fence tiers come only from outer-zone loot and workbench crafting with region materials, never from raids or pure Token purchases, so exploring stays the way forward.
 
 ## Daily box
 
 A small, free daily pick with a gacha feel.
 
 - **The offer:** every morning, three closed boxes wait at the trading robot. Open one and the other two vanish. Unopened boxes stay until the next morning, then get replaced.
-- **Picking wisely:** each box shows its category (ammunition, food/healing, materials, Tokens) and a rarity glow, but not what is inside. The player picks by what tonight needs; the roll inside is the gacha moment.
-- **Reward for fighting:** a defended raid raises one box's rarity; a won Blood Moon or eclipse guarantees a rare box the next morning.
+- **Picking wisely:** each box shows its category (ammunition, food/healing, materials, Tokens) and a rarity glow, but not what is inside. Normal boxes are always safe (with a tiny flashy jackpot chance). A **Cursed Box** visibly rattles/smokes before you pick it, so taking the gamble is voluntary.
+- **Reward for fighting:** a defended raid raises one box's rarity; a won Blood Moon or eclipse guarantees a rare box the next morning. Losing a raid **ransacks the next morning's Daily Box** (no free box tomorrow).
 - **Better through upgrades:** picking more than one box, better box quality, rerolls.
 - **Fairness:** a rare box at least every few days, so bad luck never lasts long. No streaks, no penalty for a missed day, no real money.
 - **Open:** the categories and their contents, rarity tiers, the bad-luck interval, what counts as a defended raid, and how the boxes are presented (the robot's delivery locker is a proposal).
@@ -80,12 +80,12 @@ A small, free daily pick with a gacha feel.
 The confirmed connection is simple: collect produce, harvests, fish and exploration loot; keep useful goods for food or other uses, or sell them for Tokens; deposit what must be safe; use purchases, upgrades and the daily box to support the next day and its defense.
 
 ```text
-Animals / crops / fishing -> ingredients -> food
-                         -> sales -> Tokens -> purchases (daily stock) and upgrades
-Exploration -> resources, loot, region materials, rescued robots -> crafting tiers and stations
-Region bosses -> trophy/key toward the final boss, Tokens and materials
-Night defense -> protect animals, player and farm -> enemy loot (ammunition, scrap, Tokens), better daily box
-Deposits -> keep Tokens and items safe from death and raids
+Animals / crops / fishing / water -> cooking & brewing -> Hunger, Thirst, Sanity, healing & bedding
+                                  -> sales -> Tokens -> daily stock (consumables) and player/HUD Upgrade Tree
+Exploration -> resources, loot, region materials, rescued robots -> 11-gun ladder, gear, fence tiers, stations & automation
+Region bosses -> Boss Ring (rule-bending power + key toward final zone), Tokens and materials
+Night defense -> protect animals, player and farm -> enemy loot (ammunition, scrap, Tokens), intact/better daily box
+Deposits -> keep both items and Tokens 100% safe from death and raids
 ```
 
 ### Balance proposals — to validate
@@ -111,11 +111,11 @@ Deposits -> keep Tokens and items safe from death and raids
 | Trading | Prices, daily stock sizes, purchase delivery timing and transaction rules |
 | Daily box | Categories, contents, rarity tiers, bad-luck interval and presentation |
 | Animal production | Rates inside and outside the paddock, feed requirements, product packaging and the drop cap |
-| Animal safety | Paddock protection after a breach, rescuing stolen animals, replacement prices |
-| Animal progression | Starting species, pig products, animal acquisition and whether breeding exists |
+| Animal safety | Paddock breach pacing, rescuing stolen animals, replacement prices |
+| Animal progression | Starting species, truffle pricing, animal acquisition and whether breeding exists |
 | Crops | Starter plants, growth, replanting and maintenance |
-| Food | Recipes, meal effects and whether cooked products can be sold |
-| Fishing | Where and when a monster or boss can be hooked, its chance, and whether the line can be cut |
+| Food | Meal and drink recipes, effects (including coffee/tea Sanity help) and whether cooked products can be sold |
+| Fishing | Monster hook chance and exact cut-line window |
 | Robots and crafting | Rescued-robot roster and where each is found, station functions, crafting tiers and recipes |
 | Economy balance | Income, daily costs, recovery and the relationship between Tokens and exploration materials |
 | Late-game Tokens | What absorbs Tokens late in the run (upgrades, robots, home), so they keep their value |

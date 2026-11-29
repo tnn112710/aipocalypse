@@ -22,8 +22,8 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 
 **Goal, win, lose**
 - Goal: build a livelihood, improve the farm and home, survive raids and major events, and beat the region bosses.
-- Win: collect every region boss's key and defeat the ultimate AI boss in the final zone, a Megabonk-style run. Then leave for reality in 2018 (Ending 1) or stay at the farm (Ending 2). The time-travel mechanism and replay/post-victory details remain open.
-- Lose: never final. Raids hit the farm whether or not the player is home. Losing one (knocked out, or not home when it ends) costs a share of all Tokens and maybe animals; deposited items are safe. A lost raid leaves broken fences and stolen animals (3 days to get them back).
+- Win: collect every region boss's **Boss Ring** and defeat the ultimate AI boss in the final zone's **Unleashed Loadout gauntlet** (post-EA-launch). Then leave for reality in 2018 (Ending 1) or stay at the farm (Ending 2). The time-travel mechanism and replay/post-victory details remain open.
+- Lose: never final. Deposited Tokens and items are 100% safe; carried items (including equipped guns and carried Tokens) drop into one recoverable outer-zone grave (equipped melee and Loki's backpack stay safe). Raids hit the farm whether or not the player is home. Losing one (knocked out, or not home when it ends) leaves broken fences, stolen animals/produce (3 days to rescue), and a ransacked next-morning Daily Box.
 
 **Controls (PC):** WASD move · mouse look · LMB fire / swing · RMB aim · R reload · E interact (hold: repair) · Space jump · Shift sprint · Ctrl crouch · 1–2 guns · V melee · 3–9 quick slots / wheel switch item · Tab inventory · G throw.
 
@@ -33,16 +33,16 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 
 **First Early Access version can't ship without** *(proposal)*
 - First-person shooting with limited ammo (a few guns) and melee as fallback.
-- Day/night clock; raid and quiet nights known each morning; Blood Moon and eclipse.
-- Goblin raids that both steal and attack; breakable fences and gate with repair.
+- Day/night clock; 3-period night Forecast Board (quiet when all empty), Blood Moon and eclipse.
+- Goblin raids that both steal and attack; directional waves, breakable fences, inner paddock and repair.
 - Enemy types the player has fought join raids until their region boss is beaten; a Threat level sets raid difficulty ([RAIDS.md](RAIDS.md)).
-- Animals that roam, drop produce, come home at the bell and can be stolen; crops; fishing.
-- Trading robot with daily stock, safe deposits, the daily box, upgrades.
-- Bridge repair and open regions with loot containers, enemies and summonable bosses; rescued robots and simple crafting.
-- HP, hunger, stamina, sanity; sleep restores sanity.
+- Animals that roam, drop physical produce (milk, eggs, wool, roaming truffles), come home at the bell and can be stolen; crops; fishing.
+- Trading robot with daily stock, safe deposits (items and Tokens), the daily box, Token Upgrade Tree.
+- Bridge repair and open regions with loot containers, enemies, summonable bosses with Boss Rings; rescued robots and simple crafting (11-gun ladder, cooking).
+- HP, hunger, thirst, stamina, sanity, carried weight; food, drink, cooking and sleep restore them.
 - Save/load, knockout and death losses, a wake-up intro and first-raid tutorial.
 
-**If time allows, else in an update** *(proposal)*: the dog, collector robot, the fast-travel portal, cooking beyond basics, weather, gun fishing, storage station, river-swim upgrades, more enemy types, outer zone after dark (the Dark, mystical entities).
+**If time allows, else in an update** *(proposal)*: the dog, collector robot, the fast-travel portal, advanced cooking recipes, weather, gun fishing, storage station, river-swim upgrades, more enemy types, outer zone after dark (the Dark, mystical entities).
 
 **Not this version** *(proposal)*: XP and levels (the upgrade tree covers growth), perk cards, Luck, the cat, the lottery ending, a cozy mode without fights, multiplayer, languages other than English. Which regions, the final zone and its boss run, and which endings go into the first Early Access version still needs planning.
 
@@ -51,7 +51,7 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 **Inspiration**
 - Escape from Duckov — prepare at home, risk what you carry, home facilities, simple crafting.
 - Valheim / Enshrouded — regions with bosses whose trophies are keys; rescued helpers open stations.
-- Megabonk — the run-and-gun fight with the final boss.
+- Megabonk — frantic run-and-gun energy and manual aiming for the final zone's Unleashed Loadout gauntlet (post-EA-launch).
 - Thronefall / Kingdom Two Crowns — invest by day, defend a readable night.
 - 7 Days to Die / Terraria — Blood Moons and eclipses players prepare for.
 - Slime Rancher — physical produce and home trading.
@@ -64,4 +64,4 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 - 60 fps at 1080p on an RTX 3060; saves are never lost.
 - Five outside players finish a 30-day run and we act on their feedback.
 
-**Milestones:** see [ROADMAP.md](../ROADMAP.md): the vertical slice, then Ten days → Thirty days → Early Access.
+**Milestones:** see [ROADMAP.md](../ROADMAP.md): the 5-day vertical slice, then Ten days → Thirty days → Early Access.

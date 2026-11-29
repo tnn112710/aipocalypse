@@ -23,7 +23,7 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 - **Not tied to a region:** one type turns up in several regions, in different mixes ([CORE.md](CORE.md#day-dusk-and-exploration)).
 - Goblins are in every raid; their share grows slowly with the days, so nights get harder even for a player who rarely fights in the outer zone.
 - **Registering:** hitting an enemy, or being chased by one, registers its type as a possible raider (no kill needed). From then on any of its units can raid.
-- **Arrival:** each type announces itself with its own line and sound when it reaches the farm, like Valheim's "The forest is moving…"; the drone adds a joke ("The robots have joined the meeting").
+- **Arrival:** each type announces itself with its own atmospheric arrival cue and sound when it reaches the farm, plus a subtle warning from the drone.
 
 ## Grudge
 
@@ -44,7 +44,9 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 ## At the farm
 
 - Every raid, Blood Moon and eclipse happens at the farm, wherever the player is.
-- **Raiders target the farm, not the player:** animals, produce, crops, fences and defenses. Deposited items stay safe.
+- **Directional waves:** early raids approach from 1 telegraphed flank (horn, distant torches/eyes, Loki growling toward that side), scaling to multiple flanks on high Threat or Blood Moons.
+- **Diegetic night readability:** without a minimap, night defense stays readable through glowing raider eyes, loud 3D audio cues (splintering fences, panicked animals), Bolt flashing a spotlight toward breaches, Loki barking and intercepting thieves, craftable fence-post lanterns, and a **separate inner paddock** behind the outer yard fence.
+- **Raiders target the farm, not the player:** animals, produce, crops, fences and defenses. Deposited items and Tokens stay safe.
 - **Noticing the player:** an enemy turns on the player only within its spotting range, which differs per unit.
   - A hit always makes an enemy notice the player, and a spotted enemy alerts the ones near it.
   - A clear cue, sound and visual, shows when an enemy turns on the player.
@@ -63,10 +65,10 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
   - **Ceiling:** set by the region bosses beaten, so a skilled player can't outrun the content.
   - Never scaled by the player's gear, so upgrades always feel like upgrades.
   - **Won or lost:** a raid is won when the player is home and still standing at its end, and lost when they're knocked out or not home. Only a knock-out lowers Threat; being away doesn't, so staying out can't be used to lower difficulty.
-  - **Running away doesn't work:** every lost raid carries the Token loss (see [Losing a raid](#losing-a-raid)), so leaving or staying away never costs less than fighting. Chasing a thief across the river is fine as long as the player is home when the raid ends.
-- Threat is shown openly, framed as the AI Lord's "difficulty patches" ("You were having too much fun. Threat +1"). Higher Threat gives better loot and a better daily box.
+  - **Running away doesn't work:** leaving or staying away leaves the farm unguarded for maximum fence/structure damage, stolen animals and produce, and a **ransacked next-morning Daily Box** ([Losing a raid](#losing-a-raid)), so staying away never costs less than fighting. Chasing a thief across the river is fine as long as the player is home when the raid ends.
+- Threat is shown cleanly in the interface without heavy corporate jokes, matching the grounded tone. Higher Threat gives better loot and a better daily box.
 - **Rhythm:** a sawtooth on top of Threat. Raids build up through each 10-day block, peak at the Blood Moon, then drop; the next block starts a little higher than the last.
-- A raid night is split into waves, small to big, with short pauses to reload and repair: 2–3 on ordinary raids, which end at midnight, and 4–5 on Blood Moons and eclipses.
+- Nights follow the **3-period Forecast Board** (`Evening 20:00–22:00`, `Midnight 22:00–00:00`, `Late night 00:00–02:00`, each `none / small / medium / boss`; all three empty = quiet night). Waves inside a scheduled period are fought until cleared (no midnight retreat), and empty periods allow naps; Blood Moons and eclipses run 4–5 waves through the full event.
 
 ### Enemy toughness
 
@@ -78,15 +80,14 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 ## Losing a raid
 
 - **Lost when** the player is knocked out, or not home when the raid ends.
-- **Token loss:** the raiders crack the robots' Token vault and take X% of all the player's Tokens, deposited ones included. Its share is open and may need to be small, since nothing shields Tokens from it.
-- Also damage to the home and some animals, penned ones included ([CORE.md](CORE.md#resources--failure)). A knocked-out player also loses part of the carried items.
+- **Deposited Tokens & items remain 100% safe:** there is no vault Token tax.
+- **Physical farm losses:** raiders smash fences and structures, steal animals (including penned ones if the inner paddock is breached) and uncollected produce/crops, and **ransack the next morning's Daily Box** (no free morning box tomorrow) ([CORE.md](CORE.md#resources--failure)). A knocked-out player also drops part of carried items/Tokens.
 - **Knocked out:** also lowers Threat. Being away doesn't.
-- **Upgrades:** a smaller Token loss.
 
 ## Region bosses
 
 - Each region has a boss, and each boss belongs to one enemy type (e.g. a zombie boss, a robot mech). The player summons the boss to fight it.
-- **First kill:** a key or trophy (like Valheim's boss trophies) toward the final boss, plus Tokens and materials.
+- **First kill:** a **Boss Ring** (1 active at a time swapped at home, granting a rule-bending power and counting as a key toward the final zone), plus Tokens and materials.
 - **Later kills:** Tokens and materials only; the boss gets harder each time.
 - **Every kill calms its type:** it stops joining ordinary raids until the player fights it again. The type of the next region's boss takes notice and is registered, so ordinary raids follow the player's progress; Blood Moons still bring every registered type. Like Valheim, where each boss's own raid ends when the boss dies.
 - After the first kill, its weaker version raids on Blood Moons and eclipse days (see above).
@@ -114,12 +115,12 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 
 | Area | Needed decision |
 | --- | --- |
-| Balance | Target win rates for ordinary raids and Blood Moons; each unit's power cost; Threat steps; the chance an angry type joins; the Token loss (X%); a shots-to-kill table (each unit and elite × each gun tier) |
+| Balance | Target win rates for ordinary raids and Blood Moons; each unit's power cost; Threat steps; the chance an angry type joins; a shots-to-kill table (each unit and elite × each gun tier) |
 | Enemy types | Which types beyond goblins (zombies and robots wanted), their units, and which regions each turns up in |
 | Blood Moon miniboss | Who leads Blood Moons before any region boss is beaten; decided later |
 | Eclipse | Which enemy types and how much power, alongside its giant boss |
-| Bosses | Each boss's identity and enemy type, summoning, rewards and difficulty steps |
-| Final zone | Its one boss is the ultimate AI boss, fought as a Megabonk-style run ([CORE.md](CORE.md#day-dusk-and-exploration)). What the zone is and how the run plays: revisit after the rest |
+| Bosses | Each boss's identity and enemy type, Boss Ring powers, summoning, rewards and difficulty steps |
+| Final zone | Its one boss is the ultimate AI boss, fought as an Unleashed Loadout gauntlet ([CORE.md](CORE.md#day-dusk-and-exploration)) in post-EA-launch updates. What the zone looks like and overcharge drops: revisit after the rest |
 
 ## References
 

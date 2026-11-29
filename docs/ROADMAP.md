@@ -2,7 +2,7 @@
 
 ## Current milestone: Vertical slice
 
-Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 3 in-game days, about an hour of play in a build. The whole loop (farm → explore → prepare → defend → sleep) is at final quality, in a small area. It is used for the Steam page, a trailer and outside playtests.
+Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-day vertical slice** (about 1.5 hours of play in a build) where the whole loop (farm → explore → prepare → defend → sleep) is at final quality, in a small area: Day 1 wake-up/farm/food/trade/first HUD node → Day 2 bridge/Pine Forest/first thief raid → Day 3 Home/Prep Day + quiet night → Day 4 deeper outing + 2-period raid → Day 5 Blood Moon climax. It is used for the Steam page, a trailer and outside playtests.
 
 **Estimates:**
 
@@ -13,6 +13,7 @@ Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 
 - 2026-11-28: item collecting and crafting (Phase 3) and fence upgrades (Phase 5) moved into the slice (user), adding about **60–95 h** (1.5–2 weeks): about **435–675 h left** from 2026-11-22.
 - 2026-11-28, later: the daily box (Phase 3), 1–2 regions, 1–2 region bosses and boss rings (Phase 4) moved into the slice (user), adding about **90–195 h** (2–4 weeks): about **525–870 h left** from 2026-11-22.
 - 2026-11-29: the skill tree and the upgrade bench merged into one upgrade tree (user), about **18–25 h** less.
+- 2026-11-29, later: vertical slice re-scoped to **5 in-game days**, capped at **1 Pine Forest area + Day-5 Blood Moon climax** (saving ~100–160 h by moving Swamps, 1–2 region bosses and Boss Rings back to post-slice Early Access); food, drink and basic cooking stay in the slice to support Hunger & Thirst; close the playable core loop first before polishing extra content (user).
 - Early Access follows in about late June 2027.
 
 **Status (2026-11-22):** the first two weeks went to shooting (gun parts and optics, 11 guns, arms with retargeted reloads), inventory and loot, save and menus, sleep, animals, ranged goblins, localization, weather rules and the UI look. Phase 1 has not started. What the loop still lacks is anything that spends Tokens (trading, repair costs, upgrades) and a cost for losing a night.
@@ -26,7 +27,7 @@ Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 
 
 **Done means:**
 
-1. A new player plays days 1–3 in a build, from waking up to the morning after the Blood Moon, with no help and no blocking bugs.
+1. A new player plays days 1–5 in a build, from waking up to the morning after the Blood Moon (night 5), with no help and no blocking bugs.
 2. Shooting and the inner zone are at final quality. Every other area in the slice is at its polish level (below).
 3. Nothing seen in the slice comes from `_Placeholder`.
 4. It runs at 60 fps at 1080p on an RTX 3060, in a build.
@@ -37,7 +38,7 @@ Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 
 - **Map size**, for when Phase 1 comes back: 2 × 2 km is assumed. The layout and a travel-time check decide it: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
 - **The farm animal:** decided 2026-11-12: cows and sheep first (built, below); chickens or goats later if wanted.
 - **Crops:** in the slice, or stretch only.
-- **Blood Moon on night 3.** This would be a slice-only setting; the GDD has it every 10 days.
+- **Blood Moon on night 5** (decided user, 2026-11-29). This is a slice-only cadence; the full game has it every 10 days.
 - **Upgrade tree design** (user, 2026-11-29: the skill tree and upgrades are the same thing, one system in the slice; the HUD comes back through the same menu). Paid with Tokens, no XP or levels (assumed from the GDD, to confirm). Before building, design it in `docs/gdd/IDEAS.md`: the node list (gear, home, techniques that remove novice penalties, HUD elements), branches, costs and where it is bought.
 - **Gun animation scope.** The estimate was made for floating hands and five re-keyed guns. Since 2026-11-16 the hands are Sidekick arms, reloads are retargeted from the KINEMATION pack and jam clearing is generated or a procedural shake (HANDS.md), on 11 guns. Phase 6 is re-estimated below for that route.
 
@@ -74,7 +75,7 @@ The whole map gets generator quality. Only the home side and one corner of the P
 ### Phase 3: The day, farm, economy and progression (about 155–230 h left)
 
 - [x] Inventory (built 2026-11-10, ~55–80 h with the loot below; uncommitted): Duckov-style slots, 2 active guns + melee (V) + quick slots 3–9, backpack sized by the worn bag, gear slots, item weights (no slowdown yet), Tokens and ammo as items, the Token magnet, pickups with a feed, throwing, a paused drag-and-drop inventory screen ([EQUIPMENT.md](technicals/EQUIPMENT.md), [UI.md](technicals/UI.md#inventory-screen)). Produce items come with the animals
-- [ ] One animal species: roams, drops produce, comes home at the bell (17–23 h). Built 2026-11-12 with two species: cows and a sheep flock in a pen in the WorldMap yard, released by the pen gate to a pasture (double rate), called home by the bell, hurried with E, asleep at night; E sends one home and lets it out, they earn Tokens the player collects with C on the animal, they look up at the player and scatter from gunshots, saved; chickens and pigs added the same day ([ANIMALS.md](technicals/ANIMALS.md)). Left: produce items instead of Tokens, the paddock on the new map, tuning by hand
+- [ ] One animal species: roams, drops produce, comes home at the bell (17–23 h). Built 2026-11-12 with two species: cows and a sheep flock in a pen in the WorldMap yard, released by the pen gate to a pasture (double rate), called home by the bell, hurried with E, asleep at night; E sends one home and lets it out, they earn Tokens the player collects with C on the animal, they look up at the player and scatter from gunshots, saved; chickens and pigs added the same day ([ANIMALS.md](technicals/ANIMALS.md)). Left: physical produce items (milk = Thirst/Hunger, eggs = Hunger, wool = meds/warm bedding, roaming truffles = high Tokens) instead of raw Tokens, the separate inner paddock, tuning by hand
 - [ ] Tokens + trading robot: sell produce, buy ammo and fence repairs (23–32 h). Robots pass 1 built 2026-11-22 (uncommitted, [ROBOTS.md](technicals/ROBOTS.md)): two service robots at home (placeholder Shop and Upgrades), idle and strolls, E greeting, the Q whistle, reactions, night standby, beeps; no menus yet. Polish above Medium approved by the user
 - [ ] Guide drone (18–28 h; the debt bar and billing jokes were cut on 2026-11-29, re-estimate)
 - [ ] Fence repair costs Tokens (3–5 h)
@@ -85,7 +86,7 @@ The whole map gets generator quality. Only the home side and one corner of the P
 - [ ] Item collecting and crafting (user, 2026-11-28; 45–70 h). The design waits for approval (proposal artifact, full item scope first); the slice's item list gets cut from it once approved:
   - gathering: scrap piles and wrecks searched like crates, plants and mushrooms to pick; junk and basic materials in the loot tables
   - a workbench at home with tiers: instant recipes (ammo, meds, gun parts, backpacks, armour), dismantling anything into basic materials
-  - a cooking spot with tiers: food recipes
+  - a cooking spot with tiers: food and drink recipes (refilling Hunger, Thirst and Sanity, plus sleep Sanity recovery; part of closing the playable core loop in the slice)
   - the stash the bench draws from, with limited slots
   - item icons rendered from the models
 - [ ] Daily box (user, 2026-11-28; 8–12 h): a free reward box at home each day; what it holds and how it improves are designed first
@@ -97,19 +98,18 @@ The whole map gets generator quality. Only the home side and one corner of the P
 - [ ] Points of interest in one corner of the Pine Forest (17–26 h)
 - [x] Loot containers and loot tables: searched crates (`LootContainer`), lootable goblin bodies (`LootTable`, 20 at most, gone at dawn), Take all (built with the inventory above). Left: loot tables for crates and points of interest
 - [ ] Wandering goblins with caps (6–9 h)
-- [ ] 1–2 regions on `WorldMap` (user, 2026-11-28; 35–55 h): Pine Forest, then Swamps if there is time; each with its own enemy mix, region materials and rare parts (for crafting), points of interest and loot tables
-- [ ] 1–2 region bosses (user, 2026-11-28; 35–55 h each): summoned by the player, its own fight and arena, first-kill rewards, harder rematches ([RAIDS.md](gdd/RAIDS.md#region-bosses)); the boss's design and model are picked first
-- [ ] Boss rings (user, 2026-11-28; 10–18 h; [IDEAS.md](gdd/IDEAS.md#boss-rings-user-2026-11-28)): a boss's first kill gives a ring that grants a power and counts toward unlocking the final boss; only one ring worn at a time (several maybe later); plain ring names for now. The powers are designed first
+- [ ] 1 region on `WorldMap` (user, 2026-11-29; ~20–35 h): Pine Forest with its own enemy mix, region materials and rare parts (for crafting), points of interest and loot tables. *(Swamps moved back to post-slice Early Access, user 2026-11-29)*
+- *(Moved back to post-slice Early Access, user 2026-11-29)* 1–2 region bosses (35–55 h each) and Boss Rings (10–18 h; [IDEAS.md](gdd/IDEAS.md#boss-rings-user-2026-11-28))
 
 ### Phase 5: Defend (about 63–105 h left)
 
 - [ ] Thieves steal animals (14–21 h)
-- [ ] Raids get harder over the 3 nights; losing a raid has a cost (13–21 h)
+- [ ] Raids get harder over the 5 nights, driven by the 3-period Forecast Board (directional waves, diegetic night cues, separate inner paddock); losing a raid has physical farm costs including a ransacked next-morning Daily Box (13–21 h)
 - [x] Spear thrower, a second goblin unit (9–14 h). Built 2026-11-11 with an archer as well: stand-off distances, straight throws and lobs over the fence, a wind-up, trails, landing rings and a fly-by whistle ([ARCHITECTURE.md → AI](technicals/ARCHITECTURE.md#ai)). Left: tuning by hand, checking the weapons in the hands up close
 - [ ] Fence upgrades (user, 2026-11-28; 12–25 h): buy the next fence tier with Tokens and crafting materials, its own look per tier (the tiers already exist as data with a console upgrade, [DEFENSE.md](technicals/DEFENSE.md#upgrades-and-new-kinds)); the tier list and costs are designed first
 - [ ] Raid HUD (7–9 h)
 - [ ] Blood Moon countdown on the forecast board (user, 2026-11-29; 4–8 h): how it shows the days left is designed first
-- [ ] Blood Moon on night 3, light version: red look, more goblins, one elite instead of a full miniboss (17–29 h)
+- [ ] Blood Moon on night 5: red sky, multi-flank swarm, one elite leader instead of a full miniboss, full night to dawn (17–29 h)
 
 ### Phase 6: Gun animation rework (about 30–50 h left)
 
@@ -142,13 +142,13 @@ This comes before the sound and VFX pass, because impact sounds are timed by mar
 
 ## After the vertical slice
 
-Milestones to Early Access (about late June 2027): **Ten days** (save/load, more upgrades, losses, the second enemy type, hunger and sanity) → **Thirty days** (eclipse, tutorial, balance, the Steam build) → **Early Access**.
+Milestones to Early Access (about late June 2027): **Ten days** (save/load polish, Swamps region, first region bosses & Boss Rings, more upgrades, the second enemy type, sanity tuning) → **Thirty days** (eclipse, tutorial, balance, the Steam build) → **Early Access** (Final Zone Unleashed Loadout gauntlet deferred to post-EA-launch updates).
 
 Left out of the slice on purpose:
 
-- Systems: save/load (first version built early, 2026-11-10: five slots, morning autosave, pause and main menus, [SAVE.md](technicals/SAVE.md); a settings menu still to come), hunger and sanity, deposit, rescued robots.
+- Systems: save/load polish (first version built early, 2026-11-10: five slots, morning autosave, pause and main menus, [SAVE.md](technicals/SAVE.md); a settings menu still to come), rescued robots beyond basics.
 - Enemies: grudge (angry / calm types) and Threat level.
-- World: Highlands and the final zone, eclipse.
+- World: Swamps, Highlands, region bosses & Boss Rings, eclipse (Final Zone Unleashed Loadout gauntlet post-EA-launch).
 - Story: endings, the dog.
 
 ## Core feel (prototype milestone, closing)
@@ -170,7 +170,7 @@ The mechanics are tested together in `Scenes/Prototypes/WorldMap.unity`; each me
 - [ ] `Proto_Crafting` — workbench, recipe data, materials → ammo (crafting rules are still [TBD] in the GDD; this tests only the interaction)
 
 - [x] Day/night cycle (Core) — world clock (45 s per game hour, master + per-phase speed, jumps, skips, freeze, N / M cheats), time-of-day look (sun / moon, ambient, fog, painted sky + stars and moon phases, grades), reactors (window glow, door light, particles, tints), ambience (dawn chorus, wind, owls), Duckov-style HUD clock. world map only ([DAYNIGHT.md](technicals/DAYNIGHT.md))
-- [x] Raid nights (Core) — every night at 20:00 a fixed raid of 18 goblins in three waves from 60–80 m in front of the home base, at most 12 alive; ends Cleared, at Dawn (06:00) or in Defeat; a death during a raid wakes the player at the next 07:00, any other death costs an hour; arrival horn, hurt feedback (edge flash, grunt, flinch), test ammo crate, `cheat.*` / `raid.*` / `enemy.*` commands, `RaidSoak` autopilot run. World map only ([RAIDS.md](technicals/RAIDS.md)). Later: quiet nights, the difficulty ladder and stat scaling, Blood Moon and eclipse, the midnight retreat, losses on death, closing the fence and fence targeting, crops and animals as targets, spear throwers, raid HUD and morning report, enemy ammo drops
+- [x] Raid nights (Core) — every night at 20:00 a fixed raid of 18 goblins in three waves from 60–80 m in front of the home base, at most 12 alive; ends Cleared, at Dawn (06:00) or in Defeat; a death during a raid wakes the player at the next 07:00, any other death costs an hour; arrival horn, hurt feedback (edge flash, grunt, flinch), test ammo crate, `cheat.*` / `raid.*` / `enemy.*` commands, `RaidSoak` autopilot run. World map only ([RAIDS.md](technicals/RAIDS.md)). Later: quiet nights, the difficulty ladder and stat scaling, Blood Moon and eclipse, the 3-period forecast schedule, losses on death, closing the fence and fence targeting, crops and animals as targets, spear throwers, raid HUD and morning report, enemy ammo drops
 - [x] Fences and gates (Core) — the home fence is 52 breakable segments (about 2 m, too tall to jump) and a double gate, shut by default; E opens / closes the gate, with the hammer (a hotbar item, on the yard table) R repairs a segment and E repairs all of them, damaged segments glow through walls while it's held, free for now; raiders with no path break the weakest of their 5 nearest segments; once a gap opens most go through it while a third (and anyone the gap is far from) break a second one; breach alert, wood sounds and effects; upgrade tiers as data (spiked fence with thorns) ([DEFENSE.md](technicals/DEFENSE.md)). Later: repair costs with currency, own looks for upgrade tiers, damage while away on a raid night, the paddock fence.
 
 ## Later (Features — after the core feels good)
@@ -224,7 +224,7 @@ How much effort and polish each area gets (user, 2026-10-31). Scale work to the 
 | Writing | Drone, robots, AI Lord, item names, humor | Medium |
 | Swimming | River crossing, drowning | Low |
 | Tree chopping | Felling, regrowth | Low |
-| Cooking | Recipes, eating | Low |
+| Cooking | Food & drink recipes, eating (upgraded user 2026-11-29 to support the 4-meter survival loop) | Medium |
 | Deposit | The safe stash | Low |
 
 Not set yet (suggestions until the user decides): weapon roster & mods Medium, survival meters (HP, hunger, stamina) Medium, death, knockout & losses Medium, guide drone Medium, weather Low, Steam features (achievements, cloud saves) Low, accessibility Low, controller / Steam Deck Low, localization Later (English only at launch; the system is built since 2026-11-13 with Vietnamese and French to test it, LOCALIZATION.md; which languages ship is still open).

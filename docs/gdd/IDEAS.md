@@ -15,19 +15,15 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Scope, economy and failure
 
+- **Scope, economy and failure decisions moved to CORE / FARM_AND_ECONOMY (2026-11-29):** deposited Tokens and items are 100% safe; outer-zone death uses the full hardcore Duckov one-grave rule (100% of carried items including equipped guns and Tokens drop, latest grave only, no timer, drowned graves wash ashore; equipped melee and Loki's pack stay safe); animal produce roles (milk = Thirst/Hunger, eggs = Hunger, wool = meds/warm bedding, roaming-only pig truffles = high Tokens/gourmet).
 - **First Early Access version** [TBD]: which regions, bosses and ending ship first. Earlier suggestion: Pine Forest + Swamps (goblins + 2 other enemy types, 2 region bosses); Highlands and the final zone in updates; elites as tint / scale variants
   - Ref: Valheim — Early Access from February 2021; Mistlands added a biome and its boss in December 2022
   - Ref: Enshrouded — Melodies of the Mire (June 2024) added the Blackmire area during Early Access
 - **Keep each layer simple.** Ref: Outpost: Infinity Siege — FPS + tower defense + base building + extraction; OpenCritic 58, critics said the extraction and rogue-like parts diluted it. Borrow Valheim's and Enshrouded's structure, not their size
-- **Tokens as one balance:** a lost raid already takes a share of all Tokens, so depositing Tokens only guards against outer-zone deaths. Suggested: carried Tokens are at risk on the way home, banked Tokens (at the trading robot) only lose a lost raid's share; or no carrying / depositing at all and every death costs the same share. [TBD] what an outer-zone death costs in Tokens
-- **Death in the outer zone** (???): Duckov's one-grave rule (everything carried drops, latest grave only, no timer; equipped melee and the dog's slots kept) instead of the 50–70% roll in CORE.md. A drowned player's grave washes up on the nearest bank
-  - Ref: Escape from Duckov — gear drops in a grave and is lost if you die again before reaching it; the dog's backpack survives death
 - **Ammunition:** gunpowder as the scarce crafting input, so crafted ammo doesn't erode "every bullet counts"; crafted ammo cheaper but jams more; a low-ammo safety net (the less ammo you carry, the more ammo / gunpowder drops); melee kills drop extra scrap or ammo
   - Ref: Resident Evil 4 — drops check your inventory, which prevents death spirals unseen
   - Ref: Doom Eternal — chainsaw kills drop ammo, pulling the player into fights
-- **Economy roles:** animals = recurring production, crops = planned harvests, fishing = active income, exploration = rare discoveries. Every product has a clear job (feeds you, heals you or pays for bullets: eggs and milk → meals, wool → bandages, pig truffles → Tokens). Keep raw sales worthwhile, stable base prices and optional orders before any fluctuating market, ingredients and sale goods easy to tell apart, and a recovery path after a bad night. The first bridge repair is affordable with what the meadow gives
-- **The pig** only produces while roaming, digging up truffles (or buried goods): the clearest case of "freedom increases production"
-  - Ref: Stardew Valley — pigs find truffles only when let outside
+- **Economy balance notes (open):** keep raw sales worthwhile, stable base prices and optional orders before any fluctuating market, ingredients and sale goods easy to tell apart, and a recovery path after a bad night. The first bridge repair is affordable with what the meadow gives
 - **Purchase delivery:** instant for consumables (ammunition, food, healing), so today's sales can fund tonight; larger items (animals, structures) arrive the next morning
 - **Daily box extras:** a 4th box, or peeking inside one box, as upgrades
 - **Comfort near the bed** raises the sanity restored per hour of sleep. Ref: Valheim — comfort sets how long the Rested buff lasts
@@ -66,9 +62,8 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Night fight periods and sizes (user, 2026-11-26)
 
-- User: a night has several fight periods, nights come in sizes, and the player knows in advance. Built so far: the forecast board shows three periods (Evening 20–22, Midnight 22–00, Late night 00–02), each none / small / medium / boss, revealed each morning by the pull rope; display only ([FORECAST.md](../technicals/FORECAST.md))
-- Changes current rules once raids follow it: ordinary raids end at midnight ([CORE.md](CORE.md#night--special-events)), 2–3 waves a raid ([RAIDS.md](RAIDS.md#how-hard-wave-power-and-threat)), sleep after midnight on raid nights
-- Suggested:
+- Core rules moved to [CORE.md](CORE.md) and [RAIDS.md](RAIDS.md) (2026-11-29): the 3-period Forecast Board is canonical (no midnight retreat; all three empty = quiet night; waves inside a scheduled period fight until cleared; empty periods allow naps). Built display: [FORECAST.md](../technicals/FORECAST.md).
+- Still suggested (not confirmed):
   - **Start windows, not fight lengths:** a wave starts inside its period (after a warning) and is fought until cleared; the next starts only after a breather. 18–20 stays for dusk prep; 02:00 → 07:00 stays for sleep on the worst night
   - **Size sets the budget and the odds:** size sets the wave power and the chance of later periods (placeholders: Small: Midnight 15%, Late night 0 · Medium 50% / 10% · Big 80% / 35%)
   - **Rolled at dawn, revealed in steps:** the whole night is rolled in the morning and saved; later plaques flip by themselves when the wave before ends ("All clear until dawn" or "More after midnight"), so the player always knows if sleeping is safe
@@ -81,11 +76,11 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - Board suggestions not built: raids follow the forecast (the period schedule reading `ForecastService`); the revealed icons on the HUD clock and the sleep screen; odds on unrevealed plaques; boss extras (crows burst, Loki growls, robots flinch); a lantern on the post for night reading; a per-day weighted roll and boss cadence
 - **Blood Moon countdown** — decided (user, 2026-11-29): the forecast board also shows the days left to the Blood Moon. How (a fourth plaque counting down, notches on the crossbar…) is open. Also suggested: a 10-day moon cycle (the clock uses 8 today) so the full moon always falls on a Blood Moon night; a HUD bar is optional now
   - Ref: Kingdom Two Crowns — the moon's phases hint at the next Blood Moon
-- Open (???): can a raid night skip Evening? Does Quiet stay its own night type or become "no periods"? Does the midnight retreat rule go away? Which units belong to each period? Does a non-boss big night still exist? Can the evening's result change the later odds?
+- Open (???): can a raid night skip Evening? Which units belong to each period? Does a non-boss big night still exist? Can the evening's result change the later odds?
 
 ### Survival stats: Hunger, Thirst, Sanity, weight (user, 2026-11-28)
 
-- Built 2026-11-28 from the user's picks ([NEEDS.md](../technicals/NEEDS.md); write-up: [2026-11-28-survival-stats-design.md](../superpowers/specs/2026-11-28-survival-stats-design.md)). Thirst is not in CORE.md yet, which lists HP, Hunger, Stamina, Sanity
+- Thirst and Carried Weight are now core survival meters in [CORE.md](CORE.md) (2026-11-29); built in [NEEDS.md](../technicals/NEEDS.md) (write-up: [2026-11-28-survival-stats-design.md](../superpowers/specs/2026-11-28-survival-stats-design.md)). Lack-of-sleep Sanity cliff shifts to 04:00–06:00.
 - Later (user): fire pits lit across the river, Loki carrying a lantern, a torch then a belt lantern (torch + pistol), calming consumables, comfort food, resting on a bench
 - Open (???): the nightmare enemies at zero Sanity; flares and moon phases as extra night tools
 
@@ -104,24 +99,20 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Boss rings (user, 2026-11-28)
 
-- User: a region boss's first kill gives a **ring** (a Lord of the Rings nod) that is also its key toward the final boss. Replaces the "key or trophy" in [RAIDS.md](RAIDS.md#region-bosses) once confirmed
-- Decided (user): each ring gives the player a power; **only one ring worn at a time** (wearing several may come later); plain ring names for now, no AI-themed names. In the vertical slice, Phase 4 ([ROADMAP.md](../ROADMAP.md))
-  - Ref: Valheim — boss trophies give Forsaken Powers, one active at a time; Elden Ring — one Great Rune equipped at a time
-- Suggested, not confirmed: passive or automatic powers so they need no new key (get back up once a day when knocked out; see enemies through walls for a few seconds; a short dash or float for cliffs); change rings at home only, so picking one is part of preparing; keep rings apart from learned techniques (recoil, reload) so pillar 5 stays about learning
-- Open (???): the powers per region; where and when rings can be swapped; whether the final zone needs every ring or N, with extra rings weakening the final boss (Zelda: Breath of the Wild — each freed Divine Beast weakens Ganon); whether a rematch upgrades a ring; the two endings as destroying vs keeping the final boss's master ring; keep the LOTR nod a parody (no Tolkien names, script or "One Ring" wording)
+- Core rules moved to [CORE.md](CORE.md) and [RAIDS.md](RAIDS.md) (2026-11-29): a region boss's first kill gives a **Boss Ring** (1 active at a time swapped at home, granting a rule-bending power and counting as the key toward the final zone); plain ring names for now. Moved to post-slice Early Access ([ROADMAP.md](../ROADMAP.md)).
+- Suggested, not confirmed: passive or automatic powers so they need no new key (get back up once a day when knocked out; see enemies through walls for a few seconds; a short dash or float for cliffs; EMP stun on reload); keep rings apart from learned techniques (recoil, reload) so pillar 5 stays about learning
+- Open (???): the powers per region; whether the final zone needs every ring or N, with extra rings weakening the final boss (Zelda: Breath of the Wild — each freed Divine Beast weakens Ganon); whether a rematch upgrades a ring; the two endings as destroying vs keeping the final boss's master ring; keep the LOTR nod a parody (no Tolkien names, script or "One Ring" wording)
 
 ### HUD taken by the AI Lord, earned back (user, 2026-11-09)
 
-- The tracks per HUD element live in [CORE.md](CORE.md#hud-earned-back); each element is a node in the upgrade tree (user, 2026-11-29)
+- The tracks per HUD element live in [CORE.md](CORE.md#hud-earned-back); Day 1 is strictly stripped (no crosshair, ammo counter, clock or damage numbers; ADS, diegetic cues and an optional accessibility toggle), and each element is a node in the upgrade tree (user, 2026-11-29)
 - Suggested (not agreed yet):
-  - Aiming down sights works from the start, so there is always one accurate way to shoot; the centre dot comes early (day 1–2), since no hip-fire crosshair plus scarce ammo is the harshest start
   - Each tier adds information, not just looks: spread reticle = when a shot lands; minimap tiers = discovered areas + your arrow → markers (home, animals, places of interest) → threats
   - Before an upgrade, rough cues so it's tension, not guesswork: a check-mag animation and last-rounds sound (ammo), sun and sounds (time), a readable health signal from day one
   - Always on, never taken: interaction prompts, hit markers, damage direction
   - 2–3 HUD unlocks in the first session (~2 h, the Steam refund window), e.g. dot, clock, first minimap
-  - An assist setting that turns everything on (accessibility)
   - Minimap late: it is the costliest item (top-down render, markers) and landmarks carry navigation until then
-  - Ref: DLC Quest — basic features bought back works as parody; keep it a joke, not a paywall feeling
+  - Ref: DLC Quest — basic features bought back works as parody; keep it plain and restrained rather than heavy paywall jokes
 
 ### Screen modes: nightmare, glitch, retro, outlines (user, 2026-11-24)
 
@@ -136,18 +127,25 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Gacha and random fun (user, 2026-11-24)
 
-- User: more gacha and random fun, even if awkward and stupidly fun: chances on when fights happen, fishing, reward boxes, looting, crates
+- Core opt-in/telegraphed rules moved to [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md) (2026-11-29): home pond stays safe by day on normal bait (monsters in night/outer waters or via special bait, with a sparking-bobber tell to cut the line); Cursed Boxes visibly rattle/smoke; Robot Bets (Bolt & Pip) are voluntary morning dares.
 - Rule suggested: randomness the player sees before deciding (forecasts, box categories) makes plans and stories; randomness after committing (missed shots, random damage) feels unfair. Keep shooting predictable (jams are the deliberate exception), give every random system bad-luck protection like the daily box, no real money
-- **Monster on the hook** — decided (user), now in [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md#crops-plants-and-fishing). Suggested: a tell before it surfaces (the bobber sparks, the line pulls hard); bosses only with a rare bait, so the player chooses when; more likely at dusk, at night or in odd water; reuses enemy prefabs (a zombie in a snorkel, a shark with legs). Conflict: ordinary days in the meadow are safe, so monsters only on night fishing and in outer-zone waters, or home-pond hooks stay small and silly (???). Open: a window to cut the line, or always a fight?
+- **Monster on the hook** — details still open: bosses only with a rare bait, so the player chooses when; reuses enemy prefabs (a zombie in a snorkel, a shark with legs)
   - Ref: Terraria — during a Blood Moon, fishing can hook enemies; Duke Fishron is summoned by fishing with a Truffle Worm
-- **Bad box or jackpot (user):** a jackpot is a tiny chance in any box, with an oversized reveal; a cursed box flickers before the pick, so taking it is a choice. Bad results are mild and funny (a rubber chicken, a goblin popping out), never a big loss
+- **Bad box or jackpot (user):** a jackpot is a tiny chance in any box, with an oversized reveal; bad results in a Cursed Box are mild and funny (a rubber chicken, a goblin popping out), never a big loss
   - Ref: Call of Duty Zombies — the Mystery Box teddy bear; Hades — Chaos gates give a curse first, then a strong boon
-- **Betting with the robots (user liked):** the home robots offer bets on how the player will do; their raid reactions ([ROBOTS.md](../technicals/ROBOTS.md)) then have stakes
-  - Raid bets only on the player's success (no fence breaks, no animal stolen, under N shots fired, N headshots); day dares (catch 3 fish before noon, shoot the can off my head); a robot race round the yard
-  - Bolt a smug gambler with long odds, Pip a cautious one; odds sometimes wildly wrong, which a skilled player can exploit; a tally board; one bet per robot per day, a stake cap, never the best Token source
+- **Betting with the robots (user liked):** raid bets on the player's success (no fence breaks, no animal stolen, under N shots fired, N headshots); day dares (catch 3 fish before noon, shoot the can off my head); a robot race round the yard. Bolt a smug gambler with long odds, Pip a cautious one; odds sometimes wildly wrong, which a skilled player can exploit; a tally board; one bet per robot per day, a stake cap, never the best Token source
   - Ref: Cult of the Lamb — Knucklebones against NPCs with personalities; Hitman — challenges as self-imposed goals
   - Open (???): raid bets only or dares and races too; Tokens or robot perks as payouts; one bookie or each robot its own
-- Other places suggested, not confirmed: tonight's raid as a chance in the morning ("Raid probability: 70%") settled at dusk (would change "known for sure in the morning", user 2026-10-31); raid modifiers rolled for the night (balloons on goblins, low gravity, big heads), bad ones paying more (Ref: Deep Rock Galactic — mutators); a rare treasure goblin sprinting off with a loot bag (Ref: Diablo 3); mimic crates (Ref: Enter the Gungeon); a broken gacha vending robot in the world (Ref: Risk of Rain 2 — Shrine of Chance); rare golden produce and fish worth 10× (Ref: DREDGE — aberrant fish); a wandering merchant on random days (Ref: Terraria — Traveling Merchant)
+- Other places suggested, not confirmed: raid modifiers rolled for the night (balloons on goblins, low gravity, big heads), bad ones paying more (Ref: Deep Rock Galactic — mutators); a rare treasure goblin sprinting off with a loot bag (Ref: Diablo 3); mimic crates (Ref: Enter the Gungeon); a broken gacha vending robot in the world (Ref: Risk of Rain 2 — Shrine of Chance); rare golden produce and fish worth 10× (Ref: DREDGE — aberrant fish); a wandering merchant on random days (Ref: Terraria — Traveling Merchant)
+
+### Grill-session synergy proposals (2026-11-29)
+
+- **Backup guns as corpse-run insurance:** with full hardcore Duckov graves (equipped guns drop), banking a spare shotgun or pistol with Bolt turns the 11-gun roster into real corpse-run planning.
+- **Hold `R` mag-check + dusk audio landmarks:** to support the strict Day-1 zero-HUD start, holding reload checks approximate magazine fill (*"Full / About half / Almost empty"*), paired with unmistakable clock audio landmarks (rooster dawn, cicadas midday, owls and wind at dusk).
+  - Ref: Escape from Tarkov — Alt+T magazine check gives approximate ammo state without a digital counter
+- **Campfire dusk meal/drink buff:** warm meals or drinks cooked over the yard campfire grant a short *"Warmed / Steady"* buff that slows Hunger, Thirst and Sanity drain during the Evening/Midnight wave.
+  - Ref: Valheim — Rested / Comfort rewards brief home preparation before combat
+- **Herd recall speed & Loki auto-sweep:** bump recalled animals to trot speed when the bell rings (currently chickens walk at 0.35 m/s) and let Loki automatically sweep stragglers when left at home, so bringing 14 animals into the paddock fits cleanly inside Dusk.
 
 ### Map ideas for the map redesign (Phase 1, postponed)
 

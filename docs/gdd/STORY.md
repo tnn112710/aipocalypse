@@ -11,7 +11,7 @@ A developer burned out by being forced to use AI for productivity hears emergenc
 - The protagonist works in games and is forced to use AI to meet productivity demands. The pressure and repeated AI-driven work burn him out; he longs for a quieter life.
 - One day, while he is at his PC, emergency sirens sound outside. Before he understands the situation, light from the computer swallows him. He wakes on a farm in a remote meadow.
 - He does not initially know that the farm and surrounding world are an AI sandbox. The sirens leave an unanswered question about what happened outside.
-- He must remain in the world until the ultimate AI boss is defeated, reached with every region key through the final zone. Why he can't leave, and what the drone tells him about it, is open.
+- He must remain in the world until the ultimate AI boss is defeated, reached with every region's **Boss Ring** through the final zone. Why he can't leave, and what the drone tells him about it, is open.
 - **Tokens** are the sandbox's universal currency for supplies and upgrades.
 - The sandbox is unfinished. The protagonist's farming, exploration and fighting train the AI's intelligence. He is one of many humans being used in sandboxes, not its only tester. This exploitation is author-facing truth, not the drone's opening explanation; whether and when the player learns it is open. It does not add a separate testing-job or telemetry-reward mechanic.
 - **The enemies are the AI Lord's creations (user, 2026-11-24):** every enemy type (goblins, zombies, robots…) is a robot or android built by the AI Lord and disguised as a creature. Some enemies show electric sparks when killed, a hint for the player. How strong the hints get and when the truth is confirmed are open; suggestions are in [IDEAS.md](IDEAS.md#enemies-are-androids-in-disguise-user-2026-11-24).
@@ -22,7 +22,7 @@ A developer burned out by being forced to use AI for productivity hears emergenc
 2. Emergency sirens interrupt the day, with a catastrophic atmosphere inspired by the user's Terminator Judgement Day reference. Their exact cause and what can be seen outside are not decided.
 3. Before he understands the emergency, the PC flares and swallows him.
 4. **Digital space intro (user, 2026-11-09):** he wakes in a digital space with the full HUD, grabs a gun and runs toward a computer to escape. Lesser enemies attack; the HUD disappears element by element; the gun suddenly jams and can't fire; he is hit and killed, and passes out. The attacker stays faceless: no AI Lord on screen, so the opening keeps his ignorance. This is where the player loses the assists they earn back later ([CORE.md](CORE.md#hud-earned-back)).
-   - Suggestions, not confirmed: each removal gets a glitch and a faceless system message ("MINIMAP — SUSPENDED: UNPAID BALANCE") so it doesn't read as a bug; least important first (minimap → clock → damage numbers → ammo counter → crosshair), with health shrinking to the simple stats HUD rather than vanishing; the clear-jam prompt appears, then fails or glitches away, so the jam is taken from him, not his mistake; more enemies as the HUD falls; 2–3 minutes, skippable on later playthroughs; a cheap corridor in the glitch-spot look; the exit computer could be his office PC and echo the final exit
+   - Suggestions, not confirmed: each removal gets a glitch and a minimal system message (plain system-style rather than corporate-billing jokes) so it doesn't read as a bug; least important first (minimap → clock → damage numbers → ammo counter → crosshair), with health shrinking to the simple stats HUD rather than vanishing; the clear-jam prompt appears, then fails or glitches away, so the jam is taken from him, not his mistake; more enemies as the HUD falls; 2–3 minutes, skippable on later playthroughs; a cheap corridor in the glitch-spot look; the exit computer could be his office PC and echo the final exit
    - Open: whether he keeps the gun after waking; whether health shrinks or vanishes; what the exit computer is
 5. He wakes at the farm. The first impression is a peaceful refuge; neither the sandbox's nature nor humanity's fate is explained.
 6. The cute guide drone welcomes him and tells him he can't leave. It can explain Tokens while remaining evasive about where he is.
@@ -46,7 +46,7 @@ Whether there is one AI Lord or several, and how they relate to the sandbox's cr
 
 - **At home:** cozy, funny and increasingly personal. Farming, animals and expressive robots make the meadow feel lived in.
 - **Beyond the river and after dark:** danger gives preparation and the return home meaning. Story framing preserves the required raid defense and major events in CORE.
-- **AI humor:** strange combinations, familiar game references, overconfident explanations and polite bureaucratic absurdity. The protagonist's frustration supplies a human response.
+- **Grounded tone & slow-burn reveal:** keep the game mostly grounded survival-cozy throughout, with corporate/AI jokes very restrained. Build suspicion through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness) and save the overt AI reveal for the late game / final zone, preserving the emotional sincerity of Ending 2.
 - **Beginning:** being stuck is unwanted and leaving is the immediate motivation.
 - **Middle:** income, equipment, home improvements and beaten bosses make the way out reachable. The player also accumulates things and relationships worth protecting.
 - **Final choice:** another chance and belonging are the emotional meanings of the two endings. The farm and relationships can matter even after their artificial origin is known.
@@ -54,9 +54,9 @@ Whether there is one AI Lord or several, and how they relate to the sandbox's cr
 ## Ending structure
 
 ```text
-Every region key -> final zone -> defeat the ultimate AI boss
-                                  |-> Leave -> Ending 1: reality in 2018
-                                  |-> Stay  -> Ending 2: the home you chose
+Every region Boss Ring -> final zone (Unleashed Loadout gauntlet, post-EA) -> defeat the ultimate AI boss
+                                                                            |-> Leave -> Ending 1: reality in 2018
+                                                                            |-> Stay  -> Ending 2: the home you chose
 ```
 
 Ending titles below are working labels.

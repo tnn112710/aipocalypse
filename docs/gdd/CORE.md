@@ -12,7 +12,7 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 2. **Choose how to spend the day** — work safely around the meadow or venture across the river for resources and encounters.
 3. **Prepare before dark** — on raid nights, bring the animals home, carry supplies back and ready the defenses. Daytime choices shape the night.
 4. **Every bullet counts** — shooting is the star, but ammunition is limited: the trading robot's stock is limited per day and enemies drop only some. Melee remains a fallback.
-5. **From office worker to survivor** — upgrades and gear make the player and home more capable. The AI-made world supplies humor, strange combinations and familiar game references.
+5. **From office worker to survivor** — upgrades, gear and learned techniques turn a burned-out office worker into a capable survivor.
 
 **Core experiences:** first-person shooting and melee, exploring and bringing loot home, tending a small farm, gathering physical animal products, fishing, trading and defending the home.
 
@@ -21,7 +21,7 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 - The MC works in games and is burned out by being forced to use AI for productivity. Emergency sirens sound outside while he is at his PC; light from the computer swallows him, and he wakes on a farm in a remote meadow, unaware it is an AI sandbox.
 - A cute guide **drone** welcomes him and explains the world — it is secretly the eyes of the **AI Lord** who built this sandbox.
 - The drone withholds the world's true nature and won't let him leave; the way out runs through the region bosses to the ultimate AI boss. **Tokens** are the world's currency. Story detail, reveal order and endings live in [STORY.md](STORY.md).
-- Cozy and funny around home; risky beyond the river; frightening after dark. Eclipse events interrupt the ordinary safe-day rhythm.
+- **Mostly grounded survival-cozy throughout:** warm and cozy around home, risky beyond the river, frightening after dark. Corporate and AI jokes stay very restrained; suspicion builds through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness), saving the overt AI reveal for the late game / final zone.
 - Cute service robots provide the home services (look and personality: Bolt and Pip, [ROBOTS.md](../technicals/ROBOTS.md)); the roster is open.
 
 ## Places
@@ -35,10 +35,10 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 ## Core loop
 
 ~~~text
-MORNING: open the daily box, trade and deposit, release the animals (later: assign the dog)
-   -> DAY: farm / fish / gather in the meadow, or explore the outer zone
-   -> DUSK (raid nights): ring the bell, hurry the animals home, ready the defenses
-   -> NIGHT: defend until midnight (Blood Moon: until dawn), or enjoy a quiet night
+MORNING: spin the forecast board, open the daily box, trade and deposit, release the animals (later: assign the dog)
+   -> DAY: choose a Home/Prep Day (farm, cook, brew, fish, craft, repair) or an Expedition Day (cross the river for materials, gear, robots, bosses)
+   -> DUSK (raid nights): ring the bell, hurry the animals into the paddock, ready the defenses
+   -> NIGHT: defend the scheduled forecast periods (napping in empty periods; Blood Moon lasts until dawn), or enjoy a quiet night when all three periods are empty
    -> SLEEP: recover sanity; the hours slept decide how much
    -> NEXT DAY: invest in upgrades, animals, home and the next expedition
 ~~~
@@ -56,22 +56,22 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 3. **Freedom increases production** — penned animals produce; animals roaming the meadow produce faster. Animals sleep at night and produce nothing while asleep.
 4. **Collect what animals drop** — products appear near animals as physical pickups. They never despawn; an animal stops producing while its uncollected drops are at a cap.
 5. **Bring animals home before raids** — ring the bell and the animals walk home slowly; interact with an animal to make it hurry. Animals outside during a raid can be stolen. On quiet nights they may stay out and sleep where they are.
-6. **Time passes in real time** — also at home. Target: 12 min of daylight (06:00–18:00) and 8 min of night, using separate clock speeds for day and night. Tuned later.
-7. **The farm supports the next outing and defense** — products, crops and fish can become food or money; sales pay immediately, so today's production can fund tonight's supplies.
-8. **Some nights bring raids; others are quiet** — tonight's type is known for sure in the morning. Ordinary raids stop at midnight: new attacks cease and surviving raiders retreat.
+6. **Time passes in real time** — also at home. Target: 12 min of daylight (06:00–18:00) and 8 min of night, using separate clock speeds for day and night (tuned later).
+7. **The farm supports the next outing and defense** — physical products, crops and fish feed Hunger, Thirst, Sanity and healing, or sell for Tokens; sales pay immediately, so today's production can fund tonight's supplies.
+8. **Nights follow the 3-period Forecast Board** — each night has three periods (Evening 20:00–22:00, Midnight 22:00–00:00, Late night 00:00–02:00), spun in the morning. All three empty = a quiet night; waves inside any scheduled period are fought until cleared (replacing the midnight retreat), and empty periods allow naps.
 9. **A major event every 10 days** — Blood Moons are full-night miniboss events on days 10 and 20 of each 30-day cycle. An eclipse replaces the Blood Moon on every 30th day and is a full-day event with more enemies and one giant boss.
 10. **Fights are required on raid nights** — there is no opt-in fire and no full-cozy mode. Ordinary days and quiet nights stay safe.
 11. **Raiders are the enemies you provoke** — goblins raid from the start; another enemy type (zombies, robots…) joins raids once the player has fought it, until its region boss is beaten. Difficulty follows the player's results through a Threat level, not the day. See [RAIDS.md](RAIDS.md).
-12. **Death does not end the run** — deposits with the service robots are safe; what you carry is at risk (see [Resources & failure](#resources--failure)).
+12. **Death does not end the run** — deposited items and Tokens are 100% safe; what you carry (including equipped guns and carried Tokens) is at risk (see [Resources & failure](#resources--failure)).
 
 ## Day, dusk and exploration
 
-- **At home:** collect products where animals drop them, tend crops and plants inside the fence, fish, chop, cook, trade, deposit, build and repair.
-- **Animals:** keep them in the paddock for slower production or let them roam the meadow for faster production. Later, the dog can help bring them home and a collector robot can gather their drops.
+- **At home:** collect physical products where animals drop them (milk for Thirst/Hunger, eggs for Hunger, wool for meds/warm bedding, roaming-only pig truffles for high Tokens/gourmet food), tend crops inside the fence, cook and brew, fish, chop, trade, deposit, build and repair. The daytime loop intentionally mixes **Home/Prep Days** and **Expedition Days**.
+- **Animals:** keep them in the fenced inner paddock for slower production or let them roam the meadow for faster production (pigs dig truffles only while roaming). Later, the dog can help bring them home and a collector robot can gather their drops.
 - **Outer zone:** after repairing the bridge, cross the river to explore for resources and loot while watching for wandering enemies and dangers. There is no extraction point: tension comes from the daylight timer, the risk to what you carry and the outer zone after dark.
-- **Regions:** all regions are open once across the river and differ in difficulty by distance: Pine Forest (nearest), then Swamps, then Highlands. Each has its own terrain, mix of enemy types, region materials and a boss. Enemy types aren't tied to a region: one type turns up in several ([RAIDS.md](RAIDS.md#enemy-types)). Next-tier materials, rescued robots, trophies and keys come only from exploring and bosses.
-- **Region bosses:** summoned by the player. The first kill gives a key or trophy toward the final boss plus Tokens and materials; later kills give Tokens and materials only and get harder each time. Details in [RAIDS.md](RAIDS.md#region-bosses).
-- **Final zone:** locked until every region boss is beaten. Its one boss is the ultimate AI boss, fought as a Megabonk-style run rather than like the region bosses; beating it wins the game (see [Endings](#endings)). What the zone is and how the run plays are decided later (idea: an electronic scrap zone where a portal leads to the run).
+- **Regions:** all regions are open once across the river and differ in difficulty by distance: Pine Forest (nearest), then Swamps, then Highlands. Each has its own terrain, mix of enemy types, region materials and a boss. Enemy types aren't tied to a region: one type turns up in several ([RAIDS.md](RAIDS.md#enemy-types)). Next-tier materials, rescued robots and Boss Rings come only from exploring and bosses.
+- **Region bosses:** summoned by the player. The first kill gives a **Boss Ring** (1 active at a time, swapped at home, granting a rule-bending power and counting as a key toward the final zone) plus Tokens and materials; later kills give Tokens and materials only and get harder each time. Details in [RAIDS.md](RAIDS.md#region-bosses).
+- **Final zone:** locked until every region boss is beaten (deferred to post-Early-Access-launch updates). Its one boss is the ultimate AI boss, fought as an **"Unleashed Loadout" gauntlet** rather than like the region bosses: bring your own modded guns, packed food/drinks and Boss Ring into an escalating swarm and boss run with overcharge ammo and temporary power drops (retaining frantic run-and-gun energy and manual aiming, with no separate roguelite XP system); beating it wins the game (see [Endings](#endings)). What the zone looks like is decided later (idea: an electronic scrap zone where a portal leads to the run).
 - **Looting:** containers take a short search and show rarity colors. Cleared camps stay cleared for some days.
 - **Daytime aggression:** enemies stay in the outer zone unless they are chasing the player, and a chaser can follow across the bridge. Pursuit limits and what a chaser does in the meadow are open.
 - **River:** swimming across is dangerous (strong current, drowning) until upgrades improve survival underwater. Crossing anyway is allowed.
@@ -84,8 +84,8 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 
 | Situation | Current direction | Still open |
 | --- | --- | --- |
-| Quiet night | No raid; rest, sleep or night fishing. Animals left outside sleep where they are | Night activities beyond fishing, lighting needs |
-| Ordinary raid night | Defend until midnight (12 a.m.); new attacks stop and surviving raiders retreat. Goblins plus at most 1–2 provoked enemy types ([RAIDS.md](RAIDS.md)) | Balance values |
+| Quiet night | All 3 forecast periods empty; rest, sleep or night fishing. Animals left outside sleep where they are | Night activities beyond fishing, lighting needs |
+| Ordinary raid night | Driven by the 3 forecast periods (Evening 20–22, Midnight 22–00, Late night 00–02); waves inside scheduled periods are fought until cleared; empty periods allow naps. Goblins plus at most 1–2 provoked enemy types ([RAIDS.md](RAIDS.md)) | Balance values |
 | Blood Moon | Full-night miniboss event on every 10th day except eclipse days. Every registered enemy type comes, plus weaker versions of beaten region bosses; difficulty rises gradually from one Blood Moon to the next | Who the miniboss is, warnings, phases, rewards and how the night resolves |
 | Eclipse | Full-day event on every 30th day, replacing that day's Blood Moon: more enemies and one giant boss; weaker versions of beaten region bosses also come | Which enemy types and how much power; details with the enemy-system revision |
 | Outer zone after dark | Extremely dangerous enemies (buffed enemies, night enemies, predators), darkness draining sanity and attacks by mystical entities | Light protection, entity behavior, dog benefits and escape options |
@@ -116,37 +116,42 @@ The pattern repeats every 30 days. An eclipse replaces the Blood Moon in that ma
 
 - Goblins raid from the start; each other enemy type joins raids once provoked ([RAIDS.md](RAIDS.md)). Enemy types are revised later with the enemy system. Raiders go for the farm, not the player: some steal, others break fences to get into the yard. Each turns on the player who comes within its spotting range.
 - **Routes:** at night, goblins cross the river freely and some use the bridge; some enemies fly; some appear directly in the meadow (summoned or through portals). The bridge is not a chokepoint, so defense centres on the yard and paddock fences.
-- The midnight retreat ends an ordinary raid. Outer-zone night dangers remain; Blood Moons last the full night.
+- **Directional waves & diegetic night readability:** early raids attack from 1 telegraphed flank, scaling to multiple flanks on high Threat or Blood Moons. Night defense stays readable without a minimap via glowing raider eyes, loud 3D audio cues (splintering fences, panicked animals), Bolt flashing a spotlight toward breaches, Loki barking and intercepting thieves, craftable fence-post lanterns, and a **separate inner paddock** behind the outer yard fence.
+- Waves inside each scheduled forecast period are fought until cleared; Blood Moons last the full night until dawn. Outer-zone night dangers remain.
 - Fences and barricades are defenses. A lost fight can leave the home damaged and require repairs.
-- **Away on a raid night:** the raid happens anyway. Raiders go for the farm, not the player, and the longer it is unguarded, the more they sabotage and sack it: animals outside and some penned ones are stolen, and fences take damage scaled to the raid. Coming home late, the player can still fight the rest ([RAIDS.md](RAIDS.md#at-the-farm)). The drone reports the raid while the player is away. Not being home when the raid ends loses it, with the same Token loss as a knock-out, but Threat doesn't change ([RAIDS.md](RAIDS.md#losing-a-raid)). The morning shows the result: broken fences, missing animals and the drone's report.
+- **Away on a raid night:** the raid happens anyway. Raiders go for the farm, not the player, and the longer it is unguarded, the more they sabotage and sack it: animals outside and breached penned ones are stolen, uncollected produce is looted, and fences take damage scaled to the raid. Coming home late, the player can still fight the rest ([RAIDS.md](RAIDS.md#at-the-farm)). The drone reports the raid while the player is away. Not being home when the raid ends loses it, causing maximum physical sack damage (broken fences, stolen animals/produce) and a ransacked next-morning Daily Box, without lowering Threat ([RAIDS.md](RAIDS.md#losing-a-raid)). The morning shows the result: broken fences, missing animals and the drone's report.
 - **Stolen animals** are taken deep into the outer zone. The player has 3 days to bring one back before it is lost forever, or can buy a new one. Where they are kept (camps) is designed later.
-- Light protects against the Dark, not ordinary enemies. Campfires and torches provide light; fuel and any other effects are not settled.
+- Light protects against the Dark, not ordinary enemies. Campfires, torches and fence-post lanterns provide light; fuel and any other effects are not settled.
 
 ## Sleep & sanity
 
-- **When to sleep:** on quiet nights at any time; on raid nights after midnight; on Blood Moons not at all.
-- **Sleep restores sanity per hour slept:** a full night on quiet nights, less after a raid, none on a Blood Moon. Night fishing and other night activities trade sleep for rewards. The quiet night after a Blood Moon is the recovery.
-- Upgrades can raise the sanity restored per hour of sleep.
+- **When to sleep:** on quiet nights at any time; on raid nights during **empty forecast periods** (naps) or after the night's last wave; on Blood Moons not at all.
+- **Sleep restores sanity per hour slept:** a full night on quiet nights, less between or after raid periods, none on a Blood Moon. Night fishing and other night activities trade sleep for rewards. The quiet night after a Blood Moon is the recovery.
+- **Lack-of-sleep curve:** tuned so waking at 06:00 hits 0% Sanity around **04:00–06:00** (all-nighters / Blood Moon dawn), with campfire light and drinks (coffee, tea) helping stave off late-night Sanity drain.
+- Upgrades and warm wool bedding can raise the sanity restored per hour of sleep.
 - Sanity's effects and drain rates are refined later.
 
 ## Farm, food & services
 
-- Crops and plants grow inside the fence. Animal products, harvests and fish support cooking, eating where applicable, or selling.
-- Animals drop produce where they are; freely roaming animals produce faster. Drops never despawn, and each animal stops producing at a cap of uncollected drops. Feeding, rates, the cap size and species-specific outputs need detail.
+- Crops and plants grow inside the fence. Physical animal products (milk, eggs, wool, roaming-only pig truffles), harvests and fish support cooking and brewing (feeding Hunger, Thirst, Sanity and warm bedding), or selling for Tokens.
+- Animals drop physical produce where they are; freely roaming animals produce faster (pigs dig truffles only when roaming). Drops never despawn, and each animal stops producing at a cap of uncollected drops. Feeding, rates, the cap size and exact recipes need detail.
 - A **trading station with a cute robot** sells and buys. Sales pay immediately. Every item, ammunition included, has a daily stock limit.
-- **Deposits:** items deposited with the service robots are safe; this is the home stash. Deposited Tokens are safe too, except from the Token loss when a raid is lost (see [Resources & failure](#resources--failure)).
-- **Daily box:** each morning, pick one free box out of three. See [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md#daily-box).
-- **Upgrades** are the player's main way to improve (see below).
-- **Robots:** the trading robot is home from the start, one more robot is found in the meadow, and the rest are broken robots rescued in the outer zone. Each one brought home opens a station (gunsmith, mechanic, cook, collector…), inspired by Escape from Duckov's home facilities and Enshrouded's rescued craftspeople. Details later.
-- **Crafting** stays as simple as Escape from Duckov: a workbench with tiers, guns and defenses per tier, ammunition from gunpowder. Few materials and recipes.
-- **Defenses** are built on fixed spots around the yard and paddock; no freeform building.
+- **Deposits:** items **and Tokens** deposited with the service robots are **100% safe** from outer-zone death and lost raids; this is the home stash.
+- **Daily box:** each morning, pick one free box out of three (unless ransacked by a lost raid). See [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md#daily-box).
+- **4-way progression split** (non-overlapping):
+  - **Upgrade tree (Tokens):** player body, novice-to-survivor techniques, farm/daily-box perks and HUD unlocks (see below).
+  - **Rescued robots (discovery):** home stations (trading/deposit, upgrades, gunsmith/workbench, kitchen, collector robot, fast-travel portal) and late-game chore automation.
+  - **Outer-zone loot & crafting (region materials):** the 11-gun progression ladder, attachments, backpacks, armor and fence tiers — never pure Token purchases.
+  - **Boss Rings (1 active, swapped at home):** rule-bending powers earned from region bosses.
+- **Crafting** stays as simple as Escape from Duckov: a workbench with tiers, guns and defenses per tier, ammunition from gunpowder, and a cooking spot for meals and drinks. Few materials and recipes.
+- **Defenses** are built on fixed spots around the yard and inner paddock; no freeform building.
 
 See [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md) for confirmed decisions, presentation proposals and remaining economy questions.
 
 ## Player, combat & progression
 
-- **Survival meters:** HP, Hunger, Stamina and Sanity. Stamina supports sprinting and fighting. Sanity drains in darkness and is restored by sleep (see above).
-- **Growth:** one **upgrade tree** (user, 2026-11-29: the skill tree and upgrades are the same thing), bought at home with Tokens, plus gear make the player and home more capable, for example surviving the river, more sanity per hour of sleep and a better daily box. The same menu gives back the HUD ([HUD earned back](#hud-earned-back)). Perk cards, Luck and the cat are later extras in [IDEAS.md](IDEAS.md#extras--nice-to-have).
+- **Survival meters:** HP, **Hunger, Thirst, Stamina, Sanity and carried weight** (with food, drink and cooking as core survival support). Stamina supports sprinting and fighting. Sanity drains from darkness and lack of sleep, and is restored by campfire light, comfort and sleep (see above).
+- **Growth:** one **upgrade tree** (user, 2026-11-29: the skill tree and upgrades are the same thing), bought at home with Tokens, improves the player's body, novice penalties, farm perks and HUD ([HUD earned back](#hud-earned-back)), while gear/gun progression comes from outer-zone loot & crafting, stations come from rescued robots, and rule-bending powers come from Boss Rings. Perk cards, Luck and the cat are later extras in [IDEAS.md](IDEAS.md#extras--nice-to-have).
 - **Starts weak:** more recoil, jams and slower work; upgrades and gear improve them. A timed input helps clear jams. Exact starting severity needs balancing.
 - **Limited ammunition:** buy it from the trading robot within its daily stock, loot it from enemies or craft it from gunpowder. Melee and tools such as an axe are what the player falls back on when the guns run dry; melee can get more weight than a bare fallback.
 - **Guns** will get rarity and attachments later.
@@ -167,7 +172,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 | Damage numbers | None | Visible through an unlock |
 
 - **Later, nice to have:** raid direction indicator, enemy health bars.
-- **Unlocking:** each HUD element is a node in the upgrade tree, bought in the same menu as every other upgrade (user, 2026-11-29). Unconfirmed suggestions (early dot, cues before each upgrade, always-on basics, intro, assist setting) are in [IDEAS.md](IDEAS.md#hud-taken-by-the-ai-lord-earned-back-user-2026-11-09).
+- **Strict Day-1 strip & unlocking:** Day 1 strictly starts with no hip-fire crosshair, no ammo counter, no clock and no damage numbers — leaning on ADS, strong diegetic cues (mag-check, last-rounds click, sun/audio cues), clear intro staging and an optional accessibility toggle. Each HUD element is a node in the upgrade tree, bought in the same menu as every other upgrade (user, 2026-11-29). Unconfirmed suggestions (tier contents, always-on basics, intro pacing) are in [IDEAS.md](IDEAS.md#hud-taken-by-the-ai-lord-earned-back-user-2026-11-09).
 
 ## World & companions
 
@@ -181,16 +186,16 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 ## Resources & failure
 
-- **Resources:** Tokens, wood, food, farm products, materials, ammunition and equipment. Trees regrow; their timing is not fixed.
-- **Deposits** with the service robots are safe from death and lost raids, except Tokens: losing a raid costs a share of all Tokens.
-- **What you carry is at risk**, Tokens included.
-- **Losing a raid** (knocked out at home, or not home when it ends): X% of all your Tokens, deposited ones included (upgrades lower X), and some animals; the home takes damage. Losing a Blood Moon or an eclipse costs more. Exact shares are open. A knock-out also means waking the next morning having lost part of the items you carry, and lowers the Threat level ([RAIDS.md](RAIDS.md#losing-a-raid)).
-- **Death in the outer zone:** respawn at home. Proposed, to review: 50–70% of carried loot drops into a recoverable grave, a second death loses the grave, and equipped melee and the dog's backpack are protected; an alternative is in [IDEAS.md](IDEAS.md#scope-economy-and-failure).
+- **Resources:** Tokens, wood, food, drinks, farm products, materials, ammunition and equipment. Trees regrow; their timing is not fixed.
+- **Deposits** (both items and Tokens) with the service robots are **100% safe** from death and lost raids.
+- **What you carry is at risk**, including equipped guns and carried Tokens.
+- **Losing a raid** (knocked out at home, or not home when it ends): **no vault Token tax** — deposited Tokens stay safe. Raiders smash fences and structures, steal animals (including penned ones if the inner paddock is breached) and uncollected produce/crops, and **ransack the next morning's Daily Box** (no free box tomorrow). A knock-out also drops part of carried items/Tokens and lowers the Threat level; being away does not lower Threat ([RAIDS.md](RAIDS.md#losing-a-raid)).
+- **Death in the outer zone:** respawn at home. **Full hardcore Duckov one-grave rule:** 100% of carried items **including equipped guns and carried Tokens** drop into one recoverable grave (latest grave only, no timer; a drowned grave washes onto the nearest bank). **Only equipped melee and the dog's backpack stay safe.**
 - **Structures:** buildings and upgrades are kept, but damage can require repair.
 
 ## Endings
 
-- **One way to win:** collect every region boss's key, then defeat the ultimate AI boss in the final zone. Tokens buy supplies and upgrades only.
+- **One way to win:** collect every region boss's **Boss Ring**, then defeat the ultimate AI boss in the final zone's **Unleashed Loadout gauntlet** (post-EA-launch). Tokens buy supplies and upgrades only.
 - **Ending 1:** after defeating the ultimate AI boss, leave for reality in 2018, the protagonist's personal happier year and a chance to change the future. Time-travel details remain open.
 - **Ending 2:** after the same boss victory, choose to stay in the surviving sandbox and continue life at the farm. Memories remain; later access to the encounter/exit choice is intended, with replay and post-victory threat rules open. See [STORY.md](STORY.md) for the full structure.
 
@@ -198,17 +203,17 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 | Area | Needed decision |
 | --- | --- |
-| World | What the final zone is and how its boss run plays, region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
+| World | Final zone layout and Unleashed Loadout overcharge drops (post-EA-launch), region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
 | Raids | Balance values in [RAIDS.md](RAIDS.md#open), the forecast board's Blood Moon countdown |
 | Major events | Warnings, stages and rewards; eclipse enemies and boss with the enemy-system revision |
-| Bosses | Each region boss's identity, summoning, rewards and difficulty steps |
-| Animal safety | Paddock protection after a breach, rescuing stolen animals in the outer zone |
-| Farm and trade | Production rates, drop cap, recipes, prices, daily stock sizes and purchase delivery timing |
+| Bosses | Each region boss's identity, summoning, Boss Ring powers, rewards and difficulty steps |
+| Animal safety | Paddock breach pacing, rescuing stolen animals in the outer zone |
+| Farm and trade | Production rates, drop cap, cooking/drink recipes, prices, daily stock sizes and purchase delivery timing |
 | Services | Rescued-robot roster, station functions, robot presentation and station layout |
-| Progression | The upgrade tree's nodes, branches and costs (HUD elements included), crafting tiers and recipes, gear balance; what each HUD tier shows |
+| Progression | The upgrade tree's nodes, branches and costs (HUD elements included), crafting tiers and 11-gun ladder recipes, gear balance; what each HUD tier shows |
 | Ending | Ultimate boss identity, whether and where the truth about occupied reality is revealed, time travel, final presentation and post-victory/replay rules (STORY); how the first Early Access version ends (at the last region boss it has, or no ending yet) |
-| Failure | The Token loss (X%) and shares lost when knocked out, the outer-zone grave, structure damage and economic recovery |
-| Sanity and weather | Effects and rates, refined later |
+| Failure | Carried share lost when knocked out at home, structure repair costs and economic recovery |
+| Needs, sanity & weather | Hunger/Thirst/Sanity/weight balance, cooking/drink rates, weather effects, refined later |
 
 ## References
 
@@ -216,8 +221,8 @@ References inform specific aspects of the design; they do not commit the game to
 
 | Game | Reference purpose |
 | --- | --- |
-| Escape from Duckov | First-person adaptation of preparing at home, risking carried loot and returning; death without losing the whole game; home facilities and simple crafting; searchable loot containers |
-| Valheim | Regions with their own bosses; boss trophies as keys; raids that change with progression |
+| Escape from Duckov | First-person adaptation of preparing at home, risking carried loot and returning (one-grave corpse run); death without losing the whole game; home facilities and simple crafting; searchable loot containers |
+| Valheim | Regions with their own bosses; boss trophies/powers (one active); raids that change with progression |
 | Enshrouded | Rescued craftspeople who open crafting stations at home |
 | Thronefall / Kingdom Two Crowns | Daytime investment, protecting income and a readable defense rhythm |
 | 7 Days to Die | A fixed Blood Moon cadence that players prepare for |
@@ -226,4 +231,4 @@ References inform specific aspects of the design; they do not commit the game to
 | DREDGE | Tempting excursions, preparation and danger after dark |
 | Village 51 | Combining first-person shooting and base defense |
 | Chop Chop Inc. | Regrowing trees and office-worker-to-survivor humor |
-| Megabonk | The final-boss run: run-and-gun with level-ups during the run, manual aiming retained |
+| Megabonk | Inspiration for the frantic run-and-gun energy and manual aiming of the final zone's Unleashed Loadout gauntlet (using the player's own gear + overcharge drops, no separate roguelite XP system) |
