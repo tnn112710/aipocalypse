@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents (Claude Code, Codex, Antigravity…) working in this repository. This is the single source of truth: `.claude/CLAUDE.md` only imports it. Edit this file, not that one.
+Guidance for AI coding agents (Claude Code, Codex, Antigravity…) working in this repository. This is the single source of truth: `.claude/CLAUDE.md` only imports it. Edit this file, not that one. Keep it under 24,000 bytes: Antigravity truncates larger rule files (move detail to `docs/technicals/`).
 
 ## Project
 
@@ -10,7 +10,7 @@ Guidance for AI coding agents (Claude Code, Codex, Antigravity…) working in th
 
 **Polish levels:** each area has an effort level (Very High / High / Medium / Low) in `docs/ROADMAP.md` → "Polish levels". Scale work to it, and ask before polishing an area beyond its level.
 
-**Editor control: Unity CLI** (`unity`, via the `com.unity.pipeline` package). The deprecated Unity MCP is not used. The CLI's docs ship with the package in `Library/PackageCache/com.unity.pipeline@*/Documentation~/` (`commands/`, `authoring-commands.md`, `testing.md`, …); in Claude Code, also load the official `unity:unity-cli` skill. Read them before editor work.
+**Editor control: Unity CLI** (`unity`, via the `com.unity.pipeline` package). The deprecated Unity MCP is not used. The CLI's docs ship with the package in `Library/PackageCache/com.unity.pipeline@*/Documentation~/` (`commands/`, `authoring-commands.md`, `testing.md`, …). Read them before editor work (Claude Code also has the `unity:unity-cli` skill).
 
 ```bash
 P="$(cygpath -w "$PWD")"                                    # Git Bash: the CLI doesn't match /d/... paths
@@ -23,48 +23,36 @@ unity command --project-path "$P" test run --mode editor
 bash .claude/hooks/check-undeclared-packs.sh                # vendor folders missing from ASSETS/PLUGINS.md
 ```
 
-- Drive the live editor with `unity command` (scenes, GameObjects, components, prefabs, assets, captures, console) instead of hand-editing `.unity`/`.prefab`/`.asset` YAML: `script run` for bulk/plugin work, `script eval` for one-liners, `capture scene_view|game_view --output-path <scratchpad>/x.png` to check results (the game view needs an open Game window). `unity command` lists the groups, `unity command <group>` a group's commands. Older docs may use pre-rename flat names (`run_script`, `run_tests`, `set_autotick`); the CLI error names the replacement.
+- Drive the live editor with `unity command` (scenes, GameObjects, components, prefabs, assets, captures, console) instead of hand-editing `.unity`/`.prefab`/`.asset` YAML: `script run` for bulk/plugin work, `script eval` for one-liners, `capture scene_view|game_view --output-path <scratchpad>/x.png` to check results (the game view needs an open Game window). `unity command` lists the groups, `unity command <group>` a group's commands.
 - Only one agent drives the editor at a time. When two agents work in parallel, use separate branches/worktrees.
 
-**Editor gotchas** (learned the hard way):
-
-- Play mode freezes while the editor is unfocused (`runInBackground` is off): after entering play, `script eval` `Application.runInBackground = true` (runtime only, not saved).
-- Keyboard/mouse reach the game only while the Game view has focus. For scripted play tests drive input with a virtual gamepad (`InputSystem.AddDevice<Gamepad>` + `QueueStateEvent`).
-- Right after `script recompile`, poll `script recompile_status` before anything else; a command during the domain reload fails with "Connection reset by server".
-- The first frame after a `script run` includes its in-memory compile (~0.5 s): skip it when measuring. For clean editor perf numbers hide the Hierarchy window (it rebuilds per change and spikes with ~16k objects).
-- Captures: `capture screenshot` is gone. Use `capture scene_view` / `capture game_view` with `--output-path` set outside `Assets/` (absolute or project-relative; under `Assets/` it imports the image), or without it to get the PNG inline.
-- The Scene view camera only follows `LookAtDirect` / `AlignViewToObject` when the window repaints, which doesn't happen while Unity is unfocused, so a capture right after shows the old pose. When posing it from a script, also set `view.camera.transform` (and its FOV and clip planes) yourself.
-- In Git Bash, heredocs containing an apostrophe break; write edit scripts to a file and run that.
-- **Save only what you wrote.** Never `AssetDatabase.SaveAssets()` in editor scripts: it writes every dirty asset in the editor, e.g. vendor materials upgraded in memory, or WorldMap's 59 MB LFS TerrainData through MicroVerse's save hook. Save each asset with `AssetDatabase.SaveAssetIfDirty(asset)` (importers: `WriteImportSettingsIfDirty` + `ImportAsset`), then check `git status` for unrelated files.
-- **Values that change in memory and get saved by accident:** URP's material validation copies `_BaseColor` into the legacy `_Color` of loaded vendor URP Lit materials (e.g. Polygon-Mega Survival Tools `Red.mat`), and reopening WorldMap (the end of a test run, leaving Play) marks them dirty; the next save writes them (a `script recompile` refresh, a play-mode test run, a build). After Play, WorldMap's COZY cirrus texture (null) and MicroSplat `reenabled` (true) stay in the edit scene without dirtying it, and the next scene save writes them. Before saving the scene, reopen it if you played; revert stray vendor files in `git status`.
-- `test run` blocks the editor on a modal "Scene(s) Have Been Modified" dialog when an open scene is dirty (the CLI just times out). Check `SceneManager.GetActiveScene().isDirty` first and ask the user before discarding anything.
-- The EditMode test assembly is editor-only, so its MonoBehaviours can't be added to GameObjects; a test component goes in the PlayMode test assembly (see `ControllerHitRelay`).
+**Editor gotchas:** traps and shell differences (Git Bash vs PowerShell) are in `docs/technicals/EDITOR_GOTCHAS.md`. Read it before editor work.
 
 ## Skills
 
-Skills live in **`.agents/skills/<name>/SKILL.md`** (Codex reads this path; `.claude/skills` is a symlink to it — needs `git config core.symlinks true` and Windows Developer Mode on each clone). **Before working in an area below, read the matching `SKILL.md`** (and its `references/` when it points there). They are checked against the installed package sources; where a skill conflicts with this file or `docs/technicals/`, the project docs win.
+Skills live in **`.agents/skills/<name>/SKILL.md`** (Codex and Antigravity read this path; `.claude/skills` is a symlink to it for Claude Code). **Before working in an area below, read the matching `SKILL.md`** (and its `references/` when it points there). They are checked against the installed package sources; where a skill conflicts with this file or `docs/technicals/`, the project docs win.
 
 | Skill | Read before |
 | --- | --- |
-| `aipocalypse-architecture` | Registrations, scopes, installers, injection; gameplay events (MessagePipe); any async/await, delays, pause; C# touching serialization, statics, play-mode hooks, build defines or Unity 6.6 APIs |
-| `aipocalypse-enemy-ai` | Any enemy/companion/animal/NPC movement or AI decision, and designing behaviours: EnemySystem, Behavior Designer Pro trees ticked by `EnemyManager` and built from text specs (`TreeKit`), A* `FollowerEntity`, navmesh, spawning and raids, targeting, the GDD behaviour catalogue and AI building blocks |
-| `aipocalypse-characters` | Adding, swapping or animating any character model (enemy, NPC, companion, animal), from any vendor: model vs entity prefab, the animator parameter contract and `CharacterKit`, `EnemyAnimator`, verifying looks and animation |
-| `aipocalypse-gun-animation` | Adding, animating or re-baking a gun, or changing the first-person arms, hand set, grips or gun poses: reloads retargeted from the KINEMATION pack, generated jam-clearing clips, animating a block-out, borrowed holds, the work pose, reviewing every gun from the player camera |
-| `tools-unity-feel` | Game feel / feedbacks (allowed vs banned feedbacks; points to Feel's own skills) |
-| `tools-unity-broaudio` | Any sound, music or ambience: `AudioService`, `SoundID`s, BroAudio libraries (points to BroAudio's `CLAUDE.md`), audio import presets, editing clips with Audio Tools |
-| `tools-unity-map-generation` | Building or changing a map: layout from a concept, generated heights/water/vegetation/boundary/dressing, rebuilds, map art packs and perf, and how MicroVerse is used here (the WorldMap generator; step runner and MicroVerse kit in `scripts/`) |
-| `tools-unity-stylized-water` | Any Stylized Water 3 work: water bodies, RiverModeler rivers, waterfalls, underwater, height queries, water materials and perf |
-| `tools-unity-cozy` | Any sky, cloud, fog, weather, eclipse, sun / moon or time-of-day look work, or anything touching COZY 4: COZY draws while `WorldClock` decides, the bridge, fog modes, what stays first-party, COZY settings and traps |
-| `tools-unity-shader-graph` | Any shader or material effect: creating or editing Shader Graphs (agents use its `ShaderGraphKit`), copying vendor graphs into `_Game`, AllIn1 Shader Nodes, custom HLSL nodes, shader values driven from C#, keywords and variants |
-| `tools-unity-synty-characters` | Synty characters and clips: building / customizing Sidekick characters without the window (`SidekickKit`), Sidekick and Polygon packs, Base / Goblin Locomotion clips, vendor traps |
-| `tools-unity-animation-rigging` | Any IK, aim / look-at, hand-on-weapon, foot grounding, secondary motion, arms / forearms or rig-driven clip work: Animation Rigging rigs built from code, manual evaluation, baking rigs into clips (`RigKit`), Control Rig Pro and its traps |
-| `tools-unity-deepvoice` | Any spoken line, voice-over or character voice: DeepVoice Pro's cloud text-to-speech window (the user presses Generate, private invoice number, character quota), the candidate → listen → promote flow for final voice lines, line sheets, prompt tricks, routing an accepted clip into BroAudio |
+| `aipocalypse-architecture` | DI scopes, installers, events, async / delays / pause, serialization, statics, Unity 6.6 APIs |
+| `aipocalypse-enemy-ai` | Enemy / companion / animal / NPC movement and AI: EnemySystem, BD Pro trees (`TreeKit`), A*, spawning, raids |
+| `aipocalypse-characters` | Adding, swapping or animating a character model: prefabs, animator contract, `CharacterKit` |
+| `aipocalypse-gun-animation` | Guns, first-person arms, grips, poses, reload clips, `ReloadRetarget` |
+| `tools-unity-feel` | Game feel and feedbacks (allowed vs banned) |
+| `tools-unity-broaudio` | Any sound, music, ambience, `SoundID`, audio presets, Audio Tools |
+| `tools-unity-map-generation` | Building or changing a map: the WorldMap generator, rebuilds, MicroVerse use here |
+| `tools-unity-stylized-water` | Stylized Water 3: water bodies, rivers, waterfalls, underwater, water perf |
+| `tools-unity-cozy` | COZY 4: sky, clouds, fog, weather, eclipse, sun / moon, time-of-day look |
+| `tools-unity-shader-graph` | Shaders and material effects: `ShaderGraphKit`, vendor graphs, HLSL nodes, keywords |
+| `tools-unity-synty-characters` | Synty / Sidekick characters (`SidekickKit`), Synty clips, vendor traps |
+| `tools-unity-animation-rigging` | IK, aim, foot grounding, secondary motion, baking rigs (`RigKit`), Control Rig Pro |
+| `tools-unity-deepvoice` | Spoken lines and voice-over: DeepVoice Pro flow, line sheets, routing into BroAudio |
 
-The project skills hold only what is specific to this repo. Library detail lives in generic user-scope skills in Claude Code (`~/.claude/skills/`): `unity-vcontainer`, `unity-messagepipe`, `unity-unitask`, `unity-6-new-apis`, `unity-behavior-designer-pro`, `unity-astar`, `unity-microverse`, `unity-cozy-weather` (COZY 4), `unity-optimization-pc` for measuring or optimising performance, and `unity-audio-import-optimization` for audio import presets. Design: `game-design` and `open-world-design` (engine-neutral). Behavior Designer via the Atlas MCP: `build-opsive-behavior`, `diagnose-opsive-problem`, `review-opsive-code`. Opsive's own BD Pro skills in `Packages/com.opsive.behaviordesigner/Skills/` are reference only (not registered): their facts are merged into `unity-behavior-designer-pro`. The project skills point to them, and the project skill wins: open a library skill only for API detail the project skill lacks, not by default. When they are not available (other agents, other machines), read the package source under `Packages/` or `Library/PackageCache/` instead of guessing.
+The project skills hold only what is specific to this repo. Library detail lives in generic user-scope skills (Claude Code: `~/.claude/skills/`; Antigravity: `~/.gemini/config/skills/`): `unity-vcontainer`, `unity-messagepipe`, `unity-unitask`, `unity-6-new-apis`, `unity-behavior-designer-pro`, `unity-astar`, `unity-microverse`, `unity-cozy-weather`, `unity-optimization-pc`, `unity-audio-import-optimization`, and (design, engine-neutral) `game-design`, `open-world-design`. The project skill wins over a library skill: open one only for API detail the project skill lacks. When they are not available (other agents, other machines), read the package source under `Packages/` or `Library/PackageCache/` instead of guessing.
 
-Plugin skills that conflict with this project, ignore them: `unity:initialize-ai-navigation` (NavMesh; enemies use A*), `unity:audio-setup-mixers` and `unity:optimize-audio` (BroAudio and `unity-audio-import-optimization` own audio), `unity:ui-uitk` (game UI is uGUI). Generic `oss-unity` skills yield to the project and user skills above.
 
-To add a skill: create `.agents/skills/<name>/SKILL.md` with `name` and `description` frontmatter, and add a row here. The `tools-unity-*` skills started from [tjboudreaux/cc-plugin-unity-gamedev](https://github.com/tjboudreaux/cc-plugin-unity-gamedev) (MIT, `.agents/skills/THIRD_PARTY_LICENSE-unity-gamedev.txt`).
+
+To add a skill: create `.agents/skills/<name>/SKILL.md` with `name` and `description` frontmatter (Antigravity needs `description`) and add a row here. The `tools-unity-*` skills started from [tjboudreaux/cc-plugin-unity-gamedev](https://github.com/tjboudreaux/cc-plugin-unity-gamedev) (MIT, license in `.agents/skills/`).
 
 ## Where things live
 
@@ -132,8 +120,8 @@ When writing code, the user's prompt is the spec.
 ## Keeping docs current
 
 - When you add or change a core system (data structures, gameplay flow, system boundaries), update the relevant section of this file or `docs/` in the same change. Keep this file high-level; put detail in `docs/`.
-- `docs/gdd/` — game design. Design intent: `docs/gdd/GDD.md` is the index of per-topic files; `docs/gdd/ONE_PAGE.md` is the one-page summary; start with `docs/gdd/CORE.md` (pitch, pillars, core loop). `docs/gdd/official/` holds the finalized design (user-promoted, no open items); the other topic files are working draft. `docs/gdd/IDEAS.md` is a draft scratchpad, not canon — never implement from it unless explicitly asked.
-- `docs/technicals/` — one doc per system; read the one you touch: `ARCHITECTURE` (layout, data flow), `CODE_STRUCTURE` (script map — update whenever you add, move or remove a script), `PLUGINS`, `ASSETS`, `SYNTY_CATALOG` (Synty packs not yet imported), `UI` (HUD), `EQUIPMENT` (items, hotbar), `WEAPONS`, `HANDS` (first-person grips, poses, clips), `CASTLE_BRAVO_GUNS` (every gun in the gun pack rated by how hard its reload is to animate; check before adding a gun), `ENVIRONMENT` (world map), `DAYNIGHT`, `WEATHER` (sky weathers, wind levels, rain / wind / thunder sound), `DEFENSE` (fences, gates, breaking in, repair), `RAIDS` (raids, spawning schedule, death costs time), `FORECAST` (the night forecast and its board in the yard), `SPAWNING` (spawning and pooling anything, formations, air and water placement, open-world population, ambient flocks), `CONSOLE` (dev console, cheats), `DEBUG` (other debug tools), `BUILD` (player builds: build configs, Autobuild window, `ENABLE_CHEAT`), `SAVE` (save slots, autosave, pause and main menus, adding a system to the save), `CAMPFIRE` (the yard campfire: wood, fuel hours, lighting and putting out, the pile, the fuel bar), `SLEEP` (beds, the wake-up clock, the raid limit, the lie-down sequences), `NEEDS` (hunger, thirst, sanity, carried weight; every player stat as an upgradeable `StatId`), `ROBOTS` (the home robots: spots, greeting, the whistle, reactions, raids, the robots-only door, adding menu, working or flying robots), `ANIMALS` (farm animals: the pen, gate and bell, the pasture, Tokens they earn and hand over), `DOGS` (the companion dog Loki: following, the command wheel, stay, its dog house, the whistle, jumping the fence), `LOCALIZATION` (string tables edited as CSVs, languages, `Loc` / `Text()`, fonts per language), `TESTING` (test layers, starting tests from scenario states instead of a fresh save, save fixtures, soak bot; mostly planned).
+- `docs/gdd/` — game design: `GDD.md` indexes the per-topic files, `ONE_PAGE.md` is the summary, start with `CORE.md`. `official/` is the finalized design (user-promoted); the other files are working draft; `IDEAS.md` is a scratchpad, never implement from it unless asked.
+- `docs/technicals/` — one doc per system, indexed in `docs/technicals/README.md`; read the one you touch. `CODE_STRUCTURE` (script map): update whenever you add, move or remove a script.
 - Current milestone/tasks: `docs/ROADMAP.md`.
 
 ## Code style

@@ -1,0 +1,18 @@
+# Editor gotchas
+
+Traps in driving the Unity editor from an agent (learned the hard way). Read before any `unity command` work; `AGENTS.md` links here.
+
+- **Shell:** the commands in `AGENTS.md` are written for Git Bash (Claude Code, Codex). Antigravity (`agy`) runs PowerShell on Windows: use `$P = (Get-Location).Path` instead of `cygpath`, `;` instead of `&&`, and `bash .claude/hooks/check-undeclared-packs.sh` still works. The `unity:unity-cli` skill is Claude Code only; read the CLI docs in `Library/PackageCache/com.unity.pipeline@*/Documentation~/` instead.
+- Play mode freezes while the editor is unfocused (`runInBackground` is off): after entering play, `script eval` `Application.runInBackground = true` (runtime only, not saved).
+- Keyboard/mouse reach the game only while the Game view has focus. For scripted play tests drive input with a virtual gamepad (`InputSystem.AddDevice<Gamepad>` + `QueueStateEvent`).
+- Right after `script recompile`, poll `script recompile_status` before anything else; a command during the domain reload fails with "Connection reset by server".
+- The first frame after a `script run` includes its in-memory compile (~0.5 s): skip it when measuring. For clean editor perf numbers hide the Hierarchy window (it rebuilds per change and spikes with ~16k objects).
+- Captures: `capture screenshot` is gone. Use `capture scene_view` / `capture game_view` with `--output-path` set outside `Assets/` (absolute or project-relative; under `Assets/` it imports the image), or without it to get the PNG inline.
+- The Scene view camera only follows `LookAtDirect` / `AlignViewToObject` when the window repaints, which doesn't happen while Unity is unfocused, so a capture right after shows the old pose. When posing it from a script, also set `view.camera.transform` (and its FOV and clip planes) yourself.
+- In Git Bash, heredocs containing an apostrophe break; write edit scripts to a file and run that.
+- **Save only what you wrote.** Never `AssetDatabase.SaveAssets()` in editor scripts: it writes every dirty asset in the editor, e.g. vendor materials upgraded in memory, or WorldMap's 59 MB LFS TerrainData through MicroVerse's save hook. Save each asset with `AssetDatabase.SaveAssetIfDirty(asset)` (importers: `WriteImportSettingsIfDirty` + `ImportAsset`), then check `git status` for unrelated files.
+- **Values that change in memory and get saved by accident:** URP's material validation copies `_BaseColor` into the legacy `_Color` of loaded vendor URP Lit materials (e.g. Polygon-Mega Survival Tools `Red.mat`), and reopening WorldMap (the end of a test run, leaving Play) marks them dirty; the next save writes them (a `script recompile` refresh, a play-mode test run, a build). After Play, WorldMap's COZY cirrus texture (null) and MicroSplat `reenabled` (true) stay in the edit scene without dirtying it, and the next scene save writes them. Before saving the scene, reopen it if you played; revert stray vendor files in `git status`.
+- `test run` blocks the editor on a modal "Scene(s) Have Been Modified" dialog when an open scene is dirty (the CLI just times out). Check `SceneManager.GetActiveScene().isDirty` first and ask the user before discarding anything.
+- The EditMode test assembly is editor-only, so its MonoBehaviours can't be added to GameObjects; a test component goes in the PlayMode test assembly (see `ControllerHitRelay`).
+- Older docs may use pre-rename flat command names (`run_script`, `run_tests`, `set_autotick`); the CLI error names the replacement.
+- Antigravity reads user-scope skills from `~/.gemini/config/skills/` and ignores links there. `bash AgentScripts/sync-antigravity-user-skills.sh` copies the ones `AGENTS.md` names from `~/.claude/skills/`; re-run it after editing one.
