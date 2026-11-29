@@ -4,6 +4,7 @@ Project guidance is shared with other agents and lives in the root `AGENTS.md`. 
 
 @../AGENTS.md
 @../docs/technicals/EDITOR_GOTCHAS.md
+@../docs/technicals/CODE_STYLE.md
 
 ## Claude Code only
 

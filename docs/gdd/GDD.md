@@ -19,6 +19,16 @@ Beyond the river, open regions ranked by difficulty each have their own terrain,
 - [IDEAS.md](IDEAS.md) contains unapproved suggestions, extras for later and a clearly marked historical notebook. The fire choice, opt-in fights and the full-cozy path no longer exist.
 - A design decision does not mean that the feature is implemented. Follow the roadmap and technical docs for implementation status, and confirm gameplay work against the user's prompt.
 
+## Working on the design (agents)
+
+- **Questions first.** When the user shares ideas, don't jump into designing: ask clarifying questions, validate, and suggest fixes for bottlenecks. Ideas often arrive in parts ("more to come").
+- **IDEAS.md first.** New ideas and suggestions go into [IDEAS.md](IDEAS.md). Change the topic files above only when the user says to document an idea there; only the user promotes to `official/`.
+- **Tags.** Keep the user's markers. `(???)` means "needs adjusting to fit the game": treat it as an open question and suggest fixes. `[TBD]` topics are postponed: don't push for a decision until the user reopens them. No priority tags (MoSCoW).
+- **Options with a recommendation.** Offer choices and say which one you'd pick and why.
+- **Reference other games when it adds signal:** game, the mechanic, what worked or didn't, what to borrow or avoid. Verify specifics (numbers, exact mechanics, reception) with a web search instead of memory. One or two lines each; in IDEAS.md inline under the idea as `Ref: <Game> — <mechanic>; <takeaway>`.
+- **The player is a learner** (pillar 5): a weak non-expert, not a soldier. Prefer abilities as learned techniques that remove novice penalties (more recoil, jams, slower work) over gear perks; never lock the core verbs (move, shoot, aim, reload). Open: is today's tuning the novice start or the trained end?
+- Keep design docs short and precise.
+
 ## Topics
 
 | File | Covers | Status |
