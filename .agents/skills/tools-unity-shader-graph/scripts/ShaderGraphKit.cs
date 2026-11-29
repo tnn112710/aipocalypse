@@ -13,7 +13,7 @@
 //                                synchronously, and returns the PNG path plus compile messages. Open the PNG.
 //
 // Ops file: {"ops":[ {...}, ... ]}
-//   {"op":"add", "id":"burn", "node":"subgraph:Assets/.../Fade - Burn.shadersubgraph", "x":-700, "y":0}
+//   {"op":"add", "id":"burn", "node":"subgraph:Assets/_Game/.../EdgeGlow.shadersubgraph", "x":-700, "y":0}
 //   {"op":"add", "id":"mul", "node":"Multiply"}       built-in node: class (MultiplyNode, "Node" optional) or menu name
 //   {"op":"property", "id":"amt", "kind":"Float", "name":"Dissolve", "reference":"_Dissolve", "value":"0"}
 //        adds an exposed blackboard property and a node for it. Kinds: Float, Color, HDRColor, Vector4, Texture2D,

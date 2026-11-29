@@ -4,7 +4,7 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 
 - **Importing** follows the usual rule (AGENTS.md → "Ask the user first"): ask, the user imports through the Package Manager (My Assets) into `Assets/_StoreAssets/<Kind>/<Pack>`, then add the ASSETS.md or PLUGINS.md row with a tag.
 - **Fit is not checked here:** many packs are older, Built-in-only, 2D or off-style. Check the store page for URP and Unity 6 support and the style brief before suggesting one.
-- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (90 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
+- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (88 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
 - **Refresh** (after buying, or when asked): see `AgentScripts/AssetStore/README.md`.
 
 ## Contents
@@ -564,8 +564,8 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 | --- | --- | --- | --- |
 | [A+ Grass](https://assetstore.unity.com/packages/vfx/shaders/a-grass-369444) | 4Ydam | Aug 21, 2026 |  |
 | [Advanced Dissolve](https://assetstore.unity.com/packages/vfx/shaders/advanced-dissolve-111598) | Аmazing Assets | Oct 19, 2026 |  |
-| [All In 1 Shader Nodes](https://assetstore.unity.com/packages/vfx/shaders/all-in-1-shader-nodes-346742) | Seaside Studios | Nov 10, 2026 | `Assets/Plugins/AllIn1Assets/AllIn1ShaderNodes`; All In 1 Shader Nodes (Seaside Studios, + `AllIn1Shared`) |
-| [All In 1 Sprite Shader](https://assetstore.unity.com/packages/vfx/shaders/all-in-1-sprite-shader-156513) | Seaside Studios | Nov 25, 2026 | `Assets/Plugins/AllIn1Assets/AllIn1SpriteShader`; All In 1 Sprite Shader (Seaside Studios) |
+| [All In 1 Shader Nodes](https://assetstore.unity.com/packages/vfx/shaders/all-in-1-shader-nodes-346742) | Seaside Studios | Nov 10, 2026 |  |
+| [All In 1 Sprite Shader](https://assetstore.unity.com/packages/vfx/shaders/all-in-1-sprite-shader-156513) | Seaside Studios | Nov 25, 2026 |  |
 | [Amplify Shader Pack](https://assetstore.unity.com/packages/vfx/shaders/amplify-shader-pack-202484) | Amplify Creations | Oct 16, 2026 |  |
 | [AQUIS - Water Toon Shader (Orto & Perspective)](https://assetstore.unity.com/packages/vfx/shaders/aquis-water-toon-shader-orto-perspective-297566) | Auredevgames | Apr 28, 2026 |  |
 | [Artistic Bundle](https://assetstore.unity.com/packages/vfx/shaders/fullscreen-camera-effects/artistic-bundle-272266) | Fronkon Games | Jun 4, 2026 |  |

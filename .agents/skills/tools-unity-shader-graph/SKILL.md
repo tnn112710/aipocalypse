@@ -1,6 +1,6 @@
 ---
 name: tools-unity-shader-graph
-description: Shader Graph in aipocalypse (URP 17.6) — editing graphs without the window (ShaderGraphKit), forking vendor graphs, custom HLSL, AllIn1 nodes, values from C#. Use for any shader or material effect (hit flash, dissolve, rim) or a magenta or dark shader.
+description: Shader Graph in aipocalypse (URP 17.6) — editing graphs without the window (ShaderGraphKit), forking vendor graphs, custom HLSL, effect recipes, values from C#. Use for any shader or material effect (hit flash, dissolve, rim) or a magenta or dark shader.
 ---
 
 # Shader Graph (aipocalypse)
@@ -15,7 +15,7 @@ Shader Graph **17.6.0** on URP 17.6. Agents can't use the Shader Graph window an
 
 | Setting | What it means for a graph |
 | --- | --- |
-| **Forward+**, additional lights + shadows | Use the URP **Lit** target (Unlit only for unlit looks). Lit handles the lantern, the muzzle-flash light, shadows, SSAO, decals and fog by itself. Custom lighting in an Unlit graph (or AllIn1's lighting-model nodes) sees only the main light: black at night. |
+| **Forward+**, additional lights + shadows | Use the URP **Lit** target (Unlit only for unlit looks). Lit handles the lantern, the muzzle-flash light, shadows, SSAO, decals and fog by itself. Custom lighting in an Unlit graph sees only the main light: black at night. |
 | Night is dark | Lit base colour is multiplied by the lights. Anything that must read at night (a hit flash, a glow) also goes to **Emission**. |
 | **Depth Priming: Forced** | Opaque graphs are fine (Shader Graph emits DepthOnly / DepthNormals). An opaque shader without a depth pass renders nothing. |
 | Depth + opaque textures on | Scene Depth / Scene Color nodes work (intersection glow, soft edges, refraction) in transparent graphs. |
@@ -83,31 +83,41 @@ void EnemyFx_half(out half Flash, out half Dissolve) { float f, d; EnemyFx_float
  {"op":"graph","name":"path","value":"Aipocalypse/Characters"},
  {"op":"custom","id":"fx","name":"EnemyFx","file":"<folder>/EnemyFx.hlsl","outputs":"Flash:Float,Dissolve:Float","x":-900,"y":120},
  {"op":"property","id":"flashColor","kind":"HDRColor","name":"Hit Flash Color","reference":"_HitFlashColor","value":"1,1,1,1","x":-900,"y":20},
- {"op":"add","id":"hit","node":"subgraph:Assets/Plugins/AllIn1Assets/AllIn1ShaderNodes/Editor/Nodes/SG/Color Effects/Hit.shadersubgraph","x":-500,"y":-40},
- {"op":"connect","from":"<lerp>.Out","to":"hit.Input Color"},
- {"op":"connect","from":"flashColor","to":"hit.Hit Color"},
- {"op":"connect","from":"fx.Flash","to":"hit.Blend"},
- {"op":"set","port":"hit.Glow","value":"1"},
- {"op":"add","id":"glow","node":"Multiply","x":-500,"y":160},
+ {"op":"property","id":"edgeColor","kind":"HDRColor","name":"Burn Edge Color","reference":"_BurnEdgeColor","value":"4,1.2,0.2,1","x":-900,"y":420},
+ {"op":"add","id":"hit","node":"Lerp","x":-500,"y":-40},
+ {"op":"connect","from":"<lerp>.Out","to":"hit.A"},
+ {"op":"connect","from":"flashColor","to":"hit.B"},
+ {"op":"connect","from":"fx.Flash","to":"hit.T"},
+ {"op":"connect","from":"hit.Out","to":"block:BaseColor"},
+ {"op":"add","id":"glow","node":"Multiply","x":-500,"y":120},
  {"op":"connect","from":"flashColor","to":"glow.A"},
  {"op":"connect","from":"fx.Flash","to":"glow.B"},
- {"op":"connect","from":"glow.Out","to":"block:Emission"},
  {"op":"target","name":"alphaClip","value":"true"},
- {"op":"add","id":"pos","node":"Position","x":-500,"y":360},
+ {"op":"add","id":"pos","node":"Position","x":-700,"y":280},
  {"op":"set","port":"pos.@space","value":"Object"},
- {"op":"add","id":"burn","node":"subgraph:Assets/Plugins/AllIn1Assets/AllIn1ShaderNodes/Editor/Nodes/SG/Alpha Effects/Fade - Burn.shadersubgraph","x":-250,"y":220},
- {"op":"connect","from":"fx.Dissolve","to":"burn.Fade Amount"},
- {"op":"connect","from":"pos.Out","to":"burn.UV"},
- {"op":"set","port":"burn.Tiling","value":"2,2"},
- {"op":"set","port":"burn.Fade Tex","value":"Assets/Plugins/AllIn1Assets/AllIn1ShaderNodes/DefaultTextures/NoiseTextureDefault.png"},
- {"op":"connect","from":"hit.Out","to":"burn.Input RGB"},
- {"op":"connect","from":"burn.Out_RGB","to":"block:BaseColor"},
- {"op":"connect","from":"burn.Out_Alpha","to":"block:Alpha"}
+ {"op":"add","id":"noise","node":"SimpleNoise","x":-500,"y":280},
+ {"op":"connect","from":"pos.Out","to":"noise.UV"},
+ {"op":"set","port":"noise.Scale","value":"30"},
+ {"op":"connect","from":"noise.Out","to":"block:Alpha"},
+ {"op":"connect","from":"fx.Dissolve","to":"block:AlphaClipThreshold"},
+ {"op":"add","id":"edgeIn","node":"Multiply","x":-500,"y":440},
+ {"op":"connect","from":"fx.Dissolve","to":"edgeIn.A"},
+ {"op":"set","port":"edgeIn.B","value":"1.1"},
+ {"op":"add","id":"band","node":"Step","x":-300,"y":360},
+ {"op":"connect","from":"noise.Out","to":"band.Edge"},
+ {"op":"connect","from":"edgeIn.Out","to":"band.In"},
+ {"op":"add","id":"edge","node":"Multiply","x":-150,"y":360},
+ {"op":"connect","from":"band.Out","to":"edge.A"},
+ {"op":"connect","from":"edgeColor","to":"edge.B"},
+ {"op":"add","id":"emission","node":"Add","x":0,"y":200},
+ {"op":"connect","from":"glow.Out","to":"emission.A"},
+ {"op":"connect","from":"edge.Out","to":"emission.B"},
+ {"op":"connect","from":"emission.Out","to":"block:Emission"}
 ]}
 ```
 
 - `target` sets a setting on **every** active target: the Sidekick graph also has a Built-In target, and `alphaClip` on only one leaves URP unclipped. It adds the Alpha / AlphaClipThreshold blocks, as the editor would.
-- The flash also feeds Emission, so it shows at night. The burn edge (`burn.Out_RGB` minus `hit.Out`) is base colour only here: send it to Emission too if it should glow at night.
+- The flash and the burn edge both feed Emission, so they show at night. Dissolve is linear: noise (0–1) is the alpha and the dissolve value the clip threshold, so 0 keeps the whole body and 1 clips it all. The edge is the band just above the threshold (`noise ≤ dissolve × 1.1`), so it is empty at 0.
 - Synty UV0 indexes a small colour palette, so noise from UV0 is blocky: the dissolve samples object-space position instead. Its xy stretches on side faces and swims while the mesh animates; start the dissolve once the death pose has settled, or use 3D noise.
 - Always-on alpha clipping adds `clip()` to the depth and shadow passes of every goblin. Measure it; if it costs, swap to a clipped material only at death.
 
@@ -118,15 +128,22 @@ void EnemyFx_half(out half Flash, out half Dissolve) { float f, d; EnemyFx_float
 - **Never** a `MaterialPropertyBlock` (SRP Batcher, GPU Resident Drawer), and no `renderer.material` in a hot path.
 - **Crowds** (enemies, animals): write from a central tick like `EnemyBodyManager` / `EnemyAnimationManager`, reacting to `DamageDealt`; no `Update`, tween or `MMF_Player` per enemy (`aipocalypse-enemy-ai`, `tools-unity-feel` §6).
 - **On/off at runtime = a value** the graph uses in a lerp / step, not a keyword. Keywords are for per-material choices set in the editor (Shader Feature, local scope).
-- **Time:** the Time node is scaled game time: it stops when paused and slows in hit stop (right for world effects). HUD or pause-menu animation needs an unscaled time global; none exists yet, so add one through `TimeSystem`, not AllIn1's `SetGlobalTime` / `ShaderGlobalTimeController`.
+- **Time:** the Time node is scaled game time: it stops when paused and slows in hit stop (right for world effects). HUD or pause-menu animation needs an unscaled time global; none exists yet, so add one through `TimeSystem`.
 
-## AllIn1 Shader Nodes (PLUGINS.md: Could)
+## Effect building blocks
 
-75 effect sub graphs in `Assets/Plugins/AllIn1Assets/AllIn1ShaderNodes/Editor/Nodes/SG/<Category>/<Name>.shadersubgraph`, added with `"node":"subgraph:<path>"`. `Describe` a sub graph to read its ports; the demo graphs in `AllIn1ShaderNodes/Demo/Graphs/` show each one wired (Describe them too).
+No effect node library is installed (AllIn1 was removed, PLUGINS.md → Rendering): build effects from built-in nodes. A sub graph only saves wiring, not runtime cost: it is flattened into the graph that uses it. When the same few nodes repeat across graphs, the user can make a first-party sub graph (the kit can't create one) and graphs add it with `"node":"subgraph:<path>"`.
 
-- Use the effect nodes (alpha / dissolve, colour, rim, hologram, intersection glow, UV, vertex) inside a URP Lit graph.
-- **Not** the lighting-model nodes (diffuse / specular models, Full Light Model): main light only, so they ignore the lantern and muzzle flash at night. Not the runtime helpers in `AllIn1Shared` (`WindController`, `FastLightConfigurator`, `ShaderGlobalTimeController`…): lights and wind belong to `EnvironmentDirector`, time to `TimeService`.
-- `Fade - Burn` needs alpha clipping and a noise texture. Its `Fade Amount` is steep: with the default ports, about 0.4 already leaves only specks on a goblin, so ease the value in C# (or remap it in the graph) before wiring gameplay to it.
+| Effect | Built-in nodes |
+| --- | --- |
+| Hit flash | `Lerp` base → flash colour by amount, plus colour × amount into Emission |
+| Dissolve / burn | `Simple Noise` (or a noise texture) into Alpha, amount into Alpha Clip Threshold, `Step` band × edge colour into Emission (recipe above) |
+| Rim | `Fresnel Effect` × colour into Emission |
+| Intersection / soft edge (transparent) | `Scene Depth` (Eye) minus the fragment's eye depth (`Screen Position` Raw .w), saturate |
+| Scan lines / hologram | `Position` (world) .y × frequency + `Time` → `Fraction` → `Step` |
+| Vertex shake / glitch | `Time` + `Simple Noise` → `Position` offset (Object) into the Vertex Position block |
+
+Status overlays (fire, poison, ice) are INab Character Effects, outlines are Highlight Plus, full-screen distortion is SC Screen Effects, uGUI effects are UIEffect: not material work.
 
 ## Verify
 
@@ -144,6 +161,6 @@ void EnemyFx_half(out half Flash, out half Dissolve) { float f, d; EnemyFx_float
 | `MaterialPropertyBlock`, or a material per enemy, for a hit flash | `SetShaderUserValue` + `unity_RendererUserValue` |
 | Flash only in base colour | Also Emission, or it vanishes at night |
 | Noise from UV0 on Synty meshes | Object-space position |
-| Unlit graph with custom lighting, or AllIn1 lighting nodes | Lit target; night lights work |
+| Unlit graph with custom lighting | Lit target; night lights work |
 | A keyword toggled from C# | A value the graph reads |
 | Time node for a pause-menu effect | An unscaled time global (to add) |
