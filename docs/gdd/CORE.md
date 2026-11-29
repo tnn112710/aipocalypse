@@ -30,7 +30,8 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 | --- | --- |
 | **Yard** | The fenced home area (about 34 × 27 m as built): house, crops and plants, service robots. The animals need more room than the yard has, so a fenced **paddock** beside it holds them (a map change, not built yet). |
 | **Meadow** | The safe south bank around the yard and the home pond. Animals roam here by day. |
-| **Outer zone** | Everything across the river: the regions Pine Forest, Swamps and Highlands on the current map, all open and ranked by difficulty and distance in that order, plus a locked **final zone**. |
+| **Outer zone** | Everything across the river: eight open regions ranked by difficulty and distance (see [Regions](#day-dusk-and-exploration)). |
+| **Final zone (AI zone)** | Not part of the map: a separate, locked zone reached only by teleporting. |
 
 ## Core loop
 
@@ -69,9 +70,9 @@ MORNING: spin the forecast board, open the daily box, trade and deposit, release
 - **At home:** collect physical products where animals drop them (milk for Thirst/Hunger, eggs for Hunger, wool for meds/warm bedding, roaming-only pig truffles for high Tokens/gourmet food), tend crops inside the fence, cook and brew, fish, chop, trade, deposit, build and repair. The daytime loop intentionally mixes **Home/Prep Days** and **Expedition Days**.
 - **Animals:** keep them in the fenced inner paddock for slower production or let them roam the meadow for faster production (pigs dig truffles only while roaming). Later, the dog can help bring them home and a collector robot can gather their drops.
 - **Outer zone:** after repairing the bridge, cross the river to explore for resources and loot while watching for wandering enemies and dangers. There is no extraction point: tension comes from the daylight timer, the risk to what you carry and the outer zone after dark.
-- **Regions:** all regions are open once across the river and differ in difficulty by distance: Pine Forest (nearest), then Swamps, then Highlands. Each has its own terrain, mix of enemy types, region materials and a boss. Enemy types aren't tied to a region: one type turns up in several ([RAIDS.md](RAIDS.md#enemy-types)). Next-tier materials, rescued robots and Boss Rings come only from exploring and bosses.
+- **Regions:** all regions are open once across the river and differ in difficulty by distance. The eight regions (user, 2026-11-29), roughly near to far: Pine Forest (nearest), Swamp, Mushroom Forest, Highlands, Frozen Peaks, Lava Mountains, Glacier Zone, Desert. Only Pine Forest, Swamp and Highlands are on the current map. Each has its own terrain, mix of enemy types, region materials and a boss. Enemy types aren't tied to a region: one type turns up in several ([RAIDS.md](RAIDS.md#enemy-types)). Next-tier materials, rescued robots and Boss Rings come only from exploring and bosses.
 - **Region bosses:** summoned by the player. The first kill gives a **Boss Ring** (1 active at a time, swapped at home, granting a rule-bending power and counting as a key toward the final zone) plus Tokens and materials; later kills give Tokens and materials only and get harder each time. Details in [RAIDS.md](RAIDS.md#region-bosses).
-- **Final zone:** locked until every region boss is beaten (deferred to post-Early-Access-launch updates). Its one boss is the ultimate AI boss, fought as an **"Unleashed Loadout" gauntlet** rather than like the region bosses: bring your own modded guns, packed food/drinks and Boss Ring into an escalating swarm and boss run with overcharge ammo and temporary power drops (retaining frantic run-and-gun energy and manual aiming, with no separate roguelite XP system); beating it wins the game (see [Endings](#endings)). What the zone looks like is decided later (idea: an electronic scrap zone where a portal leads to the run).
+- **Final zone:** locked until every region boss is beaten (deferred to post-Early-Access-launch updates). Its one boss is the ultimate AI boss, fought as an **"Unleashed Loadout" gauntlet** rather than like the region bosses: bring your own modded guns, packed food/drinks and Boss Ring into an escalating swarm and boss run with overcharge ammo and temporary power drops (retaining frantic run-and-gun energy and manual aiming, with no separate roguelite XP system); beating it wins the game (see [Endings](#endings)). The zone is not connected to the map: the player reaches it only by teleporting (user, 2026-11-29). What it looks like and where the teleport starts are decided later.
 - **Looting:** containers take a short search and show rarity colors. Cleared camps stay cleared for some days.
 - **Daytime aggression:** enemies stay in the outer zone unless they are chasing the player, and a chaser can follow across the bridge. Pursuit limits and what a chaser does in the meadow are open.
 - **River:** swimming across is dangerous (strong current, drowning) until upgrades improve survival underwater. Crossing anyway is allowed.
@@ -178,7 +179,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 - **Home:** a house on a ridge above the sea, the yard and paddock, the meadow and the river (see [Places](#places)). Farming, fishing, chopping, services and defense share the meadow side.
 - **Bridge:** initially broken; repairing it opens the safe way into the outer zone. Repair costs and the introductory sequence are open.
-- **Outer zone:** open regions with their own enemy mixes and bosses, ranked by difficulty, and a locked final zone (see [Day, dusk and exploration](#day-dusk-and-exploration)); substantially more dangerous at night.
+- **Outer zone:** open regions with their own enemy mixes and bosses, ranked by difficulty; the locked final zone sits off the map, reached by teleport (see [Day, dusk and exploration](#day-dusk-and-exploration)); substantially more dangerous at night.
 - **Weather:** intended to affect activities and visibility; refined later.
 - **Guide drone:** guide, tips and in-world information; comic tech-support personality; secretly connected to the AI Lord.
 - **Dog:** Loki can accompany exploration or stay home, herd and fight (bite and run; built, [DOGS.md](../technicals/DOGS.md)); later he helps bring animals home. A safe backpack for him is open.
@@ -203,7 +204,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 | Area | Needed decision |
 | --- | --- |
-| World | Final zone layout and Unleashed Loadout overcharge drops (post-EA-launch), region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
+| World | Region order and layout, which regions ship in the first Early Access version, the map size eight regions need (today's playable map is about 700 × 700 m), how Frozen Peaks and Glacier Zone differ in look and play; final zone layout, teleport start and Unleashed Loadout overcharge drops (post-EA-launch), region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
 | Raids | Balance values in [RAIDS.md](RAIDS.md#open), the forecast board's Blood Moon countdown |
 | Major events | Warnings, stages and rewards; eclipse enemies and boss with the enemy-system revision |
 | Bosses | Each region boss's identity, summoning, Boss Ring powers, rewards and difficulty steps |
