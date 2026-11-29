@@ -263,7 +263,7 @@ Digital, as in Escape from Duckov: big monospaced `HH:MM` with the phase and day
 
 ## Setup scripts
 
-`AgentScripts/DayNight/` (run with `unity command run_script`):
+`AgentScripts/DayNight/` (run with `unity command script run`):
 
 - `DayNightSetup.Assets(reset)` creates the data assets. **`reset = true` overwrites the looks, grades, profile keys and ambience with the script's values.** Use `false` to keep hand tuning and only add what's missing.
 - `DayNightSetup.Scene()` wires the world map (director, grade volumes, sky, reactors, door light) and saves the scene. Its scope step adds or updates the scope's `WorldTimeInstaller` (clock) and `EnvironmentInstaller` (director + ambience). Re-run it after `Atmosphere.Particles()` rebuilds the atmosphere groups.

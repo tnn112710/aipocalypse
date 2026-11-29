@@ -1,6 +1,6 @@
 ---
 name: tools-unity-shader-graph
-description: Shader Graph in aipocalypse (URP 17.6, Forward+) — creating or editing graphs without the window (ShaderGraphKit), copying vendor graphs into _Game, custom HLSL and AllIn1 nodes, values driven from C#, keywords and variants. Use for any shader or material effect (hit flash, dissolve, rim, hologram, wobble), or when a shader is magenta, dark at night, missing in a build or breaks batching.
+description: Shader Graph in aipocalypse (URP 17.6) — editing graphs without the window (ShaderGraphKit), forking vendor graphs, custom HLSL, AllIn1 nodes, values from C#. Use for any shader or material effect (hit flash, dissolve, rim) or a magenta or dark shader.
 ---
 
 # Shader Graph (aipocalypse)
@@ -28,7 +28,7 @@ Shader Graph **17.6.0** on URP 17.6. Agents can't use the Shader Graph window an
 - Content rules (`docs/technicals/ARCHITECTURE.md` → Folder layout): one thing → `Content/<Kind>/<Name>/`; several of one kind → `Content/<Kind>/_Shared/`; the environment kit → `Environment/`; driven by a Core system's code → `_Core/<System>/Shaders/`. A graph shared across kinds (every Sidekick character): ask, no folder exists yet.
 - **Vendor graphs are never edited in place** (`Assets/Synty`, `_StoreAssets`, `Plugins`, `Packages`). Copy the graph into `_Game` (keep the pack prefix: `Sidekick_…`), give it the menu path `Aipocalypse/<Area>` (shader `Aipocalypse/<Area>/<File>`, like the sky shaders), point first-party material copies at it, and note the fork in the system doc: vendor updates are merged by hand.
 - Properties: reference `_PascalCase` (`_HitFlashColor`), display name in words. C# caches `static readonly int HitFlashColorId = Shader.PropertyToID("_HitFlashColor");`.
-- HLSL for a Custom Function node sits next to its graph (`EnemyFx.hlsl`).
+- HLSL for a Custom Function node sits next to its graph (e.g. the recipe's `EnemyFx.hlsl` below).
 
 ## Editing a graph: ShaderGraphKit
 
@@ -59,9 +59,9 @@ Op formats (add, property, custom, connect, disconnect, set, remove, graph, targ
 
 **Kit limits:** no keywords, groups, sticky notes, new sub graphs or reflected-HLSL (provider) nodes; ask the user to do those in the Shader Graph window. `Apply` refuses a graph that is open in a Shader Graph window: the window would raise a modal "Graph has changed on disk" (which stalls CLI commands) and its own copy could be saved over the edit, so ask the user to save and close it. The kit uses internal API; after a Shader Graph update, an error like "X has no member Y" means: read `Library/PackageCache/com.unity.shadergraph@*/Editor` and fix the kit.
 
-## Tested example: goblin hit flash + burn dissolve
+## Recipe: goblin hit flash + burn dissolve
 
-On a copy of `Sidekick_ShaderGraph` (the goblins' graph; `<lerp>` is the node `Describe` shows feeding `block:BaseColor`). Per-goblin values come from the renderer's user value (next section), so all goblins share one material.
+**Uncommitted recipe, not tested in this repo:** neither `EnemyFx.hlsl` nor the graph copy exists and nothing calls `SetShaderUserValue` yet; verify with `Check` / `Preview` when you build it. On a copy of `Sidekick_ShaderGraph` (the goblins' graph; `<lerp>` is the node `Describe` shows feeding `block:BaseColor`). Per-goblin values come from the renderer's user value (next section), so all goblins share one material.
 
 ```hlsl
 // EnemyFx.hlsl: bits 0-7 flash, 8-15 dissolve (packed in C#)
@@ -113,7 +113,7 @@ void EnemyFx_half(out half Flash, out half Dissolve) { float f, d; EnemyFx_float
 
 ## Per-object values at runtime
 
-- **First choice: the renderer's shader user value.** `MeshRenderer` / `SkinnedMeshRenderer.SetShaderUserValue(uint)` (not on `Renderer`). A graph reads `unity_RendererUserValue` in a Custom Function. URP keeps it in the per-draw buffer, with a DOTS-instanced path, so the SRP Batcher and the GPU Resident Drawer both keep working and every object shares one material. Tested on a `MeshRenderer` and on the skinned goblin (GPU skinning on). 32 bits: pack small values (8 bits each for flash, dissolve…) and write only when the packed value changes.
+- **First choice: the renderer's shader user value.** `MeshRenderer` / `SkinnedMeshRenderer.SetShaderUserValue(uint)` (not on `Renderer`). A graph reads `unity_RendererUserValue` in a Custom Function. URP keeps it in the per-draw buffer, with a DOTS-instanced path, so the SRP Batcher and the GPU Resident Drawer both keep working and every object shares one material. Reported working on a `MeshRenderer` and on the skinned goblin (GPU skinning on) in an uncommitted trial; nothing in the repo uses it yet. 32 bits: pack small values (8 bits each for flash, dissolve…) and write only when the packed value changes.
 - **When it doesn't fit** (colours, textures, more than 32 bits): a material instance made once when the object is created (or taken from its pool), kept for its life and destroyed with it, written with cached property ids.
 - **Never** a `MaterialPropertyBlock` (SRP Batcher, GPU Resident Drawer), and no `renderer.material` in a hot path.
 - **Crowds** (enemies, animals): write from a central tick like `EnemyBodyManager` / `EnemyAnimationManager`, reacting to `DamageDealt`; no `Update`, tween or `MMF_Player` per enemy (`aipocalypse-enemy-ai`, `tools-unity-feel` §6).

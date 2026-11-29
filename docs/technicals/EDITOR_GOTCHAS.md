@@ -3,7 +3,7 @@
 Traps in driving the Unity editor from an agent (learned the hard way). Read before any `unity command` work; `AGENTS.md` links here.
 
 - **Shell:** the commands in `AGENTS.md` are written for Git Bash (Claude Code, Codex). Antigravity (`agy`) runs PowerShell on Windows: use `$P = (Get-Location).Path` instead of `cygpath`, `;` instead of `&&`, and `bash .claude/hooks/check-undeclared-packs.sh` still works. The `unity:unity-cli` skill is Claude Code only; read the CLI docs in `Library/PackageCache/com.unity.pipeline@*/Documentation~/` instead.
-- Play mode freezes while the editor is unfocused (`runInBackground` is off): after entering play, `script eval` `Application.runInBackground = true` (runtime only, not saved).
+- Play mode freezes while the editor is unfocused (the project's Run In Background is off). Enter play with `unity command editor playmode start`: it turns Run In Background on until play exits (builds and ProjectSettings keep the project's value). Entering with the Editor's Play button doesn't, so then call `editor.playmode set_run_in_background`.
 - Keyboard/mouse reach the game only while the Game view has focus. For scripted play tests drive input with a virtual gamepad (`InputSystem.AddDevice<Gamepad>` + `QueueStateEvent`).
 - Right after `script recompile`, poll `script recompile_status` before anything else; a command during the domain reload fails with "Connection reset by server".
 - The first frame after a `script run` includes its in-memory compile (~0.5 s): skip it when measuring. For clean editor perf numbers hide the Hierarchy window (it rebuilds per change and spikes with ~16k objects).
@@ -15,4 +15,4 @@ Traps in driving the Unity editor from an agent (learned the hard way). Read bef
 - `test run` blocks the editor on a modal "Scene(s) Have Been Modified" dialog when an open scene is dirty (the CLI just times out). Check `SceneManager.GetActiveScene().isDirty` first and ask the user before discarding anything.
 - The EditMode test assembly is editor-only, so its MonoBehaviours can't be added to GameObjects; a test component goes in the PlayMode test assembly (see `ControllerHitRelay`).
 - Older docs may use pre-rename flat command names (`run_script`, `run_tests`, `set_autotick`); the CLI error names the replacement.
-- Antigravity reads user-scope skills from `~/.gemini/config/skills/` and ignores links there. `bash AgentScripts/sync-antigravity-user-skills.sh` copies the ones `AGENTS.md` names from `~/.claude/skills/`, plus every `~/.claude/oss-skills` skill; re-run it after editing one.
+- Antigravity reads user-scope skills from `~/.gemini/config/skills/` and ignores links there. `bash AgentScripts/sync-antigravity-user-skills.sh` copies the ones `AGENTS.md` names from `~/.claude/skills/`, plus the enabled `~/.claude/oss-skills` plugins (not oss-unity-libs); re-run it after editing one.

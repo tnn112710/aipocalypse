@@ -1,6 +1,6 @@
 ---
 name: tools-unity-map-generation
-description: Building or changing a map in aipocalypse the WorldMap way — the editor generator in AgentScripts/Maps/[Map]/ (layout tables to height field, MicroVerse stamps, masks, water, boundary, dressing), rebuild discipline, verification and map perf. Use for any map, layout, region, lake / river / pond, boundary, map-wide dressing, rescale or WorldMap generator change. NOT the MicroVerse API (unity-microverse) or SW3 internals (tools-unity-stylized-water).
+description: Building or changing an aipocalypse map with the WorldMap generator — layout, heights, MicroVerse stamps, water, boundary, dressing, rebuilds, perf. Use for any map, region, lake / river / pond, boundary or rescale. NOT the MicroVerse API or SW3 internals.
 ---
 
 # Map generation (aipocalypse)
@@ -40,8 +40,8 @@ Read before acting:
 - **Terrain size is a parameter.** No `1000`/`500`/`998` literals; noise in world metres; MicroVerse UV-space values converted (heights.md §8).
 - **Builders are idempotent**: each deletes and recreates its own root group with Undo, takes a seed, uses its own `System.Random`, returns counts and throws when inputs are missing (no silent partial groups).
 - **Group paths are an API**: clear masks, the render-policy pass and partial rebuilds read them. Keep them stable, as shared constants.
-- **`script run` compiles one file**, unoptimised, and loads a new assembly per run. Helper classes must live in the same file (why WorldMapLayout.cs is ~5.7k lines; `RiverLevel.cs` keeps copies of layout data). Hot loops: `async Task<object>` + `await Task.Run(() => Parallel.For(...))`, asset calls after the await, a long enough CLI `--timeout` (one timeout per request). A timed-out call keeps running: wait for `editor status` before retrying.
-- **Save specific assets only** (AGENTS.md editor gotchas): `AssetDatabase.SaveAssetIfDirty` on what the step wrote, never `SaveAssets()` (the generator scripts no longer call it).
+- **`script run` compiles one file**, unoptimised, and loads a new assembly per run. Helper classes must live in the same file (why WorldMapLayout.cs is so long; `RiverLevel.cs` keeps copies of layout data). Hot loops: `async Task<object>` + `await Task.Run(() => Parallel.For(...))`, asset calls after the await, a long enough CLI `--timeout` (one timeout per request). A timed-out call keeps running: wait for `editor status` before retrying.
+- **Save only what the step wrote** (`docs/technicals/EDITOR_GOTCHAS.md` → Save only what you wrote).
 - **Vendor content is read-only**: material copies (refresh then tune), prefab variants, first-party copies in `Environment/`. A builder must never reset a hand-tuned shared asset (`BuildBanks` once turned instancing off on a material the user had enabled).
 
 ## 3. Build order
@@ -63,7 +63,7 @@ Generic pipeline (WorldMap entry names; full list in ENVIRONMENT.md → "How it 
 | 11 | Render policy, distances, save, reopen, stats | (policy pass: placement.md §6), kit `SaveScene`, `WorldMapLayout.OpenScene`, `DetailStats.Run()` (`DetailStats.cs`) |
 | 12 | Enemy navmesh: water volume, recast bake + startup cache (after anything that adds or moves colliders) | `Navigation.BuildWaterVolume(0.5, true)`, `Navigation.Bake(0.3)` (ENVIRONMENT.md → Navigation; A* library: unity-astar; enemies here: aipocalypse-enemy-ai) |
 
-Timings: the 1000 m map's full rebuild is ~8.3 min over 36 steps (`Generate` 185 s at 2048, `Verify` 33 s, texture masks 48 s, vegetation masks 39 s, clear masks 2 × 20 s, the rest 1–15 s). The 1500 m map took ~35 min (`Generate` ~5 min at 4096). Run step lists in the background with [scripts/run_steps.sh](scripts/run_steps.sh) (`file|Class.Method|json args` per line, LF endings, stops at the first failure, one JSON log per step).
+Timings: the 1000 m map's full rebuild is ~8.3 min over 36 steps (`Generate` 185 s at 2048, `Verify` 33 s, texture masks 48 s, vegetation masks 39 s, clear masks 2 × 20 s, the rest 1–15 s). The 1500 m map took ~35 min (`Generate` ~5 min at 4096). Run step lists in the background with [scripts/run_steps.sh](scripts/run_steps.sh) (`file|Class.Method|json args` per line, LF endings, stops at the first failure, one JSON log per step; from PowerShell run it as `bash <path>/run_steps.sh ...`).
 
 ## 4. Rebuild discipline
 
@@ -88,15 +88,15 @@ Timings: the 1000 m map's full rebuild is ~8.3 min over 36 steps (`Generate` 185
 | Boundary | `BoundaryAngles(3)` | bearings where peaks don't clear the front layers |
 | Pixels | `OpenScene()`, then `Look(x, y, z, pitch, yaw, fov)` at named views (eye 1.7 m) + aerials; before/after from the user's camera | the user's complaint, every water junction, the spawn view |
 
-Capture traps: the GPU Resident Drawer keeps drawing deleted objects until the scene reloads (`OpenScene`); never force a domain reload after MicroVerse work (it corrupted the TerrainData wrapper and the next save crashed). The Scene view doesn't repaint while Unity is unfocused, and the user moves it between calls. SW3 skips cameras with `hideFlags`. The Scene view clips at 4 km, the player at 1500 m. Particles don't simulate in the Scene view (use play mode with `runInBackground`). Screenshots: `unity command capture scene_view --output-path <outside Assets>/x.png`, after setting the Scene view camera transform yourself (AGENTS.md editor gotchas: it doesn't follow the pivot while Unity is unfocused). Keep the named view list as coordinates in ENVIRONMENT.md.
+Capture traps: the GPU Resident Drawer keeps drawing deleted objects until the scene reloads (`OpenScene`); never force a domain reload after MicroVerse work (it corrupted the TerrainData wrapper and the next save crashed). The Scene view doesn't repaint while Unity is unfocused, and the user moves it between calls. SW3 skips cameras with `hideFlags`. The Scene view clips at 4 km, the player at 1500 m. Particles don't simulate in the Scene view (use play mode with `runInBackground`). Screenshots: `unity command capture scene_view --output-path <outside Assets>/x.png`, after setting the Scene view camera transform yourself (`docs/technicals/EDITOR_GOTCHAS.md`: it doesn't follow the pivot while Unity is unfocused). Keep the named view list as coordinates in ENVIRONMENT.md.
 
 ## 6. Long editor runs
 
-- `unity status` and `editor set_auto_tick --enable true` first; one agent drives the editor. Don't touch a dirty scene or the user's play mode without asking.
+- `unity status` and `editor set_auto_tick --enabled true` first; one agent drives the editor. Don't touch a dirty scene or the user's play mode without asking.
 - Crashes happen (four in three days). Save at milestones. After a crash, wait for the user to reopen Unity, then check `isDirty`, stamp counts and the terrain data before continuing.
 - Modal dialogs block every CLI command: "modified externally" (git under an open scene), "save modified scenes" before `test run`, MicroVerse "Create For Existing Terrains". When the CLI stalls, look for an open dialog (listing top-level windows through user32 finds it) and ask the user to close it.
 - Revert vendor churn after each pass (`git status Assets/_StoreAssets`): Unity rewrites some vendor materials when their prefabs are instanced.
-- Write scripts and step files with the Write tool (LF), parse JSON with node (no python/jq).
+- Write scripts and step files as files with LF endings (not through a shell heredoc), parse JSON with node (no python/jq).
 - Persist as you go: pending tasks and decisions to a file or memory at each milestone, research agents writing reports to files. Context exhaustion has killed background research and lost a user request (the highlands rework).
 
 ## 7. Art direction

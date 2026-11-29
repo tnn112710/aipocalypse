@@ -10,7 +10,7 @@ unity command script run --file $K --entry TreeKit.Build    --args '["AgentScrip
 unity command script run --file $K --entry TreeKit.Describe --args '["Assets/_Game/Content/Enemies/_Shared/Wander.asset"]'
 ```
 
-(Git Bash: add `--project-path "$(cygpath -w "$PWD")"`; `--result-only` prints just the text.)
+(Bash syntax; `--project-path` and PowerShell equivalents: [EDITOR_GOTCHAS.md](../../../../docs/technicals/EDITOR_GOTCHAS.md) → Shell. `--result-only` prints just the text.)
 
 ## Format
 

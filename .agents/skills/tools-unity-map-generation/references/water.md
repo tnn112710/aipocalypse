@@ -24,19 +24,19 @@ h = max(h, levee)
 h = max(SmoothMin(h, cap, 1.2), min(h, cap) - 0.03)   // clamp: smooth-min dips 0.3 m under both inputs
 ```
 
-**Basin** (`WaterBasin`, WML:800). `d` = signed distance to the shore + 3.5 m fbm (λ 22 m), negative in water.
+**Basin** (`WaterBasin`). `d` = signed distance to the shore + 3.5 m fbm (λ 22 m), negative in water.
 - Bed: `level + 0.05 − 0.9·S(0, 5, t) − (depth − 0.95)·S(3, deepDistance, t) + 0.35·fbm·S(2, 10, t)`, t = −d: a 0–5 m shelf dropping 0.9 m, then down to `depth` by `deepDistance`.
 - Bank cone: `cap = level + 0.05 + slope·d` (slope = bankSlope × 0.75–1.35 noise), out to 120 m. **Fade it out before the cut-off** (v23: `+ 400·S(80, 118, d)`) or high ground gets a straight cliff where the cone stops.
 - Lip: `levee = level + min(0.35, slope·d)` to 6 m, then falling 0.35 m per m (~19°), so a pond on a slope sits in a bowl instead of perching on a ridge.
 - Values: lake depth 10 / deepDistance 90 / bankSlope 0.2; home pond 4.8 / 13 / 0.5; highland ponds 3 / 10 / 0.35.
 
-**Line** (`WaterLine`, WML:823). `u = dist / w`, w = halfWidth × (1 + 0.15 fbm, λ 25 m).
+**Line** (`WaterLine`). `u = dist / w`, w = halfWidth × (1 + 0.15 fbm, λ 25 m).
 - Bed: `s − 0.05 − (depth − 0.05)·taper·(1 − S(0.25, 1, u))`: flat deep middle, easing to a shallow shelf at the bank. A parabola is steepest at the waterline and showed as a white wall.
 - Bank: `cap = s − 0.05 + slope·e` (river 0.3, streams 0.4–0.45), `levee = s + min(0.3, slope·e)` within 5 m, then dropping fast. Cap cut-off 150 m (fade it, as above).
 - Variation along the line: Catmull-Rom ×6; meander `sin(π·arc/L) × noise` (zero at the ends); width `clamp(1 + env·(0.26·N(arc/85) + 0.1·N(arc/27)), 0.7, 1.38)`; depth `clamp(1 + env·(0.5·(1 − wv) + 0.15·N), 0.7, 1.35)` (deeper where narrower); `env = S(0, 35, min(arc, L − arc))` keeps the ends at design size so joins stay clean; optional pinch at a bridge (×0.85).
 - Values: river half-width 12–24.5 m, depth 4.5 m; streams half-width 3.8–12 m, depth 1.0–1.3 m; outlet 2.7 m.
 
-**Mouths** (`MouthTaper`, WML:859). A line end lying > 3 m inside a basin tapers its depth to 0 over `clamp(depth × 10, 8, 28)` m, so the bed meets the basin shelf (no pit, no trench through the shallows). Give the basin a blunt opening as wide as the flared channel: a pointed tip reads as a wedge of water.
+**Mouths** (`MouthTaper`). A line end lying > 3 m inside a basin tapers its depth to 0 over `clamp(depth × 10, 8, 28)` m, so the bed meets the basin shelf (no pit, no trench through the shallows). Give the basin a blunt opening as wide as the flared channel: a pointed tip reads as a wedge of water.
 
 **Islands**: `h = max(h, level + top − 9·max(0, d·n/r − 0.35)^1.6)`.
 
@@ -48,7 +48,7 @@ h = max(SmoothMin(h, cap, 1.2), min(h, cap) - 0.03)   // clamp: smooth-min dips 
 
 ## 3. Flat water from the carved shoreline
 
-`FlatWaterMesh(name, outline, margin, cell, wet, feather)` (WML:1866):
+`FlatWaterMesh(name, outline, margin, cell, wet, feather)`:
 1. Grid over the outline bounds + margin; a node is wet if `sd < margin && wet(x, z)`.
 2. Seed with nodes well inside the shore, 4-connected flood fill through wet nodes: low ground beyond a rim is never reached, so no sheet floats over it.
 3. Keep a quad when **any** corner is reached (no holes; edges tuck under the banks).
@@ -84,7 +84,7 @@ Design every junction and look at it from above and at eye level. The river-lake
 
 ## 6. Waterfall
 
-`Landmarks.BuildWaterfall(px, pz, heading, top, pond)` (WML:3217), on the Komorebi kit:
+`Landmarks.BuildWaterfall(px, pz, heading, top, pond)`, on the Komorebi kit:
 - Sheet `Waterfall_1`: `sy = (top − pond) / 6.2`, width ×1.6; material copy at queue **3001** so it draws after SW3 water, flow ×0.42.
 - Lip slabs 1 m under the source water, grass-topped notch walls, ripples, splash, SW3 impact splashes, a mist plume (shadows off), ring ripples, fog, a blue point light 0.4 m under the pool floor.
 - Transparent effects at queue 3000 with no depth write need `sortingOrder` 1 to draw after the sheet.

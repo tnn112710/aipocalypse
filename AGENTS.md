@@ -35,17 +35,18 @@ Skills live in **`.agents/skills/<name>/SKILL.md`** (Codex and Antigravity read 
 | Skill | Read before |
 | --- | --- |
 | `aipocalypse-architecture` | DI scopes, installers, events, async / delays / pause, serialization, statics, Unity 6.6 APIs |
-| `aipocalypse-enemy-ai` | Enemy / companion / animal / NPC movement and AI: EnemySystem, BD Pro trees (`TreeKit`), A*, spawning, raids |
-| `aipocalypse-characters` | Adding, swapping or animating a character model: prefabs, animator contract, `CharacterKit` |
+| `aipocalypse-enemy-ai` | Enemy / companion / animal / NPC movement and AI, BD Pro trees, A*, spawning, raids |
+| `aipocalypse-characters` | Adding, swapping or animating a character model, animator contract |
+| `aipocalypse-ui` | HUD, menus, inventory screen, prompts, UI text, fonts, aspect ratios |
 | `aipocalypse-gun-animation` | Guns, first-person arms, grips, poses, reload clips, `ReloadRetarget` |
 | `tools-unity-feel` | Game feel and feedbacks (allowed vs banned) |
 | `tools-unity-broaudio` | Any sound, music, ambience, `SoundID`, audio presets, Audio Tools |
 | `tools-unity-map-generation` | Building or changing a map: the WorldMap generator, rebuilds, MicroVerse use here |
 | `tools-unity-stylized-water` | Stylized Water 3: water bodies, rivers, waterfalls, underwater, water perf |
 | `tools-unity-cozy` | COZY 4: sky, clouds, fog, weather, eclipse, sun / moon, time-of-day look |
-| `tools-unity-shader-graph` | Shaders and material effects: `ShaderGraphKit`, vendor graphs, HLSL nodes, keywords |
+| `tools-unity-shader-graph` | Shaders and material effects, vendor graphs, HLSL nodes, keywords |
 | `tools-unity-synty-characters` | Synty / Sidekick characters (`SidekickKit`), Synty clips, vendor traps |
-| `tools-unity-animation-rigging` | IK, aim, foot grounding, secondary motion, baking rigs (`RigKit`), Control Rig Pro |
+| `tools-unity-animation-rigging` | IK, aim, foot grounding, secondary motion, baking rigs, Control Rig Pro |
 | `tools-unity-deepvoice` | Spoken lines and voice-over: DeepVoice Pro flow, line sheets, routing into BroAudio |
 
 The project skills hold only what is specific to this repo. Library detail lives in generic user-scope skills (Claude Code: `~/.claude/skills/`; Antigravity: `~/.gemini/config/skills/`): `unity-vcontainer`, `unity-messagepipe`, `unity-unitask`, `unity-6-new-apis`, `unity-behavior-designer-pro`, `unity-astar`, `unity-microverse`, `unity-cozy-weather`, `unity-optimization-pc`, `unity-audio-import-optimization`, and (design, engine-neutral) `game-design`, `open-world-design`. The project skill wins over a library skill: open one only for API detail the project skill lacks. When they are not available (other agents, other machines), read the package source under `Packages/` or `Library/PackageCache/` instead of guessing.

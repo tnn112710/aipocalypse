@@ -1,6 +1,6 @@
 ---
 name: aipocalypse-architecture
-description: How aipocalypse wires its code — VContainer scopes and installers, entry points and central ticks, MessagePipe events, UniTask ownership and cancellation, TimeService pause / slow-mo, InputService-only input, Unity 6.6 project state. Use for any DI, registration, injection, gameplay event, subscriber or async / delay work, and any C# touching serialization, statics or build defines in this repo.
+description: aipocalypse code wiring — VContainer scopes, installers, central ticks, MessagePipe events, UniTask cancellation, TimeService pause, InputService. Use for DI, injection, events, async or delays, and C# touching serialization, statics or build defines.
 ---
 
 # Architecture rules in aipocalypse
@@ -8,7 +8,7 @@ description: How aipocalypse wires its code — VContainer scopes and installers
 Project layer on top of the library skills. This file is enough for most tasks; open a library skill only for API detail it lacks: **unity-vcontainer** (VContainer 1.19), **unity-messagepipe** (MessagePipe 1.8.2), **unity-unitask** (UniTask 2.5.11), **unity-6-new-apis** (Unity 6.4–6.6). Where they and this file disagree, this file and `docs/technicals/` win. Enemy wiring: **aipocalypse-enemy-ai**.
 
 Already documented. Read it, don't re-derive it:
-- `AGENTS.md` → Key tech choices (input, DI, no singletons), Code style (base convention `oss-unity:csharp-unity` with the project's overrides: `_camelCase` fields, no `this.`/`private`, `[SerializeField] _field` + read-only property and never `[field: SerializeField]`; Dictionary serialization, no Odin serialization).
+- `AGENTS.md` → Key tech choices (input, DI, no singletons), Code style (base convention: the `csharp-unity` skill (oss-unity), with the project's overrides: `_camelCase` fields, no `this.`/`private`, `[SerializeField] _field` + read-only property and never `[field: SerializeField]`; Dictionary serialization, no Odin serialization).
 - `docs/technicals/ARCHITECTURE.md` → **Scopes and app flow** (what's built vs planned), **Gameplay events** (event list, `DamageService` / `AudioService` as single entry points), **Entities** (`EntityScope` parent lookup, defaults, execution order, strict mode), **Performance**, **Assemblies** (source generator off).
 - `docs/technicals/CODE_STRUCTURE.md` → **Who depends on whom** (every registration per scope), **Frame order**, **Adding a script** (root vs scene installer, `DisableScriptModifier`).
 
@@ -39,44 +39,36 @@ The rest is what those docs don't spell out.
 ## 3. Events (MessagePipe)
 
 - Brokers: `RegisterMessagePipe()` once in `ProjectLifetimeScope` (stack traces in the editor). Nowhere else, including installers. Tests build `new ContainerBuilder()` + `RegisterMessagePipe()` (`CombatTests`, `WorldClockTests`).
-- Event types: `readonly struct`, past tense, namespace `MB13.Aipocalypse.Core.Events` in `_Core/_Common/Events/`: mostly one file per area (`CombatEvents.cs`: `DamageDealt`, `PlayerDied`, `PlayerDeathSequenceEnded`; `PlayerEvents.cs`: active player, respawn flow and `PlayerComforted`; `QteEvents.cs`; `WorldTimeEvents.cs`; `WeatherEvents.cs`; `RaidEvents.cs`: raid start, waves and end with `RaidEndReason`; `DefenseEvents.cs`: a barrier broken / restored; `ForecastEvents.cs`: the forecast changed or was revealed), plus one file per event for the gun jam pair (`GunJamBeat.cs`, `GunRepairCompleted.cs`). `_Common` events carry no weapon or feature types.
+- Event types: `readonly struct`, past tense, namespace `MB13.Aipocalypse.Core.Events` in `_Core/_Common/Events/`, one file per area (list below). `_Common` events carry no weapon or feature types; an event only one feature uses may live in that feature (`RobotServiceRequested`, below).
 - "Something changed" events are empty or minimal; subscribers read the owner's current state (`ActivePlayerChanged` → `PlayerRegistry.Current`, `DayPhaseChanged` → `WorldClock.Phase`). No buffered brokers are used: late subscribers read the service on bind.
 - Per-owner events carry an `Owner` and subscribers filter with the predicate overload (`GunJamFeedback` on `GunJamBeat` / `GunRepairCompleted`). `HitFeedbackHud` filters `DamageDealt` by `Info.Source`, `HurtFeedbackHud` by `Target` (the active player).
 - Async events (`IAsyncPublisher`) are for steps the publisher must wait on: `PlayerRespawnFading`, `PlayerRespawning`. Handlers honour the token and check `this == null` after each await; a handler with nothing to await returns `UniTask.CompletedTask` (`DeathTimeRule`).
 
-Who publishes → who subscribes today:
+Events and their publishers, by file. Subscribers aren't listed (they change too often): search `Assets/_Game` for `ISubscriber<EventName>` (`IAsyncSubscriber<` for the async pair). Many systems read the owner's state instead of subscribing (HUD, director, ambience and `RaidDirector` read `WorldClock` directly).
 
-| Event | Publisher | Subscribers |
-| --- | --- | --- |
-| `DamageDealt` | `DamageService` | `HitFeedbackHud`, `HurtFeedbackHud`, `LandedHitFeedback` (its player's hits that stagger or headshot-kill) |
-| `PlayerDied` | `PlayerLife` (publishers injected into `Player`) | `QuickTimeService` (cancels the QTE), `HudVisibilityHud` |
-| `PlayerDeathSequenceEnded` | `PlayerLife` | `PlayerRespawnFlow` |
-| `PlayerRevived` | `PlayerLife` | `PlayerRespawnFlow`, `HudVisibilityHud` |
-| `ActivePlayerChanged` | `PlayerRegistry` | every `PlayerHudView`, `PlayerRespawnFlow`, `QuickTimeService` |
-| `PlayerRespawnFading`, `PlayerRespawning` (async) | `PlayerRespawnFlow` | `DeathScreenHud`; `DeathTimeRule` (`PlayerRespawning`: ends a running raid, moves the clock) |
-| `RespawnStageChanged` | `PlayerRespawnFlow` | `DeathScreenHud` |
-| `QteStarted`, `QteAttempted`, `QteEnded` | `QuickTimeService` | `QteHud`; `GunJam` (`QteAttempted`) |
-| `GunJamBeat`, `GunRepairCompleted` | `GunRepairFeedback` (per gun) | `GunJamFeedback` |
-| `HourChanged`, `DayPhaseChanged`, `DayStarted`, `TimeJumped`, `TimeSkipEnded` | `WorldClock` | `EnemyBodyManager` (`DayPhaseChanged` at Dawn: bodies lying with loot sink); `WoodPile` (`DayPhaseChanged` at Dawn: the yard pile refills); otherwise none yet (HUD, director, ambience and `RaidDirector` read `WorldClock` directly) |
-| `BarrierBroken`, `BarrierRestored` | `BarrierSegment` | `BreachAlertHud` (`BarrierBroken`); the morning report later |
-| `RaidStarted`, `RaidWaveStarted`, `RaidEnded` | `RaidDirector` | `RaidBannerHud` (`RaidStarted`, `RaidEnded` Cleared / Dawn); music and morning report later |
-| `WeatherChanged` (empty: read `WeatherService`) | `WeatherService` | none yet (weather rules, HUD later) |
-| `ForecastChanged` (empty: read `ForecastService.Fight`) | `ForecastService` (console overrides) | `ForecastBoard` |
-| `ForecastRevealChanged` (Revealed, Live) | `ForecastReveal` (the rope, 19:00, a new day; not live after a jump or a load) | `ForecastBoard` (live: spins; else shows at once) |
-| `GameSaved` | `GameSession` (when a save's background write finishes, ok or not) | `SaveToastHud`, `PauseMenu` (→ `SaveSlotsPanel`) |
-| `PlayerComforted` (Sanity, Source) | `DogManager.Pet` (at most once per `DogSettings.PetSanityCooldown`) | `NeedsTicker` (→ `PlayerNeeds.Comfort`) |
-| `LanguageChanged` (empty: read `LanguageService.Current`) | `LanguageService` | `LanguageButton`, `PauseMenu` (hint), `MainMenuScreen` (Continue info, version); polled views and cached prompt texts compare `Loc.Current` instead |
+- `CombatEvents.cs`: `DamageDealt` (`DamageService`; kills are `Result.Killed`), `ShotFired` (each gun's `GunShotSpawner`, built by `HeldGun`; `Loudness` scales listeners' reach), `PlayerDied`, `PlayerDeathSequenceEnded` (`PlayerLife`, publishers injected into `Player`).
+- `PlayerEvents.cs`: `PlayerRevived` (`PlayerLife`), `ActivePlayerChanged` (`PlayerRegistry`), `PlayerRespawnFading` / `PlayerRespawning` (async) and `RespawnStageChanged` (`PlayerRespawnFlow`), `PlayerComforted` (`DogManager.Pet`).
+- `QteEvents.cs`: `QteStarted`, `QteAttempted`, `QteEnded` (`QuickTimeService`).
+- `GunJamBeat.cs`, `GunRepairCompleted.cs`: per gun, carry an `Owner` (`GunRepairFeedback`).
+- `WorldTimeEvents.cs`: `HourChanged`, `DayPhaseChanged`, `DayStarted`, `TimeJumped`, `TimeSkipEnded` (`WorldClock`).
+- `DefenseEvents.cs`: `BarrierBroken`, `BarrierRestored` (`BarrierSegment`).
+- `RaidEvents.cs`: `RaidStarted`, `RaidWaveStarted`, `RaidEnded` with `RaidEndReason` (`RaidDirector`).
+- `WeatherEvents.cs`: `WeatherChanged` (`WeatherService`; empty: read the service).
+- `ForecastEvents.cs`: `ForecastChanged`, empty: read `ForecastService.Fight` (`ForecastService`); `ForecastRevealChanged` (`ForecastReveal`).
+- `SaveEvents.cs`: `GameSaved` (`GameSession`, when a save's background write finishes, ok or not).
+- `RobotSystem/RobotEvents.cs` (namespace `RobotSystem`): `RobotServiceRequested` (`Robot`; nothing listens yet).
+- `LocalizationEvents.cs`: `LanguageChanged`, empty: read `LanguageService.Current` (`LanguageService`); polled views compare `Loc.Current` instead.
 
-Update this table when you add an event or a subscriber.
+Add new events to this list (struct, file, publisher).
 
 ## 4. Async, requests and pause
 
-- Async exists in two places: `PlayerRespawnFlow` (one CTS per run, cancelled and disposed in `End` and `Dispose`; `async UniTaskVoid` + `.Forget()`) and `DeathScreenHud` (async handlers). Follow that shape for new flows. Everything per-entity or repeating is a central tick (`EnemyManager`, `EffectPool`'s timed returns on `Time.time`), never an awaited timer.
+- Async lives in a few places: `PlayerRespawnFlow` (one CTS per run, cancelled and disposed in `End` and `Dispose`; `async UniTaskVoid` + `.Forget()`), `DeathScreenHud` (async handlers), `GameSession.FinishSave` (awaits the background write) and `SceneLoader.LoadAsync`. Follow `PlayerRespawnFlow`'s shape for new flows. Everything per-entity or repeating is a central tick (`EnemyManager`, `EffectPool`'s timed returns on `Time.time`), never an awaited timer.
 - **`UNITASK_DOTWEEN_SUPPORT` is off** (DOTween is the Asset Store copy in `Assets/Plugins/Demigiant`). Await a tween with `UniTask.WaitWhile(() => t.IsActive() && t.IsPlaying(), cancellationToken: ct)`. Turning the define on means adding it to the Standalone defines and updating PLUGINS.md in the same change.
 - The root `SceneLoader` is the only place that loads scenes (through `GameSession` for loads, new games, Prototype and the main menu). A system that holds state across days saves it in its own `SaveSection` registered by its installer ([SAVE.md](../../../docs/technicals/SAVE.md#adding-a-system-to-the-save)); restore silently, and keep Unity object references out of saved data.
 - **Owner-keyed requests:** `TimeService.Request` / `Release` (slow motion, slowest wins), `RequestPause` / `ReleasePause`, `RequestHitStop` (real time, ignored while paused); `InputService.RequestUI` / `ReleaseUI`, `RequestTextInput` / `ReleaseTextInput` (the dev console); `GraphicsService.RequestShadowDistance` / `ReleaseShadowDistance`; `WorldClock.RequestSpeed` / `Freeze` / `Release`. Pass `this` as owner and release on **every** exit path (end, cancel, `Dispose`, `OnDisable`). A missed release leaves the game slowed, paused or without gameplay input.
 - **`TimeService` is the only writer of `Time.timeScale` and the fixed step.** Feel's time-scale feedbacks are banned; use `MMF_HitStop` (tools-unity-feel).
-- **Pause = `timeScale` 0.** Scaled ticks freeze by themselves (`EnemyManager`, `WorldClock`, `BulletSystem`, effect lifetimes, scaled `UniTask.Delay`). Anything on unscaled time, frame waits or `WaitUntil` must check `TimeService.IsPaused` itself, as `QuickTimeService`, `QteHud`, `AmbienceService` and `Player` (breath sound, pose sequence) do. Nothing calls `RequestPause` outside tests yet (no pause menu).
+- **Pause = `timeScale` 0.** Scaled ticks freeze by themselves (`EnemyManager`, `WorldClock`, `BulletSystem`, effect lifetimes, scaled `UniTask.Delay`). Anything on unscaled time, frame waits or `WaitUntil` must check `TimeService.IsPaused` itself, as `QuickTimeService`, `QteHud`, `AmbienceService` and `Player` (breath sound, pose sequence) do. `RequestPause` callers: `ModalScreen` (`PauseMenu`, `InventoryScreen`), `ConsoleService` (the dev console), `TimeCommands` (console).
 - **Pooled objects never use `destroyCancellationToken`**: no pooled object awaits today; if one must, create a CTS on spawn and cancel + dispose it on return.
 
 ## 5. Unity 6.6 state of this project

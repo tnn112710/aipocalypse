@@ -1,6 +1,6 @@
 ---
 name: tools-unity-deepvoice
-description: DeepVoice Pro (AiKodex) in aipocalypse — the editor-only cloud text-to-speech window that writes voice lines as WAVs, plus its trimmer / joiner / equalizer. Covers who presses Generate, the private invoice number, the monthly character quota, the candidate → listen → promote flow for final voice lines, writing line sheets (voice, model, pace, instructions, file names), prompt tricks for pauses and emotion, the output location, and routing an accepted clip into BroAudio. Use for any spoken line, voice-over, dialogue audio, talking drone / robot / NPC voice, voice candidates, or anything touching Assets/Plugins/DeepVoicePro.
+description: DeepVoice Pro in aipocalypse — editor-only cloud text-to-speech: the user presses Generate, private invoice, quota, candidate flow, line sheets, prompt tricks, into BroAudio. Use for any spoken line, voice-over, dialogue or robot / NPC voice.
 ---
 
 # DeepVoice Pro (aipocalypse)
@@ -35,7 +35,7 @@ A **cloud** text-to-speech service wrapped in an editor window (`Window > DeepVo
 4. **DeepVoice lines are the project's final voices** (user decision 2026-11-24), so they do not go to `_Placeholder`. But nothing goes into the game until the user has listened: see the candidate flow below.
 5. **Into the game** the same way as any clip (`tools-unity-broaudio`): a BroAudio entity in the right library (adding entities and `SoundID`s is Library Manager authoring, ask first), played through `AudioService`, never an `AudioClip` field in game code. Spoken text that also shows on screen is a localization row (`docs/technicals/LOCALIZATION.md`), not a string in the clip's name or a script.
 6. **Import settings:** a voice line is usually 2–60 s, so it gets `AudioImport_Medium`. Run the BroAudio skill's `Apply` on the accepted files only; a hand-set import is undone by the next `Apply`.
-7. **Steam's store page asks about generative AI** (`oss-gamedev:steam-publish`, Content Survey). Voices from this tool count; keep `SOURCES.txt` accurate so the answer is easy.
+7. **Steam's store page asks about generative AI** (`steam-publish` skill from oss-gamedev, Content Survey). Voices from this tool count; keep `SOURCES.txt` accurate so the answer is easy.
 
 ## Candidate flow
 

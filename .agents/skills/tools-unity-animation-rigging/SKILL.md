@@ -1,6 +1,6 @@
 ---
 name: tools-unity-animation-rigging
-description: Unity Animation Rigging and Control Rig Pro in aipocalypse — rigs built from code, manual evaluation from a central tick, baking rigs into clips with RigKit (Generic only), FootGrounder and jiggle traps, first-person forearms. Use for any IK, aim / look-at, hand-on-weapon, foot grounding, secondary motion (hair, tails, straps), arm or forearm, or rig-driven clip work.
+description: Animation Rigging and Control Rig Pro in aipocalypse — rigs from code, manual evaluation, baking rigs into clips (RigKit, Generic only), two-handed holds. Use for IK, aim / look-at, hand-on-weapon, foot grounding, secondary motion or rig-driven clips.
 ---
 
 # Animation Rigging (aipocalypse)
@@ -9,8 +9,9 @@ Installed: **Animation Rigging 6.6.0** (`UnityEngine.Animations.Rigging`, editor
 
 Read first, as needed:
 - [HANDS.md → Weapon animation authoring](../../../docs/technicals/HANDS.md#weapon-animation-authoring): the rigs already in the game (each gun's `AnimationRoot`: RigBuilder plus Multi-Parent hand targets keyed by clips).
-- `aipocalypse-characters`: model vs entity prefab, the animator contract, crowd budget, the IK Helper Tool rule.
-- `oss-unity:animation-authoring`: generic clip, controller and Animator API.
+- `aipocalypse-characters`: model vs entity prefab, the animator contract, crowd budget.
+- `aipocalypse-gun-animation` and [HANDS.md](../../../docs/technicals/HANDS.md): the first-person arms and gun clips.
+- `animation-authoring` (oss-unity): generic clip, controller and Animator API.
 - PLUGINS.md rows: Control Rig Pro, Kevin Iglesias IK Helper Tool.
 
 ## 1. Pick the tool
@@ -19,11 +20,16 @@ Read first, as needed:
 | --- | --- |
 | IK, aim, or parent onto something moved by code, on a unique object (gun hands, forearms, a companion's head) | An Animation Rigging rig, **evaluated manually** right after the code places its targets (§3) |
 | Fix or author a clip with IK controls on a **Generic** rig | Rig + keyed targets, then `RigKit.Bake`; ship the plain clip with no rig at runtime (§4) |
-| The same on a **Humanoid** clip | No bake: the package's transfer doesn't support Humanoid and `RigKit.Bake` refuses it. At runtime use `OnAnimatorIK` (crowds: a first-party component with no `Update`, see `aipocalypse-characters`) or the IK Helper Tool (unique characters only) |
+| The same on a **Humanoid** clip | No bake: the package's transfer doesn't support Humanoid and `RigKit.Bake` refuses it. At runtime use `OnAnimatorIK` (crowds: a first-party component, below) or the IK Helper Tool (unique characters only) |
 | Anything on **crowd enemies** | Never a RigBuilder: each one is a PlayableGraph plus an `Update`. Bake (Generic) or `OnAnimatorIK` |
 | Secondary motion (hair, ears, tails, straps) on a unique character | `DampedTransform` (package) or Control Rig Pro's `JiggleBoneConstraint` / `JiggleChainConstraint` (job constraints in the same rig, no own `Update`) |
 | Foot grounding on a unique humanoid | Control Rig Pro `FootGrounder` (`OnAnimatorIK` + `LateUpdate`, raycasts every frame, needs IK Pass on the layer, no pelvis drop), or a first-party version |
 | Quick constraint hierarchy on a model | Code (§2), or Control Rig Pro's menu items (§5) |
+
+**Two-handed holds** (rifle, bazooka, greatsword, spear) can leave the off hand beside the weapon on a model whose arms differ from the vendor rig; check with `CharacterKit.Snapshot`. Fixes:
+- **Unique characters:** the Kevin Iglesias IK Helper Tool's technique (PLUGINS.md): IK Pass on the layer, the off hand pulled onto an effector under the weapon hand, weighted by a curve in a copy of the clip under `Content/<Kind>/<Name>/Animations/` (never key the vendor FBX). Its component runs a per-instance `Update` and an IK pass.
+- **Crowds:** IK goals can only be set inside `OnAnimatorIK` on the Animator's GameObject, so a crowd enemy needs a first-party component that reads its weight there (an Animator curve, as `IKHelperToolAnimationCurve` does) with no `Update`. Not built: propose it and measure the IK pass cost first.
+- **Generic rigs:** bake the fix into the clip (`RigKit.Bake`, §4), free at runtime.
 
 ## 2. Building a rig from code
 
@@ -67,9 +73,10 @@ character.AddComponent<RigBuilder>().layers.Add(new RigLayer(rig, true));
 
 ```bash
 unity command script run --file .agents/skills/tools-unity-animation-rigging/scripts/RigKit.cs \
-  --entry RigKit.Bake --args '["<prefab>","<sourceClip.anim>","Assets/_Game/Content/<Kind>/<Name>/Animations/<Clip>_Baked.anim",30,false]' \
-  --project-path "$(cygpath -w "$PWD")"
+  --entry RigKit.Bake --args '["<prefab>","<sourceClip.anim>","Assets/_Game/Content/<Kind>/<Name>/Animations/<Clip>_Baked.anim",30,false]'
 ```
+
+Add `--project-path` as your shell needs ([EDITOR_GOTCHAS.md](../../../docs/technicals/EDITOR_GOTCHAS.md) → Shell).
 
 - Plays the source clip on an isolated copy of the prefab with its rigs, records every bone (all transforms under the Animator outside a Rig), and keeps the loop settings and events. Overwriting keeps the GUID, so controllers stay wired. Nothing in the open scene changes.
 - Verified: an IK-driven clip baked this way reproduces the IK pose to within 1 mm with the rig at weight 0.
@@ -97,27 +104,9 @@ Its scripts have no asmdef, so they compile into `Assembly-CSharp-firstpass` / `
 - Its `Resources/` folder (`Humanoid Rig.prefab`, `Test Anim Controller`) is included in every build.
 - Demo scene, `DemoScripts`, the Simple Human model and the animation library stay out of `_Game`.
 
-## 6. First-person forearms (the floating hands)
+## 6. First-person arms
 
-**Built (2026-11-16):** the hands are Sidekick arms with a first-party `ArmRig` (a plain two-bone solve called from `HandRig.Place`, no RigBuilder); see HANDS.md → "Arms and their variants". The notes below are the options that were considered and still apply to a rig-based arm.
-
-The hands are placed by `FirstPersonHands` from item grips (HANDS.md). Forearms **follow the hands**, so gun clips never change. Decide the look first:
-
-| Look | Rig |
-| --- | --- |
-| Floating forearm (elbow to wrist, no upper arm) | No IK. The forearm root sits at the elbow anchor (`HandSet` elbows, view space) and aims at the hand's wrist; add `TwistCorrection` for twist bones. Plain transform math is enough; a rig helps only for twist distribution |
-| Full arm (shoulder to elbow to wrist) | One `TwoBoneIKConstraint` per arm: root = upper arm, mid = forearm, tip = wrist, target = a wrist socket on the hand (outside the arm hierarchy is fine), hint = the `HandSet` elbow point |
-
-- Evaluate manually (§3, rig-only form), called from the hands' tick after each hand is placed. Never in `LateUpdate`, and never with the RigBuilder enabled.
-- The socket's rotation must match the arm's wrist bone, so `targetRotationWeight = 1` leaves no seam. A cuff or sleeve hides the joint.
-- A reach beyond arm length straightens the arm and opens a gap at the wrist (shells from the belt, far reaches). Slide the shoulder anchor toward the target, or check that no clip exceeds the reach.
-- Art: no forearm mesh is declared in ASSETS.md. Ask which pack (check the Undecided rows first).
-- Verify:
-  - an EditMode test: wrist within 1 mm of the socket after `Evaluate`, elbow on the hint side;
-  - a probe stepping every `GunClip` of every gun plus the axe, logging the worst wrist bend and any shortfall;
-  - `capture game_view` during reload and repair.
-
-  Update HANDS.md ("Known gaps") and CODE_STRUCTURE.md.
+Built without a RigBuilder: Sidekick arms on a first-party two-bone solve (`ArmRig`, driven from `HandRig.Place`), following the hands that gun clips place. Changes go through [HANDS.md](../../../docs/technicals/HANDS.md) → Arms and their variants and Wrist comfort, and `aipocalypse-gun-animation`.
 
 ## 7. Performance
 

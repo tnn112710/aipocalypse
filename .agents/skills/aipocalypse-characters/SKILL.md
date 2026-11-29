@@ -1,6 +1,6 @@
 ---
 name: aipocalypse-characters
-description: How characters get into aipocalypse from any vendor — model vs entity prefab under Content/[Kind]/[Name]/, the animator parameter contract and CharacterKit, EnemyAnimator and the central animation tick, prefab variants, verifying looks and animation. Use for any task that adds, swaps, re-skins, animates or tunes an enemy, NPC, companion, animal or boss model. Behaviour is aipocalypse-enemy-ai; Synty specifics are tools-unity-synty-characters.
+description: Characters from any vendor in aipocalypse — model vs entity prefab, animator parameter contract, CharacterKit, EnemyAnimator, prefab variants, verifying looks and animation. Use for adding, swapping or animating an enemy, NPC, companion, animal or boss model.
 ---
 
 # Characters in aipocalypse
@@ -11,7 +11,7 @@ A character is two things kept apart:
 
 Vendor skills make models: **tools-unity-synty-characters** for Synty. This skill turns any model into a working character and keeps the vendors interchangeable. Behaviour (trees, navigation, spawning) is **aipocalypse-enemy-ai**.
 
-Worked example, built with this skill: **`Content/Enemies/Goblin/`**, ten wandering Sidekick goblins in WorldMap (Goblin 1–10 outside the home gate, six looks): looks 01–05 copied from Goblin Fighters `.sk` files, look 06 written from presets. The setup scripts are in `AgentScripts/Characters/Goblin/`.
+Worked example, built with this skill: **`Content/Enemies/Goblin/`**, Sidekick goblins in six looks (`Goblin.prefab` and the variants `Goblin_02…06`, picked by weight through `Goblin_Card.asset`): looks 01–05 copied from Goblin Fighters `.sk` files, look 06 written from presets; `GoblinSpear` and `GoblinArcher` are variants of looks 02 and 04. None is placed in a scene: raids, WorldMap's lake camp (`SpawnArea`) and the console's `enemy.spawn goblin` spawn them through `SpawnService`. Setup scripts: `AgentScripts/Characters/Goblin/`.
 
 ## 1. What exists
 
@@ -28,9 +28,9 @@ Worked example, built with this skill: **`Content/Enemies/Goblin/`**, ten wander
 
 **Farm animals** (cow, sheep, chicken, pig) are built outside this contract: a Generic rig with a four-parameter controller (`Speed`, `Eat`, `Sleep`, `Idle` int for spare idles; Stand / Locomotion / Eat / spare idles / Sleep, optional lie-down and wake-up clips) driven by `Animal`, walk and run clips retimed from strides measured by `AgentScripts/Animals/AnimalStrideProbe.cs`, and built by `AgentScripts/Animals/AnimalSetup.cs` ([ANIMALS.md](../../../docs/technicals/ANIMALS.md)).
 
-**Not built** (don't assume): animated NPCs, companions, wild animals or bosses; animation LOD (fewer layers or a lower rate far away); ragdolls; attack animations; pooling.
-- Unique characters (companions, NPCs) will be `EntityScope` entities (ARCHITECTURE.md → Entities). Reuse `LocomotionAnimation` and the parameter contract, ticked by their own system.
-- Propose the design before building any of these.
+**Companions** are also outside the contract, each with its own bridge, controller and central tick: the dog Loki (`Dog`, `DogManager`, Malbers Border Collie clips, [DOGS.md](../../../docs/technicals/DOGS.md)) and the service robots (`Robot`, `RobotManager`, [ROBOTS.md](../../../docs/technicals/ROBOTS.md)). Built for enemies: attacks (`Attack` parameter, §3) and pooling (`SpawnService` → `PrefabPool`, SPAWNING.md).
+
+**Not built** (don't assume): animated NPCs, wild animals or bosses; animation LOD (fewer layers or a lower rate far away); ragdolls; a crowd IK component. Propose the design before building any of these; a new unique character follows the dog's and robots' pattern or reuses `LocomotionAnimation` and the parameter contract, ticked by its own system.
 - Animal models: **farm animals** from the SICS Toon Farm Pack (Maybe, approved for them) on its own toon material, **wild animals** from the Malbers Forest Pack (Should); polyperfect Low Poly Animated Animals is Avoid (ASSETS.md). Take only their models and clips into our own prefab and controller: polyperfect's `Common_WanderScript` and Malbers' Animal Controller (heavy, per instance, its own NavMeshAgent AI) never go on our prefabs; the Animal Controller is allowed only for a few unique animals, never crowds, and asks first.
 
 ## 2. Pipeline
@@ -41,7 +41,7 @@ Worked example, built with this skill: **`Content/Enemies/Goblin/`**, ten wander
    - For Synty, follow tools-unity-synty-characters.
    - For other vendors, `CharacterKit.Describe` their prefab, check the rig type (Generic animals can't use humanoid clips or the humanoid look layers) and confirm the materials are URP.
    - Vendor prefabs often carry vendor AI / controller scripts and NavMeshAgents (PolyartStudio `NPCStateMachine`, SICS `CharacterEdit`, Malbers AC). Those never go on our prefabs.
-   - **Humanoid clips** for any humanoid model come first from the Kevin Iglesias library (ASSETS.md: Human packs Should; Spellcasting, Zombie and Giant Could), which covers locomotion, idles, hits, deaths, melee, guns, throws, work and emotes on one rig. Find a clip by the pack PDF in `Human Animations/`, then under `Animations/Male/<Combat|Idles|Misc|Movement|Social|Work>/`. Use the in-place clip, never its `[RM]` copy (in `RootMotion/` subfolders), but read the authored speed from the `[RM]` copy: `ClipInfo` reports 0 on the in-place one. Measured on HumanM: walk and crouch walk ~1.9 m/s, run ~3.8, sprint ~5.7; Zombie walk ~0.9. For what Kevin Iglesias lacks, the Synty action packs are Could: Bow Combat (archers), Sword Combat (combos with wind-up / hit sub-clips, parries), Idles, Emotes and Taunts. They have Sidekick-format clips that fit Sidekick models best (tools-unity-synty-characters §4).
+   - **Humanoid clips** for any humanoid model come first from the Kevin Iglesias library (ASSETS.md: Human packs Should; Spellcasting, Zombie and Giant Could), which covers locomotion, idles, hits, deaths, melee, guns, throws, work and emotes on one rig. Find a clip by the pack PDF in `Human Animations/`, then under `Animations/Male/<Combat|Idles|Misc|Movement|Social|Work>/`. Use the in-place clip, never its `[RM]` copy (in `RootMotion/` subfolders), but read the authored speed from the `[RM]` copy (why: tools-unity-synty-characters §4, root speed). Measured on HumanM: walk and crouch walk ~1.9 m/s, run ~3.8, sprint ~5.7; Zombie walk ~0.9. For what Kevin Iglesias lacks, the Synty action packs are Could: Bow Combat (archers), Sword Combat (combos with wind-up / hit sub-clips, parries), Idles, Emotes and Taunts. They have Sidekick-format clips that fit Sidekick models best (tools-unity-synty-characters §4).
 2. **Model prefab** in `Content/<Kind>/<Name>/Model/` (one per look). Contract:
    - The root holds the Animator, with an avatar built from **this** hierarchy (humanoid if the clips are humanoid).
    - No controller (the entity assigns it). `applyRootMotion` off. Culling `CullCompletely`: safe because the mover moves the body, and off-screen enemies then skip their animation.
@@ -59,16 +59,17 @@ Worked example, built with this skill: **`Content/Enemies/Goblin/`**, ten wander
    - Set the definition's `MoveSpeed` stat near the walk speed so the walk plays at its own pace.
    - Hits and deaths: `hit.*` / `heavy.*` lines (front, back, left, right) and `death` lines. Hits go in an upper-body override layer so the legs keep walking. Humanoid clips from any vendor retarget; the Goblin's come from Malbers Common (ASSETS.md). Kevin Iglesias has more: `Combat/HumanM@Damage01–05`, `Death01–05`, `CombatDamage01–02`, `CombatDeath01–06`, `Knockdown01`. Check them on the model with `Snapshot` first: `H_Death2.anim` threw the body off its origin.
    - Attacks and held weapons: `attack` lines (full-body base-layer states, tagged `Attack`), `combatIdle` (a second locomotion tree with this idle, used while fighting and after each swing) and `grip` + `grip.mask` (a held hand pose in an override layer masked to one hand, so the hand stays closed while walking). The Goblin's are Kevin Iglesias Human Melee (ASSETS.md): pick clips by its PDF's naming (`1H` one-handed, `_R` right hand, `HumanM` masculine rig), and prefer the ones its own demo controllers use. Guns, grenades and throws come from its Soldier and Throwing packs the same way.
-   - **Two-handed holds** (rifle, bazooka, greatsword, spear) can leave the off hand beside the weapon on a model whose arms differ from the vendor rig. Check it with `Snapshot`. To fix one, use the IK Helper Tool's technique (PLUGINS.md): IK Pass on the layer, the off hand pulled onto an effector under the weapon hand, weighted by a curve in a copy of the clip under `Content/<Kind>/<Name>/Animations/` (never key the vendor FBX). Its component runs a per-instance `Update` and an IK pass, so it is fine on a few unique characters only. IK goals can only be set inside `OnAnimatorIK` on the Animator's GameObject, so a crowd enemy would need a first-party component that reads its weight there (an Animator curve, as `IKHelperToolAnimationCurve` does) with no `Update`. That isn't built: propose it and measure the IK pass cost first. Generic rigs can instead bake the fix into the clip (`tools-unity-animation-rigging`, `RigKit.Bake`), which costs nothing at runtime.
+   - **Two-handed holds** (rifle, bazooka, greatsword, spear) can leave the off hand beside the weapon on a model whose arms differ from the vendor rig. Check it with `Snapshot`; fixes (IK Helper Tool on unique characters, a crowd `OnAnimatorIK` component, baking on Generic rigs) are in tools-unity-animation-rigging §1.
 4. **Entity prefab.** For enemies, a builder in `AgentScripts/Characters/<Name>/Build<Name>.cs` (see `BuildGoblin.cs`):
    - **Base prefab:** start from the WanderCapsule enemy contract (aipocalypse-enemy-ai §1), unpacked. Replace its `Capsule` child with the model as child **`Model`**, on the root's layer (`Enemy`). Assign the controller on the model's Animator. Add `EnemyAnimator` (`_animator`, `_fidgets`, `_deaths`, `_attacks`) and `EnemyBody` (`_visual` = the `Model`, which sinks after death), plus the hit colliders on the bones (aipocalypse-enemy-ai §1 → weak spots). Point `EnemyBrain._definition` at the kind's `EnemyDefinition`, whose base stats, `Reaction`, `Wander` and `Animation` are set.
    - **Extra looks:** a **prefab variant** of the base that deletes the base `Model` (Unity 6.6 records it as a removed-GameObject override), adds another `Model` and overrides `EnemyAnimator._animator` and `EnemyBody._visual`. The Goblin's `Goblin_02…06.prefab` work this way. A builder must never rebuild a base prefab that has variants: the base's children would get new file IDs and break the variants' removed-Model overrides, so `BuildGoblin` creates only missing prefabs.
    - **Held weapon:** a first-party prefab holding an unpacked copy of the vendor model with no collider (hits must reach the body), nested on the hand bone of each look's `Model`. Place it from bone positions in the bind pose so it fits any skeleton: blade along little → index knuckles, edge along the fingers, grip a little into the palm (`BuildGoblin.HoldSword`); check with `Snapshot` and in Play (Snapshot samples one clip, so the grip layer's closed fingers show only in Play).
    - **Night eyes:** add `EnemyEyes` with the kind's `EyeGlowStyle` and press Place Eyes on the base and on every variant with its own Model (DAYNIGHT.md → Enemies at night). Check with `Snapshot` after setting the global `_EnemyEyeGlow` to 1 (it is 0 outside Play): the dots must sit on the eyes and not hide behind goggles, helmets or hair.
    - Re-running a builder updates in place. Upgrade existing prefabs with `PrefabUtility.LoadPrefabContents` → edit → `SaveAsPrefabAsset` (`BuildGoblin.Upgrade`), which keeps file IDs.
-5. **Scene.**
-   - A placement script (`PlaceGoblins.cs`) puts instances under `Enemies`, snaps them to the terrain and saves the scene. Saving makes `EnemyInstaller` collect them.
-   - Ask before changing scene structure beyond the task.
+5. **Spawning, not placing.** Enemies aren't placed in scenes; they spawn ([SPAWNING.md](../../../docs/technicals/SPAWNING.md) → Make a kind spawnable):
+   - The root's `Spawnable` comes with `EnemyBrain` (`RequireComponent`), but only reaches disk when the prefab is saved (`AgentScripts/Spawning/SpawnSystemSetup.cs`).
+   - An `EnemySpawnCard` next to the prefab (`Content/Enemies/<Name>/<Name>_Card.asset`: variants by weight, group size, placement, arrival cue), listed in `Data/Spawning/SpawnSystemSettings.asset` → `Cards` and `EnemySystemSettings.Cards` (`SpawnCardTests`, `EnemySpawningTests`).
+   - Then raids (RAIDS.md), a `SpawnArea` or `enemy.spawn <name> [n]` bring it in. Ask before changing a scene's structure (a new `SpawnArea`) beyond the task.
    - A dirty open scene (vendor demo scenes get dirtied by the Sidekick window) blocks scene switches and `test run`: ask before discarding.
 6. **Verify** (§4). 7. **Docs:** CODE_STRUCTURE.md (`Content/` rows; any new script), ASSETS.md (the pack's row now says what uses it), ARCHITECTURE.md → AI when the runtime changes.
 
@@ -100,10 +101,10 @@ Layers: Base (Locomotion, Combat, fidget, death and attack states), HeadLook (ad
   - Use a scratchpad path for `png`, never `Assets/`.
   - Yaw ~25 shows the front three-quarters.
 - **Controller and prefabs:** `test run --mode editor`. `AnimatedEnemyPrefabs_AreWiredToTheParameterContract` catches a missing Animator, avatar, controller or parameter, root motion turned on, a fidget or death count too high, or missing settings. `EnemyCombatTests` checks every enemy prefab has an `EnemyBody` with its visual and a collider, and every definition has every stat.
-- **Play mode** (AGENTS.md editor gotchas):
-  - Enter Play, set `Application.runInBackground = true`.
+- **Play mode** (play mode, focus and capture traps: [EDITOR_GOTCHAS.md](../../../docs/technicals/EDITOR_GOTCHAS.md)):
+  - Enter Play and spawn a few (`enemy.spawn goblin 3`); `ProbeCombat.State()` lists them by name.
   - Sample with an async probe like `AgentScripts/Characters/Goblin/ProbeGoblins.cs` (`Sample(seconds, every)`): position, mover speed, `Speed` / `LookX` / `Lean`, current state or clip.
-  - Look with `ProbeGoblins.Frame` + `capture game_view --camera GoblinCam --source camera`, read inline (base64) rather than `--save_path`, which imports under `Assets/`.
+  - Look with `ProbeGoblins.Frame` + `capture game_view --source camera --camera GoblinCam --output-path <scratchpad>/goblin.png` (never under `Assets/`), then open the PNG.
   - Expect Speed ≈ MoveSpeed while walking, fidget clips during stops, glances changing while standing.
   - Damage with `AgentScripts/Characters/Goblin/ProbeCombat.cs`:
     - `Fire(goblin, distance, seconds, item)` stands the player in front, gives the item (AK47, FireAxe…) and holds the attack through a virtual mouse.
@@ -117,16 +118,6 @@ Layers: Base (Locomotion, Combat, fidget, death and attack states), HeadLook (ad
 
 Per-character cost drivers, how to measure (`PerfSuite.Crowd`), the measured per-goblin timings, why the Mesh LOD bias went back to 0, what was tried without gain, and the next levers, cheapest first: [references/performance.md](references/performance.md). Read it before changing enemy counts, LODs, shadows or Animator layers.
 
-## 6. Traps learned building the Goblins
+## 6. Traps
 
-- **Save only what you wrote** (AGENTS.md editor gotchas). During the Goblin work `SaveAssets()` re-saved WorldMap's terrain; the kits save per asset.
-- **Instantiating in the active scene dirties it.** Build models in a throwaway additive scene (`SidekickKit`, `BuildGoblin`) and preview through `PreviewRenderUtility.InstantiatePrefabInScene` (`CharacterKit.Snapshot`).
-- **Unpack before restructuring.** A prefab instance's hierarchy can't change, so unpack it first: `DeoptimizeTransformHierarchy` silently does nothing on a connected instance.
-- **Optimized hierarchies don't skin outside an updating Animator** (tools-unity-synty-characters §2, `optimizeHierarchy`).
-- **Posing:** `AnimationClip.SampleAnimation` poses a humanoid instance in a preview scene; a PlayableGraph evaluated there didn't.
-- **Root speed:** `ClipInfo.averageSpeed` is 0 when root motion is baked into the pose. Take speeds from the vendor's documentation.
-- **Holding a clip's last frame** (lying after a fall): `cycleOffset` with speed 0 is ignored on a non-looping clip, so the state shows its first frame. Use motion time (`timeParameterActive` on a float parameter left at 1), as the robots' `Lie_n` does (found 2026-11-23: the robot stood frozen, then got up from lying).
-- **Animator triggers wait:** a trigger set while no transition can take it (an act asked for while sitting) stays set and fires whenever one can, seconds later. Drop the request or `ResetTrigger` when the character settles (`Dog.Act`).
-- **Root-motion clips played without root motion** (found on the Malbers dog, 2026-11-24): when the Root bone is the clip's motion node, an Animator with root motion off drops the Root's position for clips played as they are, and the body lands on the Animator's default (its value is hard to predict; the dog's idle sat 7 cm sideways). Copies with the Root curve edited apply it literally. So give every state a copy, put the body on one spot shared by all clips (the vendor's standing offset: where its sit-down starts), centre loops there after removing their drift, hold one-shots there, and keep the Root as authored only for chains that start where the last clip ended (sit / lie / sleep, knockdown: there the body moving over planted paws is the point). Holding each one-shot at its own first frame put a hop's landing 4.8 m forward. Check with a table of every state's Root start and mean (`DogClipCheck.Roots`); `DOGS.md` → "Vendor update".
-- **Copied vendor clips are huge:** `Object.Instantiate` of an FBX clip imported with compression off gives a key per bone and frame, saved as text YAML (a 10 s dog clip was 194 MB). Thin the copy before saving (`DogSetup.Reduce`): drop a key when a Hermite on its neighbours' own values and slopes stays within tolerance of the original at every key and halfway between. Keep the slopes: refitting with straight lines and checking only at keys put a paw 5° off on clips with sparse smooth keys.
-- **IDs:** `Object.GetInstanceID()` is obsolete (an error) in Unity 6.6. Seed per-instance randomness with `Random.Range`, or use `GetEntityId()`.
+Unpacking, posing, root speed, holding a last frame, waiting triggers, root-motion and oversized vendor clip copies, IDs: [references/traps.md](references/traps.md). Read it before building a model, controller or clip copies.

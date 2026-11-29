@@ -1,6 +1,6 @@
 ---
 name: aipocalypse-gun-animation
-description: First-person gun animation in aipocalypse without an animator — Sidekick arms, reloads retargeted from the KINEMATION pack (ReloadRetarget), generated jam-clearing clips (RepairClips), turning a block-out into an animated gun (GunAnimateSetup), borrowed forend holds (HoldLike), hip / aim / work poses, and reviewing every gun from the player camera. Use for any task that adds a gun, animates or re-bakes one, changes the arms, hand set, grips or gun poses, or fixes how hands sit on a gun.
+description: First-person gun animation in aipocalypse — Sidekick arms, retargeted KINEMATION reloads, generated jam clips, block-outs, borrowed holds, gun poses, play review. Use for adding, animating or re-baking a gun, or changing arms, grips, poses or hands on a gun.
 ---
 
 # Gun animation (aipocalypse)
@@ -71,14 +71,15 @@ Re-bake after changing: the arms' scale or `GripPoint` (`ArmSetup`), `HandRig` p
 Edit-mode strips look fine while the game view crops the hands off. Review from the player camera:
 
 ```bash
-P="$(cygpath -w "$PWD")"
-unity command --project-path "$P" editor.playmode start
-unity command --project-path "$P" script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Prepare
-unity command --project-path "$P" script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Hold --args '["M4"]'
-unity command --project-path "$P" script run --file AgentScripts/Hands/ArmPlayReview.cs --entry ArmPlayReview.Action --args '["Reload","0.2,0.4,0.6,0.8",""]'
-unity command --project-path "$P" script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Release
-unity command --project-path "$P" editor.playmode stop
+unity command editor.playmode start
+unity command script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Prepare
+unity command script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Hold --args '["M4"]'
+unity command script run --file AgentScripts/Hands/ArmPlayReview.cs --entry ArmPlayReview.Action --args '["Reload","0.2,0.4,0.6,0.8",""]'
+unity command script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Release
+unity command editor.playmode stop
 ```
+
+Add `--project-path` to each as your shell needs ([EDITOR_GOTCHAS.md](../../../docs/technicals/EDITOR_GOTCHAS.md) → Shell).
 
 Per gun, look at: hip; ADS with iron sights and with each optic that fits (`AimReview.Fit`: RedDot, Holo, Scope2x, Scope4x, PistolRedDot; `"none"` removes it); firing; `Reload` and `ReloadEmpty` at three or four points; `JamReseat`, `JamRack`, `JamShake`. Paste the captures into one sheet per gun and read the sheet, then open single frames for anything doubtful.
 
@@ -117,7 +118,6 @@ What to check and what fixes it:
 - **AK-74M is a variant of the AK47 prefab**: it inherits clips, poses and the work pose; rerun `GunBlockoutSetup.Ak74m` after `Mounts`.
 - **Arm prefabs keep the values they were imported with.** A new `ArmRig` field shows its code default only until the prefab is next saved; write tuned values into the four `FPArm_*` prefabs explicitly.
 - **Captures drop** when two are requested within a few frames ("Failed to capture screen shot" in the console): wait three frames between them.
-- **Git Bash heredocs break on apostrophes**: write edit scripts to a file.
 
 ## Not done yet
 

@@ -4,7 +4,7 @@ Recipe and numbers from the WorldMap (1000 m, `AgentScripts/Maps/WorldMap/WorldM
 
 ## 1. Masks vs filters
 
-- **Analytic terrain-space masks** (C#, R16, one per stamp) for everything the layout decides: biome regions (polygon distance + fbm edge), water bands (from the same height and waterline functions that carved the terrain, so bands follow islands and coves), trails, yard, sight lines. WML:2481 (`GenerateTextureMasks`), 4696 (`Vegetation.GenerateMasks`).
+- **Analytic terrain-space masks** (C#, R16, one per stamp) for everything the layout decides: biome regions (polygon distance + fbm edge), water bands (from the same height and waterline functions that carved the terrain, so bands follow islands and coves), trails, yard, sight lines. WML `GenerateTextureMasks`, `Vegetation.GenerateMasks`.
 - **MicroVerse filters** for what the terrain decides: slope, height, weight-noise breakup, texture filter (grass only on grass layers).
 - Mask stamps are **whole-terrain**: centre (size/2, size/2), scale (size, 1, size), Texture falloff, channel R, params (1, 0), `clampTexture = true`. Region-sized texture/vegetation stamps with a terrain-space mask don't work (unity-microverse §9).
 - ~1 m per mask pixel (1024 on 1000 m) was enough even for 0.9–1.7 m trail half-widths. 1500 m used 2048 texture masks and 1536 vegetation masks.
@@ -24,7 +24,7 @@ Recipe and numbers from the WorldMap (1000 m, `AgentScripts/Maps/WorldMap/WorldM
 
 WorldMap: 20 texture stamps, **8 terrain layers** (Grass, GrassCool, GrassMeadow, Dirt, WetMud, Pebbles, Sand, Rock) = two 4-layer splat passes. Every layer costs; a tint variant of the same texture still takes a slot, and a disabled test stamp still adds its layer.
 
-**Layers are first-party copies** (`CopyLayer`, WML:2585) in `Assets/_Game/Environment/TerrainLayers/`: copy once (GUID stable), then re-tune `tileSize` and `diffuseRemapMax` (tint) every run. Tiles: grass/dirt/mud 3 m, pebbles 2 m, sand 4 m, rock 10 m. Tint the meadow layer to the grass details' mean colour so there is no tone step where the details end. WetMud = Mud × (0.44, 0.47, 0.37). Pebbles use Komorebi `Stones_1` (grey, matching the rocks; Grasslands MudStones read brown).
+**Layers are first-party copies** (`CopyLayer`) in `Assets/_Game/Environment/TerrainLayers/`: copy once (GUID stable), then re-tune `tileSize` and `diffuseRemapMax` (tint) every run. Tiles: grass/dirt/mud 3 m, pebbles 2 m, sand 4 m, rock 10 m. Tint the meadow layer to the grass details' mean colour so there is no tone step where the details end. WetMud = Mud × (0.44, 0.47, 0.37). Pebbles use Komorebi `Stones_1` (grey, matching the rocks; Grasslands MudStones read brown).
 
 **Noise values that worked** (texture stamps on a 1000 m tile; frequency, amplitude, balance):
 
@@ -42,7 +42,7 @@ On a bigger tile, scale texture-stamp frequencies by size/1000 to keep these pat
 
 **Slope ranges that worked** (MicroVerse filter units, ≈ degrees × 1.57 on this terrain): steep rock 54–95 (s 5, 0) ≈ 34°–60°; highland shelves 48–95; scree 40–56; meadow tones ≤ 32; forest dirt ≤ 45 and height ≤ 62 m.
 
-**Water and path bands** (WML:2497–2538):
+**Water and path bands** (in `GenerateTextureMasks`):
 - Shore band by **height relative to the water**, not distance, so islands and coves follow the real waterline: `band = (1 − S(0.15 + 0.25·fbm, 0.6, rel))·S(−2.4, −1.2, rel)`, bed below −1.1 m.
 - Pebbles only in patches: grass reaches the water on most of the shore (vendor demos). Sand coves are whole discs with ragged rims, none at river mouths.
 - Channel beds dark wet mud; channel textures × "outside lake/pond" so they stop at the shore.
@@ -67,13 +67,13 @@ On a bigger tile, scale texture-stamp frequencies by size/1000 to keep these pat
 **Shared layers.** Point near-identical stamps at one `DetailPrototypeSettings` asset (`Assets/_Game/Environment/Vegetation/DetailSettings/`) so they share a terrain detail layer (38 → 34 layers on WorldMap). Shared layers combine with max. The generator doesn't do this yet (drift, SKILL.md §4).
 
 **Prefab rules:**
-- Detail prefabs with a LODGroup *and* a mesh on the root are rejected by Unity: make plain LOD0 mesh copies (`DetailPrefab`, WML:4929; Komorebi `Grass_1_Large`, HIGHLANDS grass/flowers/clovers/stones).
+- Detail prefabs with a LODGroup *and* a mesh on the root are rejected by Unity: make plain LOD0 mesh copies (`DetailPrefab`; Komorebi `Grass_1_Large`, HIGHLANDS grass/flowers/clovers/stones).
 - Check triangles before adding a detail: ≤ ~200 for dense cover. Ferns 360–760, Farfugium 509, clovers 228; `Salvia_Group_1` (960) was swapped for `Salvia_1` (199).
 - Shadows off on anything under ~0.5 m (sorrel, clovers, stones): detail shadows follow the prefab's MeshRenderer.
 - Terrain trees only use primitive colliders: audit each tree prefab (HIGHLANDS `Fir_Tall_*` had MeshColliders → capsule variants in `Environment/Vegetation/Prefabs/`).
 - BK plants need `BK Foliage Globals` (`_Core/EnvironmentSystem/BKFoliageGlobals`, render distance ≈ 2× the detail distance) or they fade out from ~50 m with no micro wind.
 
-**Clearing** (`GenerateClearMasks`, WML:4841): from the scene, every LODGroup ≥ 1.2 m tall under the rock/dressing roots with r = 0.42 × max(size.x, size.z): trees cleared to r + 1.5 … r + 3.5, details 0.7–0.85 r. Plus analytic shapes: yard (trees 7–13 m off the fence), spawn → bridge sight line, bridge box, trail cores. Two ClearStamps, last in the group; dressing that must sit on cleared ground (trail pebbles) goes after them.
+**Clearing** (`GenerateClearMasks`): from the scene, every LODGroup ≥ 1.2 m tall under the rock/dressing roots with r = 0.42 × max(size.x, size.z): trees cleared to r + 1.5 … r + 3.5, details 0.7–0.85 r. Plus analytic shapes: yard (trees 7–13 m off the fence), spawn → bridge sight line, bridge box, trail cores. Two ClearStamps, last in the group; dressing that must sit on cleared ground (trail pebbles) goes after them.
 
 Order: clear masks → `Rebuild true` (terrain trees exist) → dressing that avoids terrain trees (`BuildMeadow` reads `treeInstances`) → clear masks again → `Rebuild true`. Re-run clear masks after every rock or dressing pass.
 

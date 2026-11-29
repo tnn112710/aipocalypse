@@ -17,13 +17,13 @@ All of it is vendor content: reference it, never edit it. Terrain-layer and art-
 
 The kit is `.agents/skills/tools-unity-map-generation/scripts/MicroVerseKit.cs`, a copy of the user-scope `unity-microverse` kit kept in the repo so the map rebuilds on any clone and for any agent (`script run` takes an absolute path). "Kit `Rebuild`" in ENVIRONMENT.md and in these references means that file. Keep the two copies byte-identical: after editing either, copy it over the other and `diff` them.
 
-```bash
-K="$(cygpath -m "$PWD/.agents/skills/tools-unity-map-generation/scripts/MicroVerseKit.cs")"
-P="$(cygpath -w "$PWD")"
-unity command script run --file "$K" --entry MicroVerseKit.Rebuild --args '[false]' --project-path "$P" --result-only
+```text
+unity command script run --file <repo>/.agents/skills/tools-unity-map-generation/scripts/MicroVerseKit.cs --entry MicroVerseKit.Rebuild --args '[false]' --project-path <repo> --result-only
 ```
 
-- In a `run_steps.sh` step file, write the kit as that `cygpath -m` path (`D:/.../tools-unity-map-generation/scripts/MicroVerseKit.cs|MicroVerseKit.Rebuild|[true]`).
+`<repo>` is the absolute Windows path of the project (forward slashes are fine for `--file`); how to get it in Git Bash or PowerShell: `docs/technicals/EDITOR_GOTCHAS.md` → Shell.
+
+- In a `run_steps.sh` step file, write the kit as that absolute forward-slash path (`D:/.../tools-unity-map-generation/scripts/MicroVerseKit.cs|MicroVerseKit.Rebuild|[true]`).
 - `Setup` data folder: `Assets/_Game/Maps/<Map>/Terrain` for a map, `Assets/_Game/Scenes/Prototypes/<Scene>/` for a `Proto_*` scene. `SaveScene` path for a new map: `Assets/_Game/Maps/<Map>/<Map>.unity`.
 - `Look`: pass `"HUD,Player"` as `hideRoots`, or use `WorldMapLayout.Look(x, y, z, pitch, yaw, fov, aboveGround)`, which hides them already.
 
@@ -49,9 +49,9 @@ unity command script run --file "$K" --entry MicroVerseKit.Rebuild --args '[fals
 
 | Group (path under the MicroVerse root) | Builder | Contents |
 | --- | --- | --- |
-| `Height/00 Base`, `Height/20 Region Detail`, `Height/90 Gameplay Pads` | `BuildHeights` (WML:937) | Override base heightmap, zero-mean Rowlan detail stamps, home pad (heights.md §3–5) |
-| `Texture` | `BuildTextures` (WML:2598); `BlockoutTextures(grass, rock, shore)` (WML:998) is a temporary three-layer surface for review stop (a), replaced by `BuildTextures` | 20 texture stamps on terrain-space masks (surface.md §2) |
-| `Vegetation/Trees`, `Bushes`, `Ground Cover`, `Clearing` (`Clear Trees`, `Clear Details`), `Trail Dressing` | `Vegetation.Build` (WML:4994; also deletes the `Vegetation Test` group of `Veg.Test`) | whole-terrain Tree/Detail stamps, then the clear stamps, then dressing that sits on cleared ground (surface.md §3) |
+| `Height/00 Base`, `Height/20 Region Detail`, `Height/90 Gameplay Pads` | `BuildHeights` | Override base heightmap, zero-mean Rowlan detail stamps, home pad (heights.md §3–5) |
+| `Texture` | `BuildTextures`; `BlockoutTextures(grass, rock, shore)` is a temporary three-layer surface for review stop (a), replaced by `BuildTextures` | 20 texture stamps on terrain-space masks (surface.md §2) |
+| `Vegetation/Trees`, `Bushes`, `Ground Cover`, `Clearing` (`Clear Trees`, `Clear Details`), `Trail Dressing` | `Vegetation.Build` (also deletes the `Vegetation Test` group of `Veg.Test`) | whole-terrain Tree/Detail stamps, then the clear stamps, then dressing that sits on cleared ground (surface.md §3) |
 
 Not used on the WorldMap: BK presets, SplinePath / SplineArea, ObjectStamp, Hole / Occlusion / CopyPaste stamps, `FalloffOverride`, SW3 RiverModeler's MicroVerse section (water is carved in the height function, water.md §2; tools-unity-stylized-water).
 

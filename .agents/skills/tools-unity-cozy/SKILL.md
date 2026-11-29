@@ -1,11 +1,11 @@
 ---
 name: tools-unity-cozy
-description: COZY 4 Stylized Weather in aipocalypse — how COZY draws the sky, clouds, sun and moon while WorldClock decides the time, the bridge that is the only code touching COZY, fog modes, what stays first-party (clock, grades, reactors, ambience, saves), COZY settings and traps here. Use for any sky, cloud, fog, weather, eclipse, sun / moon or time-of-day look work, or anything that touches COZY in this repo.
+description: COZY 4 in aipocalypse — COZY draws sky, clouds, sun and moon while WorldClock decides, the bridge is the only COZY code, fog modes, first-party parts, traps. Use for any sky, cloud, fog, weather, eclipse, sun / moon or time-of-day look work.
 ---
 
 # COZY 4 in aipocalypse
 
-Library facts, API and vendor bugs: the user-scope **`unity-cozy-weather`** skill (open it only for API or vendor-bug detail this file lacks; other agents: `~/.claude/skills/unity-cozy-weather/`, or the package source under `Packages/space.distantlands.cozyweather.*`). This file is only what is specific to this repo. The system doc is `docs/technicals/DAYNIGHT.md`; PLUGINS.md has the COZY row.
+Library facts, API and vendor bugs: the user-scope **`unity-cozy-weather`** skill (open it only for API or vendor-bug detail this file lacks; without it, read the package source under `Packages/space.distantlands.cozyweather.*`). This file is only what is specific to this repo. The system doc is `docs/technicals/DAYNIGHT.md`; PLUGINS.md has the COZY row.
 
 Installed: COZY 4 core (version in `Packages/space.distantlands.cozyweather.core/package.json`) with Blocks, Eclipse, Horizon, Resound. The empty `Packages/com.distantlands.cozy.*` folders are COZY 3 leftovers.
 
@@ -27,14 +27,14 @@ Gameplay `DayPhase`s don't change for the look; the look may change hourly or co
 
 - **Only the bridge references `DistantLands.Cozy`.** Game code reads time from `WorldClock` and the look from `EnvironmentDirector`; never `CozyWeather.Instance`. The bridge is the one sanctioned exception to "no plugin singletons / static events" (AGENTS.md): it may use `CozyWeather` and its static `OnFrameReset` hook, and must unsubscribe on dispose. Cross-system weather news goes out as MessagePipe events from our own code, never COZY's `OnProfileChange`.
 - **Vendor profiles stay untouched.** COZY's shipped profiles live in the package; copy one into `Assets/_Game/Data/Environment/Cozy/` before changing it (e.g. stripping `AudioFX` from a weather profile) and reference the copy.
-- **Never `AssetDatabase.SaveAssets()`** (AGENTS.md). COZY's `IntegrationValidator` calls it itself on script imports: save your own work first and check `git status` for unrelated files (WorldMap TerrainData, vendor materials) after compiles.
+- **Saving:** `docs/technicals/EDITOR_GOTCHAS.md` → Save only what you wrote. COZY's `IntegrationValidator` calls `SaveAssets()` itself on script imports: save your own work first and check `git status` for unrelated files (WorldMap TerrainData, vendor materials) after compiles.
 - **COZY settings are project-global** in the package (`Content/Resources/COZY Settings.asset`: styles, `HandleSceneLighting`, downsampling, FX blocking, sky rotation/pitch). Changing them is allowed (they're configuration), but record each change in PLUGINS.md and re-check them after a COZY update (an update may overwrite them).
 - **Renderer feature:** `PC_Renderer` is shared by every scene, so the feature is on once WorldMap uses COZY (`CozyKit.Feature`). A scene without a `CozyWeather` then pays a `FindAnyObjectByType` per camera per frame (small); if that ever matters, the bridge's absence is the signal to switch it off at runtime, not a second renderer.
 - **FX blocking off** (or a depth-only renderer): it renders a second camera through `PC_Renderer` with all its features every frame.
 - **Integrations:** `COZY_SW3` does nothing (the integration is commented out). `COZY_BK` writes the same globals as our `BKFoliageGlobals` every frame once COZY has a Wind module (none yet), with a 30 m `renderDistance` default: match its fields to `BKFoliageGlobals` or turn it off before adding wind.
 - **Water and transparents get no COZY fog.** SW3's own COZY fog hook targets COZY 3 and doesn't work with 4. Don't edit SW3; compare fog modes instead.
 - **Prompt first.** Eclipse days, Blood Moons, region biomes, weather rules and their effects come from the GDD: propose, get confirmation, then build.
-- **Measure.** Perf is judged on the editor benchmark (user, 2026-11-08: editor only, no builds) with the same views and hours before and after; numbers live in DAYNIGHT.md.
+- **Measure** with the same views and hours before and after; numbers live in DAYNIGHT.md. The COZY numbers so far are editor-only A/B deltas (DAYNIGHT.md → COZY → Cost): fine for comparing options, but judge against the 60 fps target in a build or with the editor overhead accounted for (AGENTS.md, `unity-optimization-pc`).
 
 ## 3. What's built (WorldMap)
 
@@ -49,11 +49,12 @@ Gameplay `DayPhase`s don't change for the look; the look may change hourly or co
 
 ## 4. Driving the editor
 
-The user-scope kit does generic work (`Status`, `Profiles`, `Create`, `SetTime`, `SetWeather`, `Feature`, `Style`, `Lighting`):
+[scripts/CozyKit.cs](scripts/CozyKit.cs) does generic work (`Status`, `Profiles`, `Create`, `SetTime`, `SetWeather`, `Feature`, `Style`, `Lighting`; arguments in `unity-cozy-weather` → "The kit"). It is a copy of that skill's kit kept in the repo so any agent and clone can run it; keep the two byte-identical (copy over and `diff` after editing either).
 
-```bash
-K="$(cygpath -m "$HOME/.claude/skills/unity-cozy-weather/scripts/CozyKit.cs")"; P="$(cygpath -w "$PWD")"
-unity command script run --file "$K" --entry CozyKit.Status --project-path "$P" --result-only
+```text
+unity command script run --file <repo>/.agents/skills/tools-unity-cozy/scripts/CozyKit.cs --entry CozyKit.Status --project-path <repo> --result-only
 ```
+
+`<repo>` is the absolute project path; getting it in Git Bash or PowerShell: `docs/technicals/EDITOR_GOTCHAS.md` → Shell.
 
 Project setup, fog-mode switching and benchmarks live in `AgentScripts/DayNight/` (see DAYNIGHT.md → Setup scripts).

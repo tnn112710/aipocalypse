@@ -87,7 +87,7 @@ Every feedback type in the installed Feel, grouped by status. **Use** = fine on 
 | `MMF_RandomEvents`, `MMF_ReferenceHolder`, `MMF_FloatController`, `MMF_ShaderController`, `MMF_Property` | Use | |
 | `MMF_DebugLog`, `MMF_DebugComment`, `MMF_DebugBreak` | Care | Remove before commit |
 | `MMF_TimescaleModifier`, `MMF_FreezeFrame` | No | TimeService owns timeScale. Use custom `MMF_HitStop` |
-| `MMF_LoadScene`, `MMF_UnloadScene` | No | Scene flow is owned by game code (a planned `SceneLoader`) |
+| `MMF_LoadScene`, `MMF_UnloadScene` | No | Scene flow is owned by game code (`SaveSystem/SceneLoader.cs`) |
 | `MMF_Broadcast`, `MMF_BroadcastProxy`, `MMF_RadioSignal`, `MMF_MMGameEvent` | No | Static event buses. Use MessagePipe |
 | `MMF_VideoPlayer` | Use | |
 | `MMF_Haptics`, `MMF_NV*` | No | Not installed / PC |

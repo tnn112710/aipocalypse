@@ -1,6 +1,6 @@
 ---
 name: tools-unity-feel
-description: Feel (MMF_Player feedbacks) in aipocalypse — views reacting to MessagePipe events, allowed vs banned feedbacks, Cinemachine impulses, custom feedbacks bridging to TimeService / BroAudio, crowd limits. Use for any juice, feedback, screen shake, hit stop, flash, recoil visual or UI punch work. NOT the legacy MMFeedbacks component.
+description: Feel (MMF_Player) in aipocalypse — views playing feedbacks on events, banned feedbacks, Cinemachine impulses, hit stop via TimeService, crowd limits, tuning numbers. Use for any juice, screen shake, hit stop, flash, recoil visual or UI punch.
 ---
 
 # Feel (aipocalypse)
@@ -38,7 +38,7 @@ View MonoBehaviour (subscribes, injected) ──> MMF_Player.PlayFeedbacks(posit
 ```
 
 - **Services never reference Feel.** No `MMF_Player` field in a service, no Feel calls from rules code.
-- **Weapon logic never plays feedbacks.** The gun's jam and repair code publishes `GunJamBeat` / `GunRepairCompleted`, and `GunJamFeedback` (a view on the gun user's entity) subscribes and plays its MMF_Players. A muzzle/kick player would work the same way from a shot event (none exists yet; add one only if a prompt needs it). Gameplay recoil (aim offset, spread) is WeaponSystem data and code. Feel only does the *visual* kick.
+- **Weapon logic never plays feedbacks.** The gun's jam and repair code publishes `GunJamBeat` / `GunRepairCompleted`, and `GunJamFeedback` (a view on the gun user's entity) subscribes and plays its MMF_Players. A muzzle/kick view would subscribe to `ShotFired` the same way (published once per shot by `HeldGun`'s `GunShotSpawner`, filter on `Source`; `_Core/_Common/Events/CombatEvents.cs`). Gameplay recoil (aim offset, spread) is WeaponSystem data and code. Feel only does the *visual* kick.
 - **Feedback rules live on the view:** which player, intensity from event data (damage → intensity 0–1), positional plays at the hit point.
 - **Feel is not a tween library for code.** Code tweens use DOTween (PLUGINS.md). Feel's position/scale/rotation feedbacks are fine *inside* an MMF_Player authored in the inspector.
 
@@ -80,7 +80,7 @@ These conflict with systems that already own the concern. Don't add them to play
 | `MMF_TimescaleModifier`, `MMF_FreezeFrame` (+ `MMTimeManager` in scenes) | **`TimeService` owns `Time.timeScale`.** Both drive `MMTimeManager`, which sets `Time.timeScale` directly. FreezeFrame's "Automatic Shaker Setup" button *adds* an `MMTimeManager`, so don't click it | Custom `MMF_HitStop` feedback → TimeService (§5) |
 | `MMF_Sound`, `MMF_MMSoundManager*`, `MMF_Playlist`, `MMF_AudioSource*`, `MMF_AudioMixerSnapshotTransition`, `MMF_AudioFilter*` | **BroAudio owns audio** (pooling, mixing, rules) | Custom `MMF_BroSound` feedback (§5) |
 | `MMF_FloatingText` (+ `MMFloatingTextSpawner`) | **Damage Numbers Pro** owns hit numbers (pooled) | DNP from the damage view |
-| `MMF_LoadScene`, `MMF_UnloadScene` | Scene flow is owned by game code (a planned `SceneLoader`, ARCHITECTURE.md → Scopes and app flow) | Call the scene flow through game code |
+| `MMF_LoadScene`, `MMF_UnloadScene` | Scene flow is owned by game code (`_Core/SaveSystem/SceneLoader.cs`, SAVE.md) | Go through `SceneLoader` |
 | `MMF_Broadcast`, `MMF_BroadcastProxy`, `MMF_RadioSignal`, `MMF_MMGameEvent`, `MMF_PlayerChain` via channels, triggering `MMF_PlayerEvent` from code | Static event buses (MMEventManager / MMRadio). Cross-system events go through MessagePipe | MessagePipe event → view plays the player |
 | `MMF_InstantiateObject`, `MMF_ParticlesInstantiation`, `MMF_Destroy` | Spawning is ours (pools, ARCHITECTURE.md) | `MMF_Particles` on pre-placed child systems; world VFX through our VFX pool |
 | `MMF_Bloom`, `MMF_Vignette`, `MMF_ChromaticAberration`… (no `_URP` suffix) | PPv2, not compiled (`MM_POSTPROCESSING` off) | The `_URP` variants |
@@ -108,60 +108,9 @@ The camera rig lives inside the Player prefab (ARCHITECTURE.md).
 
 ## 5. Custom feedbacks (bridging to our services)
 
-Feedbacks are plain serialized objects inside `MMF_Player`, so **VContainer can't inject them** (same problem as BD tasks). Bridge through an injected component on the player's GameObject or a parent:
+Feedbacks are plain serialized objects inside `MMF_Player`, so **VContainer can't inject them** (same problem as BD tasks). They bridge through **`FeedbackContext`** (`_Core/_Common/Feedback/FeedbackContext.cs`), an injected component on or above the MMF_Players that exposes our services; a feedback finds it in `CustomInitialization` with `owner.GetComponentInParent<FeedbackContext>()` and does nothing when it is missing.
 
-```csharp
-namespace MB13.Aipocalypse.Core.Feedback
-{
-    // Gives Feel feedbacks (plain serialized objects VContainer can't inject) access to our services. Put it on or above the MMF_Players.
-    public sealed class FeedbackContext : MonoBehaviour
-    {
-        public TimeService Time { get; private set; }
-
-        [Inject]
-        void Construct(TimeService time) => Time = time;
-    }
-}
-```
-
-```csharp
-using MoreMountains.Feedbacks;
-using UnityEngine;
-
-namespace MB13.Aipocalypse.Core.Feedback
-{
-    [AddComponentMenu("")]
-    [System.Serializable]
-    [FeedbackPath("Aipocalypse/Hit Stop")]
-    [FeedbackHelp("Asks TimeService for a short hit stop. Never sets Time.timeScale itself.")]
-    public class MMF_HitStop : MMF_Feedback
-    {
-        public static bool FeedbackTypeAuthorized = true;
-
-        [MMFInspectorGroup("Hit Stop", true, 12)]
-        [Tooltip("Real seconds")] public float Duration = 0.07f;
-        [Range(0f, 1f)] public float TimeScale = 0.05f;
-
-        FeedbackContext _context;
-
-        public override float FeedbackDuration { get => ApplyTimeMultiplier(Duration); set => Duration = value; }
-
-        protected override void CustomInitialization(MMF_Player owner)
-        {
-            base.CustomInitialization(owner);
-            _context = owner.GetComponentInParent<FeedbackContext>();
-        }
-
-        protected override void CustomPlayFeedback(Vector3 position, float feedbacksIntensity = 1.0f)
-        {
-            if (!Active || !FeedbackTypeAuthorized || _context == null) return;
-            _context.Time.RequestHitStop(FeedbackDuration * feedbacksIntensity, TimeScale);   // TimeService runs the timer on unscaled time
-        }
-    }
-}
-```
-
-- Both are implemented in `_Core/_Common/Feedback/` (`FeedbackContext.cs`, `MMF_HitStop.cs`). `TimeService.RequestHitStop(duration, scale)` runs in real time, pause beats hit stop, overlapping stops keep the longest time and lowest scale. Don't let a feedback or Feel's `MMTimeManager` own it.
+- **`MMF_HitStop`** (`_Core/_Common/Feedback/MMF_HitStop.cs`, menu "Aipocalypse/Hit Stop") is the reference shape: `Duration` in real seconds, `TimeScale` 0–1, play calls `TimeService.RequestHitStop(duration × intensity, scale)`. TimeService times it on unscaled time, pause beats hit stop, overlapping stops keep the longest time and lowest scale. Never let a feedback or Feel's `MMTimeManager` set `Time.timeScale`.
 - **`MMF_BroSound`** (not built yet; write it when a feedback needs sound), same shape: `[SerializeField] SoundID _sound;` and `CustomPlayFeedback` calls `AudioService.PlayAt(_sound, position)` reached through `FeedbackContext` (add `AudioService` to it), never BroAudio's static facade (`tools-unity-broaudio`).
 - Override points (from `MMF_Feedback.cs`): `CustomInitialization(MMF_Player owner)`, `CustomPlayFeedback(position, intensity)` (abstract), `CustomStopFeedback`, `CustomSkipToTheEnd`, `CustomRestoreInitialValues`, `CustomReset`, `CustomPlayerComplete`, `FeedbackDuration`. Useful members: `Owner`, `Active`, `Timing`, `FeedbackTime` / `FeedbackDeltaTime` (respect the timescale mode), `InScaledTimescaleMode`, `NormalPlayDirection`, `ComputeIntensity(intensity, position)`.
 - Put custom feedbacks in `Assets/_Game/_Core/_Common/Feedback/` (Core) or a feature's folder. The asmdef references `MoreMountains.Tools`.
@@ -170,7 +119,7 @@ namespace MB13.Aipocalypse.Core.Feedback
 
 AGENTS.md: keep per-instance plugin components off crowd entities.
 - **No `MMF_Player` on crowd enemy prefabs.** Hundreds of players with initialized feedback lists is the per-instance overhead we avoid.
-- Enemy **hit flash**: the enemy's renderer gets a shader user value (`SetShaderUserValue`, read by the graph; not a MaterialPropertyBlock, which takes it off the SRP Batcher; `tools-unity-shader-graph`) from a central enemy tick or the damage router. It's cheap and needs no Feel.
+- Enemy **hit flash** (not built yet): give the enemy's renderer a shader user value (`SetShaderUserValue`, read by the graph; not a MaterialPropertyBlock, which takes it off the SRP Batcher; `tools-unity-shader-graph`) from a central enemy tick or the damage router. It's cheap and needs no Feel.
 - Enemy **hit and death VFX**: our VFX pool. **Damage numbers**: Damage Numbers Pro (pooled).
 - **Player-side reaction to hitting enemies** (hit marker punch, small impulse on kill, hit stop on headshot; the hit sound goes through `AudioService`): *one* view on the player subscribed to player-sourced `DamageDealt` (`Result.Killed` for kills, as `HitFeedbackHud` reads it), playing shared players with `PlayFeedbacks(hitPoint, intensity)`. One player serves every enemy.
 - Unique entities (dog, cat, drone, bosses) may carry their own MMF_Players.
@@ -186,6 +135,20 @@ Play / stop / state calls, settings fields, retargeting a feedback before playin
 - Gameplay feedbacks: **Scaled** timescale mode, so they freeze with pause (TimeService sets `timeScale = 0`).
 - UI and menu feedbacks (pause menu, death screen): **Unscaled**, so they still animate while paused.
 - During a hit stop (timeScale ≈ 0.05), Scaled feedbacks slow down too. That's usually the desired "impact" look. Non-impulse feedbacks that must play at full speed through a hit stop can be Unscaled. Impulses can't (§3, global flag).
+
+## 8b. Tuning starting points
+
+Starting numbers adapted from the `game-feel` skill of [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) (Apache-2.0). Tune by eye from here.
+
+| Tier | Events here | Shake trauma (0–1) | `MMF_HitStop` |
+| --- | --- | --- | --- |
+| Small | footstep, pickup tick, UI hover | 0.1–0.2 | none |
+| Medium | normal hit taken, hard landing, kill | 0.3–0.5 | 0.04–0.06 s |
+| Large | headshot, big kill, explosion, death | 0.7–1.0 | 0.10–0.15 s |
+
+- **Shake ∝ trauma².** The view keeps a 0–1 trauma per event and plays `PlayFeedbacks(point, trauma * trauma)`: `MMF_CinemachineImpulse` scales its `Velocity` linearly by intensity, so squaring makes light hits barely move and heavy hits punch. The impulse envelope does the decay; impulses add rather than reset.
+- **Hit stop stays under ~0.15 s** (longer reads as lag) and plays once per impact, never on automatic fire: each `RequestHitStop` re-arms the timer. The asset default (0.07 s, scale 0.05) is the medium tier. Impulses stay Scaled (§3), so shake slows during a stop, one more reason to keep stops short; BroAudio sound isn't slowed.
+- **Flashes:** large bright flashes at most 3 per second (WCAG 2.3.1): a `CooldownDuration` ≥ 0.34 s on flash players. Shake / flash accessibility options don't exist yet; add them only when a prompt asks.
 
 ## 9. Pooled and reused objects
 
