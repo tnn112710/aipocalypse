@@ -27,6 +27,7 @@ Beyond the river, open regions ranked by difficulty each have their own terrain,
 - **Options with a recommendation.** Offer choices and say which one you'd pick and why.
 - **Reference other games when it adds signal:** game, the mechanic, what worked or didn't, what to borrow or avoid. Verify specifics (numbers, exact mechanics, reception) with a web search instead of memory. One or two lines each; in IDEAS.md inline under the idea as `Ref: <Game> — <mechanic>; <takeaway>`.
 - **The player is a learner** (pillar 5): a weak non-expert, not a soldier. Prefer abilities as learned techniques that remove novice penalties (more recoil, jams, slower work) over gear perks; never lock the core verbs (move, shoot, aim, reload). Open: is today's tuning the novice start or the trained end?
+- **No AI flavor in content.** The world is ruled by an AI lord, but don't add AI, robot or tech themes to dialogue, item names and descriptions, or story. Write them as plain survival content; the user decides later how much the AI theme shows. If an idea seems to need it, ask instead of writing it in.
 - Keep design docs short and precise.
 
 ## Topics
