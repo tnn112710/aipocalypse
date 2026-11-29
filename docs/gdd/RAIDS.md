@@ -1,6 +1,6 @@
 # Raids
 
-Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](CORE.md) owns the night schedule (raid or quiet night, Blood Moon, eclipse) and the failure rules; this file owns what a raid contains. Numbers are placeholders to tune unless stated otherwise. Grudge simplified and the tribute bowls removed on 2026-11-29 (user; the bowls are parked in [IDEAS.md](IDEAS.md#parked-2026-11-29)). Unconfirmed suggestions are listed under [Proposals](#proposals--not-confirmed).
+Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](CORE.md) owns the night schedule (raid or quiet night, Blood Moon, eclipse) and the failure rules; this file owns what a raid contains. Numbers are placeholders to tune unless stated otherwise. Unconfirmed suggestions are listed under [Proposals](#proposals--not-confirmed).
 
 ## Summary
 
@@ -27,7 +27,7 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 
 ## Grudge
 
-- Simplified for Early Access (user, 2026-11-29): no meter. An enemy type other than goblins is either **angry** (it can raid) or **calm** (it can't).
+- No meter (user, 2026-11-29). An enemy type other than goblins is either **angry** (it can raid) or **calm** (it can't).
 - A type turns angry when the player fights it (see Registering above).
 - Killing its region boss calms it; fighting it again makes it angry again.
 - Grudge decides only who can come; the Threat level decides how hard. It never changes how often raids happen: the schedule in CORE decides raid nights.
@@ -78,7 +78,7 @@ Who raids the farm, how hard, and how that grows. Agreed 2026-11-07. [CORE.md](C
 ## Losing a raid
 
 - **Lost when** the player is knocked out, or not home when the raid ends.
-- **Token loss:** the raiders crack the robots' Token vault and take X% of all the player's Tokens, deposited ones included. With no debt, nothing shields Tokens from this loss, so its share may need to be smaller (open).
+- **Token loss:** the raiders crack the robots' Token vault and take X% of all the player's Tokens, deposited ones included. Its share is open and may need to be small, since nothing shields Tokens from it.
 - Also damage to the home and some animals, penned ones included ([CORE.md](CORE.md#resources--failure)). A knocked-out player also loses part of the carried items.
 - **Knocked out:** also lowers Threat. Being away doesn't.
 - **Upgrades:** a smaller Token loss.

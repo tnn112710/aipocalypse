@@ -1,6 +1,6 @@
 # Core Gameplay
 
-Current design direction, revised 2026-11-07: a first-person shooter with farming, exploration and home defense. Farm, trading, crafting and the daily box live in [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); who raids and how hard in [RAIDS.md](RAIDS.md). Open rules are marked explicitly; proposals, extras and superseded designs are in [IDEAS.md](IDEAS.md).
+Current design direction: a first-person shooter with farming, exploration and home defense. Farm, trading, crafting and the daily box live in [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); who raids and how hard in [RAIDS.md](RAIDS.md). Open rules are marked explicitly; proposals, extras and superseded designs are in [IDEAS.md](IDEAS.md).
 
 ## Pitch
 
@@ -22,7 +22,7 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 - A cute guide **drone** welcomes him and explains the world — it is secretly the eyes of the **AI Lord** who built this sandbox.
 - The drone withholds the world's true nature and won't let him leave; the way out runs through the region bosses to the ultimate AI boss. **Tokens** are the world's currency. Story detail, reveal order and endings live in [STORY.md](STORY.md).
 - Cozy and funny around home; risky beyond the river; frightening after dark. Eclipse events interrupt the ordinary safe-day rhythm.
-- Cute service robots provide the home services. Their exact models, names and presentation are not selected.
+- Cute service robots provide the home services (look and personality: Bolt and Pip, [ROBOTS.md](../technicals/ROBOTS.md)); the roster is open.
 
 ## Places
 
@@ -78,7 +78,7 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 - **Dusk on raid nights:** return with supplies, ring the bell, hurry the slow animals home and ready the defenses. Quiet nights allow other activities, including night fishing.
 - **Dog assignment:** take the dog exploring for help, or leave it at home. Later training helps bring animals home; exact abilities and commands are open.
 - **Minigames:** they stay inside activities, such as shooting jumping fish at bait. Further minigame systems remain optional ideas.
-- **Later: a portal at home** teleports the player to the regions quickly instead of walking. It is fast travel on the one map, not the removed daily biome portals.
+- **Later: a portal at home** teleports the player to the regions quickly instead of walking: fast travel on the one map.
 
 ## Night & special events
 
@@ -176,7 +176,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 - **Outer zone:** open regions with their own enemy mixes and bosses, ranked by difficulty, and a locked final zone (see [Day, dusk and exploration](#day-dusk-and-exploration)); substantially more dangerous at night.
 - **Weather:** intended to affect activities and visibility; refined later.
 - **Guide drone:** guide, tips and in-world information; comic tech-support personality; secretly connected to the AI Lord.
-- **Dog:** can accompany exploration or stay home; later helps bring animals home. The previous draft also included modest combat help and a safe backpack; their interaction with these duties needs review.
+- **Dog:** Loki can accompany exploration or stay home, herd and fight (bite and run; built, [DOGS.md](../technicals/DOGS.md)); later he helps bring animals home. A safe backpack for him is open.
 - Always first person; mostly alone, with service robots and possible non-human NPCs.
 
 ## Resources & failure
@@ -185,15 +185,14 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 - **Deposits** with the service robots are safe from death and lost raids, except Tokens: losing a raid costs a share of all Tokens.
 - **What you carry is at risk**, Tokens included.
 - **Losing a raid** (knocked out at home, or not home when it ends): X% of all your Tokens, deposited ones included (upgrades lower X), and some animals; the home takes damage. Losing a Blood Moon or an eclipse costs more. Exact shares are open. A knock-out also means waking the next morning having lost part of the items you carry, and lowers the Threat level ([RAIDS.md](RAIDS.md#losing-a-raid)).
-- **Death in the outer zone:** respawn at home. The previous draft's loss rule is retained for review: 50–70% of carried loot drops into a recoverable grave, a second death loses the grave, and equipped melee and the dog's backpack are protected. Carried-item selection, percentage and grave lifetime need review.
+- **Death in the outer zone:** respawn at home. Proposed, to review: 50–70% of carried loot drops into a recoverable grave, a second death loses the grave, and equipped melee and the dog's backpack are protected; an alternative is in [IDEAS.md](IDEAS.md#scope-economy-and-failure).
 - **Structures:** buildings and upgrades are kept, but damage can require repair.
 
 ## Endings
 
-- **One way to win:** collect every region boss's key, then defeat the ultimate AI boss in the final zone. The debt route was cut on 2026-11-29 (user); Tokens buy supplies and upgrades only.
+- **One way to win:** collect every region boss's key, then defeat the ultimate AI boss in the final zone. Tokens buy supplies and upgrades only.
 - **Ending 1:** after defeating the ultimate AI boss, leave for reality in 2018, the protagonist's personal happier year and a chance to change the future. Time-travel details remain open.
 - **Ending 2:** after the same boss victory, choose to stay in the surviving sandbox and continue life at the farm. Memories remain; later access to the encounter/exit choice is intended, with replay and post-victory threat rules open. See [STORY.md](STORY.md) for the full structure.
-- **Earlier grand trial:** its Megabonk-style run is now the final-boss fight. Its relic gating (replaced by the region keys) and the reveal that this was the protagonist's own game are dropped. The secret lottery-win ending remains on hold.
 
 ## Open decisions
 

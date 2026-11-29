@@ -1,12 +1,12 @@
 # Farm & Economy
 
-Current direction from the design discussions on 2026-10-30 and 2026-10-31, with the currency agreed on 2026-11-07 and the debt cut on 2026-11-29 (user). [CORE.md](CORE.md) describes the daily loop. Confirmed direction is distinguished below from proposals and open rules; this is a design draft, not implementation status.
+Current direction for the farm, trading and crafting. [CORE.md](CORE.md) describes the daily loop. Confirmed direction is distinguished below from proposals and open rules; this is a design draft, not implementation status.
 
 ## Currency
 
 - **Tokens are the main currency for purchases and upgrades.** Physical products, supplies and materials remain part of the economy.
-- **No debt** (cut 2026-11-29, user): the only win is the boss route ([STORY.md](STORY.md#ending-structure)). The farm earns what the player needs to get there.
-- **Late-game Tokens** go to upgrades, rescued robots and home improvements. If that isn't enough to keep Tokens worth earning, add expensive late upgrades rather than a debt.
+- **Tokens are not a win condition:** the only win is the boss route ([STORY.md](STORY.md#ending-structure)). The farm earns what the player needs to get there.
+- **Late-game Tokens** go to upgrades, rescued robots and home improvements. If that isn't enough to keep Tokens worth earning, add expensive late upgrades.
 
 ## Farm and meadow
 
@@ -43,7 +43,7 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 ## Trading service
 
 - A trading station at home handles selling products and buying supplies, including replacement animals.
-- Present the service through a cute robot, using the expressive service-robot direction discussed with the visual reference. The exact model, asset pack, name and station layout are not selected.
+- The service is a cute robot (Bolt, [ROBOTS.md](../technicals/ROBOTS.md)); the station layout is open.
 - **Sales pay immediately.** The player can use money from today's produce to buy supplies for the same night's defense.
 - **Daily stock limit:** every item the robot sells, ammunition included, has a limited stock per day. Ammunition also drops from enemies and is crafted from gunpowder (see [Rescued robots and crafting](#rescued-robots-and-crafting)).
 - **Deposits:** items deposited with the service robots are safe from death and lost raids. Deposited Tokens are safe too, except that losing a raid costs X% of all Tokens, deposited ones included, and upgrades lower X ([RAIDS.md](RAIDS.md#losing-a-raid)). What the player carries is at risk.
@@ -72,11 +72,8 @@ A small, free daily pick with a gacha feel.
 
 ### Presentation proposals — not confirmed rules
 
-- A robot accepts goods through a tray or intake, scans them, and presents a sale total; purchases and the daily boxes appear through a cargo compartment or delivery locker.
-- A trader and mechanic can have distinct tools, expressions and work areas while belonging to the same robot family. The number of robots is not fixed.
-- A small shelter, crates and work surfaces can connect the robots to farm life. New tools and storage can make later station improvements visible.
-- Short reactions and occasional customer-service jokes can carry the AI humor. The guide drone remains a separate guide character.
-- Station names, exact animations, decorative props and specific robot silhouettes remain presentation choices.
+- A robot accepts goods through a tray or intake, scans them and shows a sale total; purchases and the daily boxes appear in a cargo compartment or delivery locker.
+- A small shelter, crates and work surfaces connect the robots to farm life; new tools and storage make later station improvements visible.
 
 ## How the activities connect
 

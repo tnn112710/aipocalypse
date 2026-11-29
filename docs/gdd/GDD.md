@@ -2,13 +2,13 @@
 
 Release title: **Hasta la Vista, M.A.Y.B.E**; "aipocalypse" is the development codename and namespace ([official/IDENTITY.md](official/IDENTITY.md)). Backup names and naming notes: [ONE_PAGE.md](ONE_PAGE.md).
 
-Design intent, split into topic files. Current direction revised 2026-11-07. Technical implementation is documented in [ARCHITECTURE.md](../technicals/ARCHITECTURE.md); the development schedule is in [ROADMAP.md](../ROADMAP.md).
+Design intent, split into topic files. Technical implementation is documented in [ARCHITECTURE.md](../technicals/ARCHITECTURE.md); the development schedule is in [ROADMAP.md](../ROADMAP.md).
 
 Start with [CORE.md](CORE.md). The current loop combines a farm and safe daytime meadow, exploration unlocked by repairing the bridge, and required defense on raid nights against thieves and attackers. Cute robot services provide trading, deposits and a free daily box; more stations come from robots found in the meadow and rescued beyond the river.
 
 A developer burned out by compulsory AI productivity hears emergency sirens, is swallowed by light from his PC and wakes on a farm, unaware it is an AI sandbox. **Tokens** are the universal currency for supplies and upgrades.
 
-There is one way to win: defeat the ultimate AI boss, at the end of a Megabonk-style run in the final zone. It offers Ending 1 (reality in 2018 and another chance) or Ending 2 (stay in the home he built). The debt route was cut on 2026-11-29. The time-travel mechanism, detailed presentation and replay rules remain open. See [STORY.md](STORY.md) for the premise, reveal order and ending structure.
+There is one way to win: defeat the ultimate AI boss, at the end of a Megabonk-style run in the final zone. It offers Ending 1 (reality in 2018 and another chance) or Ending 2 (stay in the home he built). The time-travel mechanism, detailed presentation and replay rules remain open. See [STORY.md](STORY.md) for the premise, reveal order and ending structure.
 
 Beyond the river, open regions ranked by difficulty each have their own terrain, enemy mix and a summonable boss; a final zone opens once every region boss is beaten. Broken robots rescued out there open stations at home. Raid and quiet nights are known each morning; ordinary raids end at midnight. Enemy types the player provokes (zombies, robots…) hold a grudge and join the raids, and a Threat level that follows the player's results sets how hard they are ([RAIDS.md](RAIDS.md)). Blood Moons occur every 10 days, with an eclipse replacing the Blood Moon every 30 days. Growth comes from one upgrade tree bought with Tokens, which also gives back the HUD; perk cards, Luck and the cat are extras for later. See the [major-event calendar](CORE.md#major-event-calendar).
 
@@ -16,7 +16,7 @@ Beyond the river, open regions ranked by difficulty each have their own terrain,
 
 - [official/](official/README.md) holds the finalized design: rules the user confirmed as final, with no open items. Everything else in this folder is working draft.
 - Current direction records the user's choices. Sections labelled **proposals**, **retained draft** or **open** are not additional confirmed rules.
-- [IDEAS.md](IDEAS.md) contains unapproved suggestions, extras for later and a clearly marked historical notebook. The fire choice, opt-in fights and the full-cozy path no longer exist.
+- [IDEAS.md](IDEAS.md) contains unapproved suggestions, extras for later, parked designs and rejected ideas. Older discussion history is in git.
 - A design decision does not mean that the feature is implemented. Follow the roadmap and technical docs for implementation status, and confirm gameplay work against the user's prompt.
 
 ## Working on the design (agents)
@@ -34,7 +34,7 @@ Beyond the river, open regions ranked by difficulty each have their own terrain,
 
 | File | Covers | Status |
 | --- | --- | --- |
-| [ONE_PAGE.md](ONE_PAGE.md) | The whole game on one page: concept, loop, win/lose, controls, scope, look, audience, done criteria, milestones | Summary of CORE; scope, done and milestones are proposals |
+| [ONE_PAGE.md](ONE_PAGE.md) | The whole game on one page: concept, loop, win/lose, controls, scope, look, audience, done criteria | Summary of CORE; scope and done are proposals |
 | [CORE.md](CORE.md) | Pitch, pillars, places, loop, bridge and river, day/night, raid schedule, Blood Moons, eclipses, sleep and sanity, player, HUD earned back through upgrades, companions, failure and endings | Current direction; detailed rules open |
 | [STORY.md](STORY.md) | Compulsory AI productivity and siren opening, the boss route out, hidden sandbox training and the 2018/stay endings | Opening and ending structure agreed; detailed staging, time travel and replay rules open |
 | [RAIDS.md](RAIDS.md) | Who raids and how hard: enemy types and who can raid, wave power and the Threat level, raids at the farm while the player is away, losing a raid, region bosses in raids, anti-grinding | Agreed 2026-11-07; balance values open |

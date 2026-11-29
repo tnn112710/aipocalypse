@@ -26,12 +26,12 @@ Source tags: **Canon** = `CORE.md` / `FARM_AND_ECONOMY.md`; **Idea** = `IDEAS.md
 | A thief carrying an animal is slow, can't fight, drops it when shot | Idea: IDEAS → raids | Carry modifier on `EnemyStats`, drop on damage |
 | **Attackers** go for the player; broken fences let threats into the yard | Canon: CORE → Raid and safety rules | Target choice (player vs structure), fence/barricade as damageable targets, path through breaches |
 | Three jobs: thieves (goblins), breakers (robots → fences), hunters (zombies → player) | Idea: IDEAS → raids | Role = subtree + target filter; one tree per role, archetype as data |
-| Archetypes: rusher, tank, ranged, flyer, swarm, sneaker (enemy = archetype + skin) | Idea: IDEAS → Combat & enemies | Shared subtrees per archetype; skins as prefab variants |
+| Archetypes: rusher, tank, ranged, flyer, swarm, sneaker (enemy = archetype + skin) | Idea: IDEAS → Raids | Shared subtrees per archetype; skins as prefab variants |
 | At midnight new attacks stop and surviving raiders **retreat** (Blood Moon: fight until dawn) | Canon: CORE → Loop rules 8, Night table | Raid-end event routed to every raider → retreat subtree (exit point, despawn) |
 | Raid resolves without the player when away: animals outside stolen, fences damaged by raid size | Canon: CORE → Raid and safety rules | Not AI: an abstract resolution step, no simulated agents |
 | Drop loot and ammunition on death | Canon: CORE → Player, combat & progression | Death hook in `EnemyBody` → loot table |
 | Sky Invaders raid: formation side to side, step down, speed up, landed invaders abduct animals | Idea: IDEAS → raids | Formation controller (one owner moves the group), not per-agent trees |
-| Fishing up an enemy starts a fight on the bank | Idea: IDEAS → Fishing up enemies | Spawn an existing enemy at a point, aggro on the player |
+| Fishing up an enemy starts a fight on the bank | Idea: IDEAS → Gacha (monster on the hook) | Spawn an existing enemy at a point, aggro on the player |
 
 ## Outer zone and daytime
 
@@ -48,7 +48,7 @@ Source tags: **Canon** = `CORE.md` / `FARM_AND_ECONOMY.md`; **Idea** = `IDEAS.md
 | --- | --- | --- |
 | Blood Moon: full-night miniboss event every 10th day | Canon: CORE → Major-event calendar; phases/warnings Open | Unique agent, phases, attack picker |
 | Eclipse: full-day event, more enemies and one giant boss arriving around midday (Idea) | Canon: CORE; details Open | Boss + director wave together |
-| Boss = body + scale + weapon + archetype from packs | Idea: IDEAS → AI-prompted bosses | Data-driven attack set on a shared boss tree |
+| Boss = body + scale + weapon + archetype from packs | Idea: IDEAS → Extras (prompted bosses) | Data-driven attack set on a shared boss tree |
 | Mothership boss for Sky Invaders | Idea: IDEAS → raids | Formation controller + boss phases |
 
 ## Farm animals

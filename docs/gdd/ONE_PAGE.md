@@ -1,6 +1,6 @@
 # One-Page Design — aipocalypse
 
-The whole game on one page, after Unity's [one-page game design document](https://unity.com/blog/one-page-game-design-document). Detail lives in [CORE.md](CORE.md), [STORY.md](STORY.md) and [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); if they disagree, they win and this page gets fixed. The scope, "done" and milestone sections are **proposals to confirm**, not decisions yet.
+The whole game on one page, after Unity's [one-page game design document](https://unity.com/blog/one-page-game-design-document). Detail lives in [CORE.md](CORE.md), [STORY.md](STORY.md) and [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md); if they disagree, they win and this page gets fixed. The scope and "done" sections are **proposals to confirm**, not decisions yet.
 
 **Title, genre, audience, platform and price:** final, in [official/IDENTITY.md](official/IDENTITY.md). Other title candidates kept as backups:
 
@@ -22,7 +22,7 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 
 **Goal, win, lose**
 - Goal: build a livelihood, improve the farm and home, survive raids and major events, and beat the region bosses.
-- Win: collect every region boss's key and defeat the ultimate AI boss in the final zone, a Megabonk-style run. Then leave for reality in 2018 (Ending 1) or stay at the farm (Ending 2). The time-travel mechanism and replay/post-victory details remain open. (The debt route was cut on 2026-11-29.)
+- Win: collect every region boss's key and defeat the ultimate AI boss in the final zone, a Megabonk-style run. Then leave for reality in 2018 (Ending 1) or stay at the farm (Ending 2). The time-travel mechanism and replay/post-victory details remain open.
 - Lose: never final. Raids hit the farm whether or not the player is home. Losing one (knocked out, or not home when it ends) costs a share of all Tokens and maybe animals; deposited items are safe. A lost raid leaves broken fences and stolen animals (3 days to get them back).
 
 **Controls (PC):** WASD move · mouse look · LMB fire / swing · RMB aim · R reload · E interact (hold: repair) · Space jump · Shift sprint · Ctrl crouch · 1–2 guns · V melee · 3–9 quick slots / wheel switch item · Tab inventory · G throw.
@@ -44,7 +44,7 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 
 **If time allows, else in an update** *(proposal)*: the dog, collector robot, the fast-travel portal, cooking beyond basics, weather, gun fishing, storage station, river-swim upgrades, more enemy types, outer zone after dark (the Dark, mystical entities).
 
-**Not this version** *(proposal)*: XP and levels (the upgrade tree covers growth), perk cards, Luck, the cat, the lottery ending, a cozy mode without fights, the old daily biome portals, multiplayer, languages other than English. Which regions, the final zone and its boss run, and which endings go into the first Early Access version still needs planning.
+**Not this version** *(proposal)*: XP and levels (the upgrade tree covers growth), perk cards, Luck, the cat, the lottery ending, a cozy mode without fights, multiplayer, languages other than English. Which regions, the final zone and its boss run, and which endings go into the first Early Access version still needs planning.
 
 **Look and sound:** stylized nature (Raygeas main look) — warm, cozy meadow by day, frightening moonlit nights where enemies stay readable. Cute service robots, a comic guide drone. Guns get the most audio work (punchy, polished); ambience follows the clock (dawn chorus, wind, owls); music TBD.
 
@@ -64,8 +64,4 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 - 60 fps at 1080p on an RTX 3060; saves are never lost.
 - Five outside players finish a 30-day run and we act on their feedback.
 
-**Milestones** *(proposal, dates to set; target 6–9 months solo to the first Early Access version)*
-1. **Core feel** — movement, shooting, enemies, one raid night in WorldMap (current).
-2. **One full day** — farm, animals, trading, daily box, sleep, raid and quiet nights; a day can be played start to finish.
-3. **Ten days** — bridge, outer zone, upgrades, losses, save/load, the first Blood Moon.
-4. **Thirty days** — eclipse boss, tutorial, balance, menus; playtest, then the Steam build.
+**Milestones:** see [ROADMAP.md](../ROADMAP.md): the vertical slice, then Ten days → Thirty days → Early Access.
