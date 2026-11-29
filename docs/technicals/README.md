@@ -7,6 +7,7 @@ One doc per system; read the one you touch. Update `CODE_STRUCTURE` whenever you
 - `CODE_STYLE` (C# conventions: naming, serialized fields, comments, weights, dictionaries)
 - `PLUGINS`, `ASSETS`
 - `SYNTY_CATALOG` (Synty packs not yet imported)
+- `ASSET_STORE_OWNED` (Asset Store packs the account owns, by category)
 - `UI` (HUD)
 - `EQUIPMENT` (items, hotbar), `WEAPONS`
 - `HANDS` (first-person grips, poses, clips)

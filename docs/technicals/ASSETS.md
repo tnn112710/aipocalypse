@@ -23,6 +23,17 @@ Each package is declared once, with one tag. **Notes** say what it's used for, w
 
 Art style is the main reason for a ranking: **Raygeas is the main look**, BK supports it, and toon or very low-poly sets clash. Ask before bringing in a style not already used.
 
+## Picking assets
+
+Whenever a task builds or dresses a scene, or adds a model, animation, UI, VFX or sound, choose from a shortlist of candidates, not the first pack that comes to mind:
+
+1. **Style brief.** A line or two on what the thing is and how it must look next to what's already there: Raygeas (with BK) for the environment, Synty POLYGON / Sidekick for characters and enemies, Layer Lab and the Synty Apocalypse HUD for UI. Add the hard needs: animation-ready rig, URP, poly and texture cost against the 60 fps target, crowd use.
+2. **Installed first.** Search the content itself, not only the row names: the rows here by tag, then prefab, mesh and clip names in the pack folders (`Assets/_StoreAssets/`, `Assets/Synty/`), first-party content under `Assets/_Game/Content/` that may already do it, and undeclared or Undecided packs (see above). `_Placeholder` doesn't count.
+3. **Owned, not imported.** [SYNTY_CATALOG.md](SYNTY_CATALOG.md) (SyntyPass) and [ASSET_STORE_OWNED.md](ASSET_STORE_OWNED.md) (Asset Store packs already bought, by category): both free to use.
+4. **Asset Store.** Search the Unity Asset Store for packs that fill a gap or would clearly fit better. Keep only ones that list URP and Unity 6 support, match the style brief and fit the budget: **under $30 per pack, under $60 for a bundle** (ask before going over). Note the price (and any sale), contents, rig and animations, last update and the store link. Skip this step only when an installed Must/Should pack already covers this exact use (another Raygeas tree needs no store search).
+5. **Shortlist and recommend.** 2–4 candidates from steps 2–4, each with its source (installed + tag, SyntyPass, or store + price), fit to the brief, what it lacks and the work to bring it in. Name your pick and why. When the choice is visual, show it in a local HTML comparison page: captures of installed candidates, store screenshots for the rest.
+6. **Who decides.** When an installed Must/Should pick is the plain answer, use it and list the runners-up in your report. Otherwise (a real choice, a lower tag, a Synty import, or a store pack that beats what's installed) show the shortlist and wait for the user before building. The user buys and imports store packs; then add the row here with a tag.
+
 ## Environment (3D)
 
 Deep map detail (wind drivers, shader globals, material copies, prefab names) is in [ENVIRONMENT.md](ENVIRONMENT.md) and the `tools-unity-map-generation` skill (`references/art-packs.md`).
