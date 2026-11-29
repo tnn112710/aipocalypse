@@ -51,8 +51,7 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 - **Daily stock limit:** every item the robot sells, ammunition included, has a limited stock per day. Ammunition also drops from enemies and is crafted from gunpowder (see [Rescued robots and crafting](#rescued-robots-and-crafting)).
 - **Deposits:** items deposited with the service robots are safe from death and lost raids. Deposited Tokens are safe too, except that losing a raid costs X% of all Tokens, deposited ones included; repaid Tokens are never lost, and upgrades lower X ([RAIDS.md](RAIDS.md#losing-a-raid)). What the player carries is at risk.
 - **Purchase delivery timing: TBD.** Immediate sale payment does not establish instant delivery of purchases or a courier schedule.
-- **Upgrades** are the main way the player and home improve now that XP skills are extras (swimming survival, sanity per hour of sleep, better daily boxes, a smaller Token loss on a lost raid, grudge reduction on death, faster grudge cool-down…). Upgrade and storage services come from robots found later (below).
-- **Tribute bowls:** before a raid, Tokens and resources offered in the calm bowl buy an easier night (a Token sink); bait in the provoke bowl buys a harder night with more consumable rewards. Rules in [RAIDS.md](RAIDS.md#tribute-bowls).
+- **Upgrades** are the main way the player and home improve now that XP skills are extras (swimming survival, sanity per hour of sleep, better daily boxes, a smaller Token loss on a lost raid…). Upgrade and storage services come from robots found later (below).
 
 ## Rescued robots and crafting
 
@@ -125,6 +124,5 @@ Deposits -> keep Tokens and items safe from death and raids
 | Food | Recipes, meal effects and whether cooked products can be sold |
 | Fishing | Where and when a monster or boss can be hooked, its chance, and whether the line can be cut |
 | Robots and crafting | Rescued-robot roster and where each is found, station functions, crafting tiers and recipes |
-| Tribute | Costs per level and per major event |
 | Economy balance | Income, daily costs, recovery and the relationship between Tokens and exploration materials |
 | Currency and debt | Total debt, repayment service and conditions, milestones and ending/post-win rules |

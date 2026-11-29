@@ -61,7 +61,7 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 8. **Some nights bring raids; others are quiet** — tonight's type is known for sure in the morning. Ordinary raids stop at midnight: new attacks cease and surviving raiders retreat.
 9. **A major event every 10 days** — Blood Moons are full-night miniboss events on days 10 and 20 of each 30-day cycle. An eclipse replaces the Blood Moon on every 30th day and is a full-day event with more enemies and one giant boss.
 10. **Fights are required on raid nights** — there is no opt-in fire and no full-cozy mode. Ordinary days and quiet nights stay safe.
-11. **Raiders are the enemies you provoke** — goblins raid from the start; another enemy type (zombies, robots…) joins raids once the player has fought it, more often and in larger numbers as its grudge grows. Difficulty follows the player's results through a Threat level, not the day. See [RAIDS.md](RAIDS.md).
+11. **Raiders are the enemies you provoke** — goblins raid from the start; another enemy type (zombies, robots…) joins raids once the player has fought it, until its region boss is beaten. Difficulty follows the player's results through a Threat level, not the day. See [RAIDS.md](RAIDS.md).
 12. **Death does not end the run** — deposits with the service robots are safe; what you carry is at risk (see [Resources & failure](#resources--failure)).
 
 ## Day, dusk and exploration
@@ -110,7 +110,7 @@ The pattern repeats every 30 days. An eclipse replaces the Blood Moon in that ma
 - Between major events (9 nights): about 4 raid nights, never 3 in a row. The first block has fewer.
 - The nights just before and after a major event are quiet, including the night after an eclipse.
 - Raid and quiet nights are dealt from a shuffle bag per block, so the mix is fair without being fixed.
-- Raid size and difficulty follow the player's Threat level and the enemy types' grudges, not the day; two tribute bowls let the player pay for an easier night or offer bait for a harder one with more rewards. See [RAIDS.md](RAIDS.md).
+- Raid size and difficulty follow the player's Threat level, not the day. See [RAIDS.md](RAIDS.md).
 
 ### Raid and safety rules
 
@@ -118,7 +118,7 @@ The pattern repeats every 30 days. An eclipse replaces the Blood Moon in that ma
 - **Routes:** at night, goblins cross the river freely and some use the bridge; some enemies fly; some appear directly in the meadow (summoned or through portals). The bridge is not a chokepoint, so defense centres on the yard and paddock fences.
 - The midnight retreat ends an ordinary raid. Outer-zone night dangers remain; Blood Moons last the full night.
 - Fences and barricades are defenses. A lost fight can leave the home damaged and require repairs.
-- **Away on a raid night:** the raid happens anyway. Raiders go for the farm, not the player, and the longer it is unguarded, the more they sabotage and sack it: animals outside and some penned ones are stolen, and fences take damage scaled to the raid. Coming home late, the player can still fight the rest ([RAIDS.md](RAIDS.md#at-the-farm)). The drone reports the raid while the player is away. Not being home when the raid ends loses it, with the same Token loss as a knock-out, but Threat and grudge don't change ([RAIDS.md](RAIDS.md#losing-a-raid)). The morning shows the result: broken fences, missing animals and the drone's report.
+- **Away on a raid night:** the raid happens anyway. Raiders go for the farm, not the player, and the longer it is unguarded, the more they sabotage and sack it: animals outside and some penned ones are stolen, and fences take damage scaled to the raid. Coming home late, the player can still fight the rest ([RAIDS.md](RAIDS.md#at-the-farm)). The drone reports the raid while the player is away. Not being home when the raid ends loses it, with the same Token loss as a knock-out, but Threat doesn't change ([RAIDS.md](RAIDS.md#losing-a-raid)). The morning shows the result: broken fences, missing animals and the drone's report.
 - **Stolen animals** are taken deep into the outer zone. The player has 3 days to bring one back before it is lost forever, or can buy a new one. Where they are kept (camps) is designed later.
 - Light protects against the Dark, not ordinary enemies. Campfires and torches provide light; fuel and any other effects are not settled.
 
@@ -184,7 +184,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 - **Resources:** Tokens, wood, food, farm products, materials, ammunition and equipment. Trees regrow; their timing is not fixed.
 - **Deposits** with the service robots are safe from death and lost raids, except Tokens: losing a raid costs a share of all Tokens. Tokens repaid on the debt are never lost.
 - **What you carry is at risk**, Tokens included.
-- **Losing a raid** (knocked out at home, or not home when it ends): X% of all your Tokens, deposited ones included (upgrades lower X), and some animals; the home takes damage. Losing a Blood Moon or an eclipse costs more. Exact shares are open. A knock-out also means waking the next morning having lost part of the items you carry, and lowers the Threat level and the grudge of the enemy types in that raid ([RAIDS.md](RAIDS.md#losing-a-raid)).
+- **Losing a raid** (knocked out at home, or not home when it ends): X% of all your Tokens, deposited ones included (upgrades lower X), and some animals; the home takes damage. Losing a Blood Moon or an eclipse costs more. Exact shares are open. A knock-out also means waking the next morning having lost part of the items you carry, and lowers the Threat level ([RAIDS.md](RAIDS.md#losing-a-raid)).
 - **Death in the outer zone:** respawn at home. The previous draft's loss rule is retained for review: 50–70% of carried loot drops into a recoverable grave, a second death loses the grave, and equipped melee and the dog's backpack are protected. Carried-item selection, percentage and grave lifetime need review.
 - **Structures:** buildings and upgrades are kept, but damage can require repair.
 

@@ -4,6 +4,12 @@ Current design lives in [CORE.md](CORE.md), [STORY.md](STORY.md), [RAIDS.md](RAI
 
 Tags: `(???)` = unsure; `[TBD]` = needs a decision. The historical notebook preserves earlier discussions and approvals in their original context; it is not a second source of current rules.
 
+## Parked (2026-11-29)
+
+- **Tribute bowls** (removed from RAIDS.md by the user, for now): a calm bowl (pay Tokens and resources for a weaker raid) and a provoke bowl (enemy parts as bait for a stronger raid and more consumable rewards), locked at dusk, never raising Threat.
+  - If they come back, suggested: one bowl under each forecast plaque; Tokens calm that period one step, enemy parts provoke it one step, and the plaque re-spins to its new mark; boss plaques take no offerings; all lock when the Evening period starts. Needs raids to follow the forecast first ([FORECAST.md](../technicals/FORECAST.md)).
+- **Grudge meter** (simplified in RAIDS.md to angry / calm): a meter per type, filled by kills in the outer zone and cooling down over time, raising the type's join chance and numbers; knock-outs and boss kills lowering it; upgrades for more reduction or faster cool-down.
+
 ## Current review proposals — not confirmed
 
 ### GDD review (2026-11-07)
@@ -123,7 +129,7 @@ Still suggested:
   - Symbols: blank / zzz (no wave), one / two / three goblin heads (Small / Medium / Big). **Jackpot = three red moons = Blood Moon**: the jackpot is the worst night. The eclipse gets its own symbol
   - Where: a machine or board in the yard as the daily ritual (next to the daily box); the drone's face mirrors it when the player is away; the HUD strip upgrade is the same three mini reels, so one look everywhere
   - Never blocks information: if nobody spins by noon, the drone spins it ("I took the liberty")
-  - Free to spin, no Tokens, no re-spins: the tribute bowls already change the night. A nudge upgrade (hold one reel) is a possible later extra (???)
+  - Free to spin, no Tokens, no re-spins: the tribute bowls already change the night (bowls parked 2026-11-29). A nudge upgrade (hold one reel) is a possible later extra (???)
   - Readable without the joke: a text line under the reels ("Tonight: Medium · after midnight likely"). Good trailer moment
   - **Forecast board concept (user, 2026-11-26):** a wooden slot-machine board in the yard: "TONIGHT" header, a lamp on top, a satellite dish, a side lever, three reels labelled Evening / Midnight / Late night. Suggested changes: reels 2–3 still spinning by day; the number of crossed swords shows the size; the lamp's colour shows the state from across the yard (amber waiting, red wave coming, green all clear); reels backlit at night; all words as TMP text from the string tables, not painted into the art; the dish as the quiet AI clue. Base props: Animpic POLY-SurvivalWorkshop (Should)
   - **Hanging plaques instead (user, 2026-11-26):** a slot machine needs a custom 3D model we don't have; instead **three wooden plaques hanging from a crossbar**, one per period. Replaces the reels; the rules above stay

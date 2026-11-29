@@ -36,7 +36,7 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 - First-person shooting with limited ammo (a few guns) and melee as fallback.
 - Day/night clock; raid and quiet nights known each morning; Blood Moon and eclipse.
 - Goblin raids that both steal and attack; breakable fences and gate with repair.
-- Provoked enemy types join raids through grudge; a Threat level sets raid difficulty ([RAIDS.md](RAIDS.md)).
+- Enemy types the player has fought join raids until their region boss is beaten; a Threat level sets raid difficulty ([RAIDS.md](RAIDS.md)).
 - Animals that roam, drop produce, come home at the bell and can be stolen; crops; fishing.
 - Trading robot with daily stock, safe deposits, the daily box, upgrades.
 - Bridge repair and open regions with loot containers, enemies and summonable bosses; rescued robots and simple crafting.
