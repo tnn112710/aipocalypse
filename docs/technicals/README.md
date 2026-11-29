@@ -27,7 +27,7 @@ One doc per system; read the one you touch. Update `CODE_STRUCTURE` whenever you
 - `NEEDS` (hunger, thirst, sanity, carried weight; every player stat as an upgradeable `StatId`)
 - `ROBOTS` (the home robots: spots, greeting, the whistle, reactions, raids, the robots-only door, adding menu, working or flying robots)
 - `ANIMALS` (farm animals: the pen, gate and bell, the pasture, Tokens they earn and hand over)
-- `DOGS` (the companion dog Loki: following, the command wheel, stay, its dog house, the whistle, jumping the fence)
+- `DOGS` (the companion dog Loki: following, the command wheel, stay, its home spot, the whistle, jumping the fence)
 - `LOCALIZATION` (string tables edited as CSVs, languages, `Loc` / `Text()`, fonts per language)
 - `TESTING` (test layers, starting tests from scenario states instead of a fresh save, save fixtures, soak bot; mostly planned)
 - `EDITOR_GOTCHAS` (traps when driving the Unity editor from an agent; shell differences)

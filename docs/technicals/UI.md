@@ -320,7 +320,7 @@ DeathScreen                  nested Canvas (override sorting 100) · CanvasGroup
    ├─ Dog                    Image (dog_player.png), standing on the ground line
    ├─ Title / Subtitle       TMP, top-anchored: "WALK IT OFF!" (shown upper case) and the dog line; Varela Round (DeathScreenFont), underlay shadow on the title (DeathScreenFont_Title.mat); both shrink to fit long translations
    ├─ Status                 TMP "Recovering to Base..." / "Click to continue" (pulses), above the bar
-   └─ ProgressBar            Image (progress_bar_background.png, 9-sliced) › FillArea › Track (cream) + Clip (RectMask2D, right anchor = progress) › Fill (progress_bar_fill.png at full width, so the stripes don't stretch)
+   └─ ProgressBar            Image (progress_bar_background.png) › FillArea › Track (BarTrack.png, white, tinted cream) + Clip (RectMask2D, right anchor = progress) › Fill (progress_bar_fill.png at full width, so the stripes don't stretch); all three sliced with the whole rounded end as the cap and `pixelsPerUnitMultiplier` = art height / bar height, so the ends stay round
 ```
 
 The scene layers are laid out in canvas units (1920 × 1080): the scene sits on the ground line and the text hangs from the top, so other aspects only gain sky or sideways room. Art: `Assets/_Placeholder/UI/DeathScreen/` (AI-generated, see its `SOURCES.txt`; the title, subtitle and loading-text images of the mockup are not used, the text is TMP).

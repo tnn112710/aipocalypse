@@ -59,6 +59,9 @@ public static class AnimalSetup
     const float TurnSpeed = 180f;           // deg/s, the animals' FollowerEntity
     const float OnSpotTurnSpeed = 120f;     // deg/s, turning to face something while standing
     const float TurnSmoothing = 0.2f;       // s, visual only
+    // Every animal 1.5x the sizes below (user, 2026-11-29: too small next to the player): model, agent, body collider,
+    // coin marker. Speeds stay; the clips play slower to match (feet planted).
+    const float HerdScale = 1.5f;
 
     sealed class Kind
     {
@@ -345,6 +348,7 @@ public static class AnimalSetup
                 AssetDatabase.CreateAsset(definition, definitionPath);
             }
             kind.Tune(definition);
+            definition.MarkerDropAsleep *= HerdScale;
             definition.Fidgets = kind.Fidgets.Length;
             Save(definition);
 
@@ -419,7 +423,7 @@ public static class AnimalSetup
         controller.AddParameter("Sleep", AnimatorControllerParameterType.Bool);
         controller.AddParameter("Idle", AnimatorControllerParameterType.Int);
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
-        float scale = kind.ModelScale;
+        float scale = kind.ModelScale * HerdScale;
         AnimationClip idle = Loop(kind.IdleClip);
 
         var tree = new BlendTree { name = "Locomotion", blendParameter = "Speed", useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
@@ -619,13 +623,13 @@ public static class AnimalSetup
 
             var body = root.GetComponent<CapsuleCollider>();
             body.direction = 2;
-            body.radius = kind.BodyRadius;
-            body.height = kind.BodyLength;
-            body.center = new Vector3(0f, kind.BodyHeight, 0f);
+            body.radius = kind.BodyRadius * HerdScale;
+            body.height = kind.BodyLength * HerdScale;
+            body.center = new Vector3(0f, kind.BodyHeight * HerdScale, 0f);
 
             var agent = new SerializedObject(root.GetComponent<FollowerEntity>());
-            agent.FindProperty("shape.radius").floatValue = kind.AgentRadius;
-            agent.FindProperty("shape.height").floatValue = kind.AgentHeight;
+            agent.FindProperty("shape.radius").floatValue = kind.AgentRadius * HerdScale;
+            agent.FindProperty("shape.height").floatValue = kind.AgentHeight * HerdScale;
             agent.FindProperty("movement.debugFlags").intValue = 0;
             // Calmer turning than an enemy's 600 deg/s, smoothed: a nudge from a neighbour no longer snaps the body round.
             agent.FindProperty("movement.follower.rotationSpeed").floatValue = TurnSpeed;
@@ -653,7 +657,7 @@ public static class AnimalSetup
             }
             modelRoot.localPosition = Vector3.zero;
             modelRoot.localRotation = Quaternion.identity;
-            modelRoot.localScale = Vector3.one * kind.ModelScale;
+            modelRoot.localScale = Vector3.one * (kind.ModelScale * HerdScale);
             Animator animator = modelRoot.GetComponent<Animator>();
             animator.runtimeAnimatorController = controller;
 
@@ -670,7 +674,7 @@ public static class AnimalSetup
             var markerRenderer = marker.GetComponent<MeshRenderer>();
             markerRenderer.sharedMaterials = coin.GetComponent<MeshRenderer>().sharedMaterials;
             markerRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            marker.localPosition = new Vector3(0f, kind.MarkerHeight, 0f);
+            marker.localPosition = new Vector3(0f, kind.MarkerHeight * HerdScale, 0f);
             marker.localRotation = coin.localRotation;
             marker.localScale = coin.localScale * 1.4f;
             marker.gameObject.layer = 0;

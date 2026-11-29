@@ -28,17 +28,17 @@ public static class DogPlayCheck
 {
     const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
 
-    // Injected, active, following, at its house; the house door on the navmesh and reachable from the player.
+    // Injected, active, following; its home spot on the navmesh and reachable from the player.
     public static string Ready()
     {
         Dog dog = Dog;
         DogRoster roster = Scope.Resolve<DogRoster>();
-        var door = AstarPath.active.GetNearest(roster.House.Door, NearestNodeConstraint.Walkable);
+        var home = AstarPath.active.GetNearest(roster.Home(dog), NearestNodeConstraint.Walkable);
         var player = AstarPath.active.GetNearest(Player.transform.position, NearestNodeConstraint.Walkable);
-        float off = door.node == null ? float.PositiveInfinity : Vector3.Distance(door.position, roster.House.Door);
-        bool reach = door.node != null && player.node != null && PathUtilities.IsPathPossible(door.node, player.node);
+        float off = home.node == null ? float.PositiveInfinity : Vector3.Distance(home.position, roster.Home(dog));
+        bool reach = home.node != null && player.node != null && PathUtilities.IsPathPossible(home.node, player.node);
         bool ok = dog.Active && roster.Dog == dog && off < 0.5f && reach;
-        return $"{Pass(ok)} ready: active {dog.Active}, order {dog.State.Order}, door on navmesh (off {off:0.00} m), reachable {reach}; {Line(dog)}";
+        return $"{Pass(ok)} ready: active {dog.Active}, order {dog.State.Order}, home on navmesh (off {off:0.00} m), reachable {reach}; {Line(dog)}";
     }
 
     // The player walks `metres` across the yard and stops (20 m; 12 m ends under the house floor, Ground() keeps terrain
@@ -522,23 +522,23 @@ public static class DogPlayCheck
         return $"{Pass(open && released)} wheel interrupted by a raid: opened {open}, released {released}";
     }
 
-    // At home at 23:00 it goes into its dog house and sleeps; at 07:00 it comes out.
-    public static async Task<string> NightHouse()
+    // At home at 23:00 it goes to its home spot and sleeps; at 07:00 it is up.
+    public static async Task<string> NightSleep()
     {
         Dog dog = Dog;
         var clock = Scope.Resolve<WorldClock>();
         DogRoster roster = Scope.Resolve<DogRoster>();
         Scope.Resolve<DogManager>().Order(dog, DogOrder.Stay);
-        PlacePlayer(Ground(Yard(-14f, -10f)), roster.House.transform.position);
+        PlacePlayer(Ground(Yard(-14f, -10f)), roster.Home(dog));
         clock.JumpTo(23f);
         // A quiet night (no raid: with one on it stays up and guards the yard).
         await Seconds(30f, () => { if (Scope.Resolve<DogRoster>().Raid) Console("raid.stop"); });
-        bool inside = dog.InHouse && Flat(dog.transform.Find("Model").position - roster.House.Bed) < 0.3f;
+        bool home = Flat(dog.transform.position - roster.Home(dog)) < 2.5f;
         DogPose pose = dog.Pose;
         clock.JumpTo(7f);
         await Seconds(8f, null);
-        bool out_ = !dog.InHouse;
-        return $"{Pass(inside && pose == DogPose.Sleep && out_)} night: in its house {inside}, pose {pose}; morning out {out_}; {Line(dog)}";
+        bool up = dog.Pose != DogPose.Sleep;
+        return $"{Pass(home && pose == DogPose.Sleep && up)} night: at home {home}, pose {pose}; morning up {up}; {Line(dog)}";
     }
 
     // The player shoots it: a flinch and (rate-limited) yelp, no damage event.
@@ -1099,32 +1099,31 @@ public static class DogPlayCheck
             // It spawns by the player (in the yard): let the dog drop that fight before measuring.
             await Seconds(2f, null);
         }
-        bool everInHouse = false;
+        bool everAsleep = false;
         bool fought = false;
         var timeline = new System.Text.StringBuilder();
         float nextMark = Time.time;
         await Seconds(trace > 0f ? trace : 8f, () =>
         {
-            everInHouse |= dog.InHouse;
+            everAsleep |= dog.Pose == DogPose.Sleep;
             fought |= manager.Fight.TargetId >= 0;
             if (trace > 0f && Time.time >= nextMark)
             {
                 nextMark = Time.time + 1f;
-                timeline.Append($" [{Time.time:0} {dog.Pose} house {dog.InHouse} night {dog.Roster.Night} raid {dog.Roster.Raid} at {dog.transform.position:F0}]");
+                timeline.Append($" [{Time.time:0} {dog.Pose} night {dog.Roster.Night} raid {dog.Roster.Raid} at {dog.transform.position:F0}]");
             }
         });
         Vector3 to = goblin != null ? goblin.transform.position - dog.transform.position : dog.transform.forward;
         to.y = 0f;
         float facing = Vector3.Angle(dog.transform.forward, to);
-        bool inHouse = dog.InHouse;
         DogPose pose = dog.Pose;
         // The front half of the fence starts down: a raider may walk in, and then the dog fights it instead of watching.
         bool raiderIn = goblin != null && dog.Roster.InYard(goblin.transform.position);
         Scope.Resolve<IPublisher<RaidEnded>>().Publish(new RaidEnded(1, RaidEndReason.Stopped));
         Console("enemy.clear");
         Player.IgnoredByEnemies = false;
-        bool ok = !everInHouse && pose == DogPose.Stand && (goblin == null || (raiderIn ? fought : facing < 50f));
-        return $"{Pass(ok)} raid night: in its house {inHouse} (ever {everInHouse}), pose {pose}, raider in the yard {raiderIn} (fought {fought}), facing it within {facing:0} deg; {Line(dog)}{timeline}";
+        bool ok = !everAsleep && pose == DogPose.Stand && (goblin == null || (raiderIn ? fought : facing < 50f));
+        return $"{Pass(ok)} raid night: ever asleep {everAsleep}, pose {pose}, raider in the yard {raiderIn} (fought {fought}), facing it within {facing:0} deg; {Line(dog)}{timeline}";
     }
 
     // ---- Polish: turning on the spot, rain, welcome home, bedtime ----
@@ -1236,7 +1235,6 @@ public static class DogPlayCheck
         var sb = new StringBuilder();
         bool ok = true;
         FieldInfo sniffing = typeof(Dog).GetField("_sniffing", Private);
-        float speed = dog.SpeedOverride;
         bool homeLife = dog.InHomeLife, escaping = dog.Escaping, sniff = (bool)sniffing.GetValue(dog);
         void Check(Type type, Action set, Func<bool> intact, string what)
         {
@@ -1251,7 +1249,6 @@ public static class DogPlayCheck
         try
         {
             Check(typeof(DogHomeLife), () => dog.InHomeLife = true, () => dog.InHomeLife, "home life");
-            Check(typeof(DogSleepInHouse), () => dog.SpeedOverride = 2f, () => Mathf.Approximately(dog.SpeedOverride, 2f), "speed");
             Check(typeof(DogSkirmish), () => dog.Escaping = true, () => dog.Escaping, "escaping");
             Check(typeof(DogStayHere), () => sniffing.SetValue(dog, true), () => (bool)sniffing.GetValue(dog), "sniffing");
             Check(typeof(DogFollowPlayer), () => sniffing.SetValue(dog, true), () => (bool)sniffing.GetValue(dog), "sniffing");
@@ -1259,7 +1256,6 @@ public static class DogPlayCheck
         }
         finally
         {
-            dog.SpeedOverride = speed;
             dog.InHomeLife = homeLife;
             dog.Escaping = escaping;
             dog.SetSniffing(sniff);
@@ -1267,7 +1263,7 @@ public static class DogPlayCheck
         return $"{Pass(ok)} spurious OnEnd: {sb}";
     }
 
-    // A quiet night at home with the howl certain: out of its house to the door, a howl, back in asleep.
+    // A quiet night at home with the howl certain: up on its feet, a howl, back asleep.
     public static async Task<string> NightHowl()
     {
         Dog dog = Dog;
@@ -1275,11 +1271,11 @@ public static class DogPlayCheck
         DogRoster roster = Scope.Resolve<DogRoster>();
         Console("enemy.clear");
         Scope.Resolve<DogManager>().Order(dog, DogOrder.Stay);
-        PlacePlayer(Ground(Yard(-14f, -10f)), roster.House.transform.position);
+        PlacePlayer(Ground(Yard(-14f, -10f)), roster.Home(dog));
         float chance = dog.Settings.HowlChance;
         dog.Settings.HowlChance = 1f;
         typeof(DogState).GetField("_howledDay", Private).SetValue(dog.State, -1);
-        bool howled = false, outside = false;
+        bool howled = false, standing = false;
         int howledNight = -1;
         try
         {
@@ -1292,7 +1288,7 @@ public static class DogPlayCheck
                 if (info.IsName("Act Howl"))
                 {
                     howled = true;
-                    outside |= !dog.InHouse;
+                    standing |= dog.Pose == DogPose.Stand;
                 }
             });
             howledNight = dog.State.HowledNight;
@@ -1301,9 +1297,9 @@ public static class DogPlayCheck
         {
             dog.Settings.HowlChance = chance;
         }
-        bool backIn = dog.InHouse && dog.Pose == DogPose.Sleep;
-        bool ok = howled && outside && backIn && howledNight == clock.Now.Day;
-        return $"{Pass(ok)} night howl: howled {howled} (outside {outside}), back in asleep {backIn}, night used {howledNight} (day {clock.Now.Day}); {Line(dog)}";
+        bool backAsleep = dog.Pose == DogPose.Sleep;
+        bool ok = howled && standing && backAsleep && howledNight == clock.Now.Day;
+        return $"{Pass(ok)} night howl: howled {howled} (standing {standing}), back asleep {backAsleep}, night used {howledNight} (day {clock.Now.Day}); {Line(dog)}";
     }
 
     // Herding survives a save and load: it keeps herding, with the time it had left.
@@ -1442,7 +1438,7 @@ public static class DogPlayCheck
             if (!woke && sleep.Stage == MB13.Aipocalypse.Core.SleepSystem.SleepStage.Waking)
             {
                 woke = true;
-                homeAtWake = dog.Roster.House != null && Flat(dog.transform.position - dog.Roster.House.transform.position) < 4f;
+                homeAtWake = Flat(dog.transform.position - dog.Roster.Home(dog)) < 4f;
             }
             if (Time.time >= nextMark)
             {

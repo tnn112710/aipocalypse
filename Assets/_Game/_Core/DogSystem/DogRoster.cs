@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.DogSystem
 {
-    // Scene service: the dog in play, its house, the yard, the places it likes to visit at home, and what DogManager last
+    // Scene service: the dog in play, the yard, the places it likes to visit at home, and what DogManager last
     // saw of the world (night, a raid, the player) for its behaviour tasks.
     public sealed class DogRoster
     {
@@ -17,7 +17,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public DogSettings Settings { get; }
         public bool Enabled => Settings != null && Settings.Enabled;
         public Dog Dog { get; private set; }
-        public DogHouse House { get; private set; }
         public HomeYard Yard { get; private set; }
         // Spots it trots over to at home (the robots' spots, the gate, the house door…).
         public IReadOnlyList<Transform> Visits => _visits;
@@ -33,9 +32,8 @@ namespace MB13.Aipocalypse.Core.DogSystem
         // Seconds the player has stood still (0 while moving).
         public float PlayerStillFor { get; set; }
 
-        public void Bind(DogHouse house, HomeYard yard, IEnumerable<Transform> visits, IEnumerable<DogLinkInfo> crossings = null)
+        public void Bind(HomeYard yard, IEnumerable<Transform> visits, IEnumerable<DogLinkInfo> crossings = null)
         {
-            House = house;
             Yard = yard;
             _visits.Clear();
             if (visits != null)
@@ -92,7 +90,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             return best >= 0 && canWalk && gapCost <= bestCost + gapDetour ? -1 : best;
         }
 
-        // Where "home" is: the house door, else where it started.
-        public Vector3 Home(Dog dog) => House != null ? House.Door : dog.HomePosition;
+        // Where "home" is: where it started in the scene.
+        public Vector3 Home(Dog dog) => dog.HomePosition;
     }
 }

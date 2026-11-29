@@ -52,7 +52,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             dog.SetPose(pose);
         }
 
-        // A random spot inside the yard (shrunk by `margin`), or near the house when there's no yard.
+        // A random spot inside the yard (shrunk by `margin`), or near its home spot when there's no yard.
         public static Vector3 InYard(DogRoster roster, Dog dog, float margin)
         {
             var yard = roster.Yard;

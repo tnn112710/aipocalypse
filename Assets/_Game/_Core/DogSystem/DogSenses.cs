@@ -120,7 +120,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
         }
 
-        // Rain soaks it unless something is over it (indoors, its dog house, a roof, a canopy); out of it after a soaking it
+        // Rain soaks it unless something is over it (indoors, a roof, a canopy); out of it after a soaking it
         // shakes itself dry (the same shake as after a swim).
         public void Rain(Dog dog, float now, float dt)
         {
@@ -140,7 +140,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         bool Sheltered(Dog dog)
         {
             Vector3 at = dog.transform.position;
-            return dog.InHouse || Indoors(at)
+            return Indoors(at)
                 || Physics.Raycast(at + Vector3.up * 1.6f, Vector3.up, 30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 

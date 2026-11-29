@@ -87,8 +87,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public Vector3 HomePosition { get; private set; }
         // Where DogFollow wants it, planned each think while it follows (DogManager).
         public FollowPlan Plan { get; set; }
-        // A scripted move (into its house) drives the walk clip at this pace; negative: the legs' own speed.
-        public float SpeedOverride { get; set; } = -1f;
 
         public void Setup(Animator animator, Transform model)
         {
@@ -148,9 +146,9 @@ namespace MB13.Aipocalypse.Core.DogSystem
 
         public void Think() => Tree.Tick();
 
-        // The model moved off the agent (world offset and facing): into its dog house, where the navmesh is cut out, while
-        // the agent waits at the door. Never switch the agent off instead: its entity data can be lost to another agent.
-        public bool InHouse => _bodyRotation.HasValue;
+        // The model moved off the agent (world offset and facing) on a jump's arc while the agent waits. Never switch the
+        // agent off instead: its entity data can be lost to another agent.
+        public bool BodyMoved => _bodyRotation.HasValue;
         // Mid-scramble over the fence (the body on its arc, the agent waiting on the near side).
         public bool Scrambling { get; set; }
         // A settle asked for mid-arc: taken up once the arc ends (DogWalk.Settle).
@@ -177,7 +175,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         // From a save: where it stood, its order; on its feet, nothing pending.
         public void Restore(Vector3 position, float yaw, DogOrder order, Vector3 stayPoint, float herdFor, int howledNight)
         {
-            SpeedOverride = -1f;
             ResetBody();
             if (Legs != null && _active)
                 Legs.Warp(position);
@@ -196,7 +193,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             if (!_active || _animator == null)
                 return;
-            Legs.CanStep = Pose == DogPose.Stand && !Swimming && !InHouse && !Scrambling && !State.Down && Standing;
+            Legs.CanStep = Pose == DogPose.Stand && !Swimming && !BodyMoved && !Scrambling && !State.Down && Standing;
             if (PendingPose.HasValue && !Legs.Arcing)
             {
                 DogPose pose = PendingPose.Value;
@@ -208,9 +205,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             float yaw = transform.eulerAngles.y;
             float yawRate = dt > 0f ? Mathf.DeltaAngle(_lastYaw, yaw) / dt : 0f;
             _lastYaw = yaw;
-            float speed = SpeedOverride >= 0f
-                ? SpeedOverride
-                : DogTurn.AnimatorSpeed(new Vector2(velocity.x, velocity.z).magnitude, yawRate, Pose == DogPose.Stand && !Swimming && !InHouse, Settings);
+            float speed = DogTurn.AnimatorSpeed(new Vector2(velocity.x, velocity.z).magnitude, yawRate, Pose == DogPose.Stand && !Swimming && !BodyMoved, Settings);
             _animator.SetFloat(SpeedParameter, speed, SpeedDamping, dt);
             WalkOff.Apply(_animator, ActStates, MoveState, new Vector2(velocity.x, velocity.z).magnitude, ActLeaveSpeed, ActSettle);
             _lift = Mathf.MoveTowards(_lift, Swimming ? TargetLift : 0f, LiftSpeed * dt);

@@ -173,143 +173,60 @@ namespace MB13.Aipocalypse.Core.DogSystem
         protected override bool Check() => _dog.Roster.Night;
     }
 
-    // Goes in its dog house: the agent walks to the door and waits there (the house is cut out of the navmesh); the body
-    // (the model) walks in, turns to face out, and lies down. Out again the same way.
-    static class DogHouseMoves
-    {
-        public const float InTime = 1.2f;
-        public const float TurnTime = 0.6f;
-
-        // Step: 0 walking to the door, 1 going in, 2 turning, 3 inside. Returns the next step.
-        public static int Enter(Dog dog, int step, ref float startedAt)
-        {
-            DogHouse house = dog.Roster.House;
-            float now = Time.time;
-            switch (step)
-            {
-                case 0:
-                    if (!DogWalk.Near(dog, house.Door, 0.6f))
-                    {
-                        DogWalk.Go(dog, house.Door, DogGait.Trot);
-                        return 0;
-                    }
-                    // Up on its feet first (it may have been sitting or lying by the door).
-                    if (dog.Pose != DogPose.Stand)
-                        dog.SetPose(DogPose.Stand);
-                    if (!dog.Standing)
-                        return 0;
-                    dog.Legs.Halt();
-                    startedAt = now;
-                    dog.SpeedOverride = dog.Settings.WalkSpeed;
-                    return 1;
-                case 1:
-                {
-                    float k = Mathf.Clamp01((now - startedAt) / InTime);
-                    Vector3 inward = house.Bed - dog.transform.position;
-                    inward.y = 0f;
-                    Quaternion facing = inward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(inward) : dog.transform.rotation;
-                    dog.SetBody((house.Bed - dog.transform.position) * k, Quaternion.Slerp(dog.transform.rotation, facing, Mathf.Clamp01(k * 3f)));
-                    if (k < 1f)
-                        return 1;
-                    startedAt = now;
-                    return 2;
-                }
-                case 2:
-                {
-                    float k = Mathf.Clamp01((now - startedAt) / TurnTime);
-                    Vector3 inward = house.Bed - dog.transform.position;
-                    inward.y = 0f;
-                    Quaternion from = inward.sqrMagnitude > 0.001f ? Quaternion.LookRotation(inward) : dog.transform.rotation;
-                    dog.SetBody(house.Bed - dog.transform.position, Quaternion.Slerp(from, house.BedFacing, k));
-                    if (k < 1f)
-                        return 2;
-                    dog.SpeedOverride = -1f;
-                    return 3;
-                }
-            }
-            return step;
-        }
-
-        // Back out to the door, facing out; true when out.
-        public static bool Leave(Dog dog, ref bool leaving, ref float startedAt)
-        {
-            DogHouse house = dog.Roster.House;
-            if (!dog.InHouse)
-                return true;
-            if (!leaving)
-            {
-                dog.SetPose(DogPose.Stand);
-                if (!dog.Standing)
-                    return false;
-                leaving = true;
-                startedAt = Time.time;
-                dog.SpeedOverride = dog.Settings.WalkSpeed;
-            }
-            float k = Mathf.Clamp01((Time.time - startedAt) / InTime);
-            dog.SetBody((house.Bed - dog.transform.position) * (1f - k), house.BedFacing);
-            if (k < 1f)
-                return false;
-            dog.SpeedOverride = -1f;
-            dog.ResetBody();
-            dog.transform.rotation = house.BedFacing;
-            leaving = false;
-            return true;
-        }
-    }
-
-    // Night at home: a yawn, into its dog house, asleep with its head out until morning. Once a night (22:00–02:00, a
-    // HowlChance roll) it comes out to the door, howls, and goes back in.
+    // Night at home: a yawn, back to its spot (where it started in the yard), asleep until morning. Once a night
+    // (22:00–02:00, a HowlChance roll) it gets up, howls, and lies down again.
     [Category("Aipocalypse/Dogs")]
-    public sealed class DogSleepInHouse : ActionNode
+    public sealed class DogSleepAtHome : ActionNode
     {
-        enum Howl { None, Out, Howling }
+        enum Howl { None, Up, Howling }
 
         Dog _dog;
-        bool _started;
-        int _step;
-        float _startedAt;
+        bool _asleep;
         Howl _howl;
-        bool _leaving;
         float _howlAt;
 
         public override void OnAwake() => _dog = GetComponent<Dog>();
 
         public override void OnStart()
         {
-            _started = true;
-            _step = 0;
+            _asleep = false;
             _howl = Howl.None;
-            _leaving = false;
             if (_dog.Standing)
                 _dog.Act(DogAct.Yawn);
         }
 
         public override TaskStatus OnUpdate()
         {
-            if (_dog.Roster.House == null)
-            {
-                DogWalk.Settle(_dog, DogPose.Sleep, _dog.transform.position + _dog.transform.forward);
-                return TaskStatus.Running;
-            }
             if (_howl != Howl.None)
                 return Howling();
-            int before = _step;
-            _step = DogHouseMoves.Enter(_dog, _step, ref _startedAt);
-            if (_step == 3 && before != 3)
-                _dog.SetPose(DogPose.Sleep);
+            if (!_asleep)
+            {
+                Vector3 home = _dog.Roster.Home(_dog);
+                if (!DogWalk.Near(_dog, home, 1.5f))
+                {
+                    DogWalk.Go(_dog, home, DogGait.Trot);
+                    return TaskStatus.Running;
+                }
+                DogWalk.Settle(_dog, DogPose.Sleep, _dog.transform.position + _dog.transform.forward, home);
+                _asleep = true;
+                return TaskStatus.Running;
+            }
             var clock = _dog.Manager.Clock;
-            if (_step == 3 && clock != null && _dog.State.TryHowl(clock.Now.Day, clock.Now.Hour, true, _dog.Roster.Raid, Random.value))
-                _howl = Howl.Out;
+            if (_dog.Pose == DogPose.Sleep && clock != null && _dog.State.TryHowl(clock.Now.Day, clock.Now.Hour, true, _dog.Roster.Raid, Random.value))
+            {
+                _dog.SetPose(DogPose.Stand);
+                _howl = Howl.Up;
+            }
             return TaskStatus.Running;
         }
 
-        // Acts only play on its feet, so it backs out to the door first; then in again from the start.
+        // Acts only play on its feet: up first, howl, then back to sleep.
         TaskStatus Howling()
         {
             float now = Time.time;
-            if (_howl == Howl.Out)
+            if (_howl == Howl.Up)
             {
-                if (!DogHouseMoves.Leave(_dog, ref _leaving, ref _startedAt) || !_dog.Standing)
+                if (!_dog.Standing)
                     return TaskStatus.Running;
                 _dog.Act(DogAct.Howl);
                 _dog.Manager.TryPlay(_dog, DogSound.Howl);
@@ -320,27 +237,13 @@ namespace MB13.Aipocalypse.Core.DogSystem
             if (now - _howlAt < 0.5f || !_dog.Standing)
                 return TaskStatus.Running;
             _howl = Howl.None;
-            _step = 0;
+            _asleep = false;
             return TaskStatus.Running;
-        }
-
-        // Once per run: a second call while another task has it in the house would pop it out.
-        public override void OnEnd()
-        {
-            if (!_started || _dog == null)
-                return;
-            _started = false;
-            _dog.SpeedOverride = -1f;
-            if (!_dog.InHouse)
-                return;
-            // Woken or ordered out mid-way: the body is back on the agent at the door at once.
-            _dog.SetPose(DogPose.Stand);
-            _dog.ResetBody();
         }
     }
 
     // Day at home (told to stay in the yard): never long idle. Strolls the yard, sniffs and digs, trots over to its
-    // favourite spots, sits and looks round, naps in its dog house doorway, and now and then a burst of zoomies.
+    // favourite spots, sits and looks round, naps, and now and then a burst of zoomies.
     [Category("Aipocalypse/Dogs")]
     public sealed class DogHomeLife : ActionNode
     {
@@ -359,8 +262,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         float _until;
         int _laps;
         int _step;
-        float _startedAt;
-        bool _leaving;
 
         public override void OnAwake() => _dog = GetComponent<Dog>();
 
@@ -374,23 +275,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public override TaskStatus OnUpdate()
         {
             float now = Time.time;
-            if (_activity == Activity.Nap)
-            {
-                if (now < _until || _dog.Roster.House == null)
-                {
-                    if (_dog.Roster.House != null)
-                    {
-                        int before = _step;
-                        _step = DogHouseMoves.Enter(_dog, _step, ref _startedAt);
-                        if (_step == 3 && before != 3)
-                            _dog.SetPose(Random.value < 0.5f ? DogPose.Lie : DogPose.Sleep);
-                    }
-                    return TaskStatus.Running;
-                }
-                if (!DogHouseMoves.Leave(_dog, ref _leaving, ref _startedAt))
-                    return TaskStatus.Running;
-                _activity = Activity.None;
-            }
             if (_activity != Activity.None && !Done(now))
                 return TaskStatus.Running;
             _dog.SetSniffing(false);
@@ -545,10 +429,9 @@ namespace MB13.Aipocalypse.Core.DogSystem
                     _until = now + Random.Range(6f, 14f);
                     break;
                 case Activity.Nap:
-                    if (roster.House == null)
-                        goto case Activity.Sit;
+                    DogWalk.Settle(_dog, Random.value < 0.5f ? DogPose.Lie : DogPose.Sleep,
+                        _dog.transform.position + Quaternion.Euler(0f, Random.Range(-150f, 150f), 0f) * _dog.transform.forward * 3f);
                     _until = now + Random.Range(20f, 45f);
-                    _leaving = false;
                     break;
                 case Activity.Zoomies:
                     _laps = Random.Range(2, 4);
@@ -574,7 +457,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
         }
 
-        // Once per run: a second call after it went to sleep in its house would pop it out.
+        // Once per run: a second call while another task runs would clear its flags.
         public override void OnEnd()
         {
             if (!_started || _dog == null)
@@ -583,11 +466,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _dog.InHomeLife = false;
             _dog.GreetedBy = null;
             _dog.SetSniffing(false);
-            _dog.SpeedOverride = -1f;
-            if (!_dog.InHouse)
-                return;
-            _dog.SetPose(DogPose.Stand);
-            _dog.ResetBody();
         }
     }
 }

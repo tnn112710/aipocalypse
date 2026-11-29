@@ -135,7 +135,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             float yaw = transform.eulerAngles.y;
             float turn = dt > 0f ? Mathf.Abs(Mathf.DeltaAngle(_lastYaw, yaw)) / dt : 0f;
             _lastYaw = yaw;
-            bool allowed = settings.PlantPaws && !_dog.Scrambling && !_dog.InHouse && !_dog.Swimming;
+            bool allowed = settings.PlantPaws && !_dog.Scrambling && !_dog.BodyMoved && !_dog.Swimming;
             float speed = FlatSpeed;
             if (!allowed || speed > StillSpeed * 2f || turn > StillTurn * 2f)
                 _stillFor = 0f;
@@ -231,7 +231,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             DogManager manager = _dog.Manager;
             bool calm = _dog.Standing || _dog.Pose == DogPose.Sit || _dog.Pose == DogPose.Lie;
             Vector3 point = default;
-            bool want = calm && !_dog.Scrambling && !_dog.InHouse && !_dog.State.Down
+            bool want = calm && !_dog.Scrambling && !_dog.BodyMoved && !_dog.State.Down
                 && DogLook.Pick(_head.position, transform.forward, manager.Fight.TargetId, manager.Fight.Foes, roster.HasPlayer,
                     roster.PlayerPosition + Vector3.up * PlayerHeadHeight, FlatSpeed, out point, settings.HeadLookRange, settings.LookCalmSpeed,
                     settings.LookMaxAngle);

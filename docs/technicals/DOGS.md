@@ -1,6 +1,6 @@
 # Dog companion (Loki)
 
-Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exploring with the player. It follows like a dog, not a robot on a leash. Code in `_Core/DogSystem/` (namespace `MB13.Aipocalypse.Core.DogSystem`), the command wheel in `_Core/UI/Wheel/`. Design: `docs/superpowers/specs/2026-11-23-dog-companion-design.md`; plans per phase in `docs/superpowers/plans/2026-11-23-dog-companion-phase*.md`. **All three phases are built**: a living dog, fighting, the farm.
+Loki, a Border Collie, lives in the WorldMap yard and comes exploring with the player. It follows like a dog, not a robot on a leash. Code in `_Core/DogSystem/` (namespace `MB13.Aipocalypse.Core.DogSystem`), the command wheel in `_Core/UI/Wheel/`. Design: `docs/superpowers/specs/2026-11-23-dog-companion-design.md`; plans per phase in `docs/superpowers/plans/2026-11-23-dog-companion-phase*.md`. **All three phases are built**: a living dog, fighting, the farm.
 
 ## How it plays
 
@@ -18,7 +18,7 @@ Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exp
    - **Settling** while the player stands still: sits after 3–6 s, lies after 15–25 s, yawns and naps after 60 s.
    - **Head tilt:** looked at within 10 m for 1 s, it tilts its head (at most once per 20 s).
 3. **Water:** in water deeper than 0.9 m (the streams; the spawn system's `IWaterLevel`) it swims, the model floating up so its back is at the surface; out again, it stops and shakes itself dry.
-   - **Rain:** 20 s in rain heavier than 0.15 (the weather's rain amount) with nothing over it soaks it. Out of it (indoors, its dog house, any roof or canopy over it, or the rain stopping), it shakes itself dry the same way, once. A shorter shower dries off by itself (`DogWetness`).
+   - **Rain:** 20 s in rain heavier than 0.15 (the weather's rain amount) with nothing over it soaks it. Out of it (indoors, any roof or canopy over it, or the rain stopping), it shakes itself dry the same way, once. A shorter shower dries off by itself (`DogWetness`).
    - **The shake** (after a swim or rain) waits up to 20 s for it to stand still, and counts as done only once the act plays: a sit or lie in the same moment would swallow the trigger.
    - **Acts** (bark, happy, head tilt, howl…) only play on its feet: `Dog.Act` drops one asked for while it sits or lies, and settling cancels one still waiting (it would otherwise go off seconds later once it's up, e.g. a happy wag holding it back from following). Sent off mid-act faster than 1.5 m/s, once the act has played 0.5 s, it cross-fades to its legs instead of sliding along in the pose (`WalkOff`; earlier it is still slowing into the act).
    - **Turning to face something** (`DogLegs.Face`): further round than `ArcTurnAngle` 35°, it walks a short arc, `ArcTurnStep` 1.2 m ahead in the new direction, arriving facing it (the agent leads in on an arc), the way a dog steps round instead of pivoting; only on its feet with navmesh to land on, and never farther from a spot it's keeping near (its stay point: `DogTurn.KeepsNear`). A settle asked for mid-arc (sit, lie) waits for the arc (`Dog.PendingPose`). Smaller turns, or ones with nowhere to step, are on the spot: the collie has no turn clips, so a turn faster than 50°/s while standing plays the walk at 1 m/s and its legs step round (`DogTurn.AnimatorSpeed`), at `FaceTurnSpeed` 150°/s (A* would turn a standing agent at its max rate). The fence scramble squares up on the spot (`FaceInPlace`).
@@ -45,17 +45,17 @@ Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exp
    - A raid starting or the player dying closes it.
 6. **Stay:**
    - **Told to stay:** it's a little sad for 6 s: a whine, it sits, then lies down watching the player go.
-   - **In the yard,** Stay is home life: it strolls, sniff-walks and digs, trots over to its spots (by Bolt's garden, the house door, the gate, the herd's corner, the middle), sits or lies looking round, naps in its dog house doorway, and now and then does zoomies. It's never idle long.
+   - **In the yard,** Stay is home life: it strolls, sniff-walks and digs, trots over to its spots (by Bolt's garden, the house door, the gate, the herd's corner, the middle), sits or lies looking round, naps where it is, and now and then does zoomies. It's never idle long.
    - **Outside the yard** it keeps within 4 m of the spot. At night, or when the player is over 150 m away, it walks home.
    - **Welcome home:** staying at home, with the player out of the yard for 60 s or more, when they come back in it runs over (canter) and greets them one of the `Welcomes` ways, by weight: a lap (a happy bark, one trot round them, stopping short if the lap runs into a wall; it ends 2.4 m away), a happy bounce, a roll, or a bark (these from about 3 m, facing them); then it sits facing them for 2.5 s. At most 25 s; in a raid, never.
-7. **Night at home:** a yawn, then into its dog house to sleep with its head out until morning. Only the model goes in; the agent waits at the door, because the house is cut out of the navmesh.
+7. **Night at home:** a yawn, then back to its home spot (where Loki stands in the scene) to sleep until morning. No dog house (removed by the user, 2026-11-29).
 8. **The whistle (Q):**
    - **Aimed at Loki,** or a plain whistle with nothing callable under the aim or heard (the robots come first) within 60 m: it comes to `CallDistance` 2.5 m in front of the player and sits facing them (a dog this size right at their feet was in their face), until they come within `ReachMe` 1.5 m of it or `CallWait` 6 s pass; then it follows. The fallback shows no prompt; aiming at Loki shows "[Q] Call Loki".
    - **Spam:** 4 plain whistles in 5 s annoy it. It shakes its head and walks over grumbling, then ignores plain whistles for 6 s. A pet forgives it. Whistles in a fight never count (Phase 2).
 9. **Pet (hold E or the wheel):** it comes to `PetDistance` 2.5 m in front of the player, happy (a roll 1 in 4, or a head tilt), then sits; the player walks up to it.
 10. **Shot by the player:** a yelp and a flinch by side. No damage, no hit marker.
 11. **Bedtime:** following, when the player uses the bed it trots (canters from over 4 m) to the floor beside it and sits while they pick the wake-up time; when they lie down it lies down facing the bed and falls asleep.
-12. **After death or a night's sleep:** it's back at its dog house, following (it then comes to the player).
+12. **After death or a night's sleep:** it's back at its home spot, following (it then comes to the player).
 13. **Sounds** (`Data/Audio/Dogs.asset`, placeholders): bark (the collie's own), whine, yelp, pant, sniff, howl, growl, bite (a short snappy bark: the packs have no dog bite). `DogVoice` keeps them rare: one sound per 1.2 s; barks once per 6 s (the rest of a raid's burst skips that gap) and at most 3 a minute; whines once per 8 s.
 
 ## Fighting (Phase 2)
@@ -109,7 +109,7 @@ Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exp
 3. **Sheep chase:** at home by day, every 3–6 min, it runs at the nearest sheep within 25 m (never one going home or asleep).
    - It startles the sheep every 0.5 s for 5 s (`Animal.Startle`, run), then comes back happy.
    - The cheat is `dog.chase`.
-4. **Howl:** at most once a night, a `HowlChance` (20%) roll between 22:00 and 02:00 while it sleeps in its house, never in a raid: it backs out to the door, howls, and goes back in. The night whose roll is used is saved. The cheat is `dog.howl`.
+4. **Howl:** at most once a night, a `HowlChance` (20%) roll between 22:00 and 02:00 while it sleeps at home, never in a raid: it gets up, howls, and lies down to sleep again. The night whose roll is used is saved. The cheat is `dog.howl`.
 5. **Raids at home** (user's rule):
    - **Barking:** it barks toward raiders in bursts of 2–3 (1.3 s apart), 8–15 s apart, within the 3-a-minute cap.
    - **Active:** it goes for raiders that got inside the yard, aware of the player or not, by the Phase 2 rules. While it's in the yard it leaves raiders outside the fence alone (barks only), even when following the player.
@@ -122,7 +122,7 @@ Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exp
 
 ```
 Dog                  the entity bridge: tap E (wheel), hold E (pet), IWhistleTarget, INameTagged (Loki, paw icon), IDamageable
-                     (flinch only); animator parameters; the model offset (into its house) and swim float
+                     (flinch only); animator parameters; the model offset (on a jump's arc) and swim float
 DogManager           ITickable + IWhistleFallback: night, the player (position, velocity, look, still time) into the roster,
                      follow plans, swim, head tilt, the wheel's slices, whistles, sounds (DogVoice), home after death / sleep
 DogState             plain C#: order (sad after Stay), call, whistle spam, pet, head tilt, settle pose (DogStateTests)
@@ -132,19 +132,18 @@ DogJumpArc           plain C#: hop / scramble / climb up / drop down, body path 
 DogTasks             Behavior Designer tasks (AgentScripts/Dogs/Dog.tree.txt → Content/Dogs/_Shared/Dog.asset)
 DogLegs              EnemyMover on every nav tag; gaits
 DogJump              IOffMeshLinkHandler on the dog's FollowerEntity (Dogs assembly; shares LinkMoves from MB13.Aipocalypse.Links); DogLinkInfo on a link: obstacle, Via
-DogHouse, DogRoster, DogInstaller, DogSaveSection ("dog": order, position, facing, in the yard, stay point), DogCommands
+DogRoster, DogInstaller, DogSaveSection ("dog": order, position, facing, in the yard, stay point), DogCommands
 UI/Wheel             CommandWheelPresenter (time 0.3, UI input, closes on death / raid), CommandWheel view, WheelMath, CommandWheelStyle
 ```
 
-Tree (priority): down → over the fence → come when whistled → petted → sad (just told to stay) → catch up → keep away from raiders (Passive at home) → back off (hurt) → fight → warn → stay close to a hurt player → welcome home → herd → bedtime → follow → stay out in the world → a raid at home: watch → night at home: sleep in its house → home life.
+Tree (priority): down → over the fence → come when whistled → petted → sad (just told to stay) → catch up → keep away from raiders (Passive at home) → back off (hurt) → fight → warn → stay close to a hurt player → welcome home → herd → bedtime → follow → stay out in the world → a raid at home: watch → night at home: sleep at its spot → home life.
 
-Behavior Designer calls `OnEnd` a second time on a finished task when a later abort interrupts the tree, so a task whose `OnEnd` changes shared state guards it with a `_started` flag (`DogWelcome`, `DogWarn`, `DogSkirmish`, `DogFollowPlayer`, `DogStayHere`, `DogSleepInHouse`, `DogHomeLife`; `DogScramble` guards on `Scrambling`). Unguarded, home life's would pop it out of its house mid-sleep. A welcome home still pending is called off once it stops staying home (told to follow, a raid).
+Behavior Designer calls `OnEnd` a second time on a finished task when a later abort interrupts the tree, so a task whose `OnEnd` changes shared state guards it with a `_started` flag (`DogWelcome`, `DogWarn`, `DogSkirmish`, `DogFollowPlayer`, `DogStayHere`, `DogHomeLife`; `DogScramble` guards on `Scrambling`). Unguarded, home life's would clear its flags under another task. A welcome home still pending is called off once it stops staying home (told to follow, a raid).
 
 ## In WorldMap
 
 `Home Dog` scene root (built by `DogSetup.World`):
-- `DogHouse`: the SICS `TFP_Dog_House_01B` at (265.8, 29.5, 288.9), its opening toward the middle of the yard, with `Door`, `Bed` and a `NavmeshCut` box.
-- `Loki` (`Content/Dogs/Loki/Loki.prefab`).
+- `Loki` (`Content/Dogs/Loki/Loki.prefab`) at (266.1, 29.5, 287.4): where it stands is its home spot (`DogRoster.Home`), where it sleeps and is sent back to.
 - `Visits`: garden, door, gate, pen, middle.
 - `Fence Links`: 53 crossing points (`DogLinkInfo`, 2 m: Outside and Inside markers), one per fence segment and the gate, for the scripted scramble. No `NodeLink2`s (see Jumping).
 
@@ -167,16 +166,16 @@ Also:
 
 ## Setup and checks
 
-- **Size:** the model at `DogSetup.ModelScale` 2 (user, 2026-11-23): 1.3 m to the ear tips standing (0.66 m at 1×, a real collie's size). The clip ground speeds (the Move / Sniff / Combat / Swim / Limp blend thresholds), the agent, the body collider, the dog house (its door and bed spot) and the fence crossing points scale with it; body heights in code (name tag, swim float `SwimBodyDepth`, look and sound points), `SwimDepth` and `TurnStepSpeed` are set for 2.
+- **Size:** the model at `DogSetup.ModelScale` 2 (user, 2026-11-23): 1.3 m to the ear tips standing (0.66 m at 1×, a real collie's size). The clip ground speeds (the Move / Sniff / Combat / Swim / Limp blend thresholds), the agent, the body collider and the fence crossing points scale with it; body heights in code (name tag, swim float `SwimBodyDepth`, look and sound points), `SwimDepth` and `TurnStepSpeed` are set for 2.
   - **Cadence:** a bigger animal steps slower, so every moving clip plays at `DogSetup.Cadence` 0.85 with its threshold scaled to match (its feet's ground speed: no sliding). The walk is in the Move blend twice, the second at a crawl (0.3×), so the long idle mixes in only near a standstill (a blend syncs its clips' cycles: the idle dragged the walking legs slower than the body). A new size: change `ModelScale`, rerun `Controller`, `Prefabs`, `World` (WorldMap freshly opened: a scene saved after play mode keeps the sky's runtime ambient and sun colours), and scale those values.
 - **Setup:** `AgentScripts/Dogs/DogSetup.cs`: `Data`, `Model` (a look-only copy of the Malbers Border Collie PolyArt, no Malbers scripts, root motion off), `Controller`, `Prefabs`, `Hud` (the wheel in HUD.prefab, the paw icon), `World`, `Audio`; `All` runs the first five.
 - **Clips:** the collie's clips move their Root bone (the whole body) as root motion. Played as they are, the Animator drops that and puts the body wherever its default lands (it was 2 cm forward and 7 cm sideways of standing at Loki's size), so `DogSetup` writes a copy of every clip to `Content/Dogs/BorderCollie/Animations` with the body placed on one spot over the agent: `Standing`, the vendor's standing Root offset (z 0.237; sitting down starts there, standing up ends there, the acts stand there). Loops lose their forward drift and are centred on it, their bob kept; one-shots are held on it (jumps and ledges: the code moves the body); a clip that doesn't move the Root is pinned on it (`PlaceRoot`). The pose chain (sit, lie, sleep and their transitions) and the knockdown (fall, get up) keep the Root as authored (`keepRoot`): sitting puts the body back over planted paws and the knockdown shifts it sideways, each clip starting where the last ended, from and back to `Standing`. Before, locomotion clips sat up to 5 cm off standing, a hop's landing 4.8 m forward and the climb-up 43 cm back, and sitting slid the paws forward. The bite used both ways has two copies (`Dog_Attack_Bite_Pin` for the loop).
   - **Size:** the vendor imports the clips uncompressed (a key per bone and frame), so the copies are thinned (`DogSetup.Reduce`): a key goes when the curve from its neighbours' own values and slopes stays within 0.0015 (quaternion component) / 1 mm of the original, checked at every key and halfway between. The folder is 169 MB (1.1 GB unthinned; Look Around 194 MB → 5 MB); every bone but Root stays within 0.34° and 1.5 mm of the vendor clips. Most of what's left is the editor-only float and Euler copies Unity writes into every text `.anim`.
 - **Clip check:** `AgentScripts/Dogs/DogClipCheck.cs` (editor, no Play): `Roots` lists where every state's clip puts the body and flags `OFF` any non-pose clip off `Standing` or played straight from the vendor; `Accuracy` samples every copy against its vendor clip (every bone but Root; 2026-11-24: within 0.34° and 1.5 mm); `Paws` measures paw slide through the sit / lie transitions with the Root kept against held.
 - **Previews:** `AgentScripts/Dogs/DogPreview.cs` renders review sheets (colours, poses, a prop from four sides, `Jumps`: every jump as played, the real controller stepped beside a box of the obstacle) to a path outside Assets.
-- **Play probes:** `AgentScripts/Dogs/DogPlayCheck.cs`: Ready, Follow, Scout, CatchUp, Fence, Scramble, Indoors, Stay, HomeLife, Whistle, WhistleSpam, WhistleRobot, Pet, HeadTilt, Wheel, WheelInterrupted, NightHouse, FriendlyFire, AfterLoad, Swim, Shot, LookAtDog; fighting: Skirmish, Takedown, Sic, WhistleAtDogNearEnemy, BackOff, Down, Warn, WarnInterrupted (spawn goblins with `enemy.spawn`, the player invulnerable); the farm: Herd, RobotGreet, RobotGreetBusy, SheepChase, RaidHome active / passive, RaidNight; polish: TurnInPlace, RainShake, WelcomeHome, Bedtime, SpuriousEnd (each guarded task's `OnEnd` called without a start changes nothing), NightHowl, HerdAfterLoad.
+- **Play probes:** `AgentScripts/Dogs/DogPlayCheck.cs`: Ready, Follow, Scout, CatchUp, Fence, Scramble, Indoors, Stay, HomeLife, Whistle, WhistleSpam, WhistleRobot, Pet, HeadTilt, Wheel, WheelInterrupted, NightSleep, FriendlyFire, AfterLoad, Swim, Shot, LookAtDog; fighting: Skirmish, Takedown, Sic, WhistleAtDogNearEnemy, BackOff, Down, Warn, WarnInterrupted (spawn goblins with `enemy.spawn`, the player invulnerable); the farm: Herd, RobotGreet, RobotGreetBusy, SheepChase, RaidHome active / passive, RaidNight; polish: TurnInPlace, RainShake, WelcomeHome, Bedtime, SpuriousEnd (each guarded task's `OnEnd` called without a start changes nothing), NightHowl, HerdAfterLoad.
   - Probe traps: Follow takes 20 m (12 m ends under the house floor: `Ground()` keeps terrain hits only); Swim needs a radius of about 350 m to find a wadeable stream; WarnInterrupted needs 30 s since the last warning (WarnGap); SheepChase needs the herd out; Herd needs 90 s when the animals are far out; a real raid at 21:00 kills an idle player (a dead one isn't looked at or followed): probes that need the player start at 10:00 with enemies cleared; Follow, HeadTilt and Takedown wait for it to get up (a still player has a dog dozing off within seconds); RainShake holds the weather with the console's `weather.set` (the weather rules replace a plain `WeatherService.Set`).
-  - All passed on 2026-11-23 (Phases 1–3, then the polish and fix passes). NightHouse stops a raid if one starts at 23:00.
+  - All passed on 2026-11-23 (Phases 1–3, then the polish and fix passes). NightSleep (NightHouse before the dog house was removed) stops a raid if one starts at 23:00. The no-house versions of Ready, NightSleep, NightHowl, RaidNight and SpuriousEnd were not re-run.
 - **Motion check:** `AgentScripts/Characters/MotionWatch.cs` (dog, animals, robots) records every frame while probes run: the fastest turn as drawn, snaps, turn wobble, animation freezes, cuts without a blend, and travelling in a single-clip state.
 
 ## Vendor update (Malbers Border Collie)

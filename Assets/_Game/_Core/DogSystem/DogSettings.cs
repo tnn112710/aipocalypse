@@ -22,7 +22,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         [Tooltip("Hold E prompt's verb while it's down (\"Help up\")")] public LocalizedString HelpUpVerb;
         [Tooltip("Shown with its name tag and on the HUD")] public Sprite Icon;
         [Min(0.02f), Tooltip("Seconds between its thinks")] public float ThinkInterval = 0.1f;
-        [Tooltip("Awake inside these hours; at home it sleeps in its dog house outside them")] public TimeWindow Awake = new(6f, 20f);
+        [Tooltip("Awake inside these hours; at home it sleeps at its spot outside them")] public TimeWindow Awake = new(6f, 20f);
 
         [Header("Speeds (m/s; the clips' own at its size: walk 0.95, trot 2.31, canter 5.95, run 7.5, sprint 9.83)")]
         [Min(0.1f)] public float WalkSpeed = 1f;

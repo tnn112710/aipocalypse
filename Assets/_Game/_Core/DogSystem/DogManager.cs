@@ -129,9 +129,9 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _roster.Night = !_settings.Awake.Contains(_clock.Now.Hour);
             IPlayer player = _players.Current;
             ReadPlayer(player, dt);
-            if (dog.State.Order == DogOrder.Stay && !_roster.InYard(dog.State.StayPoint) && _roster.House != null
+            if (dog.State.Order == DogOrder.Stay && !_roster.InYard(dog.State.StayPoint)
                 && (_roster.Night || (_roster.HasPlayer && FlatMath.Length(dog.State.StayPoint - _roster.PlayerPosition) > _settings.StayGoHomeDistance)))
-                dog.State.SetOrder(DogOrder.Stay, _roster.House.Door);
+                dog.State.SetOrder(DogOrder.Stay, _roster.Home(dog));
             _senses.CheckPath(dog, now);
             dog.State.Tick(dt, now, Stats);
             dog.SetInjured(dog.State.Limping(now));
@@ -227,7 +227,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         // Standing about (on its feet, still, nothing going on) for IdleActAfter: one of IdleActs every IdleActGap.
         void IdleActs(Dog dog, float now)
         {
-            bool still = dog.Standing && dog.Pose == DogPose.Stand && FlatMath.Length(dog.Legs.Velocity) < 0.1f && !dog.Swimming && !dog.InHouse
+            bool still = dog.Standing && dog.Pose == DogPose.Stand && FlatMath.Length(dog.Legs.Velocity) < 0.1f && !dog.Swimming && !dog.BodyMoved
                 && !dog.Scrambling && !dog.State.Down && !_fight.InFight && !_roster.Raid && !dog.State.Called(now) && !dog.State.Petting(now)
                 && !dog.State.Welcoming(now);
             if (!still)
@@ -388,13 +388,12 @@ namespace MB13.Aipocalypse.Core.DogSystem
 
         // ---- Coming home ----
 
-        // After a respawn or a night's sleep: back at its house with the given order.
+        // After a respawn or a night's sleep: back at its home spot with the given order.
         public void SendHome(DogOrder order)
         {
             Dog dog = _roster.Dog;
             if (dog == null || !dog.Active)
                 return;
-            dog.SpeedOverride = -1f;
             dog.ResetBody();
             dog.Legs.Warp(_roster.Home(dog));
             dog.State.EndCall();

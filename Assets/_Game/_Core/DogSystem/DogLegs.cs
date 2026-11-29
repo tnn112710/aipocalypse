@@ -27,7 +27,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public Vector3 Velocity => Mover.Velocity;
         public bool Settled => Mover.Settled;
         public bool Arrived => Mover.Arrived;
-        // On its feet and free to step round (Dog sets it each frame: standing, not swimming, in its house or mid-jump).
+        // On its feet and free to step round (Dog sets it each frame: standing, not swimming or mid-jump).
         public bool CanStep { get; set; }
         // Walking an arc to face something; settling waits for it.
         public bool Arcing => _arcing && !Mover.Settled;

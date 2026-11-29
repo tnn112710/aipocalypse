@@ -49,7 +49,7 @@ public static class DogSetup
     const string RootBone = "Root";
 
     // The collie at 2× stands 1.3 m tall (ear tips, idle; 0.66 m at 1×): the user's size, 2026-11-23. Clip ground speeds,
-    // the agent, the body collider and the dog house scale with it.
+    // the agent and the body collider scale with it.
     public const float ModelScale = 2f;
     // A bigger animal steps slower: every moving clip plays at this rate, its blend position (its feet's ground speed)
     // scaled to match, so the feet never slide.
@@ -981,12 +981,10 @@ public static class DogSetup
     // ---- WorldMap ----
 
     const string WorldMapPath = "Assets/_Game/Scenes/Prototypes/WorldMap.unity";
-    const string DogHousePrefab = "Assets/_StoreAssets/Env/SICS/Toon Series/Toon Farm Pack/Prefabs/Buildings/Farm Structures/TFP_Dog_House_01B.prefab";
     const float FenceHeight = 2f;
     const float LinkReach = 1.1f * ModelScale;
-    const float DoorDistance = 1.45f * ModelScale;
 
-    // In WorldMap: the "Home Dog" root with the dog house (its door and bed, a navmesh cut), Loki at its door, the spots it
+    // In WorldMap: the "Home Dog" root with Loki at its home spot, the spots it
     // visits, a DogOnly NodeLink2 across every fence segment and the gate (scrambled over, DogLinkInfo), the sill as the
     // dog's way through the robots' house door; the DogInstaller on the scene scope; AstarPath names tag 2. Re-runnable.
     public static string World()
@@ -1005,47 +1003,16 @@ public static class DogSetup
         var pen = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.AnimalSystem.AnimalPen>();
         Vector3 yardCenter = yard.transform.position;
 
-        // The dog house: the best free spot near the house door, its opening facing the middle of the yard.
-        Transform house = root.Find("DogHouse");
-        if (house == null)
-        {
-            Vector3 spot = BestHouseSpot(yard, outside != null ? outside.position : yardCenter, garden, gate, pen, out float score);
-            house = ((GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(DogHousePrefab), root)).transform;
-            house.name = "DogHouse";
-            Vector3 away = spot - yardCenter;
-            away.y = 0f;
-            // The opening is on the model's -Z side: forward points away from the middle of the yard.
-            house.SetPositionAndRotation(spot, Quaternion.LookRotation(away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward));
-            log.Add($"dog house at {spot} (score {score:0.0})");
-        }
-        // Sized to the dog (its navmesh cut scales with it: useRotationAndScale).
-        house.localScale = Vector3.one * ModelScale;
-        Vector3 opening = -house.forward;
-        Transform door = Child(house, "Door");
-        door.position = Ground(house.position + opening * DoorDistance);
-        door.rotation = Quaternion.LookRotation(-opening);
-        Transform bed = Child(house, "Bed");
-        bed.position = house.position + opening * 0.12f * ModelScale;
-        bed.rotation = Quaternion.LookRotation(opening);
-        var dogHouse = house.GetComponent<DogHouse>() ?? house.gameObject.AddComponent<DogHouse>();
-        dogHouse.Setup(door, bed);
-        EditorUtility.SetDirty(dogHouse);
-        var cut = house.GetComponent<Pathfinding.NavmeshCut>() ?? house.gameObject.AddComponent<Pathfinding.NavmeshCut>();
-        cut.type = Pathfinding.NavmeshCut.MeshType.Box;
-        cut.rectangleSize = new Vector2(1f, 1.1f);
-        cut.height = 2f;
-        cut.center = new Vector3(0f, 0.8f, 0f);
-        cut.useRotationAndScale = true;
-        cut.radiusExpansionMode = Pathfinding.NavmeshCut.RadiusExpansionMode.ExpandByAgentRadius;
-        EditorUtility.SetDirty(cut);
-
-        // Loki, at its door.
+        // Loki's home spot (where it sleeps at night): the best free spot near the house door, facing the middle of the yard.
         Dog loki = Object.FindObjectsByType<Dog>(FindObjectsSortMode.None).FirstOrDefault();
         if (loki == null)
         {
+            Vector3 spot = BestHomeSpot(yard, outside != null ? outside.position : yardCenter, garden, gate, pen, out float score);
+            Vector3 toMiddle = yardCenter - spot;
+            toMiddle.y = 0f;
             loki = ((GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(LokiPath), root)).GetComponent<Dog>();
-            loki.transform.SetPositionAndRotation(door.position, Quaternion.LookRotation(opening));
-            log.Add("Loki placed");
+            loki.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(toMiddle.sqrMagnitude > 0.01f ? toMiddle.normalized : Vector3.forward));
+            log.Add($"Loki placed at {spot} (score {score:0.0})");
         }
 
         // Spots it trots over to at home.
@@ -1109,19 +1076,19 @@ public static class DogSetup
 
         var scope = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.Bootstrap.GameLifetimeScope>() ?? throw new Exception("no GameLifetimeScope");
         var installer = scope.GetComponent<DogInstaller>() ?? scope.gameObject.AddComponent<DogInstaller>();
-        installer.Setup(Load<DogSettings>(SettingsPath), dogHouse, yard, visits, crossings);
+        installer.Setup(Load<DogSettings>(SettingsPath), yard, visits, crossings);
         installer.CollectSceneDogs();
         EditorUtility.SetDirty(installer);
         log.Add(installer.Problem == null ? "installer ready" : "installer problem: " + installer.Problem);
 
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
         UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-        return "world: " + string.Join(", ", log) + $"; house {house.position}, door {door.position}";
+        return "world: " + string.Join(", ", log) + $"; home {loki.transform.position}";
     }
 
-    // The yard spot (1 m grid) for the dog house: inside the yard with room round it, nothing in the way, 3.5 to 12 m from
+    // The yard spot (1 m grid) for the dog's home: inside the yard with room round it, nothing in the way, 3.5 to 12 m from
     // the house door (nearer 6 m is better), clear of Bolt's spot, the herd's corner and the walk from the door to the gate.
-    static Vector3 BestHouseSpot(MB13.Aipocalypse.Core.World.HomeYard yard, Vector3 houseDoor, Transform garden, Transform gate,
+    static Vector3 BestHomeSpot(MB13.Aipocalypse.Core.World.HomeYard yard, Vector3 houseDoor, Transform garden, Transform gate,
         MB13.Aipocalypse.Core.AnimalSystem.AnimalPen pen, out float best)
     {
         best = float.MaxValue;

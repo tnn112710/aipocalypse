@@ -82,9 +82,9 @@ public static class DeathScreenSetup
     }
 
     // A UI sprite; `border` (left, bottom, right, top) makes it 9-sliceable.
-    static Sprite Sprite(string file, Vector4 border = default)
+    static Sprite Sprite(string file, Vector4 border = default, string dir = Art)
     {
-        string path = Art + file;
+        string path = dir + file;
         AssetDatabase.ImportAsset(path);
         var importer = (TextureImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("missing " + path);
         importer.textureType = TextureImporterType.Sprite;
@@ -104,6 +104,21 @@ public static class DeathScreenSetup
         importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static Vector4 CapBorder(string file, string dir = Art)
+    {
+        AssetDatabase.ImportAsset(dir + file);
+        var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + file);
+        float cap = Mathf.Floor(texture.height * 0.5f);
+        return new Vector4(cap, 0f, cap, 0f);
+    }
+
+    // Sliced with its caps shrunk with the height, so the rounded ends stay round (not squashed or cut).
+    static void BarSlice(Image image, float height)
+    {
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = image.sprite.rect.height / height;
     }
 
     static TMP_FontAsset Font(List<string> log)
@@ -157,8 +172,11 @@ public static class DeathScreenSetup
         Sprite mountains = Sprite("mountains.png");
         Sprite trees = Sprite("trees.png");
         Sprite dog = Sprite("dog_player.png");
-        Sprite frame = Sprite("progress_bar_background.png", new Vector4(36f, 0f, 36f, 0f));
-        Sprite fillSprite = Sprite("progress_bar_fill.png", new Vector4(30f, 0f, 30f, 0f));
+        // The caps are the whole rounded ends (half the art's height); BarSlice scales them to the bar's height.
+        Sprite frame = Sprite("progress_bar_background.png", CapBorder("progress_bar_background.png"));
+        Sprite fillSprite = Sprite("progress_bar_fill.png", CapBorder("progress_bar_fill.png"));
+        // The empty part: a plain white bar (gen_textures.py) tinted BarTrackColor; the striped fill would stay striped.
+        Sprite trackSprite = Sprite("BarTrack.png", CapBorder("BarTrack.png", Dir + "/"), Dir + "/");
 
         GameObject root = PrefabUtility.LoadPrefabContents(HudPath);
         try
@@ -253,15 +271,15 @@ public static class DeathScreenSetup
 
             // Frame > FillArea > Track + Clip (RectMask2D, its right anchor is the progress) > Fill (full width, so the stripes don't stretch).
             Image barFrame = Pic("ProgressBar", menuRect, frame);
-            barFrame.type = Image.Type.Sliced;
+            BarSlice(barFrame, BarSize.y);
             Place(barFrame.rectTransform, Bottom, new Vector2(0f, 70f), BarSize, middle: true);
             RectTransform area = UiObject("FillArea", barFrame.rectTransform);
             area.anchorMin = Vector2.zero;
             area.anchorMax = Vector2.one;
             area.offsetMin = new Vector2(BarInsetX, BarInsetY);
             area.offsetMax = new Vector2(-BarInsetX, -BarInsetY);
-            Image track = Pic("Track", area, fillSprite);
-            track.type = Image.Type.Sliced;
+            Image track = Pic("Track", area, trackSprite);
+            BarSlice(track, BarSize.y - 2f * BarInsetY);
             Stretch(track.rectTransform);
             RectTransform clip = UiObject("Clip", area);
             clip.gameObject.AddComponent<RectMask2D>();
@@ -269,7 +287,7 @@ public static class DeathScreenSetup
             clip.anchorMax = new Vector2(0f, 1f);
             clip.offsetMin = clip.offsetMax = Vector2.zero;
             Image fill = Pic("Fill", clip, fillSprite);
-            fill.type = Image.Type.Sliced;
+            BarSlice(fill, BarSize.y - 2f * BarInsetY);
             fill.rectTransform.anchorMin = fill.rectTransform.anchorMax = fill.rectTransform.pivot = new Vector2(0f, 0.5f);
             fill.rectTransform.anchoredPosition = Vector2.zero;
             fill.rectTransform.sizeDelta = new Vector2(BarSize.x - 2f * BarInsetX, BarSize.y - 2f * BarInsetY);

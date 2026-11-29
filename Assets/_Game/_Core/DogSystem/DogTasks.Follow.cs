@@ -31,7 +31,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             _nextTry = 0f;
             _dog.ResetBody();
-            _dog.SpeedOverride = -1f;
         }
 
         public override TaskStatus OnUpdate()

@@ -1,4 +1,5 @@
-# Generates Data/UI/DeathScreen/Eyelid.png (upper eyelid: black above an arched soft edge) and Glow.png (white, soft radial alpha).
+# Generates Data/UI/DeathScreen/Eyelid.png (upper eyelid: black above an arched soft edge), Glow.png (white, soft radial alpha)
+# and BarTrack.png (a white rounded bar, sliced and tinted as the progress bar's empty part).
 # Usage: python AgentScripts/DeathScreen/gen_textures.py Assets/_Game/Data/UI/DeathScreen  (needs numpy). Keep DeathScreenStyle.EyelidSolidAt = arch + feather.
 import numpy as np, zlib, struct, sys
 out = sys.argv[1]
@@ -26,4 +27,12 @@ r = np.sqrt(x ** 2 + (y * 1.15) ** 2)
 a = np.clip(1 - smooth(0.0, 1.05, r), 0, 1) ** 1.3
 glow = np.full((H, W, 4), 255, np.uint8); glow[..., 3] = (a * 255).astype(np.uint8)
 png(out + '/Glow.png', glow)
+# Bar track: white, a rounded bar (caps of radius H/2), edges antialiased by distance to the bar's middle line.
+W, H = 256, 128
+r = H / 2
+px = np.arange(W)[None, :] + 0.5; py = np.arange(H)[:, None] + 0.5
+d = np.hypot(px - np.clip(px, r, W - r), py - r)
+a = np.clip(r - d, 0, 1)
+track = np.full((H, W, 4), 255, np.uint8); track[..., 3] = (a * 255).astype(np.uint8)
+png(out + '/BarTrack.png', track)
 print('ok')

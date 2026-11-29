@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 170250384700900915}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2, z: 0}
+  m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 0.84000003, y: 0.84000003, z: 0.84000003}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -148,10 +148,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.42
-  m_Height: 2.3
+  m_Radius: 0.63
+  m_Height: 3.4499998
   m_Direction: 2
-  m_Center: {x: 0, y: 0.85, z: 0}
+  m_Center: {x: 0, y: 1.2750001, z: 0}
 --- !u!114 &3143298936534288688
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -166,8 +166,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: AstarPathfindingProject::Pathfinding.FollowerEntity
   version: 1073741839
   shape:
-    radius: 0.6
-    height: 1.5
+    radius: 0.90000004
+    height: 2.25
   movement:
     follower:
       rotationSpeed: 180
@@ -326,15 +326,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3795352087395124969, guid: 8e6bb10f9bc9e4044b094a1ed18952c6, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.7
+      value: 1.05
       objectReference: {fileID: 0}
     - target: {fileID: 3795352087395124969, guid: 8e6bb10f9bc9e4044b094a1ed18952c6, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.7
+      value: 1.05
       objectReference: {fileID: 0}
     - target: {fileID: 3795352087395124969, guid: 8e6bb10f9bc9e4044b094a1ed18952c6, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.7
+      value: 1.05
       objectReference: {fileID: 0}
     - target: {fileID: 3795352087395124969, guid: 8e6bb10f9bc9e4044b094a1ed18952c6, type: 3}
       propertyPath: m_LocalPosition.x

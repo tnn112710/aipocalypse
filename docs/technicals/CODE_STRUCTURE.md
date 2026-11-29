@@ -167,7 +167,7 @@ Assets/_Game/
 │  │  ├─ DogComfort.cs                      IComfortSource for the player's sanity: the dog's position, DogSettings.ComfortRadius, active while enabled and not down
 │  │  ├─ DogFight.cs                        plain C# (owned by DogManager): foes seen each think, target / warn / player hurt, InFight, bites and takedowns (dealt after the tree tick), Provoke, Sic and the back-off whistle, RaiderClose, NearestFoe, raid barks
 │  │  ├─ DogSenses.cs                       plain C# (owned by DogManager, on the injected AstarPath): path to the player, fenced off (WantsScramble), separated / indoors, swimming, rain and shelter (shake after), the bed spot
-│  │  ├─ Dog.cs                             the entity bridge: IInteractable (wheel), IHoldInteractable (pet), IWhistleTarget, INameTagged, IDamageable (flinch only); animator; model offset into its house; swim float
+│  │  ├─ Dog.cs                             the entity bridge: IInteractable (wheel), IHoldInteractable (pet), IWhistleTarget, INameTagged, IDamageable (flinch only); animator; model offset on a jump's arc; swim float
 │  │  ├─ DogState.cs                        plain C#: welcome home (player away and back), order (sad after Stay), call, whistle spam (SpamGuard), pet, head tilt, settle pose; stance, toughness, Hit → DogHit, down / help up / limp, regen, retreat, takedown rolls, bite cooldown (DogStateTests, DogCombatTests)
 │  │  ├─ DogFollow.cs                       plain C#: FollowInput → FollowPlan (comfort zone, reaction delay, the sprint reaction, scout, side, aim cone, catch up, separated, a gait ramp up one gait at a time) (DogFollowTests)
 │  │  ├─ DogVoice.cs                        plain C#: the noise budget (DogStateTests)
@@ -181,7 +181,7 @@ Assets/_Game/
 │  │  ├─ DogTasks.cs                        Behavior Designer tasks of AgentScripts/Dogs/Dog.tree.txt (down, scramble, come, petted, sad stay, catch up, avoid raiders, back off, skirmish, warn, hurt player, welcome home, herd, lie by the bed, follow, stay here, raid watch, sleep in house, home life); the file holds DogWalk and DogCondition (abstract base of the yes/no conditions: Check()), the tasks are split by area into DogTasks.Fight / .Player / .Follow / .Home.cs
 │  │  ├─ DogLegs.cs                         EnemyMover wrapper on every nav tag; gaits; Face (an arc when CanStep and the turn is big, else on the spot), FaceInPlace, TryArc, Arcing
 │  │  ├─ DogHud.cs                          the dog's toughness StatBar (paw icon), only with DogSettings.ShowBar: shown while following within HudRange, fighting or down; warning below HudWarnBelow
-│  │  ├─ DogHouse.cs, DogLinkInfo.cs        the dog house (door, bed); an off-mesh link's obstacle height and Via point
+│  │  ├─ DogLinkInfo.cs                     an off-mesh link's obstacle height and Via point
 │  │  ├─ DogRoster.cs                       scene service: the dog, house, yard (HomeYard), visits, night, the player
 │  │  ├─ DogSettings.cs, DogEnums.cs        tuning SO (Data/Dogs/DogSettings); DogOrder, DogStance, DogGait, DogPose, DogAct, DogSound, DogWhistle; Comfort: ComfortRadius, PetSanity, PetSanityCooldown
 │  │  ├─ DogSaveSection.cs                  save "dog": order, position, facing, in yard, stay point

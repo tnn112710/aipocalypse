@@ -20,7 +20,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public static bool KeepsNear(Vector3 from, Vector3 landing, Vector3 anchor, float near = 1.5f, float slack = 0.3f) =>
             FlatMath.Flatten(landing - anchor).magnitude <= Mathf.Max(FlatMath.Flatten(from - anchor).magnitude, near) + slack;
 
-        // `yawRate` in degrees per second; `onItsFeet`: standing (not sitting, lying, swimming or in its house).
+        // `yawRate` in degrees per second; `onItsFeet`: standing (not sitting, lying, swimming or mid-jump).
         public static float AnimatorSpeed(float speed, float yawRate, bool onItsFeet, DogSettings settings) =>
             onItsFeet && speed < settings.TurnStillBelow && Mathf.Abs(yawRate) >= settings.TurnMinRate
                 ? Mathf.Max(speed, settings.TurnStepSpeed)

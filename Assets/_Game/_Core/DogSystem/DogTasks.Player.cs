@@ -92,7 +92,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             _started = true;
             _dog.SetSniffing(false);
-            if (_dog.InHouse)
+            if (_dog.BodyMoved)
                 _dog.ResetBody();
             _dog.SetPose(DogPose.Stand);
             _phase = Phase.Run;
@@ -150,7 +150,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                     _turned += Mathf.Max(0f, Mathf.DeltaAngle(_angle * Mathf.Rad2Deg, angle * Mathf.Rad2Deg) * Mathf.Deg2Rad);
                     _angle = angle;
                     Vector3 next = player + new Vector3(Mathf.Sin(angle + LapLead), 0f, Mathf.Cos(angle + LapLead)) * CircleRadius;
-                    // A lap, or the circle runs into something (a wall, its house): it sits there instead of cutting past
+                    // A lap, or the circle runs into something (a wall): it sits there instead of cutting past
                     // the player.
                     if (_turned >= Mathf.PI * 2f || !_dog.Legs.OnGround(next, 0.4f) || now - _phaseStart > LapGiveUp)
                     {
