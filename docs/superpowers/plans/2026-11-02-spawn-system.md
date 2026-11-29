@@ -6,7 +6,7 @@
 
 **Architecture:** Drivers (RaidDirector, PopulationDirector, console) send a `SpawnRequest` to the scene `SpawnService`. It picks the card (`SpawnTable`), finds an anchor in an area (`SpawnPointPicker` + `SpawnPlacer` per medium + `SpawnVisibility`), lays out slots (`Formation` / `SpawnSquad`), queues members and wakes them from `PrefabPool` under a per-frame millisecond budget. Every spawnable prefab has a `Spawnable` root; components that care implement `ISpawnable`. A `SpawnHandle` tracks a request's members and despawns them now, when unseen, or after a delay.
 
-**Tech Stack:** Unity 6000.6.7f1, VContainer, A* 5.4 (behind `INavmeshQuery`), UnityEngine.Pool, EditMode tests.
+**Tech Stack:** Unity 6000.6.x, VContainer, A* 5.4 (behind `INavmeshQuery`), UnityEngine.Pool, EditMode tests.
 
 **Spec:** the proposal agreed in the planning conversation (2026-11-02), summarised in "Design decisions" below; the lasting reference is `docs/technicals/SPAWNING.md` (written in Task 9).
 

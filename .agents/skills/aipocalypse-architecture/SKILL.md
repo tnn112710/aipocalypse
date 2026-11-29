@@ -75,7 +75,7 @@ Add new events to this list (struct, file, publisher).
 
 ## 5. Unity 6.6 state of this project
 
-- Editor: check `ProjectSettings/ProjectVersion.txt` (6000.6.7f1 when this was written).
+- Editor: check `ProjectSettings/ProjectVersion.txt` (6000.6.x when this was written).
 - **Enter Play Mode Options:** enabled with flags `0`, so domain and scene still reload and statics reset. Mutable statics today: a type cache (`GameLifetimeScope._installerTypes`), editor-preview state (`EnvironmentDirector._editRevision`, `HandPreview`), Feel's `MMF_HitStop.FeedbackTypeAuthorized`, and text caches keyed by language (`Loc`'s per-`LocalizedString` cache, `BarrierRegistry`'s "Fences (N)" strings); the rest are readonly tables and `ProfilerMarker`s. Before anyone turns domain reload off, audit statics with `[AutoStaticsCleanup]` (unity-6-new-apis §2).
 - Serialized key→value data uses the built-in `[SerializeField] Dictionary<,>` (in use: `ClockSettings.Phases`, `ClockStyle` phases, `TimeOfDayProfile.PhaseLooks`, `AmmoConfig` starting reserve, `EnemyDefinition` stats and targets, `EnemySystemSettings.AttackersPerTarget`, `EnemySpawnCard` variants). Enum-keyed tables get an EditMode test that every value has an entry (`PhaseDataTests`).
 - Existing `[InitializeOnLoadMethod]` + `playModeStateChanged` hooks (`EnemyInstaller`, `EnvironmentDirector`, `HandPreview`) stay until that code is touched; new hooks use the 6.5 lifecycle attributes (`RaidInstaller`: `[OnCodeInitializing]` on a `partial` class, which the lifecycle source generator needs).

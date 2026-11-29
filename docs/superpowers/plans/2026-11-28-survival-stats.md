@@ -6,7 +6,7 @@
 
 **Architecture:** One plain `Need` meter class is used three times, with its tiers as data. A tier is a row of stat changes. A per-player stat layer (`NeedConditions`, stacked over `PlayerEffects`) applies the active rows, so penalties reach movement, aim, stamina and melee through `IStatProvider` like every buff does today. Health, Stamina and the needs share one read/write interface (`IMeter`), reached by `PlayerMeterId`, so cheats, HUD and later scenarios treat all five alike. A scene installer ticks the needs on game time, so the mechanic is off in any scene without it. Sanity's screen look goes through a factory-made backend, so SC Screen Effects, URP's own effects or another tool can be swapped by one settings field.
 
-**Tech Stack:** Unity 6000.6.7f1, URP 17.6, VContainer, MessagePipe, BroAudio (`AudioService`), uGUI with Layer Lab sprites, Unity Localization, SC Screen Effects 3.0.2 (URP volume components), NUnit EditMode tests, Unity CLI.
+**Tech Stack:** Unity 6000.6.x, URP 17.6, VContainer, MessagePipe, BroAudio (`AudioService`), uGUI with Layer Lab sprites, Unity Localization, SC Screen Effects 3.0.2 (URP volume components), NUnit EditMode tests, Unity CLI.
 
 **Spec:** [docs/superpowers/specs/2026-11-28-survival-stats-design.md](../specs/2026-11-28-survival-stats-design.md)
 
