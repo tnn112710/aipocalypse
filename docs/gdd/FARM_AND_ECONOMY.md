@@ -46,9 +46,9 @@ The animals discussed include chickens, cows, sheep and pigs. Their availability
 - Present the service through a cute robot, using the expressive service-robot direction discussed with the visual reference. The exact model, asset pack, name and station layout are not selected.
 - **Sales pay immediately.** The player can use money from today's produce to buy supplies for the same night's defense.
 - **Daily stock limit:** every item the robot sells, ammunition included, has a limited stock per day. Ammunition also drops from enemies and is crafted from gunpowder (see [Rescued robots and crafting](#rescued-robots-and-crafting)).
-- **Deposits:** items deposited with the service robots are safe from death and lost raids. Deposited Tokens are safe too, except that losing a raid costs X% of all Tokens, deposited ones included; repaid Tokens are never lost, and upgrades lower X ([RAIDS.md](RAIDS.md#losing-a-raid)). What the player carries is at risk.
+- **Deposits:** items deposited with the service robots are safe from death and lost raids. Deposited Tokens are safe too, except that losing a raid costs X% of all Tokens, deposited ones included, and upgrades lower X ([RAIDS.md](RAIDS.md#losing-a-raid)). What the player carries is at risk.
 - **Purchase delivery timing: TBD.** Immediate sale payment does not establish instant delivery of purchases or a courier schedule.
-- **Upgrades** are the main way the player and home improve now that XP skills are extras (swimming survival, sanity per hour of sleep, better daily boxes, a smaller Token loss on a lost raid…). Upgrade and storage services come from robots found later (below).
+- **Upgrades** are the main way the player and home improve: one upgrade tree bought with Tokens (the skill tree and upgrades are the same thing, user 2026-11-29), which also gives back the HUD (swimming survival, sanity per hour of sleep, better daily boxes, a smaller Token loss on a lost raid…). Upgrade and storage services come from robots found later (below).
 
 ## Rescued robots and crafting
 

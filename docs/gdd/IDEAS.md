@@ -431,7 +431,7 @@ Suggested paths, tracked as lifetime earnings by source (shown as a ledger on th
 | Damage numbers | None | Visible through an unlock |
 
 - Later, nice to have: raid direction indicator, enemy health bars
-- [TBD] how upgrades are unlocked: decided with the skill tree / upgrade system
+- Decided (user, 2026-11-29): HUD elements are nodes in the upgrade tree, bought in the same menu as every other upgrade (the skill tree and upgrades are one system)
 - Suggested (not agreed yet):
   - Aiming down sights works from the start, so there is always one accurate way to shoot; the centre dot comes early (day 1–2), since no hip-fire crosshair plus scarce ammo is the harshest start
   - Each tier adds information, not just looks: spread reticle = when a shot lands; minimap tiers = discovered areas + your arrow → markers (home, animals, places of interest) → threats. "Better reticles" add a cue (in-range colour, range marker) or are cosmetic picks
@@ -441,7 +441,7 @@ Suggested paths, tracked as lifetime earnings by source (shown as a ledger on th
   - 2–3 HUD unlocks in the first session (~2 h, the Steam refund window), e.g. dot, clock, first minimap
   - An assist setting that turns everything on (accessibility)
   - Minimap late, so the drone's paper map and landmark navigation (World & environment) keep their value; the minimap is also the costliest item (top-down render of the map, markers)
-  - Open: the forecast progress bar sits "under the HUD clock"; decide whether it's visible before the clock upgrade
+  - Open: the forecast progress bar sits "under the HUD clock"; decide whether it's visible before the clock upgrade. The forecast board now carries the Blood Moon countdown (user, 2026-11-29), so a HUD bar is optional
 
 ### Inventory and items (user, 2026-11-09)
 
@@ -514,6 +514,8 @@ Suggested paths, tracked as lifetime earnings by source (shown as a ledger on th
 - (Tech) Goblins crossing the river only at night: an A* tag on the river that raiders may walk at night and not by day, so daytime enemies reach the meadow only over the bridge, while chasing the player.
 
 ### Forecast and progress bar (TBD)
+
+- Decided (user, 2026-11-29): the forecast board in the yard also shows progress to the Blood Moon. How (e.g. a fourth plaque counting the days left, or notches on the crossbar) is open.
 
 - Set the moon cycle to 10 days (the clock uses 8 today) so the full moon always falls on a Blood Moon night; the sky becomes the countdown.
   - Ref: Kingdom Two Crowns — the moon's phases hint at the next Blood Moon
@@ -890,6 +892,8 @@ Direction recorded before this revision, with suggestions mixed in. Some decisio
 Liked, but not part of the core loop. They add fun, comedy and "wow" on top of it; not in CORE.md. Build after the core loop works.
 
 #### Player skills (XP)
+
+- Superseded (user, 2026-11-29): the skill tree and upgrades are one upgrade tree, bought with Tokens; no separate XP skills.
 
 - Moved to Extras (user, 2026-10-31); upgrades and gear are the growth for now
 - Growth from XP → level points: Fitness (HP, stamina, carry — replaces "strength"), Gunsmanship (recoil, jams, reload), Luck

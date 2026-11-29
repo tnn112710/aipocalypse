@@ -44,7 +44,7 @@ Naming notes: "AIpocalypse" alone is taken by another Steam game. Players will s
 
 **If time allows, else in an update** *(proposal)*: the dog, collector robot, the fast-travel portal, cooking beyond basics, weather, gun fishing, storage station, river-swim upgrades, more enemy types, outer zone after dark (the Dark, mystical entities).
 
-**Not this version** *(proposal)*: XP skills, perk cards, Luck, the cat, the lottery ending, a cozy mode without fights, the old daily biome portals, multiplayer, languages other than English. Which regions, the final zone and its boss run, and which endings go into the first Early Access version still needs planning.
+**Not this version** *(proposal)*: XP and levels (the upgrade tree covers growth), perk cards, Luck, the cat, the lottery ending, a cozy mode without fights, the old daily biome portals, multiplayer, languages other than English. Which regions, the final zone and its boss run, and which endings go into the first Early Access version still needs planning.
 
 **Look and sound:** stylized nature (Raygeas main look) — warm, cozy meadow by day, frightening moonlit nights where enemies stay readable. Cute service robots, a comic guide drone. Guns get the most audio work (punchy, polished); ambience follows the clock (dawn chorus, wind, owls); music TBD.
 

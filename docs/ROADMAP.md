@@ -12,6 +12,7 @@ Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 
 - Re-estimated 2026-11-22, with Phase 1 postponed (below): about **375–580 h left**, or **9–13 weeks**: late January to late February 2027. The new map comes on top of that when it is picked up again.
 - 2026-11-28: item collecting and crafting (Phase 3) and fence upgrades (Phase 5) moved into the slice (user), adding about **60–95 h** (1.5–2 weeks): about **435–675 h left** from 2026-11-22.
 - 2026-11-28, later: the daily box (Phase 3), 1–2 regions, 1–2 region bosses and boss rings (Phase 4) moved into the slice (user), adding about **90–195 h** (2–4 weeks): about **525–870 h left** from 2026-11-22.
+- 2026-11-29: the skill tree and the upgrade bench merged into one upgrade tree (user), about **18–25 h** less.
 - Early Access follows in about late June 2027.
 
 **Status (2026-11-22):** the first two weeks went to shooting (gun parts and optics, 11 guns, arms with retargeted reloads), inventory and loot, save and menus, sleep, animals, ranged goblins, localization, weather rules and the UI look. Phase 1 has not started. What the loop still lacks is anything that spends Tokens (trading, repair costs, upgrades) and a cost for losing a night.
@@ -37,11 +38,7 @@ Goal (user, 2026-11-09): stop prototyping and build a **vertical slice**. It is 
 - **The farm animal:** decided 2026-11-12: cows and sheep first (built, below); chickens or goats later if wanted.
 - **Crops:** in the slice, or stretch only.
 - **Blood Moon on night 3.** This would be a slice-only setting; the GDD has it every 10 days.
-- **Skill tree and upgrades design** (user, 2026-11-09: both in the slice). Before building, design them in `docs/gdd/IDEAS.md`. The current suggestion has two parts:
-  - **Skills** are earned by doing: XP from kills, farming and exploring gives 1 point per level. There are about 10 nodes in 3 branches (Combat, Farming, Survival) and no respec.
-  - **Upgrades** are bought with Tokens at a bench, for gear and home.
-  - To decide: the XP sources, the node list, the upgrade list, and keeping skills and upgrades from overlapping.
-  - This differs from the GDD: `ONE_PAGE.md` lists XP skills under "Not this version".
+- **Upgrade tree design** (user, 2026-11-29: the skill tree and upgrades are the same thing, one system in the slice; the HUD comes back through the same menu). Paid with Tokens, no XP or levels (assumed from the GDD, to confirm). Before building, design it in `docs/gdd/IDEAS.md`: the node list (gear, home, techniques that remove novice penalties, HUD elements), branches, costs and where it is bought.
 - **Gun animation scope.** The estimate was made for floating hands and five re-keyed guns. Since 2026-11-16 the hands are Sidekick arms, reloads are retargeted from the KINEMATION pack and jam clearing is generated or a procedural shake (HANDS.md), on 11 guns. Phase 6 is re-estimated below for that route.
 
 **Building rules for this milestone:**
@@ -81,12 +78,10 @@ The whole map gets generator quality. Only the home side and one corner of the P
 - [ ] Tokens + trading robot: sell produce, buy ammo and fence repairs (23–32 h). Robots pass 1 built 2026-11-22 (uncommitted, [ROBOTS.md](technicals/ROBOTS.md)): two service robots at home (placeholder Shop and Upgrades), idle and strolls, E greeting, the Q whistle, reactions, night standby, beeps; no menus yet. Polish above Medium approved by the user
 - [ ] Guide drone (18–28 h; the debt bar and billing jokes were cut on 2026-11-29, re-estimate)
 - [ ] Fence repair costs Tokens (3–5 h)
-- [ ] Upgrades: an upgrade bench, upgrade data, a purchase screen, 4–6 upgrades paid in Tokens (14–21 h)
-- [ ] Simple skill tree (39–59 h):
-  - XP and levels
-  - about 10 nodes in 3 branches, with unlock rules
-  - a skill tree screen
-  - skill effects through a shared stat-modifier layer, which upgrades use too
+- [ ] Upgrade tree (35–55 h; the upgrade bench and the skill tree merged, user 2026-11-29; re-estimate once designed):
+  - upgrade data: about 10–15 nodes in a few branches, with unlock rules, paid with Tokens
+  - one tree screen at home, which also gives back the HUD elements (crosshair, ammo counter, clock, minimap…)
+  - effects through the shared stat-modifier layer (`StatId`, built with the needs)
 - [ ] Item collecting and crafting (user, 2026-11-28; 45–70 h). The design waits for approval (proposal artifact, full item scope first); the slice's item list gets cut from it once approved:
   - gathering: scrap piles and wrecks searched like crates, plants and mushrooms to pick; junk and basic materials in the loot tables
   - a workbench at home with tiers: instant recipes (ammo, meds, gun parts, backpacks, armour), dismantling anything into basic materials
@@ -113,6 +108,7 @@ The whole map gets generator quality. Only the home side and one corner of the P
 - [x] Spear thrower, a second goblin unit (9–14 h). Built 2026-11-11 with an archer as well: stand-off distances, straight throws and lobs over the fence, a wind-up, trails, landing rings and a fly-by whistle ([ARCHITECTURE.md → AI](technicals/ARCHITECTURE.md#ai)). Left: tuning by hand, checking the weapons in the hands up close
 - [ ] Fence upgrades (user, 2026-11-28; 12–25 h): buy the next fence tier with Tokens and crafting materials, its own look per tier (the tiers already exist as data with a console upgrade, [DEFENSE.md](technicals/DEFENSE.md#upgrades-and-new-kinds)); the tier list and costs are designed first
 - [ ] Raid HUD (7–9 h)
+- [ ] Blood Moon countdown on the forecast board (user, 2026-11-29; 4–8 h): how it shows the days left is designed first
 - [ ] Blood Moon on night 3, light version: red look, more goblins, one elite instead of a full miniboss (17–29 h)
 
 ### Phase 6: Gun animation rework (about 30–50 h left)
@@ -141,12 +137,12 @@ This comes before the sound and VFX pass, because impact sounds are timed by mar
 1. Crops and other stretch items
 2. ~~A 1.5 × 1.5 km map~~ (no longer needed: the slice keeps `WorldMap`, user 2026-11-22)
 3. Polish only 3 guns' animation in the slice (AK-47, pistol, pump), the rest after it; all 11 stay in the game (about 0.5 week)
-4. A smaller skill tree: 1 branch of 4 nodes, the rest after the slice (about 0.5 week)
+4. A smaller upgrade tree: 1 branch of 4 nodes, the rest after the slice (about 0.5 week)
 5. A shorter intro
 
 ## After the vertical slice
 
-Milestones to Early Access (about late June 2027): **Ten days** (save/load, more upgrades and skills, losses, the second enemy type, hunger and sanity) → **Thirty days** (eclipse, tutorial, balance, the Steam build) → **Early Access**.
+Milestones to Early Access (about late June 2027): **Ten days** (save/load, more upgrades, losses, the second enemy type, hunger and sanity) → **Thirty days** (eclipse, tutorial, balance, the Steam build) → **Early Access**.
 
 Left out of the slice on purpose:
 

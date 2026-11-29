@@ -101,11 +101,11 @@ MORNING: open the daily box, trade and deposit, release the animals (later: assi
 | 50 | Blood Moon | Night of day 50 through the following dawn |
 | 60 | Eclipse | Daytime boss event |
 
-The pattern repeats every 30 days. An eclipse replaces the Blood Moon in that major-event slot; the two events do not stack on the same date. The moon's phases hint at the next major event, and a progress bar in the UI will show it (design TBD).
+The pattern repeats every 30 days. An eclipse replaces the Blood Moon in that major-event slot; the two events do not stack on the same date. The moon's phases hint at the next major event, and the forecast board in the yard counts down the days to it (user, 2026-11-29); how the board shows it, and any HUD version, are open.
 
 ### Raid schedule
 
-- Tonight's type (raid or quiet) is known for sure in the morning. How it is shown is part of the progress-bar design.
+- Tonight's type (raid or quiet) is known for sure in the morning. How it is shown is part of the forecast board's design.
 - Night 1 is quiet. The first raid, a few easy goblin thieves, comes on night 2, so theft is learned before a big fight. The prototype keeps the first raid on night 1 for testing.
 - Between major events (9 nights): about 4 raid nights, never 3 in a row. The first block has fewer.
 - The nights just before and after a major event are quiet, including the night after an eclipse.
@@ -146,7 +146,7 @@ See [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md) for confirmed decisions, presenta
 ## Player, combat & progression
 
 - **Survival meters:** HP, Hunger, Stamina and Sanity. Stamina supports sprinting and fighting. Sanity drains in darkness and is restored by sleep (see above).
-- **Growth:** upgrades and gear make the player and home more capable, for example surviving the river, more sanity per hour of sleep and a better daily box. XP skills (Fitness, Gunsmanship, Luck), perk cards and the cat are later extras in [IDEAS.md](IDEAS.md#extras--nice-to-have).
+- **Growth:** one **upgrade tree** (user, 2026-11-29: the skill tree and upgrades are the same thing), bought at home with Tokens, plus gear make the player and home more capable, for example surviving the river, more sanity per hour of sleep and a better daily box. The same menu gives back the HUD ([HUD earned back](#hud-earned-back)). Perk cards, Luck and the cat are later extras in [IDEAS.md](IDEAS.md#extras--nice-to-have).
 - **Starts weak:** more recoil, jams and slower work; upgrades and gear improve them. A timed input helps clear jams. Exact starting severity needs balancing.
 - **Limited ammunition:** buy it from the trading robot within its daily stock, loot it from enemies or craft it from gunpowder. Melee and tools such as an axe are what the player falls back on when the guns run dry; melee can get more weight than a bare fallback.
 - **Guns** will get rarity and attachments later.
@@ -167,7 +167,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 | Damage numbers | None | Visible through an unlock |
 
 - **Later, nice to have:** raid direction indicator, enemy health bars.
-- **How upgrades unlock** is decided with the skill tree / upgrade system. Unconfirmed suggestions (early dot, cues before each upgrade, always-on basics, intro, assist setting) are in [IDEAS.md](IDEAS.md#hud-taken-by-the-ai-lord-earned-back-user-2026-11-09).
+- **Unlocking:** each HUD element is a node in the upgrade tree, bought in the same menu as every other upgrade (user, 2026-11-29). Unconfirmed suggestions (early dot, cues before each upgrade, always-on basics, intro, assist setting) are in [IDEAS.md](IDEAS.md#hud-taken-by-the-ai-lord-earned-back-user-2026-11-09).
 
 ## World & companions
 
@@ -200,13 +200,13 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 | Area | Needed decision |
 | --- | --- |
 | World | What the final zone is and how its boss run plays, region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
-| Raids | Balance values in [RAIDS.md](RAIDS.md#open), the forecast and progress-bar presentation |
+| Raids | Balance values in [RAIDS.md](RAIDS.md#open), the forecast board's Blood Moon countdown |
 | Major events | Warnings, stages and rewards; eclipse enemies and boss with the enemy-system revision |
 | Bosses | Each region boss's identity, summoning, rewards and difficulty steps |
 | Animal safety | Paddock protection after a breach, rescuing stolen animals in the outer zone |
 | Farm and trade | Production rates, drop cap, recipes, prices, daily stock sizes and purchase delivery timing |
 | Services | Rescued-robot roster, station functions, robot presentation and station layout |
-| Progression | The upgrade list, crafting tiers and recipes, gear balance; how HUD upgrades unlock and what each tier shows |
+| Progression | The upgrade tree's nodes, branches and costs (HUD elements included), crafting tiers and recipes, gear balance; what each HUD tier shows |
 | Ending | Ultimate boss identity, whether and where the truth about occupied reality is revealed, time travel, final presentation and post-victory/replay rules (STORY); how the first Early Access version ends (at the last region boss it has, or no ending yet) |
 | Failure | The Token loss (X%) and shares lost when knocked out, the outer-zone grave, structure damage and economic recovery |
 | Sanity and weather | Effects and rates, refined later |
