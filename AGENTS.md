@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents (Claude Code, Codex, …) working in this repository. This is the single source of truth: `.claude/CLAUDE.md` only imports it. Edit this file, not that one.
+Guidance for AI coding agents (Claude Code, Codex, Antigravity…) working in this repository. This is the single source of truth: `.claude/CLAUDE.md` only imports it. Edit this file, not that one.
 
 ## Project
 

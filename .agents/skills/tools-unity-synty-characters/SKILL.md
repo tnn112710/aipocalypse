@@ -97,7 +97,3 @@ Each pack's guide is its `Documentation/*.pdf` (Read can't render PDFs without p
 - **Idles:** `Actions/` are one-offs that start and end on their category's pose (a few end elsewhere: `Drink_Shot` and `Eat_Scoff` return to Base); `Stances/` are `Enter` / `Loop` / `Exit` sets. An idle variety system plays `Base` → stance `Enter` → `Loop` (n times) or an action → `Exit`. Masc / Femn only, no neutral.
 - **Prop Bone Binder** (`Assets/Synty/Tools/SyntyPropBoneTool`, menu Synty → Tools → Animation → Setup Prop Bones) adds virtual prop bones to rigs that lack them (old POLYGON, Kid, Big). It is an `[ExecuteInEditMode]` MonoBehaviour copying transforms every `LateUpdate`, in Assembly-CSharp. Sidekick models don't need it. Keep it off crowd entities and out of `_Game` unless PLUGINS.md tags it.
 - **Not for the player:** Bow's `_FPV_` clips pose a full body for a head camera; our first-person view is the hand system ([HANDS.md](../../../docs/technicals/HANDS.md)). Gallery scenes, timelines, sample characters and the Built-in Standard materials (bows, arrows, samples: pink in URP) stay out of `_Game`.
-
-## 5. License
-
-The Synty EULA summary in these packs' guides forbids using the assets **"with Generative AI Programs"**. Don't hand Synty models, textures or renders to image generation (the Codex image hand-off) as input or reference; ask the user when a task would.
