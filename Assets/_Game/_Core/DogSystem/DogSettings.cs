@@ -109,7 +109,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
 
         [Header("The farm")]
         [Min(0f), Tooltip("Herding: it stands this far behind an animal (from home) and barks it on (m)")] public float HerdBehind = 3f;
-        [Min(0f), Tooltip("Robots this close greet it (once per 90 s each, RobotSettings side)")] public float GreetRange = 4f;
+        [Min(0f), Tooltip("Robots this close greet it (each at most once per 90 s)")] public float GreetRange = 4f;
         [Min(0f), Tooltip("Sheep within this of the dog can be chased (m)")] public float ChaseRange = 25f;
         [Min(0f), Tooltip("Raids: Passive, it keeps this far from raiders (m)")] public float AvoidRange = 6f;
         [Tooltip("Raids: seconds between bark bursts (min, max)")] public Vector2 RaidBarkGap = new(8f, 15f);

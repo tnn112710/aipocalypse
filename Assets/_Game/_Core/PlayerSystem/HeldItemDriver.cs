@@ -27,6 +27,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         readonly FirstPersonHands _hands;
         // The item whose wobble the sway carries; a switch drops its pending jolts.
         HeldItem _wobbling;
+        HeldItem _handsItem;
+        ItemHands _heldHands;
         // Field of view multiplier from sprinting, eased.
         float _sprintFov = 1f;
         // Hip wobble degrees from turning, eased (HeldItemInput.TurnSpread).
@@ -115,7 +117,18 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             if (held != null)
                 held.LateTick();
             if (_hands != null)
-                _hands.Tick(held != null ? held.Hands : null);
+                _hands.Tick(HandsOf(held));
+        }
+
+        // Where the first-person hands hold the item in hand (its ItemHands), looked up once per item.
+        ItemHands HandsOf(HeldItem held)
+        {
+            if (held != _handsItem)
+            {
+                _handsItem = held;
+                _heldHands = held != null ? held.GetComponent<ItemHands>() : null;
+            }
+            return _heldHands;
         }
 
         void TickSway(in PlayerIntent intent, HeldItem held, HoldFeel feel, float deltaTime)

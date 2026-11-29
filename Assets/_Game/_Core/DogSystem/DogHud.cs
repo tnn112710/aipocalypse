@@ -47,7 +47,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             {
                 DogSettings settings = _roster.Settings;
                 float distance = _roster.HasPlayer ? Vector3.Distance(dog.transform.position, _roster.PlayerPosition) : float.MaxValue;
-                show = _manager.InFight || dog.State.Down || (dog.State.Order == DogOrder.Follow && distance <= settings.HudRange);
+                show = _manager.Fight.InFight || dog.State.Down || (dog.State.Order == DogOrder.Follow && distance <= settings.HudRange);
                 float max = _manager.Stats.Get(DogStat.Toughness);
                 _bar.SetValue(dog.State.Toughness, max);
                 _bar.SetWarning(dog.State.Down || dog.State.Toughness < max * settings.HudWarnBelow);

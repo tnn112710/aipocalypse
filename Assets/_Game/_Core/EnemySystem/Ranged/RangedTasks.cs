@@ -23,7 +23,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (target == null || ranged == null || ranged.MeleeRange <= 0f || _brain.Definition.Melee == null || target.Kind == TargetKind.Farm)
                 return TaskStatus.Failure;
             float reach = ranged.MeleeRange;
-            return MeleeHit.SqrFlatDistance(_brain.transform.position, target.PointFor(_brain.transform.position)) <= reach * reach
+            return FlatMath.SqrDistance(_brain.transform.position, target.PointFor(_brain.transform.position)) <= reach * reach
                 ? TaskStatus.Success : TaskStatus.Failure;
         }
     }
@@ -72,7 +72,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
             Vector3 self = _brain.transform.position;
             Vector3 position = target.PointFor(self);
-            float distance = Mathf.Sqrt(MeleeHit.SqrFlatDistance(self, position));
+            float distance = Mathf.Sqrt(FlatMath.SqrDistance(self, position));
             float standOff = _brain.StandOff(ranged);
             _brain.Engaged = distance <= ranged.MaxRange;
             // Fighting back at the dog that bit it: it shoots from where it stands, never moves for it.
@@ -201,7 +201,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return Time.time >= _endAt ? TaskStatus.Success : TaskStatus.Running;
             }
 
-            float distance = Mathf.Sqrt(MeleeHit.SqrFlatDistance(self, position));
+            float distance = Mathf.Sqrt(FlatMath.SqrDistance(self, position));
             if (distance > ranged.MaxRange * RangeSlack || (ranged.MinRange > 0f && distance < ranged.MinRange))
                 return TaskStatus.Success;
             // Its objective (the farm) isn't thrown at: it stands there until ChooseTarget drops it or the player turns up.

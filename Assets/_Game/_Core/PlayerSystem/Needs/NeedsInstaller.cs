@@ -9,7 +9,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
 {
     // Scene system: drains the player's needs on game time (NeedsTicker), with the scene's safe lights (collected on save /
     // Play) and comfort sources for sanity. The needs themselves live on the player (its tuning's PlayerNeedsSettings);
-    // remove this component and they never drain. WorldClock and SleepService are optional.
+    // remove this component and they never drain. WorldClock is optional; sleep reaches it as SleepStageChanged.
     public sealed partial class NeedsInstaller : SceneInstaller
     {
         [SerializeField, ReadOnly, Tooltip("Collected on save / Play: the lights that keep sanity (none = dark everywhere at night)")]

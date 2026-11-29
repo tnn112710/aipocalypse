@@ -38,7 +38,7 @@ View MonoBehaviour (subscribes, injected) ──> MMF_Player.PlayFeedbacks(posit
 ```
 
 - **Services never reference Feel.** No `MMF_Player` field in a service, no Feel calls from rules code.
-- **Weapon logic never plays feedbacks.** The gun's jam and repair code publishes `GunJamBeat` / `GunRepairCompleted`, and `GunJamFeedback` (a view on the gun user's entity) subscribes and plays its MMF_Players. A muzzle/kick view would subscribe to `ShotFired` the same way (published once per shot by `HeldGun`'s `GunShotSpawner`, filter on `Source`; `_Core/_Common/Events/CombatEvents.cs`). Gameplay recoil (aim offset, spread) is WeaponSystem data and code. Feel only does the *visual* kick.
+- **Weapon logic never plays feedbacks.** The gun's jam and repair code publishes `GunJamBeat` / `GunRepairCompleted` (WeaponSystem events), and `GunJamFeedback` (a view on the gun user's entity) subscribes and plays its MMF_Players. A muzzle/kick view would subscribe to `ShotFired` the same way (published once per shot by `HeldGun`'s `GunShotSpawner`, filter on `Source`; `_Core/_Common/Events/CombatEvents.cs`). Gameplay recoil (aim offset, spread) is WeaponSystem data and code. Feel only does the *visual* kick.
 - **Feedback rules live on the view:** which player, intensity from event data (damage → intensity 0–1), positional plays at the hit point.
 - **Feel is not a tween library for code.** Code tweens use DOTween (PLUGINS.md). Feel's position/scale/rotation feedbacks are fine *inside* an MMF_Player authored in the inspector.
 

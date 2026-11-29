@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.LocalizationSystem;
-using MB13.Aipocalypse.Core.WorldTimeSystem;
+using MB13.Aipocalypse.Core.UI;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
 
-namespace MB13.Aipocalypse.Core.UI
+namespace MB13.Aipocalypse.Core.WorldTimeSystem
 {
     [Serializable]
     public struct PhaseLabel

@@ -69,7 +69,7 @@ namespace MB13.Aipocalypse.Core.SleepSystem
                 if (r.Running)
                     return new SleepWindow(RaidRunning);
                 // Inside a night whose raid hasn't run: it starts any moment.
-                int night = NightOf(now, r);
+                int night = now.NightOf(r.StartHour, r.DawnHour);
                 if (night > 0 && r.IsDue(night))
                     return new SleepWindow(RaidTonight);
 
@@ -97,15 +97,6 @@ namespace MB13.Aipocalypse.Core.SleepSystem
                 if (Math.Abs(new WorldTime(t).Hour - defaultHour) < 0.01f)
                     return new WorldTime(t);
             return window.Latest;
-        }
-
-        // Same nights as RaidDirector.NightOf: the day a night started on, 0 by day.
-        static int NightOf(WorldTime time, in SleepRaids raids)
-        {
-            float hour = time.Hour;
-            if (hour >= raids.StartHour)
-                return time.Day;
-            return hour < raids.DawnHour ? time.Day - 1 : 0;
         }
     }
 }

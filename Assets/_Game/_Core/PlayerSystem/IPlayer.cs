@@ -17,17 +17,10 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         Equipment Equipment { get; }
         AmmoReserve Ammo { get; }
         HeldItem HeldItem { get; }
-        PlayerInteractor Interactor { get; }
-        // Hammer work: what its key would repair now, and whether it's knocking.
-        PlayerRepair Repair { get; }
-        // The whistle: what the aim would call now ("[Q] Call Bolt").
-        PlayerWhistle Whistle { get; }
-        // Searching a crate or body; Opened fires when its loot is shown.
-        PlayerLooting Looting { get; }
-        // Consumables at work: buffs and healing over time.
-        PlayerEffects Effects { get; }
-        // Hunger, thirst and sanity; null when the player's tuning has no needs settings.
-        PlayerNeeds Needs { get; }
+        // One of the player's mechanics by type, or null when it has none: PlayerInteractor (look and E), PlayerRepair (hammer
+        // work), PlayerWhistle (what the aim would call), PlayerLooting (searching a crate or body), PlayerEffects (consumables
+        // at work), PlayerNeeds (hunger, thirst, sanity; null when its tuning has no needs). A new mechanic adds no member here.
+        T Part<T>() where T : class;
         // What the carried weight does now (limits, speed and stamina scales, state for the bag gauge).
         CarryLoad Load { get; }
         // Sprint or jump presses refused for the load (Overloaded) so far; the HUD warns when it changes.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MB13.Aipocalypse.Core.World;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.RobotSystem
@@ -13,7 +14,7 @@ namespace MB13.Aipocalypse.Core.RobotSystem
 
         public RobotSettings Settings { get; }
         public IReadOnlyList<Robot> Robots => _robots;
-        public RobotYard Yard { get; private set; }
+        public HomeYard Yard { get; private set; }
         public bool Enabled => Settings != null && Settings.Enabled;
         public bool Night { get; set; }
         // A raid is on: robots hide.
@@ -24,7 +25,7 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         // The player's feet.
         public Vector3 PlayerPosition { get; set; }
 
-        public void Bind(RobotYard yard) => Yard = yard;
+        public void Bind(HomeYard yard) => Yard = yard;
 
         public void Add(Robot robot)
         {

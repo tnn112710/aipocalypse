@@ -32,8 +32,6 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _tuning = tuning;
         }
 
-        public int Flying => _flying.Count;
-
         // A thrown item: left alone until the player has walked away from it.
         public void Ignore(WorldItem item)
         {
@@ -96,7 +94,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             for (int i = _flying.Count - 1; i >= 0; i--)
             {
                 WorldItem item = _flying[i];
-                if (item == null || item.IsTaken)
+                // Taken (a pooled copy may already be back in its pool, inactive).
+                if (item == null || item.IsTaken || !item.gameObject.activeInHierarchy)
                 {
                     _flying.RemoveAt(i);
                     continue;

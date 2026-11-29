@@ -12,8 +12,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
         None,
         // Holds it in the hands (guns, melee, tools, consumables).
         Hold,
-        // Uses it at once and keeps whatever is in the hands (Equipment.QuickUseRequested).
-        QuickUse,
     }
 
     // Static data shared by every copy of an item. Runtime state lives in ItemInstance.

@@ -63,7 +63,7 @@ Starts full and drains (`SanityExposure`, settings in `PlayerNeedsSettings.Sanit
 | Petting Loki | +5 (`DogSettings.PetSanity`), once per 180 s | `PlayerComforted` |
 
 - Drains are scaled by `StatId.SanityDrain`, recovery (light, comfort) by `StatId.SanityRecovery`. `Frozen` stops the drains, not the recovery.
-- **Asleep:** sanity doesn't change (sleep restoring it comes later). A sleep's end (`SleepStage.Waking`) resets the hours awake (`PlayerNeeds.OnWoke`).
+- **Asleep:** sanity doesn't change (sleep restoring it comes later). A sleep's end (`SleepStageChanged` with `Waking`, published by `SleepService`) resets the hours awake (`PlayerNeeds.OnWoke`).
 - Late at night by the fire the lack-of-sleep drain (10) outweighs the fire (3.3): staying up never replaces sleep.
 - **Lights:** `SafeLight` (a component with a flat radius, gizmo when selected), collected into `NeedsInstaller` on scene save / Play. In WorldMap: the yard campfire's (22.5 m while lit, shrinking with the fuel below 25 %, off while unlit: an unlit fire keeps nobody safe; [CAMPFIRE.md](CAMPFIRE.md)). The radius is flat distance and walls don't block it: the house counts as in the fire's light. No light in a scene = dark everywhere at night.
 - **Comfort sources:** `IComfortSource` in the scene's `ComfortSources`; the dog registers itself (DOGS.md).
@@ -109,7 +109,7 @@ Three rings above the health and stamina bars (icon inside a ring that shows the
 ## Turning it off
 
 - No `NeedsInstaller` on the scene's `GameLifetimeScope`: the needs never drain (the meters still exist).
-- `PlayerTuning.Needs` empty: the player has no needs at all (`IPlayer.Needs` is null).
+- `PlayerTuning.Needs` empty: the player has no needs at all (`IPlayer.Part<PlayerNeeds>()` is null).
 - `NeedSettings.Enabled` off for one need: it stays where it is and its tiers apply nothing.
 
 ## Saved
@@ -119,7 +119,7 @@ Three rings above the health and stamina bars (icon inside a ring that shows the
 ## Wiring
 
 - `Player` builds `PlayerNeeds` when `PlayerTuning.Needs` is set, over `PlayerEffects`, and hands `PlayerNeeds.Stats` (the `NeedConditions` layer) to everything built after it. It forwards hits (`OnHurt`), revives (`ApplyDeathFloor`), stat changes (maxes) and ticks the real-time part (`Tick`: easing, the out-of-combat timer).
-- `NeedsInstaller` (a `SceneInstaller`, on WorldMap's `GameLifetimeScope`) registers `ComfortSources` and `NeedsTicker` (entry point, with the collected `SafeLight`s), which calls `PlayerNeeds.Advance(game hours, asleep, SanityInput)` each frame, resets the hours awake when a sleep ends and adds `PlayerComforted` sanity. `WorldClock` and `SleepService` are optional (`TryResolve`): without a clock nothing drains.
+- `NeedsInstaller` (a `SceneInstaller`, on WorldMap's `GameLifetimeScope`) registers `ComfortSources` and `NeedsTicker` (entry point, with the collected `SafeLight`s), which calls `PlayerNeeds.Advance(game hours, asleep, SanityInput)` each frame, resets the hours awake when a sleep ends and adds `PlayerComforted` sanity. `WorldClock` is optional (`TryResolve`): without a clock nothing drains. Sleep arrives only as `SleepStageChanged`, so the needs code doesn't reference SleepSystem.
 - Setup: `unity command script run --file AgentScripts/Needs/NeedsSetup.cs --entry NeedsSetup.Settings` (the asset; `ResetSettings` rewrites the starting values), then `NeedsSetup.Wire` (PlayerTuning, the installer on the open WorldMap); the campfire's `SafeLight` comes with its prefab (CAMPFIRE.md).
 
 ## Testing

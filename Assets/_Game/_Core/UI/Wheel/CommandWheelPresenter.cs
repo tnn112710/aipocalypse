@@ -5,7 +5,6 @@ using MB13.Aipocalypse.Core.TimeSystem;
 using MB13.Aipocalypse.Input;
 using MessagePipe;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.UI
@@ -52,7 +51,7 @@ namespace MB13.Aipocalypse.Core.UI
             _openedFrame = Time.frameCount;
             _time.Request(this, timeScale);
             _input.RequestUI(this);
-            Mouse.current?.WarpCursorPosition(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            _input.CentrePointer();
             if (_view != null)
             {
                 _view.Show(_slices);

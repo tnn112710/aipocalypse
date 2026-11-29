@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using MB13.Aipocalypse.Core.RobotSystem;
+using MB13.Aipocalypse.Core.World;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.DogSystem
@@ -18,7 +18,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public bool Enabled => Settings != null && Settings.Enabled;
         public Dog Dog { get; private set; }
         public DogHouse House { get; private set; }
-        public RobotYard Yard { get; private set; }
+        public HomeYard Yard { get; private set; }
         // Spots it trots over to at home (the robots' spots, the gate, the house door…).
         public IReadOnlyList<Transform> Visits => _visits;
         // Fence crossings the dog scrambles over (DogScramble).
@@ -33,7 +33,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         // Seconds the player has stood still (0 while moving).
         public float PlayerStillFor { get; set; }
 
-        public void Bind(DogHouse house, RobotYard yard, IEnumerable<Transform> visits, IEnumerable<DogLinkInfo> crossings = null)
+        public void Bind(DogHouse house, HomeYard yard, IEnumerable<Transform> visits, IEnumerable<DogLinkInfo> crossings = null)
         {
             House = house;
             Yard = yard;

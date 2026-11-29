@@ -31,7 +31,7 @@ namespace MB13.Aipocalypse.Core.UI
 
         protected override void Bind(IPlayer player)
         {
-            PlayerNeeds needs = player.Needs;
+            PlayerNeeds needs = player.Part<PlayerNeeds>();
             if (_root != null)
                 _root.SetActive(needs != null);
             if (needs == null)

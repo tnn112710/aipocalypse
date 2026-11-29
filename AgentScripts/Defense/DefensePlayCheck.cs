@@ -11,6 +11,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
+using MB13.Aipocalypse.Core.SpawnSystem;
 using MessagePipe;
 using UnityEngine;
 using VContainer;
@@ -31,7 +32,7 @@ public static class DefensePlayCheck
         var log = new StringBuilder();
         LifetimeScope scope = LifetimeScope.Find<GameLifetimeScope>();
         IObjectResolver c = scope != null ? scope.Container : null;
-        if (c == null || !c.TryResolve(out BarrierRegistry barriers) || !c.TryResolve(out TargetRegistry targets) || !c.TryResolve(out EnemyNavigation nav))
+        if (c == null || !c.TryResolve(out BarrierRegistry barriers) || !c.TryResolve(out TargetRegistry targets) || !c.TryResolve(out INavmeshQuery nav))
             return "missing services (DefenseInstaller / EnemyInstaller)";
         var commands = c.Resolve<CommandRegistry>();
         var enemies = c.Resolve<EnemyRegistry>();

@@ -1,6 +1,5 @@
 using MB13.Aipocalypse.Core.AudioSystem;
 using MB13.Aipocalypse.Core.Effects;
-using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.RandomSystem;
@@ -81,7 +80,6 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         // Bullets, flash, tracers, spent cases and the laser dot.
         GunShotSpawner _shotSpawner;
         // Optional (scenes without one are always day): how dark it is, for the tracer's glow.
-        EnvironmentDirector _environment;
 
         public Gun Gun => _gun;
         public override bool IsAiming => _gun != null && _gun.IsAiming;
@@ -131,9 +129,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
 
         [Inject]
         void Construct(BulletSystem bullets, EffectPool effects, AudioService audio, GunJamFactory jams, IPublisher<ShotFired> shots,
-            RandomService random, IObjectResolver resolver)
+            RandomService random)
         {
-            resolver.TryResolve(out _environment);
             _random = random.Stream(RandomStreamName);
             _shots = shots;
             _bullets = bullets;
@@ -171,8 +168,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             _recoil = new GunRecoil(_definition.Recoil, _random);
             _optic = new GunOpticAim(_aimPose);
             _accuracy = new GunAccuracy(_definition.Accuracy);
-            _jam = _jams.Create(_gun, _definition, _animation, _jolt, this, Owner, Item);
-            _shotSpawner = new GunShotSpawner(_bullets, _effects, _shots, _random, _environment, _user, item, _gun, gameObject,
+            _jam = _jams.Create(_gun, _definition, _animation, _jolt, this, Owner);
+            _shotSpawner = new GunShotSpawner(_bullets, _effects, _shots, _random, _user, item, _gun, gameObject,
                 _ejectionPort, _mounts);
             _gun.Fired += OnFired;
             _gun.EmptyFired += OnEmptyFired;

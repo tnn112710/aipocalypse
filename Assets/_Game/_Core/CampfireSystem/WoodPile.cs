@@ -83,7 +83,8 @@ namespace MB13.Aipocalypse.Core.CampfireSystem
         public bool TryGetPrompt(GameObject actor, out InteractionPrompt prompt)
         {
             prompt = default;
-            if (Stock <= 0 || _wood == null || !actor.TryGetComponent(out IEquipmentOwner owner) || owner.Equipment == null)
+            // Not injected (no CampfireInstaller in the scene): a prop that offers nothing.
+            if (_registry == null || Stock <= 0 || _wood == null || !actor.TryGetComponent(out IEquipmentOwner owner) || owner.Equipment == null)
                 return false;
             if (_promptStock != Stock || _promptLocale != Loc.Current)
             {

@@ -19,14 +19,14 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         readonly IDisposable _attempts;
 
         internal GunJam(Gun gun, GunDefinition definition, GunAnimation animation, GunJoltPlayer jolt, object qteOwner, IEquipmentOwner holder,
-            ItemInstance item, AudioService audio, QuickTimeService qte, IPublisher<GunJamBeat> beats, IPublisher<GunRepairCompleted> completed,
+            AudioService audio, QuickTimeService qte, IPublisher<GunJamBeat> beats, IPublisher<GunRepairCompleted> completed,
             ISubscriber<QteAttempted> attempts)
         {
             _gun = gun;
             _definition = definition;
             _animation = animation;
             _repair = new GunRepairFlow(gun, definition.Jam.Repair, qte, qteOwner);
-            _feedback = new GunRepairFeedback(definition, audio, jolt, beats, completed, holder, item);
+            _feedback = new GunRepairFeedback(definition, audio, jolt, beats, completed, holder);
             _repair.Missed += _feedback.Missed;
             _gun.Jammed += _feedback.Jammed;
             _gun.DryFired += _feedback.DryFired;
@@ -100,8 +100,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         }
 
         // `qteOwner` keys the repair QTE (the held gun).
-        public GunJam Create(Gun gun, GunDefinition definition, GunAnimation animation, GunJoltPlayer jolt, object qteOwner, IEquipmentOwner holder,
-            ItemInstance item) =>
-            new(gun, definition, animation, jolt, qteOwner, holder, item, _audio, _qte, _beats, _completed, _attempts);
+        public GunJam Create(Gun gun, GunDefinition definition, GunAnimation animation, GunJoltPlayer jolt, object qteOwner, IEquipmentOwner holder) =>
+            new(gun, definition, animation, jolt, qteOwner, holder, _audio, _qte, _beats, _completed, _attempts);
     }
 }

@@ -61,7 +61,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         protected override bool Check()
         {
             bool wantsPlayer = _dog.State.Order == DogOrder.Follow || _dog.State.Called(Time.time);
-            return _dog.Scrambling || (wantsPlayer && _dog.Manager.WantsScramble);
+            return _dog.Scrambling || (wantsPlayer && _dog.Manager.Senses.WantsScramble);
         }
     }
 
@@ -91,7 +91,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _readyAt = -1f;
             DogRoster roster = _dog.Roster;
             Vector3 at = _dog.transform.position;
-            _crossing = roster.ScrambleCrossing(at, roster.PlayerPosition, _dog.Manager.HasPathToPlayer);
+            _crossing = roster.ScrambleCrossing(at, roster.PlayerPosition, _dog.Manager.Senses.HasPathToPlayer);
             if (_crossing == null)
                 return;
             bool inside = roster.InYard(at);

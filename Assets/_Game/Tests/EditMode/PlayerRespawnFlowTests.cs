@@ -1,66 +1,19 @@
 using System;
-using MB13.Aipocalypse.Core.Combat;
-using MB13.Aipocalypse.Core.Entities;
-using MB13.Aipocalypse.Core.EquipmentSystem;
+using System.Text.RegularExpressions;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
-using MB13.Aipocalypse.Core.PlayerSystem.Needs;
-using MB13.Aipocalypse.Core.Stats;
-using MB13.Aipocalypse.Core.WeaponSystem;
 using MB13.Aipocalypse.Input;
 using Cysharp.Threading.Tasks;
 using MessagePipe;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using VContainer;
 
 namespace MB13.Aipocalypse.Tests
 {
     public class PlayerRespawnFlowTests
     {
-        sealed class FakePlayer : IPlayer
-        {
-            public int MovedToSpawn;
-            public bool IsDead { get; set; } = true;
-            public Transform Transform => null;
-            public Health Health => null;
-            public Stamina Stamina => null;
-            public Equipment Equipment => null;
-            public AmmoReserve Ammo => null;
-            public HeldItem HeldItem => null;
-            public PlayerInteractor Interactor => null;
-            public PlayerRepair Repair => null;
-            public PlayerWhistle Whistle => null;
-            public PlayerLooting Looting => null;
-            public PlayerEffects Effects => null;
-            public PlayerNeeds Needs => null;
-            public CarryLoad Load => default;
-            public int LoadRefusals => 0;
-            public float Darkness => 0f;
-            public float ExtraLoad { get; set; }
-            public IMeter Meter(PlayerMeterId id) => null;
-            public bool IsSprinting => false;
-            public Vector2 CrosshairPosition => default;
-            public float CrosshairSpread => 0f;
-            public Vector3 SpawnPosition => default;
-            public Transform View => null;
-            public bool Invulnerable { get; set; }
-            public bool IgnoredByEnemies { get; set; }
-            public IPlayerIntentSource IntentSource { get; set; }
-            public bool ShowMovementReadout { get; set; }
-            public TargetKind Kind => TargetKind.Player;
-            public bool IsTargetable => !IsDead;
-            public DamageResult TakeDamage(in DamageInfo info) => default;
-            public bool InSequence => false;
-            public bool SequenceSettled => false;
-            public void PlaySequence(PoseSequence sequence, Transform anchor = null) { }
-            public void StopSequence() { }
-            public void Teleport(Vector3 position, float yaw) { }
-            public void MoveToSpawn() => MovedToSpawn++;
-            public void Revive() => IsDead = false;
-            public void ThrowAway(ItemInstance item) { }
-        }
-
         IObjectResolver _resolver;
         PlayerRespawnFlow _flow;
         InputService _input;
@@ -82,7 +35,7 @@ namespace MB13.Aipocalypse.Tests
             _flow = _resolver.Resolve<PlayerRespawnFlow>();
             _flow.Start();
 
-            _player = new FakePlayer();
+            _player = new FakePlayer { IsDead = true };
             _resolver.Resolve<PlayerRegistry>().Register(_player);
             // A death screen fade that ignores the cancellation token.
             _fade = new UniTaskCompletionSource();
@@ -108,6 +61,20 @@ namespace MB13.Aipocalypse.Tests
 
             Assert.AreEqual(RespawnStage.Ready, _flow.Stage);
             Assert.AreEqual(1, _player.MovedToSpawn);
+            Assert.IsTrue(_input.IsUIRequested);
+        }
+
+        [Test]
+        public void ThrowingRespawnSubscriber_IsLogged_AndTheFlowStillReachesReady()
+        {
+            using IDisposable throwing = _resolver.Resolve<IAsyncSubscriber<PlayerRespawning>>()
+                .Subscribe((_, _) => throw new InvalidOperationException("respawn handler broke"));
+            LogAssert.Expect(LogType.Exception, new Regex("respawn handler broke"));
+            DeathSequenceEnds();
+
+            _fade.TrySetResult();
+
+            Assert.AreEqual(RespawnStage.Ready, _flow.Stage);
             Assert.IsTrue(_input.IsUIRequested);
         }
 

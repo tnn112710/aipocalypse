@@ -1,12 +1,12 @@
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.PlayerSystem.Needs;
-using MB13.Aipocalypse.Core.WorldTimeSystem;
+using MB13.Aipocalypse.Core.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using VContainer;
 
-namespace MB13.Aipocalypse.Core.UI
+namespace MB13.Aipocalypse.Core.WorldTimeSystem
 {
     // Shows the world clock. Polled: at 30 s per game hour the minute changes every half second, and the view skips repeats.
     // Hidden in scenes without a clock. At low sanity it shows a wrong time now and then (SanityGlitch).

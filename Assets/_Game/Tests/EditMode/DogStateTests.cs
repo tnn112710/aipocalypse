@@ -24,20 +24,6 @@ namespace MB13.Aipocalypse.Tests
         public void TearDown() => Object.DestroyImmediate(_settings);
 
         [Test]
-        public void Whistle_FourInFiveSecondsAnnoysThenIgnores()
-        {
-            Assert.That(_state.Whistle(0f, false), Is.EqualTo(DogWhistle.Come));
-            Assert.That(_state.Whistle(1f, false), Is.EqualTo(DogWhistle.Come));
-            Assert.That(_state.Whistle(2f, false), Is.EqualTo(DogWhistle.Come));
-            Assert.That(_state.Whistle(3f, false), Is.EqualTo(DogWhistle.Annoyed));
-            Assert.That(_state.Whistle(4f, false), Is.EqualTo(DogWhistle.Ignored));
-            Assert.That(_state.Whistle(8.9f, false), Is.EqualTo(DogWhistle.Ignored));
-            Assert.That(_state.Annoyed(8.9f), Is.True);
-            Assert.That(_state.Annoyed(9.1f), Is.False);
-            Assert.That(_state.Whistle(20f, false), Is.EqualTo(DogWhistle.Come));
-        }
-
-        [Test]
         public void Whistle_InAFightNeverCounts()
         {
             for (int i = 0; i < 10; i++)

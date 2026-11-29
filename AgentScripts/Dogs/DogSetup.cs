@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MB13.Aipocalypse.Core.DogSystem;
 using MB13.Aipocalypse.Core.SaveSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Editor.Localization;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -994,7 +995,7 @@ public static class DogSetup
         if (scene.path != WorldMapPath)
             return "open WorldMap first (active: " + scene.path + ")";
         var log = new List<string>();
-        var yard = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.RobotSystem.RobotYard>() ?? throw new Exception("no RobotYard");
+        var yard = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.World.HomeYard>() ?? throw new Exception("no HomeYard");
         Transform root = SceneRoot(scene, "Home Dog");
 
         Transform garden = FindNamed("Spot_Garden");
@@ -1120,7 +1121,7 @@ public static class DogSetup
 
     // The yard spot (1 m grid) for the dog house: inside the yard with room round it, nothing in the way, 3.5 to 12 m from
     // the house door (nearer 6 m is better), clear of Bolt's spot, the herd's corner and the walk from the door to the gate.
-    static Vector3 BestHouseSpot(MB13.Aipocalypse.Core.RobotSystem.RobotYard yard, Vector3 houseDoor, Transform garden, Transform gate,
+    static Vector3 BestHouseSpot(MB13.Aipocalypse.Core.World.HomeYard yard, Vector3 houseDoor, Transform garden, Transform gate,
         MB13.Aipocalypse.Core.AnimalSystem.AnimalPen pen, out float best)
     {
         best = float.MaxValue;

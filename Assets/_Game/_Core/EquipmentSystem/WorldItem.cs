@@ -1,5 +1,6 @@
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.LocalizationSystem;
+using MB13.Aipocalypse.Core.SpawnSystem;
 using UnityEngine;
 using UnityEngine.Localization;
 
@@ -7,9 +8,10 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
 {
     // An item lying in the world, root of its prefab (ItemDefinition.Prefab) with a trigger collider; interacting picks up
     // as much as fits (Equipment.TryPickUp). Equippables share the prefab with their HeldItem; EquipmentRig strips the world
-    // parts off the held copy. Thrown items fly with a temporary rigidbody until they come to rest.
+    // parts off the held copy. Thrown items fly with a temporary rigidbody until they come to rest. A prefab with a Spawnable
+    // can come from SpawnService's pool (Hold gives it its item) and goes back there when picked up.
     [DisallowMultipleComponent]
-    public sealed class WorldItem : MonoBehaviour, IInteractable
+    public sealed class WorldItem : MonoBehaviour, IInteractable, ISpawnable
     {
         static readonly LocalizedString PickUpVerb = Loc.Interaction("verb.pick_up");
         // The layer a thrown item's solid collider flies on: Item collides with Default (terrain, buildings); Debris and
@@ -62,6 +64,20 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
             worldItem.ShowOnModel();
             return worldItem;
         }
+
+        // A pooled copy just taken from SpawnService: it now holds `item`, as a fresh drop.
+        public void Hold(ItemInstance item)
+        {
+            _item = item;
+            _taken = false;
+            _promptCount = -1;
+            WaitsForPlayerToLeave = false;
+            ShowOnModel();
+        }
+
+        void ISpawnable.OnSpawned(in SpawnInfo info) { }
+
+        void ISpawnable.OnDespawned() => Settle();
 
         void Awake()
         {
@@ -156,7 +172,8 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
 
         public void Interact(GameObject actor) => Collect(actor);
 
-        // Picks up as much as fits; the rest stays here. True when all of it was taken (this object is destroyed).
+        // Picks up as much as fits; the rest stays here. True when all of it was taken (this object is destroyed, or a pooled
+        // copy goes back to its pool).
         public bool Collect(GameObject actor)
         {
             if (_taken || Item == null || !actor.TryGetComponent(out IEquipmentOwner owner) || owner.Equipment == null)
@@ -165,7 +182,13 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
                 return false;
 
             _taken = true;
-            Destroy(gameObject);
+            if (TryGetComponent(out Spawnable pooled) && pooled.Prefab != null)
+            {
+                pooled.Retire();
+                gameObject.SetActive(false);
+            }
+            else
+                Destroy(gameObject);
             return true;
         }
 

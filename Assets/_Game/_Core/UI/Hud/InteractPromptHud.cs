@@ -58,9 +58,9 @@ namespace MB13.Aipocalypse.Core.UI
         void LateUpdate()
         {
             bool menu = _input != null && _input.IsUIRequested;
-            ShowInteract(Player != null && !menu ? Player.Interactor : null);
-            ShowTool(Player != null && !menu ? Player.Repair : null);
-            ShowCollect(Player != null && !menu ? Player.Interactor : null);
+            ShowInteract(Player != null && !menu ? Player.Part<PlayerInteractor>() : null);
+            ShowTool(Player != null && !menu ? Player.Part<PlayerRepair>() : null);
+            ShowCollect(Player != null && !menu ? Player.Part<PlayerInteractor>() : null);
             ShowWhistle(Player != null && !menu ? Player : null);
         }
 
@@ -69,8 +69,8 @@ namespace MB13.Aipocalypse.Core.UI
         {
             if (_whistleView == null)
                 return;
-            PlayerWhistle whistle = player?.Whistle;
-            if (whistle == null || !whistle.HasPrompt || ReferenceEquals(whistle.Target, player.Interactor?.Focus))
+            PlayerWhistle whistle = player?.Part<PlayerWhistle>();
+            if (whistle == null || !whistle.HasPrompt || ReferenceEquals(whistle.Target, player.Part<PlayerInteractor>()?.Focus))
                 _whistleView.Hide();
             else
                 _whistleView.Show(whistle.Prompt.Verb, whistle.Prompt.Target);

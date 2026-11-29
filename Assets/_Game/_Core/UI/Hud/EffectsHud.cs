@@ -43,7 +43,7 @@ namespace MB13.Aipocalypse.Core.UI
 
         void LateUpdate()
         {
-            PlayerEffects effects = Player?.Effects;
+            PlayerEffects effects = Player?.Part<PlayerEffects>();
             if (effects == null || _template == null)
             {
                 Show(0);

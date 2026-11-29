@@ -2,10 +2,9 @@ using MB13.Aipocalypse.Core.EquipmentSystem;
 
 namespace MB13.Aipocalypse.Tests
 {
-    // A quick-use, stackable item for EquipmentTests; the game has no consumable yet.
+    // A stackable item that goes in a hotbar slot but isn't held, for EquipmentTests' stacking rules.
     public sealed class TestConsumableDefinition : ItemDefinition
     {
-        public override SelectBehaviour Selecting => SelectBehaviour.QuickUse;
         public override ItemCategory Category => ItemCategory.Melee;
     }
 }

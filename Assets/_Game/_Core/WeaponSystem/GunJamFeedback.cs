@@ -1,6 +1,5 @@
 using System;
 using MB13.Aipocalypse.Core.EquipmentSystem;
-using MB13.Aipocalypse.Core.Events;
 using MessagePipe;
 using MoreMountains.Feedbacks;
 using UnityEngine;

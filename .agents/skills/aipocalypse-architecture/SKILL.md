@@ -17,7 +17,8 @@ The rest is what those docs don't spell out.
 ## 1. Scopes and installers
 
 - **Root system:** `<System>Installer : IInstaller`, called from `ProjectLifetimeScope.Configure`. **Scene system:** a `SceneInstaller` component on the `GameLifetimeScope` GameObject. Never register a root service in a scene installer "to be safe": it shadows the root one.
-- `SceneInstaller.Problem` returns why it can't install (unassigned reference) or `null`. Keep it a cheap, side-effect-free check: the scope skips the installer (warning; error when strict) and its services are simply absent.
+- `SceneInstaller.Problem` returns why it can't install (unassigned reference, or another scene system it needs) or `null`. A class that takes another scene system's service directly (constructor / `[Inject]`) needs that system in its installer's `Problem` and an entry in `SceneDependencyTests.Declared`; otherwise `TryResolve` it. Shared walkable ground is `NavigationInstaller`'s (AstarPath + `INavmeshQuery`), so animals, robots and the dog don't need the enemies.
+- Keep `Problem` a cheap, side-effect-free check: the scope skips the installer (warning; error when strict) and its services are simply absent.
 - **Strict scope gotcha:** a strict `GameLifetimeScope` (World) errors for every non-abstract `SceneInstaller` type in the `MB13.Aipocalypse.Core` assembly it doesn't carry (found by reflection). Adding a new Core `SceneInstaller` makes every strict scene log an error until the component is added there.
 - **Optional scene services** (`WorldClock`, `EnvironmentDirector`) can be missing in prototype scenes. Consumers inject `IObjectResolver` and call `TryResolve(out _x)` once in `Construct`, then handle null (`ClockHud`, `EnvironmentDirector`, `EnvironmentReactor`). Root services are always there: inject them directly. Exception: `EnvironmentDirector` also `TryResolve`s the root `GraphicsService`, because it runs in edit mode (`[ExecuteAlways]`) where nothing injects it.
 - Root services never depend on scene services. Scene objects reach root services (the director requests `GraphicsService`; players register into `PlayerRegistry`).
@@ -39,7 +40,7 @@ The rest is what those docs don't spell out.
 ## 3. Events (MessagePipe)
 
 - Brokers: `RegisterMessagePipe()` once in `ProjectLifetimeScope` (stack traces in the editor). Nowhere else, including installers. Tests build `new ContainerBuilder()` + `RegisterMessagePipe()` (`CombatTests`, `WorldClockTests`).
-- Event types: `readonly struct`, past tense, namespace `MB13.Aipocalypse.Core.Events` in `_Core/_Common/Events/`, one file per area (list below). `_Common` events carry no weapon or feature types; an event only one feature uses may live in that feature (`RobotServiceRequested`, below).
+- Event types: `readonly struct`, past tense, namespace `MB13.Aipocalypse.Core.Events` in `_Core/_Common/Events/`, one file per area (list below). `_Common` events carry no weapon or feature types; an event only one feature uses lives in that feature (`RobotServiceRequested`, the gun jam pair, below).
 - "Something changed" events are empty or minimal; subscribers read the owner's current state (`ActivePlayerChanged` → `PlayerRegistry.Current`, `DayPhaseChanged` → `WorldClock.Phase`). No buffered brokers are used: late subscribers read the service on bind.
 - Per-owner events carry an `Owner` and subscribers filter with the predicate overload (`GunJamFeedback` on `GunJamBeat` / `GunRepairCompleted`). `HitFeedbackHud` filters `DamageDealt` by `Info.Source`, `HurtFeedbackHud` by `Target` (the active player).
 - Async events (`IAsyncPublisher`) are for steps the publisher must wait on: `PlayerRespawnFading`, `PlayerRespawning`. Handlers honour the token and check `this == null` after each await; a handler with nothing to await returns `UniTask.CompletedTask` (`DeathTimeRule`).
@@ -49,7 +50,8 @@ Events and their publishers, by file. Subscribers aren't listed (they change too
 - `CombatEvents.cs`: `DamageDealt` (`DamageService`; kills are `Result.Killed`), `ShotFired` (each gun's `GunShotSpawner`, built by `HeldGun`; `Loudness` scales listeners' reach), `PlayerDied`, `PlayerDeathSequenceEnded` (`PlayerLife`, publishers injected into `Player`).
 - `PlayerEvents.cs`: `PlayerRevived` (`PlayerLife`), `ActivePlayerChanged` (`PlayerRegistry`), `PlayerRespawnFading` / `PlayerRespawning` (async) and `RespawnStageChanged` (`PlayerRespawnFlow`), `PlayerComforted` (`DogManager.Pet`).
 - `QteEvents.cs`: `QteStarted`, `QteAttempted`, `QteEnded` (`QuickTimeService`).
-- `GunJamBeat.cs`, `GunRepairCompleted.cs`: per gun, carry an `Owner` (`GunRepairFeedback`).
+- `WeaponSystem/GunJamBeat.cs`, `WeaponSystem/GunRepairCompleted.cs` (namespace `WeaponSystem`, heard only by `GunJamFeedback`): per gun, carry an `Owner` (`GunRepairFeedback`).
+- `SleepEvents.cs`: `SleepStageChanged` (`SleepService`: `Asleep` while the hours pass, `Waking` once as the eyes open; `NeedsTicker` resets hours awake on it).
 - `WorldTimeEvents.cs`: `HourChanged`, `DayPhaseChanged`, `DayStarted`, `TimeJumped`, `TimeSkipEnded` (`WorldClock`).
 - `DefenseEvents.cs`: `BarrierBroken`, `BarrierRestored` (`BarrierSegment`).
 - `RaidEvents.cs`: `RaidStarted`, `RaidWaveStarted`, `RaidEnded` with `RaidEndReason` (`RaidDirector`).

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using MB13.Aipocalypse.Core.RandomSystem;
 using Unity.Profiling;
 using UnityEngine;
 using VContainer.Unity;
@@ -18,12 +19,15 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
         const int LeavingChecksPerFrame = 8;
         // Oldest instances of a full card checked for being out of sight before one is recycled.
         const int RecycleChecks = 8;
+        // Variants, tables, group sizes and spots: replayable from the game's seed.
+        const string RandomStreamName = "spawns";
 
         readonly PrefabPool _pool;
         readonly SpawnPointPicker _picker;
         readonly SpawnPlacer _placer;
         readonly SpawnVisibility _visibility;
         readonly SpawnSystemSettings _settings;
+        readonly RandomStream _random;
         readonly List<SpawnHandle> _placing = new();
         readonly Queue<QueuedMember> _queue = new();
         readonly List<Spawnable> _leaving = new();
@@ -38,8 +42,9 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
         int _alive;
 
         public SpawnService(PrefabPool pool, SpawnPointPicker picker, SpawnPlacer placer, SpawnVisibility visibility,
-            SpawnSystemSettings settings)
+            SpawnSystemSettings settings, RandomService random)
         {
+            _random = random.Stream(RandomStreamName);
             _pool = pool;
             _picker = picker;
             _placer = placer;
@@ -62,7 +67,7 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
         // (SpawnCard.MaxAlive with WhenFull Refuse).
         public Spawnable Spawn(SpawnCard card, Vector3 position, Quaternion rotation)
         {
-            Spawnable prefab = PickPooled(card, Random.value);
+            Spawnable prefab = PickPooled(card, _random.Value);
             if (prefab != null)
                 return Activate(prefab, card, position, rotation, new SpawnInfo(card, null, 0, 1, null));
             Debug.LogWarning($"SpawnService: {(card != null ? card.name : "no card")} has no prefab variant to spawn.", card);
@@ -76,13 +81,10 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
         // Starts `request`: its members arrive over the next frames. The handle says how many and lets them go again.
         public SpawnHandle Spawn(in SpawnRequest request)
         {
-            SpawnCard card = request.Squad != null ? request.Squad.Lead
-                : request.Table != null ? request.Table.Pick(request.Conditions, this, Random.value)
-                : request.Card;
+            SpawnCard card = request.Table != null ? request.Table.Pick(request.Conditions, this, _random.Value) : request.Card;
             int count = card == null ? 0
-                : request.Squad != null ? request.Squad.Count
                 : request.Count > 0 ? request.Count
-                : card.PickGroupSize(Random.value);
+                : card.PickGroupSize(_random.Value);
             var handle = new SpawnHandle(this, request, card, count);
             if (count <= 0)
             {
@@ -202,8 +204,7 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
             SpawnRequest request = handle.Request;
             SpawnRules rules = request.Rules ?? _settings.DefaultRules;
             SpawnCard lead = handle.Card;
-            Formation formation = request.Formation != null ? request.Formation : request.Squad != null ? request.Squad.Formation : null;
-            Layout(formation, handle.Count);
+            Layout(request.Formation, handle.Count);
             float footprint = 0f;
             foreach (Vector3 slot in _slots)
                 footprint = Mathf.Max(footprint, new Vector2(slot.x, slot.z).magnitude);
@@ -224,7 +225,7 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
                     return false;
                 }
             }
-            else if (!_placer.TryPlace(request.Position, lead.Placement, rules, false, default, Random.value, out anchor, out _))
+            else if (!_placer.TryPlace(request.Position, lead.Placement, rules, false, default, _random.Value, out anchor, out _))
             {
                 Debug.LogWarning($"SpawnService: {lead.name} can't stand at {request.Position} ({lead.Placement.Medium}).");
                 handle.Cancel();
@@ -241,18 +242,13 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
             Vector3 origin = hasOrigin ? request.Area.Origin : default;
             for (int i = 0; i < _slots.Count; i++)
             {
-                SpawnCard card = request.Squad != null ? request.Squad.CardAt(i) : lead;
-                if (card == null)
-                {
-                    handle.Dropped();
-                    continue;
-                }
+                SpawnCard card = lead;
                 Vector3 point = anchor;
                 Vector3 up = Vector3.up;
                 if (i > 0 || _slots[i].sqrMagnitude > 0.0001f)
                 {
                     Vector3 sample = anchor + turn * _slots[i];
-                    if (!_placer.TryPlace(sample, card.Placement, rules, hasOrigin, origin, Random.value, out point, out up))
+                    if (!_placer.TryPlace(sample, card.Placement, rules, hasOrigin, origin, _random.Value, out point, out up))
                     {
                         if (!card.Placement.FallBackToAnchor)
                         {
@@ -278,8 +274,8 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
                 return;
             }
             _slots.Clear();
-            float radius = Random.Range(_settings.GroupRadius.x, Mathf.Max(_settings.GroupRadius.x, _settings.GroupRadius.y));
-            float turn = Random.value * 2f * Mathf.PI;
+            float radius = _random.Range(_settings.GroupRadius.x, Mathf.Max(_settings.GroupRadius.x, _settings.GroupRadius.y));
+            float turn = _random.Value * 2f * Mathf.PI;
             for (int i = 0; i < count; i++)
                 _slots.Add(FormationMath.Scatter(i, count, radius, _settings.GroupSpacing, turn));
         }
@@ -297,7 +293,7 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
                 QueuedMember member = _queue.Dequeue();
                 if (member.Handle.Cancelled)
                     continue;
-                Spawnable prefab = PickPooled(member.Card, Random.value);
+                Spawnable prefab = PickPooled(member.Card, _random.Value);
                 if (prefab == null)
                 {
                     member.Handle.Dropped();

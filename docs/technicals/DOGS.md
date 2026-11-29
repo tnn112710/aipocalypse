@@ -105,7 +105,7 @@ Loki, a Border Collie, lives at its dog house in the WorldMap yard and comes exp
    - It runs behind the animal farthest from the pen (from the pen's side, 3 m back), barks within the budget, and hurries it (`Animal.Hurry`).
    - It skips an animal that hasn't got closer for 20 s.
    - When all are home, or after 3 min, it stays at home. A save keeps how long it had been herding: after a load it carries on with the time it had left.
-2. **Robots:** a free robot within 4 m (`Robot.IsFree`: not asleep, called, chatting, stepping aside, working…) greets it once per 90 s (`Robot.TryGreetVisitor`: it faces it, waves, heart eyes, a happy beep), only while the dog is in home life. The dog trots over and sniffs it.
+2. **Robots:** a free robot within 4 m (`Robot.IsFree`: not asleep, called, chatting, stepping aside, working…) greets it once per 90 s (`Robot.TryGreetVisitor`: it faces it, waves, heart eyes, a happy beep), only while the dog is in home life. The dog asks through `IVisitorGreeter` (`_Common`, `RobotManager` implements it, TryResolve'd) and herds through `IHerd`, so the Dogs assembly compiles without Robots or Animals and works in a scene with neither. The dog trots over and sniffs it.
 3. **Sheep chase:** at home by day, every 3–6 min, it runs at the nearest sheep within 25 m (never one going home or asleep).
    - It startles the sheep every 0.5 s for 5 s (`Animal.Startle`, run), then comes back happy.
    - The cheat is `dog.chase`.
@@ -131,7 +131,7 @@ DogVoice             plain C#: the noise budget (DogStateTests)
 DogJumpArc           plain C#: hop / scramble / climb up / drop down, body path and time (DogTests)
 DogTasks             Behavior Designer tasks (AgentScripts/Dogs/Dog.tree.txt → Content/Dogs/_Shared/Dog.asset)
 DogLegs              EnemyMover on every nav tag; gaits
-Links/DogJump        IOffMeshLinkHandler on the dog's FollowerEntity (Links assembly, MB13.Aipocalypse.Links); DogLinkInfo on a link: obstacle, Via
+DogJump              IOffMeshLinkHandler on the dog's FollowerEntity (Dogs assembly; shares LinkMoves from MB13.Aipocalypse.Links); DogLinkInfo on a link: obstacle, Via
 DogHouse, DogRoster, DogInstaller, DogSaveSection ("dog": order, position, facing, in the yard, stay point), DogCommands
 UI/Wheel             CommandWheelPresenter (time 0.3, UI input, closes on death / raid), CommandWheel view, WheelMath, CommandWheelStyle
 ```

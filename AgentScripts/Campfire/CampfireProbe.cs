@@ -56,7 +56,7 @@ public static class CampfireProbe
             if (c.TryResolve(out NeedsTicker ticker))
             {
                 SanityInput input = ticker.Exposure(player);
-                log.AppendLine($"sanity {player.Needs?.Sanity.Current:0.#}: outside light {input.DistanceOutsideLight:0.#} m, in light {input.InLight}");
+                log.AppendLine($"sanity {player.Part<PlayerNeeds>()?.Sanity.Current:0.#}: outside light {input.DistanceOutsideLight:0.#} m, in light {input.InLight}");
             }
             if (c.Resolve<PlayerRegistry>().Current is Player p)
             {

@@ -9,6 +9,7 @@ using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RobotSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using Pathfinding;
@@ -86,7 +87,7 @@ public static class RobotPlayCheck
     public static async Task<string> Whistle(string name, float distance, float bearing, float seconds)
     {
         Robot robot = Find(name);
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Vector3 from = robot.transform.position + Quaternion.Euler(0f, yard.transform.eulerAngles.y + bearing, 0f) * Vector3.forward * distance;
         from = Ground(from);
         PlacePlayer(from, robot.Head.position);
@@ -113,7 +114,7 @@ public static class RobotPlayCheck
     // Whistles at the robot from a point given in the yard's frame (x, z m from its centre), and watches it come.
     public static async Task<string> WhistleFromYard(string name, float x, float z, float seconds)
     {
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Robot robot = Find(name);
         Vector3 from = yard.transform.TransformPoint(new Vector3(x, 0f, z));
         float distance = Flat(from - robot.transform.position);
@@ -127,7 +128,7 @@ public static class RobotPlayCheck
         Transform house = GameObject.Find("Environment/Landmarks/Home Base/House_1").transform;
         Robot robot = Find(name);
         Vector3 from = house.TransformPoint(new Vector3(x, 0f, z));
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         float bearing = Vector3.SignedAngle(yard.transform.forward, from - robot.transform.position, Vector3.up);
         return await Whistle(name, Flat(from - robot.transform.position), bearing, seconds);
     }
@@ -136,7 +137,7 @@ public static class RobotPlayCheck
     // shrug and leave; then walks into it while it waits: it should step aside and keep waiting.
     public static async Task<string> Approach(string name, float x, float z)
     {
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Robot robot = Find(name);
         Vector3 from = Ground(yard.transform.TransformPoint(new Vector3(x, 0f, z)));
         PlacePlayer(from, robot.Head.position);
@@ -342,7 +343,7 @@ public static class RobotPlayCheck
     public static async Task<string> Prompt(string name, float distance, float bearing)
     {
         Robot robot = Find(name);
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Vector3 from = Ground(robot.transform.position + Quaternion.Euler(0f, yard.transform.eulerAngles.y + bearing, 0f) * Vector3.forward * distance);
         PlacePlayer(from, robot.Head.position);
         await Seconds(0.4f, () => Aim(robot.Head.position));
@@ -450,7 +451,7 @@ public static class RobotPlayCheck
     public static async Task<string> Welcome(float seconds)
     {
         Robot robot = Find("Robot_Shop");
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Vector3 at = Ground(yard.transform.TransformPoint(new Vector3(-4f, 0f, 6f)));
         PlacePlayer(at, robot.Head.position);
         await Seconds(0.3f, null);
@@ -544,7 +545,7 @@ public static class RobotPlayCheck
     public static async Task<string> SeeOff()
     {
         Robot robot = Find("Robot_Shop");
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Vector3 local = yard.transform.InverseTransformPoint(robot.transform.position);
         Vector3 inside = Ground(yard.transform.TransformPoint(new Vector3(local.x, 0f, yard.HalfSize.z - 2f)));
         Vector3 outside = Ground(yard.transform.TransformPoint(new Vector3(local.x, 0f, yard.HalfSize.z + 3f)));
@@ -685,7 +686,7 @@ public static class RobotPlayCheck
     // Moves the player far from both robots (beside the yard's centre, looking away).
     static void StandAway()
     {
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Vector3 at = Ground(yard.transform.position - yard.transform.forward * 10f);
         PlacePlayer(at, at - yard.transform.forward);
     }

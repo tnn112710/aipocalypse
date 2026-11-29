@@ -49,11 +49,6 @@ namespace MB13.Aipocalypse.Core.UI
 
         void Awake()
         {
-            if (_style == null)
-            {
-                Debug.LogWarning($"{name}: no HitFeedbackStyle assigned; using defaults.", this);
-                _style = ScriptableObject.CreateInstance<HitFeedbackStyle>();
-            }
             _markerScale = _marker.localScale;
             _markerGroup.alpha = 0f;
         }

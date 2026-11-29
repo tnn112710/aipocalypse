@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.RobotSystem;
+using MB13.Aipocalypse.Core.World;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -715,7 +716,7 @@ public static class RobotSetup
 
         Transform yardObject = Child(root.transform, "Yard");
         yardObject.SetPositionAndRotation(Ground(yardCenter), yardTurn);
-        RobotYard yard = yardObject.GetComponent<RobotYard>() ?? yardObject.gameObject.AddComponent<RobotYard>();
+        HomeYard yard = yardObject.GetComponent<HomeYard>() ?? yardObject.gameObject.AddComponent<HomeYard>();
         yard.Setup(YardHalfSize);
 
         Transform garden = Child(root.transform, "Spot_Garden");

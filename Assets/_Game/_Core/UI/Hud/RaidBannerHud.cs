@@ -53,14 +53,7 @@ namespace MB13.Aipocalypse.Core.UI
             _audio.Play(sound);
 
             _show?.Kill();
-            _group.alpha = 0f;
-            _title.transform.localScale = Vector3.one * _style.PunchScale;
-            _show = DOTween.Sequence()
-                .Append(_group.DOFade(1f, _style.FadeIn))
-                .Join(_title.transform.DOScale(1f, _style.FadeIn * 1.5f).SetEase(Ease.OutBack))
-                .AppendInterval(_style.Hold)
-                .Append(_group.DOFade(0f, _style.FadeOut))
-                .SetLink(gameObject);
+            _show = BannerTween.Show(_group, _title.transform, _style.FadeIn, _style.FadeIn * 1.5f, _style.Hold, _style.FadeOut, _style.PunchScale);
         }
 
         void OnDestroy()

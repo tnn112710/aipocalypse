@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.Bootstrap;
 using MB13.Aipocalypse.Core.Debugging;
-using MB13.Aipocalypse.Core.EnemySystem;
+using MB13.Aipocalypse.Core.NavigationSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -11,7 +12,7 @@ using VContainer.Unity;
 namespace MB13.Aipocalypse.Core.AnimalSystem
 {
     // Scene system: the farm animals placed in the scene, their pen (gate, bell) and pasture. Lists them automatically when
-    // the scene is saved or Play starts, and injects them. Needs the navmesh (EnemyInstaller) and WorldClock
+    // the scene is saved or Play starts, and injects them. Needs the navmesh (NavigationInstaller) and WorldClock
     // (WorldTimeInstaller) on the same scope. Remove the component (or turn AnimalSettings.Enabled off) and the animals
     // just stand there.
     public sealed partial class AnimalInstaller : SceneInstaller
@@ -25,14 +26,14 @@ namespace MB13.Aipocalypse.Core.AnimalSystem
 
         public override string Problem =>
             _settings == null ? "no Animal Settings assigned" :
-            !TryGetComponent(out EnemyInstaller enemies) || enemies.Problem != null ? "needs a ready EnemyInstaller on this scope (the navmesh)" :
+            !TryGetComponent(out NavigationInstaller navigation) || navigation.Problem != null ? "needs a ready NavigationInstaller on this scope (the navmesh)" :
             !TryGetComponent(out WorldTimeInstaller time) || time.Problem != null ? "needs a ready WorldTimeInstaller on this scope (WorldClock)" :
             null;
 
         public override void Install(IContainerBuilder builder)
         {
             builder.RegisterInstance(_settings);
-            builder.Register<AnimalHerd>(Lifetime.Singleton);
+            builder.Register<AnimalHerd>(Lifetime.Singleton).AsSelf().As<IHerd>();
             builder.RegisterEntryPoint<AnimalManager>().AsSelf();
             builder.RegisterEntryPoint<AnimalSaveSection>();
             if (Cheats.Enabled)

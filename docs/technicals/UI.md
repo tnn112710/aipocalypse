@@ -87,7 +87,7 @@ The HUD is **standalone**, not part of the player. It holds info that isn't the 
 - **Put `HUD.prefab` in the scene** next to the Player. In World the scene scope will spawn it.
 - **`HudScope`** on the HUD root injects every view in it from the scene's `GameLifetimeScope`, or from the root scope if the scene has none. It works the same way as an entity's scope, so the HUD works dropped into any scene.
 - **Player views derive from `PlayerHudView`.** Players register with the root `PlayerRegistry`, which publishes `ActivePlayerChanged` (MessagePipe) when the active player changes. The view's `Bind(player)` runs when a player appears and `Unbind(player)` when it leaves or is replaced. Build per-player state in `Bind` (the hotbar spawns its slot views there) and tear it down in `Unbind`.
-- **Views about anything else** are plain MonoBehaviours that `[Inject]` their service (time, objectives) or subscribe to its MessagePipe events.
+- **Views about anything else** are plain MonoBehaviours that `[Inject]` a root service, `TryResolve` a scene service (the clock, sleep, enemies: absent in prototype scenes, so the view hides) or subscribe to its MessagePipe events. A view that reads an optional feature's types lives in that feature's folder (`ClockHud` in WorldTimeSystem, `SleepScreen` in SleepSystem, `DogHud`, `CampfireFuelHud`): UI never references an optional feature.
 
 ```text
 PlayerRegistry (root) ── ActivePlayerChanged ──> PlayerHudView.Rebind → Unbind(old) / Bind(new)
@@ -255,7 +255,7 @@ InteractPrompt               InteractPromptView component
 ```
 
 - `InteractPromptView` API: `SetKey(string)`, `Show(verb, target, holdVerb, holdTarget)` (rebuilds the text only when it changes; a hold use adds a smaller second line, `HoldPrefix` + verb + target: "Hold: Repair All Fences (3)"), `Hide()`, `ApplyStyle()`.
-- `InteractPromptHud` polls `Player.Interactor` in `LateUpdate`, because the focus changes as you look around. Its optional `_toolView` (ToolPrompt) shows `Player.Repair`'s prompt on the Reload key, above the E line, while the hammer is in hand. Its optional `_collectView` (CollectPrompt) shows `PlayerInteractor.CollectPrompt` on the Collect key (C), below the E line, while the focus offers something to collect (an `ICollectInteractable`: a farm animal's Tokens).
+- `InteractPromptHud` polls `Player.Part<PlayerInteractor>()` in `LateUpdate`, because the focus changes as you look around. Its optional `_toolView` (ToolPrompt) shows `Part<PlayerRepair>()`'s prompt on the Reload key, above the E line, while the hammer is in hand. Its optional `_collectView` (CollectPrompt) shows `PlayerInteractor.CollectPrompt` on the Collect key (C), below the E line, while the focus offers something to collect (an `ICollectInteractable`: a farm animal's Tokens).
 - The text comes from the focused `IInteractable` ([EQUIPMENT.md → Pickup, swap and drop](EQUIPMENT.md#pickup-swap-and-drop)).
 
 ## Changing the look

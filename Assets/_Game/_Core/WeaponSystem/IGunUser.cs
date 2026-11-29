@@ -17,5 +17,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         AimWhileFiring AimWhileFiring { get; }
         // Where the crosshair is, as a turn from the eye's forward (aim sway). Camera and muzzle-to-crosshair shots follow it.
         Quaternion AimOffset { get; }
+        // How dark it is where the holder stands: 0 by day (or with no time of day) to 1 at night. Tracers glow brighter.
+        float Darkness { get; }
     }
 }

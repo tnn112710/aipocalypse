@@ -1,4 +1,4 @@
-using MB13.Aipocalypse.Core.AnimalSystem;
+using MB13.Aipocalypse.Core.World;
 using Opsive.BehaviorDesigner.Runtime.Tasks;
 using Opsive.BehaviorDesigner.Runtime.Tasks.Actions;
 using Opsive.Shared.Utility;
@@ -42,39 +42,38 @@ namespace MB13.Aipocalypse.Core.DogSystem
             float now = Time.time;
             DogManager manager = _dog.Manager;
             var herd = manager.Herd;
-            if (herd == null || herd.Pen == null)
+            if (herd == null || !herd.TryGetHome(out Vector3 home))
                 return Finish();
-            Vector3 home = herd.Pen.transform.position;
-            if (DogState.HerdDone(herd.CountHome(), herd.Animals.Count, _dog.State.HerdStartedAt, now))
+            if (DogState.HerdDone(herd.CountHome(), herd.Count, _dog.State.HerdStartedAt, now))
                 return Finish();
             if (now < _nextGo)
                 return TaskStatus.Running;
             _nextGo = now + 0.5f;
             _views.Clear();
-            for (int i = 0; i < herd.Animals.Count; i++)
+            for (int i = 0; i < herd.Count; i++)
             {
-                var animal = herd.Animals[i];
-                float distance = FlatMath.Length(animal.transform.position - home);
+                IHerdAnimal animal = herd.Animal(i);
+                float distance = FlatMath.Length(animal.Transform.position - home);
                 if (!_bestDistance.TryGetValue(i, out float best) || distance < best - 0.5f)
                 {
                     _bestDistance[i] = distance;
                     _progressAt[i] = now;
                 }
-                _views.Add(new HerdView(i, animal.transform.position, animal.Mover.Velocity.magnitude, animal.IsHome || animal.Sleeping, now - _progressAt[i]));
+                _views.Add(new HerdView(i, animal.Transform.position, animal.Speed, animal.IsHome || animal.Sleeping, now - _progressAt[i]));
             }
             int target = DogState.PickHerdTarget(_views, home);
             if (target < 0)
                 return Finish();
-            var chosen = herd.Animals[target];
-            Vector3 away = chosen.transform.position - home;
+            IHerdAnimal chosen = herd.Animal(target);
+            Vector3 away = chosen.Transform.position - home;
             away.y = 0f;
-            Vector3 behind = chosen.transform.position + (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward) * _dog.Settings.HerdBehind;
+            Vector3 behind = chosen.Transform.position + (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward) * _dog.Settings.HerdBehind;
             if (!DogWalk.Near(_dog, behind, 1.5f))
             {
                 DogWalk.Go(_dog, behind, DogGait.Canter);
                 return TaskStatus.Running;
             }
-            _dog.Legs.Face(chosen.transform.position);
+            _dog.Legs.Face(chosen.Transform.position);
             if (now >= _nextBark)
             {
                 _nextBark = now + Random.Range(3f, 6f);
@@ -437,7 +436,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                         _nextStartle = now + 0.5f;
                         if (!_sheep.GoingHome)
                             _sheep.Startle(_dog.transform.position, 4f, true);
-                        DogWalk.Go(_dog, _sheep.transform.position, DogGait.Sprint);
+                        DogWalk.Go(_dog, _sheep.Transform.position, DogGait.Sprint);
                     }
                     return false;
                 case Activity.SniffRobot:
@@ -469,7 +468,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
         }
 
-        Animal _sheep;
+        IHerdAnimal _sheep;
         float _nextStartle;
 
         // A robot that just greeted it, or (every 3–6 min, by day) the sheep to chase.
@@ -484,18 +483,19 @@ namespace MB13.Aipocalypse.Core.DogSystem
             return _sheep != null ? Activity.ChaseSheep : null;
         }
 
-        Animal NearestSheep()
+        IHerdAnimal NearestSheep()
         {
-            var herd = _dog.Manager.Herd;
+            IHerd herd = _dog.Manager.Herd;
             if (herd == null)
                 return null;
-            Animal best = null;
+            IHerdAnimal best = null;
             float bestDistance = _dog.Settings.ChaseRange;
-            foreach (Animal animal in herd.Animals)
+            for (int i = 0; i < herd.Count; i++)
             {
-                if (animal.GoingHome || animal.Sleeping || !animal.Definition.ChasedByDog)
+                IHerdAnimal animal = herd.Animal(i);
+                if (animal.GoingHome || animal.Sleeping || !animal.ChasedByDog)
                     continue;
-                float d = FlatMath.Length(animal.transform.position - _dog.transform.position);
+                float d = FlatMath.Length(animal.Transform.position - _dog.transform.position);
                 if (d < bestDistance)
                 {
                     bestDistance = d;

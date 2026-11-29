@@ -4,6 +4,7 @@ using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RobotSystem;
+using MB13.Aipocalypse.Core.World;
 using MessagePipe;
 using NUnit.Framework;
 using VContainer;

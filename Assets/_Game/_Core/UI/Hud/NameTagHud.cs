@@ -79,9 +79,9 @@ namespace MB13.Aipocalypse.Core.UI
             IPlayer player = Player;
             if (player == null || player.IsDead || (_input != null && _input.IsUIRequested))
                 return null;
-            if (player.Interactor?.Focus is INameTagged near)
+            if (player.Part<PlayerInteractor>()?.Focus is INameTagged near)
                 return near;
-            return player.Whistle?.Target as INameTagged;
+            return player.Part<PlayerWhistle>()?.Target as INameTagged;
         }
 
         // Text and icon change only when the target's do (no rebuild every frame).

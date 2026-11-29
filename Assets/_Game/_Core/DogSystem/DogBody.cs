@@ -232,7 +232,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             bool calm = _dog.Standing || _dog.Pose == DogPose.Sit || _dog.Pose == DogPose.Lie;
             Vector3 point = default;
             bool want = calm && !_dog.Scrambling && !_dog.InHouse && !_dog.State.Down
-                && DogLook.Pick(_head.position, transform.forward, manager.TargetId, manager.Foes, roster.HasPlayer,
+                && DogLook.Pick(_head.position, transform.forward, manager.Fight.TargetId, manager.Fight.Foes, roster.HasPlayer,
                     roster.PlayerPosition + Vector3.up * PlayerHeadHeight, FlatSpeed, out point, settings.HeadLookRange, settings.LookCalmSpeed,
                     settings.LookMaxAngle);
             if (want)

@@ -5,6 +5,7 @@ using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.WeaponSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using UnityEngine;
@@ -15,8 +16,8 @@ namespace MB13.Aipocalypse.Core.RobotSystem
     // Runs the robots on scaled time: night, raids (hide, then cheer or cry) and the player's comings and goings (a wave
     // goodbye, a welcome home) go to the roster and their states; a look greets, walking into one asks it to step aside, a
     // gun at its head makes it nervous, two free robots close together chat. Animates bodies and faces, thinks each Manual
-    // tree every ThinkInterval, turns heads after the Animators, limits beeps.
-    public sealed class RobotManager : ITickable, ILateTickable, IDisposable
+    // tree every ThinkInterval, turns heads after the Animators, limits beeps. Greets visitors (the dog) as IVisitorGreeter.
+    public sealed class RobotManager : ITickable, ILateTickable, IDisposable, IVisitorGreeter
     {
         readonly RobotRoster _roster;
         readonly RobotSettings _settings;
@@ -104,6 +105,18 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         bool Answers(Robot robot, float now, float radius) => !robot.Asleep && !robot.Call.Active && !robot.State.Hit(now)
             && FlatMath.Distance(robot.transform.position, _roster.PlayerPosition) <= radius;
 
+        // The first free robot within `range` of the visitor turns, waves and shows heart eyes.
+        public Transform TryGreet(Vector3 at, float range, float now)
+        {
+            for (int i = 0; i < _roster.Robots.Count; i++)
+            {
+                Robot robot = _roster.Robots[i];
+                if (FlatMath.Length(robot.transform.position - at) <= range && robot.TryGreetVisitor(at, now))
+                    return robot.transform;
+            }
+            return null;
+        }
+
         public void Tick() => Advance(Time.deltaTime);
 
         public void Advance(float deltaTime)
@@ -125,9 +138,9 @@ namespace MB13.Aipocalypse.Core.RobotSystem
                 _roster.PlayerPosition = player.Transform.position;
                 eyes = player.View.position;
                 aim = player.View.forward;
-                focus = player.Interactor?.Focus;
+                focus = player.Part<PlayerInteractor>()?.Focus;
                 holdsGun = player.HeldItem is HeldGun;
-                RobotYard yard = _roster.Yard;
+                HomeYard yard = _roster.Yard;
                 YardCrossing crossing = yard != null ? _homecoming.Update(yard.Contains(_roster.PlayerPosition), now, _settings.WelcomeAway) : YardCrossing.None;
                 if (crossing == YardCrossing.Back && !_roster.Night && !_roster.Raid)
                     WelcomeHome();

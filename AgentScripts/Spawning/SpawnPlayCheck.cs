@@ -13,6 +13,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RaidSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
+using MB13.Aipocalypse.Core.World;
 using UnityEditor;
 using UnityEngine;
 using VContainer;
@@ -58,7 +59,7 @@ public static class SpawnPlayCheck
         var population = resolver.Resolve<PopulationDirector>();
         var spawns = resolver.Resolve<SpawnService>();
         var registry = resolver.Resolve<EnemyRegistry>();
-        var navigation = resolver.Resolve<EnemyNavigation>();
+        var navigation = resolver.Resolve<INavmeshQuery>();
         var camp = Object.FindObjectsByType<SpawnArea>(FindObjectsInactive.Exclude).First();
         Vector3 center = camp.Zone.Origin;
         commands.Execute("cheat.god on");

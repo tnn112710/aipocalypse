@@ -30,7 +30,7 @@ namespace MB13.Aipocalypse.Core.SpawnSystem
         // Slot 0 once it arrived, for its followers' SpawnInfo.
         internal Spawnable Leader { get; set; }
 
-        // The card (a table's pick; a squad's lead); null when the request had nothing to spawn.
+        // The card (or a table's pick); null when the request had nothing to spawn.
         public SpawnCard Card { get; }
         // Members it brings (each placed); less than asked when some spots couldn't be placed.
         public int Count { get; private set; }

@@ -80,7 +80,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool Walk(bool audible)
         {
             Vector3 position = _body.position;
-            float moved = Mathf.Sqrt(MeleeHit.SqrFlatDistance(position, _lastPosition));
+            float moved = Mathf.Sqrt(FlatMath.SqrDistance(position, _lastPosition));
             _lastPosition = position;
             if (_sounds == null || !audible || moved > MaxStep)
             {

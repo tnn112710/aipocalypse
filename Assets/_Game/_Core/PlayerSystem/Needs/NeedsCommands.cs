@@ -54,38 +54,38 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
             var log = new StringBuilder();
             foreach (PlayerMeterId id in Meters)
                 Describe(player, id, log);
-            if (player.Needs != null)
-                log.Append($"awake {player.Needs.HoursAwake:0.#} h, drains {(player.Needs.Frozen ? "frozen" : "running")}");
+            if (player.Part<PlayerNeeds>() != null)
+                log.Append($"awake {player.Part<PlayerNeeds>().HoursAwake:0.#} h, drains {(player.Part<PlayerNeeds>().Frozen ? "frozen" : "running")}");
             return CommandResult.Ok(log.ToString().TrimEnd());
         }
 
         [Command("Whether the needs' drains are frozen", Name = "cheat.needsfreeze")]
         CommandResult Freeze() =>
-            Current is not { } player ? NoPlayer : player.Needs == null ? NoNeeds : CommandResult.Ok(CommandParser.Format(player.Needs.Frozen));
+            Current is not { } player ? NoPlayer : player.Part<PlayerNeeds>() == null ? NoNeeds : CommandResult.Ok(CommandParser.Format(player.Part<PlayerNeeds>().Frozen));
 
         [Command("Freeze every need drain (refills and cheats still work)", Name = "cheat.needsfreeze")]
         CommandResult Freeze(bool on)
         {
             if (Current is not { } player)
                 return NoPlayer;
-            if (player.Needs == null)
+            if (player.Part<PlayerNeeds>() == null)
                 return NoNeeds;
-            player.Needs.Frozen = on;
+            player.Part<PlayerNeeds>().Frozen = on;
             return Freeze();
         }
 
         [Command("Hours the player has been awake (lack of sleep drains sanity later)")]
         CommandResult Awake() =>
-            Current is not { } player ? NoPlayer : player.Needs == null ? NoNeeds : CommandResult.Ok($"{player.Needs.HoursAwake:0.##} h");
+            Current is not { } player ? NoPlayer : player.Part<PlayerNeeds>() == null ? NoNeeds : CommandResult.Ok($"{player.Part<PlayerNeeds>().HoursAwake:0.##} h");
 
         [Command("Set the hours awake: cheat.awake 16")]
         CommandResult Awake(float hours)
         {
             if (Current is not { } player)
                 return NoPlayer;
-            if (player.Needs == null)
+            if (player.Part<PlayerNeeds>() == null)
                 return NoNeeds;
-            player.Needs.HoursAwake = Math.Max(0f, hours);
+            player.Part<PlayerNeeds>().HoursAwake = Math.Max(0f, hours);
             return Awake();
         }
 
@@ -94,11 +94,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
         {
             if (Current is not { } player)
                 return NoPlayer;
-            if (player.Needs == null)
+            if (player.Part<PlayerNeeds>() == null)
                 return NoNeeds;
-            if (!TryParse(meter, out PlayerMeterId found) || player.Needs.Need(found) == null)
+            if (!TryParse(meter, out PlayerMeterId found) || player.Part<PlayerNeeds>().Need(found) == null)
                 return CommandResult.Fail($"No need '{meter}': hunger, thirst or sanity");
-            player.Needs.Drain(found, amount, "console");
+            player.Part<PlayerNeeds>().Drain(found, amount, "console");
             var log = new StringBuilder();
             Describe(player, found, log);
             return CommandResult.Ok(log.ToString().TrimEnd());
@@ -138,7 +138,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
             if (meter == null)
                 return;
             log.Append($"{id} {meter.Current:0.#} / {meter.Max:0.#}");
-            Need need = player.Needs?.Need(id);
+            Need need = player.Part<PlayerNeeds>()?.Need(id);
             if (need != null)
                 log.Append($" ({need.Severity})");
             log.Append('\n');

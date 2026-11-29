@@ -13,7 +13,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogPlayerHurt : DogCondition
     {
-        protected override bool Check() => _dog.Manager.PlayerHurt && _dog.State.Order == DogOrder.Follow && _dog.Roster.HasPlayer;
+        protected override bool Check() => _dog.Manager.Fight.PlayerHurt && _dog.State.Order == DogOrder.Follow && _dog.Roster.HasPlayer;
     }
 
     [Category("Aipocalypse/Dogs")]
@@ -152,7 +152,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                     Vector3 next = player + new Vector3(Mathf.Sin(angle + LapLead), 0f, Mathf.Cos(angle + LapLead)) * CircleRadius;
                     // A lap, or the circle runs into something (a wall, its house): it sits there instead of cutting past
                     // the player.
-                    if (_turned >= Mathf.PI * 2f || !OnGround(next) || now - _phaseStart > LapGiveUp)
+                    if (_turned >= Mathf.PI * 2f || !_dog.Legs.OnGround(next, 0.4f) || now - _phaseStart > LapGiveUp)
                     {
                         _phase = Phase.Sit;
                         _phaseStart = now;
@@ -189,14 +189,6 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
         }
 
-        static bool OnGround(Vector3 point)
-        {
-            AstarPath navigation = AstarPath.active;
-            if (navigation == null)
-                return true;
-            Pathfinding.NNInfo nearest = navigation.GetNearest(point, Pathfinding.NearestNodeConstraint.Walkable);
-            return nearest.node != null && FlatMath.Length(nearest.position - point) < 0.4f;
-        }
 
         // Cut off (a whistle, a raid), the welcome is over too. Only once per run: Behavior Designer calls OnEnd again on a
         // finished task when a later abort interrupts the tree, which would cancel the next welcome before it starts.
@@ -214,7 +206,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogIsBedtime : DogCondition
     {
-        protected override bool Check() => _dog.State.Order == DogOrder.Follow && _dog.Manager.TryGetBedSpot(out _, out _, out _);
+        protected override bool Check() => _dog.State.Order == DogOrder.Follow && _dog.Manager.Senses.TryGetBedSpot(out _, out _, out _);
     }
 
     // Trots to the floor beside the bed and sits while the player picks a time; when they lie down it lies down facing the
@@ -240,7 +232,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public override TaskStatus OnUpdate()
         {
             float now = Time.time;
-            if (!_dog.Manager.TryGetBedSpot(out Vector3 spot, out Vector3 bed, out bool lyingDown))
+            if (!_dog.Manager.Senses.TryGetBedSpot(out Vector3 spot, out Vector3 bed, out bool lyingDown))
                 return TaskStatus.Success;
             if (_arrived)
             {

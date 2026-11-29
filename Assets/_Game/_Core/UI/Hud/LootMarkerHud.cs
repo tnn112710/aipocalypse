@@ -69,7 +69,7 @@ namespace MB13.Aipocalypse.Core.UI
                 Scan(player.Transform.position);
             }
             _visible = true;
-            object focus = player.Interactor != null ? player.Interactor.Focus : null;
+            object focus = player.Part<PlayerInteractor>()?.Focus;
             for (int i = 0; i < _maxMarkers; i++)
             {
                 Image marker = _markers[i];

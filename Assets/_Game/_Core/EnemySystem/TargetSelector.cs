@@ -54,9 +54,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         struct Hunter
         {
-            public Vector3 Position;
             // At the fence, or walled off beyond GapNear of a way in it fits through: in the running for the breaker share.
             public bool Candidate;
+            // Metres the nearest way in added to its route at that choice (Detour): what the breaker share ranks.
+            public float Detour;
         }
 
         // A run of joined barriers that don't block (broken, gate open): its two outer ends, width, and the standing barriers
@@ -78,6 +79,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         readonly List<Opening> _openings = new();
         readonly List<IBreachable> _run = new();
         readonly HashSet<IBreachable> _inRun = new();
+        // Where the barriers that don't block stand (rebuilt with the openings), for the spacing of a new breach.
+        readonly List<Vector3> _openPoints = new();
         int _openingsVersion = -1;
         int _openingsBarriers = -1;
 
@@ -103,27 +106,27 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (best == null && !playerKnown && objective != null && objective.IsTargetable)
                 best = objective;
             if (best == null || _navmesh == null || rules.Candidates <= 0 || !weights.TryGetValue(TargetKind.Fence, out float breaks) || breaks <= 0f)
-                return Record(hunter, from, best);
+                return Record(hunter, best);
 
             Vector3 to = best.Transform.position;
             if (!_navmesh.IsReachable(from, to))
-                return Record(hunter, from, ChooseBreach(from, rules.Candidates) ?? best);
+                return Record(hunter, ChooseBreach(from, rules.Candidates) ?? best, false, Detour(from, to, rules.BodyWidth));
 
             if (current is IBreachable hitting && hitting.IsTargetable && hitting.RemainingHealth <= rules.FinishHealth)
-                return Record(hunter, from, hitting);
+                return Record(hunter, hitting, false, Detour(from, to, rules.BodyWidth));
             if (!IsWalled(from, to, rules.BodyWidth))
-                return Record(hunter, from, best);
+                return Record(hunter, best);
             RefreshOpenings();
             bool fits = TryNearestOpening(from, rules.BodyWidth, out float gapDistance);
             if (!fits && _openings.Count > 0)
-                return Record(hunter, from, (ITargetable)Widen(from, rules.Candidates) ?? best);
+                return Record(hunter, (ITargetable)Widen(from, rules.Candidates) ?? best, false, Detour(from, to, rules.BodyWidth));
             if (fits && gapDistance <= rules.GapNear)
-                return Record(hunter, from, best);
+                return Record(hunter, best);
 
             float detour = Detour(from, to, rules.BodyWidth);
-            bool breaker = detour >= rules.GapDetour || IsAmongFurthest(hunter, detour, to, rules);
+            bool breaker = detour >= rules.GapDetour || IsAmongFurthest(hunter, detour, rules);
             IBreachable breach = breaker ? ChooseBreach(from, rules.Candidates, rules.GapSpacing) : null;
-            return Record(hunter, from, (ITargetable)breach ?? best, true);
+            return Record(hunter, (ITargetable)breach ?? best, true, detour);
         }
 
         public void Forget(object hunter)
@@ -138,13 +141,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             int capacity = Mathf.Clamp(candidates, 1, MaxBreachCandidates);
             int count = 0;
+            if (gapSpacing > 0f)
+                RefreshOpenings();
             IReadOnlyList<IBreachable> barriers = _targets.Barriers;
             for (int i = 0; i < barriers.Count; i++)
             {
                 IBreachable barrier = barriers[i];
                 if (barrier == null || !barrier.IsTargetable || (gapSpacing > 0f && NearOpenWay(barrier.Transform.position, gapSpacing)))
                     continue;
-                float distance = MeleeHit.SqrFlatDistance(from, barrier.Transform.position);
+                float distance = FlatMath.SqrDistance(from, barrier.Transform.position);
                 if (count == capacity && distance >= _nearestDistance[count - 1])
                     continue;
                 int at = count < capacity ? count++ : count - 1;
@@ -218,7 +223,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     continue;
                 if (!playerKnown && target.Kind == TargetKind.Player)
                     continue;
-                float distance = Mathf.Max(1f, Mathf.Sqrt(MeleeHit.SqrFlatDistance(from, target.Transform.position)));
+                float distance = Mathf.Max(1f, Mathf.Sqrt(FlatMath.SqrDistance(from, target.Transform.position)));
                 float score = weight / distance;
                 if (score <= bestScore)
                     continue;
@@ -230,8 +235,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Of the hunters walled off beyond GapNear (at the fence or still on their way), the BreakerShare (of all hunters; at
         // least MinBreakers, never every one) for whom the way in is furthest keep breaking, so a crowd opens more than one gap.
-        // Ranked by where each stood at its last choice. Those within GapNear never get here.
-        bool IsAmongFurthest(object hunter, float detour, Vector3 to, in BreachRules rules)
+        // Ranked by the detour each had at its last choice (so a choice is O(hunters), not a Detour per hunter). Those within
+        // GapNear never get here.
+        bool IsAmongFurthest(object hunter, float detour, in BreachRules rules)
         {
             if (hunter == null)
                 return false;
@@ -241,7 +247,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return false;
             int further = 0;
             foreach (KeyValuePair<object, Hunter> other in _hunters)
-                if (other.Value.Candidate && !ReferenceEquals(other.Key, hunter) && Detour(other.Value.Position, to, rules.BodyWidth) > detour)
+                if (other.Value.Candidate && !ReferenceEquals(other.Key, hunter) && other.Value.Detour > detour)
                     further++;
             return further < needed;
         }
@@ -287,10 +293,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _openingsVersion = _targets.BarrierVersion;
             _openingsBarriers = barriers.Count;
             _openings.Clear();
+            _openPoints.Clear();
             _inRun.Clear();
             for (int i = 0; i < barriers.Count; i++)
             {
                 IBreachable first = barriers[i];
+                if (first != null && !first.IsTargetable)
+                    _openPoints.Add(first.Transform.position);
                 if (first == null || first.IsTargetable || !_inRun.Add(first))
                     continue;
                 _run.Clear();
@@ -352,27 +361,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return (ap - ab * t).magnitude;
         }
 
+        // Within `spacing` m of a barrier that doesn't block (the openings must be fresh: RefreshOpenings).
         bool NearOpenWay(Vector3 position, float spacing)
         {
-            IReadOnlyList<IBreachable> barriers = _targets.Barriers;
-            for (int i = 0; i < barriers.Count; i++)
-            {
-                IBreachable way = barriers[i];
-                if (way != null && !way.IsTargetable && MeleeHit.SqrFlatDistance(position, way.Transform.position) < spacing * spacing)
+            for (int i = 0; i < _openPoints.Count; i++)
+                if (FlatMath.SqrDistance(position, _openPoints[i]) < spacing * spacing)
                     return true;
-            }
             return false;
         }
 
         // One that hunts nothing (unaware, wandering) isn't counted among the hunters.
-        ITargetable Record(object hunter, Vector3 from, ITargetable choice, bool candidate = false)
+        ITargetable Record(object hunter, ITargetable choice, bool candidate = false, float detour = 0f)
         {
             if (hunter == null)
                 return choice;
             if (choice == null)
                 _hunters.Remove(hunter);
             else
-                _hunters[hunter] = new Hunter { Position = from, Candidate = candidate || choice is IBreachable };
+                _hunters[hunter] = new Hunter { Candidate = candidate || choice is IBreachable, Detour = detour };
             return choice;
         }
 

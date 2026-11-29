@@ -43,7 +43,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
 
         public void Tick()
         {
-            PlayerNeeds needs = _players.Current?.Needs;
+            PlayerNeeds needs = _players.Current?.Part<PlayerNeeds>();
             SanityEffectSettings effects = needs?.Settings.SanityEffects;
             bool on = needs != null && needs.Sanity.Settings.Enabled && effects != null && !_players.Current.IsDead;
             float share = on ? needs.Sanity.Normalized : 1f;

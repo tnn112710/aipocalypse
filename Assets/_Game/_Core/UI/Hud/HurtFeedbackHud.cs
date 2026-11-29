@@ -46,11 +46,6 @@ namespace MB13.Aipocalypse.Core.UI
 
         void Awake()
         {
-            if (_style == null)
-            {
-                Debug.LogWarning($"{name}: no HurtFeedbackStyle assigned; using defaults.", this);
-                _style = ScriptableObject.CreateInstance<HurtFeedbackStyle>();
-            }
             _edges = new[] { _top, _bottom, _left, _right };
             _vertical = Gradient(1, GradientLength);
             _horizontal = Gradient(GradientLength, 1);

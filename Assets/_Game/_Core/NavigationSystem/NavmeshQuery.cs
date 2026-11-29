@@ -2,22 +2,22 @@ using MB13.Aipocalypse.Core.SpawnSystem;
 using Pathfinding;
 using UnityEngine;
 
-namespace MB13.Aipocalypse.Core.EnemySystem
+namespace MB13.Aipocalypse.Core.NavigationSystem
 {
     // Navmesh questions on the scene's graph (the injected AstarPath, never AstarPath.active); SpawnService asks them through
     // INavmeshQuery to keep walkers on walkable, connected ground.
-    public sealed class EnemyNavigation : INavmeshQuery
+    public sealed class NavmeshQuery : INavmeshQuery
     {
         readonly AstarPath _astar;
 
-        public EnemyNavigation(AstarPath astar) => _astar = astar;
+        public NavmeshQuery(AstarPath astar) => _astar = astar;
 
         // The closest walkable point within `maxDistance` (horizontally) of `point`.
         public bool TrySnap(Vector3 point, float maxDistance, out Vector3 snapped)
         {
             snapped = default;
             NNInfo nearest = _astar.GetNearest(point, NearestNodeConstraint.Walkable);
-            if (nearest.node == null || MeleeHit.SqrFlatDistance(nearest.position, point) > maxDistance * maxDistance)
+            if (nearest.node == null || FlatMath.SqrDistance(nearest.position, point) > maxDistance * maxDistance)
                 return false;
             snapped = nearest.position;
             return true;

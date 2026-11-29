@@ -10,11 +10,11 @@ using MB13.Aipocalypse.Core.HandSystem;
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.PlayerSystem.Needs;
-using MB13.Aipocalypse.Core.SpawnSystem;
 using MB13.Aipocalypse.Core.Stats;
 using MB13.Aipocalypse.Core.SurfaceSystem;
 using MB13.Aipocalypse.Core.TimeSystem;
 using MB13.Aipocalypse.Core.WeaponSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Input;
 using MessagePipe;
 using Sirenix.OdinInspector;
@@ -93,6 +93,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public PlayerLooting Looting => _looting;
         public PlayerEffects Effects => _effects;
         public PlayerNeeds Needs => _needs;
+
+        public T Part<T>() where T : class => _interactor as T ?? _repair as T ?? _whistle as T ?? _looting as T ?? _effects as T ?? _needs as T;
         public CarryLoad Load { get; private set; }
         public int LoadRefusals { get; private set; }
         public float Darkness => _darkness != null ? Mathf.Max(0f, _darkness.Weight) : 0f;

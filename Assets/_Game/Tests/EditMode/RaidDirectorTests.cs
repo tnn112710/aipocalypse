@@ -4,6 +4,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RaidSystem;
+using MB13.Aipocalypse.Core.RandomSystem;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using NUnit.Framework;
@@ -49,6 +50,7 @@ namespace MB13.Aipocalypse.Tests
 
             var builder = new ContainerBuilder();
             builder.RegisterMessagePipe();
+            builder.RegisterInstance(new RandomService(1));
             builder.RegisterInstance(_clockSettings);
             builder.Register<WorldClock>(Lifetime.Singleton);
             builder.Register<PlayerRegistry>(Lifetime.Singleton);
@@ -136,6 +138,22 @@ namespace MB13.Aipocalypse.Tests
             Assert.AreEqual(_settings.AliveCap + _settings.CorpseHeadroom, _spawner.PreparedInstances, "room for the bodies still lying");
             Assert.AreEqual(1, _spawner.Groups.Count, "the first group spawns at once");
             Assert.AreEqual("Front", _spawner.Groups[0].Zone);
+        }
+
+        [Test]
+        public void Disabled_NoRaidNightComes_ButTheConsoleCanStartOne()
+        {
+            _settings.Enabled = false;
+            _director.Start();
+            Assert.AreEqual(0, _spawner.Prepared, "nothing to prewarm with raids off");
+
+            StartAt(1, 20f);
+            Run(2f);
+            Assert.IsFalse(_director.IsRunning);
+            Assert.AreEqual(0, _starts.Count);
+
+            _director.StartNow();
+            Assert.IsTrue(_director.IsRunning, "raid.start still runs one");
         }
 
         [Test]

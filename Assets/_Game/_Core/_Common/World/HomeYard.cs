@@ -1,10 +1,10 @@
 using UnityEngine;
 
-namespace MB13.Aipocalypse.Core.RobotSystem
+namespace MB13.Aipocalypse.Core.World
 {
-    // Scene component: the fenced home yard the robots never leave, as a box seen from above (this object's position and
-    // turn; scale ignored). Whistled from outside, a robot comes to the nearest point inside it.
-    public sealed class RobotYard : MonoBehaviour
+    // Scene component: the fenced home yard, as a box seen from above (this object's position and turn; scale ignored). The
+    // robots never leave it (whistled from outside, a robot comes to the nearest point inside); the dog counts it as home.
+    public sealed class HomeYard : MonoBehaviour
     {
         [SerializeField, Tooltip("Half the yard's width (x) and depth (z), in this object's space (m)")] Vector3 _halfSize = new(17f, 2f, 13.5f);
 

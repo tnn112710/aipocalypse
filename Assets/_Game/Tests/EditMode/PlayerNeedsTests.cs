@@ -217,8 +217,8 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void Advance_OneLargeStepMatchesManySmallSteps()
         {
-            var small = new PlayerNeeds(_settings, new StatModifiers(), new Health(100f), new Stamina(100f, 1f, 0.3f));
-            var smallHealth = (Health)small.Meter(PlayerMeterId.Health);
+            var smallHealth = new Health(100f);
+            var small = new PlayerNeeds(_settings, new StatModifiers(), smallHealth, new Stamina(100f, 1f, 0.3f));
             _needs.Hunger.Set(20f);
             small.Hunger.Set(20f);
             _needs.Tick(1f);
@@ -295,13 +295,12 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
-        public void Meter_CoversEveryPlayerMeterId()
+        public void Need_CoversEveryNeedId()
         {
             foreach (PlayerMeterId id in Enum.GetValues(typeof(PlayerMeterId)))
-                Assert.IsNotNull(_needs.Meter(id), id.ToString());
-            Assert.AreSame(_health, _needs.Meter(PlayerMeterId.Health));
-            Assert.AreSame(_stamina, _needs.Meter(PlayerMeterId.Stamina));
-            Assert.AreSame(_needs.Thirst, _needs.Meter(PlayerMeterId.Thirst));
+                if (id is not (PlayerMeterId.Health or PlayerMeterId.Stamina))
+                    Assert.IsNotNull(_needs.Need(id), id.ToString());
+            Assert.AreSame(_needs.Thirst, _needs.Need(PlayerMeterId.Thirst));
         }
 
         [Test]

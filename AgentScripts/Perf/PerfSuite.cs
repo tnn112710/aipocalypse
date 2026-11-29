@@ -17,6 +17,7 @@ using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.WeaponSystem;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using Unity.Profiling;
@@ -102,7 +103,7 @@ public static class PerfSuite
         using var frozen = new FrozenClock(hour);
         await Seconds(4f);
         var pen = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.AnimalSystem.AnimalPen>();
-        var yard = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.RobotSystem.RobotYard>();
+        var yard = Object.FindAnyObjectByType<MB13.Aipocalypse.Core.World.HomeYard>();
         Vector3 toPen = Vector3.ProjectOnPlane(pen.transform.position - yard.transform.position, Vector3.up).normalized;
         Vector3 at = pen.transform.position - toPen * 14f;
         Teleport(Player, Ground(at.x, at.z), Quaternion.LookRotation(toPen).eulerAngles.y, 0f);

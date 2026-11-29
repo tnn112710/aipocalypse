@@ -45,7 +45,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     if (sounds == null)
                         continue;
                     float range = sounds.FootstepRange;
-                    bool audible = player != null && MeleeHit.SqrFlatDistance(_enemies[i].transform.position, listener) <= range * range;
+                    bool audible = player != null && FlatMath.SqrDistance(_enemies[i].transform.position, listener) <= range * range;
                     if (!voice.Walk(audible) || _allowance < 1f)
                         continue;
                     _allowance -= 1f;

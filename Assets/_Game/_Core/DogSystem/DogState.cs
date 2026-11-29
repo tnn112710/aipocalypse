@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using MB13.Aipocalypse.Core.RobotSystem;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.DogSystem
@@ -16,8 +15,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         public const float SadTime = 6f;
 
         readonly DogSettings _settings;
-        readonly RobotStreak _whistles = new(8);
-        float _annoyedUntil = float.NegativeInfinity;
+        readonly SpamGuard _whistles = new();
         float _nextHeadTilt;
         float _calledAt = float.NaN;
         float _petAt = float.NegativeInfinity;
@@ -281,7 +279,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             return true;
         }
 
-        public bool Annoyed(float now) => now < _annoyedUntil;
+        public bool Annoyed(float now) => _whistles.Annoyed(now);
 
         // A plain whistle. Spam (SpamWhistles within SpamWindow) annoys it for AnnoyedTime; whistles in a fight never count.
         public DogWhistle Whistle(float now, bool inFight)
@@ -290,11 +288,9 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 return DogWhistle.Ignored;
             if (inFight)
                 return DogWhistle.Come;
-            if (_whistles.Add(now, _settings.SpamWindow) < _settings.SpamWhistles)
-                return DogWhistle.Come;
-            _whistles.Clear();
-            _annoyedUntil = now + _settings.AnnoyedTime;
-            return DogWhistle.Annoyed;
+            return _whistles.Press(now, _settings.SpamWhistles, _settings.SpamWindow, _settings.AnnoyedTime) == SpamResult.Annoyed
+                ? DogWhistle.Annoyed
+                : DogWhistle.Come;
         }
 
         public void Pet(float now)
@@ -302,8 +298,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _petAt = now;
             _petArrived = false;
             _sadUntil = float.NegativeInfinity;
-            _annoyedUntil = float.NegativeInfinity;
-            _whistles.Clear();
+            _whistles.Reset();
         }
 
         // Sitting where it was called to: done once the player comes to it, or after CallWait.
@@ -332,9 +327,8 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             Order = DogOrder.Follow;
             StayPoint = default;
-            _annoyedUntil = float.NegativeInfinity;
             _nextHeadTilt = 0f;
-            _whistles.Clear();
+            _whistles.Reset();
             _calledAt = float.NaN;
             _petAt = float.NegativeInfinity;
             _sadUntil = float.NegativeInfinity;

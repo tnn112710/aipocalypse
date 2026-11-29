@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using MB13.Aipocalypse.Core.HandSystem;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.EquipmentSystem
@@ -12,8 +11,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
         readonly List<Renderer> _renderers = new();
 
         public ItemInstance Item { get; private set; }
-        // Where the first-person hands hold this item; null = no hands.
-        public ItemHands Hands { get; private set; }
         protected IEquipmentOwner Owner { get; private set; }
 
         public virtual ViewKick ViewKick => default;
@@ -50,7 +47,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
         {
             Item = item;
             Owner = owner;
-            Hands = GetComponent<ItemHands>();
             RefreshRenderers();
             OnBound();
         }

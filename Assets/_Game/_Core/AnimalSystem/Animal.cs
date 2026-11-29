@@ -4,6 +4,7 @@ using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.LocalizationSystem;
+using MB13.Aipocalypse.Core.World;
 using Opsive.BehaviorDesigner.Runtime;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -16,7 +17,7 @@ namespace MB13.Aipocalypse.Core.AnimalSystem
     // The interact key sends it home or lets it out again (after the bell: speeds it up); the Collect key takes its Tokens.
     [RequireComponent(typeof(BehaviorTree), typeof(EnemyMover))]
     [DisallowMultipleComponent]
-    public sealed class Animal : MonoBehaviour, IInteractable, ICollectInteractable
+    public sealed class Animal : MonoBehaviour, IInteractable, ICollectInteractable, IHerdAnimal
     {
         static readonly LocalizedString SendHomeVerb = Loc.Interaction("verb.send_home");
         static readonly LocalizedString LetOutVerb = Loc.Interaction("verb.let_out");
@@ -53,6 +54,9 @@ namespace MB13.Aipocalypse.Core.AnimalSystem
         int _ownVersion;
 
         public AnimalDefinition Definition => _definition;
+        Transform IHerdAnimal.Transform => transform;
+        float IHerdAnimal.Speed => Mover != null ? Mover.Velocity.magnitude : 0f;
+        bool IHerdAnimal.ChasedByDog => _definition != null && _definition.ChasedByDog;
         public AnimalHerd Herd { get; private set; }
         public EnemyMover Mover { get; private set; }
         public BehaviorTree Tree { get; private set; }

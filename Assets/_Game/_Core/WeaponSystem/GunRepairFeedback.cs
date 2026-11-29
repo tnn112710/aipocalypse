@@ -1,6 +1,5 @@
 using MB13.Aipocalypse.Core.AudioSystem;
 using MB13.Aipocalypse.Core.EquipmentSystem;
-using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.QuickTimeSystem;
 using Ami.BroAudio;
 using MessagePipe;
@@ -17,12 +16,11 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         readonly IPublisher<GunJamBeat> _beats;
         readonly IPublisher<GunRepairCompleted> _completed;
         readonly IEquipmentOwner _owner;
-        readonly ItemInstance _item;
         // Seconds until the "action snaps home" sound after a QTE success; negative = none due.
         float _mechanismIn = -1f;
 
         public GunRepairFeedback(GunDefinition definition, AudioService audio, GunJoltPlayer jolt, IPublisher<GunJamBeat> beats,
-            IPublisher<GunRepairCompleted> completed, IEquipmentOwner owner, ItemInstance item)
+            IPublisher<GunRepairCompleted> completed, IEquipmentOwner owner)
         {
             _definition = definition;
             _audio = audio;
@@ -30,7 +28,6 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             _beats = beats;
             _completed = completed;
             _owner = owner;
-            _item = item;
         }
 
         RepairFeedbackSettings Feedback => _definition.Jam.Feedback;
@@ -89,7 +86,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             }
             else if (feedback != null)
                 Play(feedback.NaturalSound);
-            _completed?.Publish(new GunRepairCompleted(_owner, _item, qteSuccess));
+            _completed?.Publish(new GunRepairCompleted(_owner, qteSuccess));
         }
 
         public void Tick(float deltaTime)
@@ -104,7 +101,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
 
         public void Reset() => _mechanismIn = -1f;
 
-        void Beat(GunJamBeatKind kind) => _beats?.Publish(new GunJamBeat(_owner, _item, kind));
+        void Beat(GunJamBeatKind kind) => _beats?.Publish(new GunJamBeat(_owner, kind));
 
         void Play(SoundID sound) => _audio?.Play(sound, _definition.Sounds.Volume);
     }

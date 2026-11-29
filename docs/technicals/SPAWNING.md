@@ -6,7 +6,6 @@ How anything comes into play at runtime and leaves again: enemies, raid waves, a
 WHEN   drivers ──────── RaidDirector (waves) · PopulationDirector (SpawnArea, open world) · console · your system
           │ SpawnRequest
 WHAT   SpawnCard ─────── prefab variants by weight, group size, placement, category   (EnemySpawnCard adds the arrival cue)
-       SpawnSquad ────── mixed group in slot order (leader first) + formation
        SpawnTable ────── cards by weight, day phase, day range, max alive, "nothing" weight
 WHERE  ISpawnArea ────── SpawnZone (arc / ring or hand-placed points in the scene) · RingArea (code) · or a plain point
        SpawnPointPicker  samples the area → SpawnPlacer (ground / navmesh / air / water) → SpawnVisibility (out of view)
@@ -48,8 +47,7 @@ SpawnHandle raiders = _spawns.Spawn(SpawnRequest.Group(goblinCard, frontZone, 6)
 // In a formation, round a point, facing the player:
 _spawns.Spawn(SpawnRequest.At(goblinCard, point, 7).With(wedge).Facing(player.position - point));
 
-// A mixed squad (leader first), or a pick from a table by the clock:
-_spawns.Spawn(SpawnRequest.Of(shamanSquad, campZone));
+// A pick from a table by the clock:
 _spawns.Spawn(SpawnRequest.From(nightTable, SpawnConditions.Of(clock), new RingArea(camp, 20f, 60f)));
 
 // Following and ending it:
@@ -91,7 +89,7 @@ Same path, different card settings:
 - **Placement** `Ground` + `Navmesh = Ignore`, `AlignToGround` for things lying on slopes, `MaxSlope` to keep trees off cliffs, `Clearance` to keep them apart from obstacles.
 - **A burst** (coins from a chest, loot from a kill): `SpawnRequest.At(coinCard, point, 8)` with a small scatter `Formation`. Members that can't be placed are dropped unless `FallBackToAnchor` is set; turn it off on items so they don't stack.
 - **A cap per card:** `MaxAlive` limits how many of the card are alive at once from every source (areas, drops, the console). `WhenFull` says what happens at the cap: `Refuse` (the new ones aren't spawned; a group's extra members are dropped) or `RecycleOldest` (the oldest one the player can't see goes back to the pool to make room; the oldest of all when every one is seen). Use `RecycleOldest` for coins and drops. Caps count only alive instances: retired ones (picked up, a body lying) don't count.
-- **Picked up, chopped, opened:** call `Retire()`, then disable it when its animation ends. A `SpawnArea` counts it as spent and replaces it after `RespawnDelay`, so a chopped tree regrows and a picked coin respawns.
+- **Picked up, chopped, opened:** call `Retire()`, then disable it when its animation ends (`WorldItem.Collect` does this for a pooled pickup: the Tokens of a kill's burst, taken with `SpawnService.Spawn(prefab, position, rotation)` and given their item by `WorldItem.Hold`). A `SpawnArea` counts it as spent and replaces it after `RespawnDelay`, so a chopped tree regrows and a picked coin respawns.
 - **Dense static scenery** (forests, grass) stays with the map generator, MicroVerse and GPU Instancer. Use spawning for the few interactive ones.
 
 ### Open-world population (SpawnArea)
@@ -137,7 +135,7 @@ Birds and fish that only decorate are one `Spawnable` per flock (`Flock` + a `Fl
 
 ## Reference
 
-**Scene setup:** `SpawnInstaller` on the `GameLifetimeScope`. It holds `SpawnSystemSettings` (`Data/Spawning/SpawnSystemSettings.asset`), the water bodies, the rivers and the collected areas. `EnemyInstaller`, `RaidInstaller` and `AmbientInstaller` require it. The navmesh comes from `EnemyInstaller` through `INavmeshQuery` (`EnemyNavigation`). Without it, `Require` points can't be placed and `Prefer` points stay on the ground.
+**Scene setup:** `SpawnInstaller` on the `GameLifetimeScope`. It holds `SpawnSystemSettings` (`Data/Spawning/SpawnSystemSettings.asset`), the water bodies, the rivers and the collected areas. `RaidInstaller` and `AmbientInstaller` require it (`EnemyInstaller` doesn't: scene-placed enemies need no pool; spawning enemies does). The navmesh comes from `NavigationInstaller` through `INavmeshQuery` (`NavmeshQuery`). Without it, `Require` points can't be placed and `Prefer` points stay on the ground.
 
 **Lifecycle:** `Pooled` → (prewarm: `Warming` one frame) → `Active` (counted) → `Leaving` (withdrawn, not counted, despawns once unseen) or `Retired` (dead or used up, not counted, lies until it disables) → `Pooled`. `Spawnable.Life` counts lives, so a handle never mistakes a reused instance for its own.
 

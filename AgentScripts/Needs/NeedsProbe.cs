@@ -40,7 +40,7 @@ public static class NeedsProbe
     // Reads the clock's shown text every frame for `seconds` and lists each distinct reading (sanity's lies show as wrong times).
     public static async System.Threading.Tasks.Task<string> WatchClock(float seconds = 20f)
     {
-        var clock = UnityEngine.Object.FindAnyObjectByType<MB13.Aipocalypse.Core.UI.ClockHud>();
+        var clock = UnityEngine.Object.FindAnyObjectByType<MB13.Aipocalypse.Core.WorldTimeSystem.ClockHud>();
         if (clock == null)
             return "no ClockHud";
         var seen = new System.Collections.Generic.Dictionary<string, int>();
@@ -85,16 +85,16 @@ public static class NeedsProbe
         if (player == null)
             return log.Append("no player").ToString();
         log.AppendLine($"health {player.Health.Current:0.#}/{player.Health.Max:0.#}, stamina {player.Stamina.Current:0.#}/{player.Stamina.Max:0.#}");
-        if (player.Needs == null)
+        if (player.Part<PlayerNeeds>() == null)
             return log.Append("needs off").ToString();
-        log.AppendLine($"hunger {player.Needs.Hunger.Current:0.##}/{player.Needs.Hunger.Max:0} ({player.Needs.Hunger.Severity}), " +
-            $"thirst {player.Needs.Thirst.Current:0.##}/{player.Needs.Thirst.Max:0} ({player.Needs.Thirst.Severity}), " +
-            $"sanity {player.Needs.Sanity.Current:0.##}/{player.Needs.Sanity.Max:0} ({player.Needs.Sanity.Severity}), " +
-            $"awake {player.Needs.HoursAwake:0.##} h, frozen {player.Needs.Frozen}");
+        log.AppendLine($"hunger {player.Part<PlayerNeeds>().Hunger.Current:0.##}/{player.Part<PlayerNeeds>().Hunger.Max:0} ({player.Part<PlayerNeeds>().Hunger.Severity}), " +
+            $"thirst {player.Part<PlayerNeeds>().Thirst.Current:0.##}/{player.Part<PlayerNeeds>().Thirst.Max:0} ({player.Part<PlayerNeeds>().Thirst.Severity}), " +
+            $"sanity {player.Part<PlayerNeeds>().Sanity.Current:0.##}/{player.Part<PlayerNeeds>().Sanity.Max:0} ({player.Part<PlayerNeeds>().Sanity.Severity}), " +
+            $"awake {player.Part<PlayerNeeds>().HoursAwake:0.##} h, frozen {player.Part<PlayerNeeds>().Frozen}");
         if (container.TryResolve(out NeedsTicker ticker))
         {
             SanityInput input = ticker.Exposure(player);
-            float rate = SanityExposure.RatePerHour(input, player.Needs.HoursAwake, player.Needs.Settings.SanityRules, player.Needs.Sanity.Settings.BaseMax);
+            float rate = SanityExposure.RatePerHour(input, player.Part<PlayerNeeds>().HoursAwake, player.Part<PlayerNeeds>().Settings.SanityRules, player.Part<PlayerNeeds>().Sanity.Settings.BaseMax);
             log.AppendLine($"sanity exposure: darkness {input.Darkness:0.##}, outside light {input.DistanceOutsideLight:0.#} m, in light {input.InLight}, " +
                 $"comfort {input.NearComfort} → {rate:+0.##;-0.##;0} / game h; player at {player.Transform.position}");
         }

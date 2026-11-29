@@ -442,37 +442,6 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
-        public void PickUp_QuickUseItem_IsStored_NotUsedOrSelected()
-        {
-            Equipment equipment = HoldingRifle();
-            int used = 0;
-            equipment.QuickUseRequested += _ => used++;
-            ItemInstance bandage = Bandage();
-
-            Assert.IsTrue(equipment.TryPickUp(bandage, out _));
-
-            Assert.AreSame(bandage, equipment.Hotbar[1]);
-            Assert.AreEqual(0, used);
-            Assert.AreEqual(0, equipment.SelectedIndex);
-            Assert.AreSame(_rifle, equipment.Switcher.Target);
-        }
-
-        [Test]
-        public void Select_QuickUseItem_AsksForAUse_AndKeepsTheHands()
-        {
-            Equipment equipment = HoldingRifle();
-            ItemInstance bandage = Bandage();
-            equipment.TryPickUp(bandage, out _);
-            ItemInstance used = null;
-            equipment.QuickUseRequested += item => used = item;
-
-            Assert.IsTrue(equipment.Select(1));
-
-            Assert.AreSame(bandage, used);
-            Assert.AreEqual(0, equipment.SelectedIndex);
-        }
-
-        [Test]
         public void PickUp_SameConsumable_MergesOntoTheCarriedStack()
         {
             Equipment equipment = HoldingRifle();
@@ -486,19 +455,6 @@ namespace MB13.Aipocalypse.Tests
             Assert.AreEqual(2, bandage.Count);
             Assert.IsTrue(second.IsEmpty);
             Assert.IsNull(equipment.Hotbar[2]);
-        }
-
-        [Test]
-        public void Consume_TheLastOfAStack_LeavesTheHotbar()
-        {
-            Equipment equipment = HoldingRifle();
-            ItemInstance bandage = Bandage();
-            equipment.TryPickUp(bandage, out _);
-
-            Assert.IsTrue(equipment.Consume(bandage));
-
-            Assert.Less(equipment.Hotbar.IndexOf(bandage), 0);
-            Assert.IsFalse(equipment.Consume(bandage), "nothing left to use");
         }
     }
 }

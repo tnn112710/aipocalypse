@@ -21,6 +21,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float SenseInterval = 0.2f;
         const float KeepSightSlack = 1.5f;
         const string EliteStream = "elites";
+        // Each life's stand-off distance and speed: replayable from the game's seed (timing jitter stays on UnityEngine.Random).
+        const string RollStream = "enemies";
 
         [SerializeField, Tooltip("This enemy's kind: Content/Enemies/<Name>/<Name>.asset")] EnemyDefinition _definition;
 
@@ -31,6 +33,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         AttackSlots _slots;
         DamageService _damage;
         RandomService _random;
+        RandomStream _rolls;
         ProjectileSystem _projectiles;
         // This life's distance to throw from; 0 = not picked yet.
         float _standOff;
@@ -133,6 +136,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _slots = slots;
             _damage = damage;
             _random = random;
+            _rolls = random?.Stream(RollStream);
             Voice = new EnemyVoice(audio, transform);
             resolver.TryResolve(out _grassBending);
             resolver.TryResolve(out _projectiles);
@@ -277,7 +281,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool Retaliating => _retaliate != null;
 
         public static bool KeepsRetaliating(Vector3 self, Vector3 target, float reach, float now, float until, bool targetable) =>
-            targetable && now < until && MeleeHit.SqrFlatDistance(self, target) <= reach * reach;
+            targetable && now < until && FlatMath.SqrDistance(self, target) <= reach * reach;
 
         // Picks what to hunt (TargetSelector) every RetargetInterval, or at once when the current one can't be targeted any more,
         // a barrier started or stopped blocking (a gap opened: TargetSelector decides who goes through and who keeps breaking),
@@ -287,6 +291,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             MeleeSettings melee = _definition.Melee;
             if (melee == null)
                 return Target = null;
+            // Withdrawn (a raid's dawn): it stops fighting and wanders until SpawnService takes it out of sight.
+            if (Spawnable != null && Spawnable.State == SpawnState.Leaving)
+            {
+                _retaliate = null;
+                return Target = null;
+            }
             if (_retaliate != null)
             {
                 if (KeepsRetaliating(transform.position, _retaliate.Transform.position, _retaliateReach, Time.time, _retaliateUntil, _retaliate.IsTargetable))
@@ -303,7 +313,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             ITargetable objective = _orders.Objective == TargetKind.Farm ? _targetRegistry.Farm : null;
             ITargetable choice = _targets.Choose(this, transform.position, _definition.Targets, _target, rules, _awareness.Alerted, objective);
             if (choice != null && ReferenceEquals(choice, objective)
-                && MeleeHit.SqrFlatDistance(transform.position, choice.Transform.position) <= melee.ObjectiveRadius * melee.ObjectiveRadius)
+                && FlatMath.SqrDistance(transform.position, choice.Transform.position) <= melee.ObjectiveRadius * melee.ObjectiveRadius)
             {
                 if (_target != null)
                     Mover.Rehome();
@@ -321,11 +331,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Ranged kinds: where a throw leaves from.
         public Vector3 LaunchPoint => Animation != null ? Animation.LaunchPoint : transform.position + Vector3.up * 1.2f;
 
+        // 0..1 from the "enemies" stream (UnityEngine.Random only in tests that build a brain without the service).
+        float Roll() => _rolls != null ? _rolls.Value : Random.value;
+
         // Metres from its target this life throws from: its own pick inside the kind's band, so a group doesn't line up.
         public float StandOff(RangedSettings ranged)
         {
             if (_standOff <= 0f)
-                _standOff = Random.Range(ranged.StandOff.x, ranged.StandOff.y);
+                _standOff = Mathf.Lerp(ranged.StandOff.x, ranged.StandOff.y, Roll());
             return _standOff;
         }
 
@@ -355,7 +368,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 float range = _definition.SpotRange * (_awareness.Alerted ? KeepSightSlack : 1f);
                 Vector3 point = player.Transform.position + Vector3.up * EnemySight.TargetHeight;
-                sees = _definition.SpotRange <= 0f || (MeleeHit.SqrFlatDistance(transform.position, point) <= range * range
+                sees = _definition.SpotRange <= 0f || (FlatMath.SqrDistance(transform.position, point) <= range * range
                     && EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, player.Transform));
             }
             int change = _awareness.Sense(sees, now, _definition.LoseSightTime);
@@ -376,7 +389,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 EnemyBrain other = _registry[i];
                 if (other != this && !other.IsDead && !other.Alerted
-                    && MeleeHit.SqrFlatDistance(transform.position, other.transform.position) <= radius * radius)
+                    && FlatMath.SqrDistance(transform.position, other.transform.position) <= radius * radius)
                     other.Notice(false);
             }
         }
@@ -461,7 +474,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _eyes.SetMaterial(null);
             Stats = new EnemyStats(_definition);
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this,
-                multiply: CrowdSpread.SpeedFactor(_definition.SpeedVariance, Random.value)));
+                multiply: CrowdSpread.SpeedFactor(_definition.SpeedVariance, Roll())));
             if (_definition.Elite != null && _random != null && _random.Stream(EliteStream).Chance(_definition.Elite.Chance))
                 MakeElite(_definition.Elite);
             // A fresh instance takes its orders before Start activates it (pooled ones get them after, in OnSpawned).

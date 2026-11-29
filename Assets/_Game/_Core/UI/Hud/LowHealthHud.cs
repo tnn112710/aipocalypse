@@ -36,11 +36,6 @@ namespace MB13.Aipocalypse.Core.UI
 
         void Awake()
         {
-            if (_style == null)
-            {
-                Debug.LogWarning($"{name}: no LowHealthStyle assigned; using defaults.", this);
-                _style = ScriptableObject.CreateInstance<LowHealthStyle>();
-            }
             _vignette.enabled = false;
         }
 

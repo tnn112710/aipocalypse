@@ -3,6 +3,7 @@ using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Effects;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.RandomSystem;
+using MB13.Aipocalypse.Core.SpawnSystem;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using VContainer;
@@ -27,6 +28,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         readonly List<ItemInstance> _lootRoll = new();
         EnemyBodyManager _manager;
         EffectPool _effects;
+        SpawnService _spawns;
         EnemySystemSettings _system;
         RandomStream _lootRandom;
         EnemyBrain _brain;
@@ -51,8 +53,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         internal bool Tracked { get; set; }
 
         [Inject]
-        void Construct(EnemyBodyManager manager, EnemySystemSettings settings, EffectPool effects, RandomService random)
+        void Construct(EnemyBodyManager manager, EnemySystemSettings settings, EffectPool effects, RandomService random, IObjectResolver resolver)
         {
+            // Optional: without the scene's SpawnService a loot burst instantiates its pickups.
+            resolver.TryResolve(out _spawns);
             _manager = manager;
             _effects = effects;
             _system = settings;
@@ -226,13 +230,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 {
                     int share = Mathf.CeilToInt(left / (float)piece);
                     left -= share;
-                    WorldItem pickup = WorldItem.Spawn(definition.CreateInstance(share), from, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), null);
+                    WorldItem pickup = SpawnPickup(definition.CreateInstance(share), from, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
                     if (pickup == null)
                         continue;
                     Vector2 side = Random.insideUnitCircle * _system.LootBurstSpeed;
                     pickup.Throw(new Vector3(side.x, _system.LootBurstLift * Random.Range(0.7f, 1.1f), side.y));
                 }
             }
+        }
+
+        // From SpawnService's pool when the pickup prefab is a Spawnable (Tokens), so a big kill doesn't instantiate a burst.
+        WorldItem SpawnPickup(ItemInstance item, Vector3 position, Quaternion rotation)
+        {
+            if (_spawns == null || !item.Definition.Prefab.TryGetComponent(out Spawnable pooled))
+                return WorldItem.Spawn(item, position, rotation, null);
+            Spawnable spawned = _spawns.Spawn(pooled, position, rotation);
+            WorldItem pickup = spawned != null ? spawned.GetComponent<WorldItem>() : null;
+            pickup?.Hold(item);
+            return pickup;
         }
 
         // The cap or dawn took its loot: it sinks now.

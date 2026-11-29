@@ -8,7 +8,9 @@ namespace MB13.Aipocalypse.Core.RaidSystem
     [CreateAssetMenu(fileName = "RaidSettings", menuName = "Aipocalypse/Raids/Raid Settings")]
     public sealed class RaidSettings : ScriptableObject
     {
-        [Header("Night"), Range(0f, 24f), Tooltip("Hour a raid night starts")] public float StartHour = 20f;
+        [Header("Night"), Tooltip("Off: no raid night comes (the console's raid.start still runs one, and a death still costs its hours)")]
+        public bool Enabled = true;
+        [Range(0f, 24f), Tooltip("Hour a raid night starts")] public float StartHour = 20f;
         [Range(0f, 24f), Tooltip("Hour the night ends: raiders still alive despawn out of sight")] public float DawnHour = 6f;
         [Min(1), Tooltip("Most raiders alive at once; groups wait while it's reached")] public int AliveCap = 12;
         [Min(0), Tooltip("Enemies prewarmed beyond AliveCap: the dead keep theirs while their bodies lie (CorpseTime + SinkTime, or " +

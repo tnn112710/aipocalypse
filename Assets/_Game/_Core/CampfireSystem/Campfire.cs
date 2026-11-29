@@ -360,8 +360,12 @@ namespace MB13.Aipocalypse.Core.CampfireSystem
 
         // ---------------------------------------------------------------- interaction
 
+        // Not injected (no CampfireInstaller in the scene): a prop that offers nothing.
         public bool TryGetPrompt(GameObject actor, out InteractionPrompt prompt)
         {
+            prompt = default;
+            if (_registry == null)
+                return false;
             Inventory inventory = actor.TryGetComponent(out IEquipmentOwner owner) ? owner.Equipment?.Inventory : null;
             CampfireAction action = ActionFor(inventory);
             LocalizedString verb;
@@ -394,7 +398,7 @@ namespace MB13.Aipocalypse.Core.CampfireSystem
         public bool TryGetHoldPrompt(GameObject actor, out InteractionPrompt prompt)
         {
             prompt = default;
-            if (!Fuel.Lit)
+            if (_registry == null || !Fuel.Lit)
                 return false;
             prompt = new InteractionPrompt(PutOutVerb.Text(), FireTarget.Text());
             return true;

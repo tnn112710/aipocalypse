@@ -1,10 +1,12 @@
 using System;
 using MB13.Aipocalypse.Core.AudioSystem;
+using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RaidSystem;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MB13.Aipocalypse.Input;
+using MessagePipe;
 using UnityEngine;
 using UnityEngine.Localization;
 using VContainer;
@@ -42,6 +44,7 @@ namespace MB13.Aipocalypse.Core.SleepSystem
         readonly RaidSettings _raidSettings;
         readonly IRaidSchedule _schedule;
         readonly Func<int, bool> _raidDue;
+        readonly IPublisher<SleepStageChanged> _stageChanged;
 
         Bed _bed;
         IPlayer _player;
@@ -49,12 +52,14 @@ namespace MB13.Aipocalypse.Core.SleepSystem
         float _stageTime;
         bool _skipStarted;
 
-        public SleepService(SleepSettings settings, WorldClock clock, InputService input, AudioService audio, IObjectResolver resolver)
+        public SleepService(SleepSettings settings, WorldClock clock, InputService input, AudioService audio,
+            IPublisher<SleepStageChanged> stageChanged, IObjectResolver resolver)
         {
             _settings = settings;
             _clock = clock;
             _input = input;
             _audio = audio;
+            _stageChanged = stageChanged;
             // Raids are optional: without them nothing limits a sleep.
             if (resolver.TryResolve(out _raids))
             {
@@ -84,7 +89,7 @@ namespace MB13.Aipocalypse.Core.SleepSystem
         // When the player could wake if they went to bed now.
         public SleepWindow CurrentWindow()
         {
-            SleepRaids? raids = _raids != null && _raidSettings != null
+            SleepRaids? raids = _raids != null && _raidSettings != null && (_raidSettings.Enabled || _raids.IsRunning)
                 ? new SleepRaids(_raids.IsRunning, _raidSettings.StartHour, _raidSettings.DawnHour, _raidDue)
                 : null;
             return SleepRules.Window(_clock.Now, _settings.MinHours, _settings.MaxHours, _settings.WakeBeforeRaid, raids);
@@ -149,13 +154,15 @@ namespace MB13.Aipocalypse.Core.SleepSystem
 
         public void Tick()
         {
-            if (Stage == SleepStage.None || Stage == SleepStage.Choosing)
+            if (Stage == SleepStage.None)
                 return;
             if (_player == null || _player.IsDead || _bed == null)
             {
                 End();
                 return;
             }
+            if (Stage == SleepStage.Choosing)
+                return;
 
             _stageTime += Time.deltaTime;
             switch (Stage)
@@ -191,7 +198,9 @@ namespace MB13.Aipocalypse.Core.SleepSystem
             }
         }
 
-        public void Dispose() => End();
+        // Only the input: on a scene unload the player may already be destroyed, so End's teleport would throw and stop the
+        // scope's other services from disposing.
+        public void Dispose() => _input.ReleaseUI(this);
 
         // Back to nothing from any stage: the player stands where the get-up ends (beside the bed) and has the camera back.
         void End()
@@ -247,6 +256,7 @@ namespace MB13.Aipocalypse.Core.SleepSystem
             Stage = stage;
             _stageTime = 0f;
             _skipStarted = false;
+            _stageChanged.Publish(new SleepStageChanged(stage == SleepStage.Asleep, stage == SleepStage.Waking));
         }
     }
 }

@@ -7,8 +7,8 @@ using UnityEngine.Localization;
 namespace MB13.Aipocalypse.Core.EquipmentSystem
 {
     // The player's Inventory plus what's in the hands: which hotbar slot is selected (each slot has a key) and keeping the
-    // switcher's target in sync with it. What a key does comes from the item (ItemDefinition.Selecting): hold it, or ask for
-    // a quick use. Picking up from the world goes through here so the HUD hears about it.
+    // switcher's target in sync with it. What a key does comes from the item (ItemDefinition.Selecting): hold it, or nothing.
+    // Picking up from the world goes through here so the HUD hears about it.
     public sealed class Equipment : IDisposable
     {
         readonly Func<ItemInstance, bool> _canSelect = CanHold;
@@ -18,8 +18,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
 
         // previous index, new index; -1 = nothing selected
         public event Action<int, int> SelectionChanged;
-        // A quick-use item's key was pressed; whoever uses it calls Consume. The hands don't change.
-        public event Action<ItemInstance> QuickUseRequested;
         // Taken from the world: which item and how many.
         public event Action<ItemDefinition, int> PickedUp;
         // Some or all of a world item didn't fit.
@@ -79,11 +77,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
             ItemInstance item = Hotbar[index];
             if (item == null)
                 return false;
-            if (item.Definition.Selecting == SelectBehaviour.QuickUse)
-            {
-                QuickUseRequested?.Invoke(item);
-                return true;
-            }
             if (!CanHold(item))
                 return false;
 
@@ -167,9 +160,6 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
             int index = Switcher.Held != null && !Switcher.Held.Locked ? Hotbar.IndexOf(Switcher.Held) : -1;
             return index >= 0 ? Hotbar.Remove(index) : null;
         }
-
-        // Uses up `amount` of a carried item; a stack that runs out leaves its slot.
-        public bool Consume(ItemInstance item, int amount = 1) => item != null && item.Consume(amount);
 
         static bool CanHold(ItemInstance item) => item.Definition.Selecting == SelectBehaviour.Hold;
 

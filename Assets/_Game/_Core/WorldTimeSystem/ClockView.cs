@@ -1,11 +1,12 @@
 using MB13.Aipocalypse.Core.LocalizationSystem;
+using MB13.Aipocalypse.Core.UI;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.UI;
 
-namespace MB13.Aipocalypse.Core.UI
+namespace MB13.Aipocalypse.Core.WorldTimeSystem
 {
     // Digital clock as in Escape from Duckov: a big "HH:MM" with two small lines beside it (phase, day). Knows nothing about time.
     public sealed class ClockView : MonoBehaviour

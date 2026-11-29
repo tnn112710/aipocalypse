@@ -12,6 +12,7 @@ using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.RobotSystem;
 using MB13.Aipocalypse.Core.SaveSystem;
 using MB13.Aipocalypse.Core.UI;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using Pathfinding;
@@ -135,7 +136,7 @@ public static class DogPlayCheck
     public static async Task<string> Fence(float outside)
     {
         Dog dog = Dog;
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Scope.Resolve<DogManager>().Order(dog, DogOrder.Follow);
         Vector3 inside = Ground(Yard(-12f, 0f));
         PlacePlayer(inside, inside + YardRight);
@@ -160,7 +161,7 @@ public static class DogPlayCheck
     public static async Task<string> Scramble(float ix, float iz, float ox, float oz)
     {
         Dog dog = Dog;
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Scope.Resolve<DogManager>().Order(dog, DogOrder.Follow);
         Vector3 inside = Yard(ix, iz);
         Vector3 beyond = Yard(ox, oz);
@@ -192,7 +193,7 @@ public static class DogPlayCheck
     {
         Dog dog = Dog;
         DogRoster roster = Scope.Resolve<DogRoster>();
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         Scope.Resolve<DogManager>().Order(dog, DogOrder.Follow);
         DogLinkInfo gap = roster.Crossings.FirstOrDefault(c => !c.Standing);
         if (gap == null)
@@ -580,7 +581,7 @@ public static class DogPlayCheck
     public static async Task<string> Swim(float radius)
     {
         Dog dog = Dog;
-        var water = Scope.Resolve<MB13.Aipocalypse.Core.SpawnSystem.IWaterLevel>();
+        var water = Scope.Resolve<MB13.Aipocalypse.Core.World.IWaterLevel>();
         Vector3 center = Yard(0f, 0f);
         Vector3 spot = default;
         bool found = false;
@@ -874,9 +875,9 @@ public static class DogPlayCheck
             return "FAIL warn interrupted: no goblin";
         goblin.Mover.Teleport(Player.transform.position + YardRight * 18f);
         float giveUp = Time.realtimeSinceStartup + 7f;
-        while (!manager.Warning && Time.realtimeSinceStartup < giveUp)
+        while (!manager.Fight.Warning && Time.realtimeSinceStartup < giveUp)
             await Seconds(0.05f, null);
-        bool warning = manager.Warning;
+        bool warning = manager.Fight.Warning;
         await Seconds(0.3f, null);
         if (!warning)
         {
@@ -886,7 +887,7 @@ public static class DogPlayCheck
         }
         dog.State.Call(Time.time, annoyed: false);
         await Seconds(0.6f, null);
-        bool stillWarning = manager.Warning;
+        bool stillWarning = manager.Fight.Warning;
         dog.State.EndCall();
         Console("enemy.clear");
         Player.IgnoredByEnemies = false;
@@ -1105,7 +1106,7 @@ public static class DogPlayCheck
         await Seconds(trace > 0f ? trace : 8f, () =>
         {
             everInHouse |= dog.InHouse;
-            fought |= manager.TargetId >= 0;
+            fought |= manager.Fight.TargetId >= 0;
             if (trace > 0f && Time.time >= nextMark)
             {
                 nextMark = Time.time + 1f;
@@ -1166,8 +1167,8 @@ public static class DogPlayCheck
             if (Time.time >= nextMark)
             {
                 nextMark = Time.time + 0.5f;
-                manager.NearestFoe(dog, out Vector3 nf);
-                trace.Append($" [raid {dog.Roster.Raid} home {manager.AtHome(dog)} homelife {dog.InHomeLife} foes {manager.Foes.Count} target {manager.TargetId} yaw {dog.transform.eulerAngles.y:0} toFoe {Quaternion.LookRotation(Vector3.ProjectOnPlane(nf - dog.transform.position, Vector3.up)).eulerAngles.y:0} pose {dog.Pose}]");
+                manager.Fight.NearestFoe(dog, out Vector3 nf);
+                trace.Append($" [raid {dog.Roster.Raid} home {manager.AtHome(dog)} homelife {dog.InHomeLife} foes {manager.Fight.Foes.Count} target {manager.Fight.TargetId} yaw {dog.transform.eulerAngles.y:0} toFoe {Quaternion.LookRotation(Vector3.ProjectOnPlane(nf - dog.transform.position, Vector3.up)).eulerAngles.y:0} pose {dog.Pose}]");
             }
         });
         Scope.Resolve<IPublisher<RaidEnded>>().Publish(new RaidEnded(1, RaidEndReason.Stopped));
@@ -1217,7 +1218,7 @@ public static class DogPlayCheck
                 if (Time.time >= nextMark)
                 {
                     nextMark = Time.time + 1f;
-                    trace.Append($" [pending {dog.ShakePending} pose {dog.Pose} standing {dog.Standing} v {dog.Legs.Velocity.magnitude:0.0} homelife {dog.InHomeLife} hurt {manager.PlayerHurt} rain {weather.Mix.Rain:0.00}]");
+                    trace.Append($" [pending {dog.ShakePending} pose {dog.Pose} standing {dog.Standing} v {dog.Legs.Velocity.magnitude:0.0} homelife {dog.InHomeLife} hurt {manager.Fight.PlayerHurt} rain {weather.Mix.Rain:0.00}]");
                 }
             });
         }
@@ -1446,9 +1447,9 @@ public static class DogPlayCheck
             if (Time.time >= nextMark)
             {
                 nextMark = Time.time + 1f;
-                bool has = manager.TryGetBedSpot(out Vector3 sp, out _, out _);
+                bool has = manager.Senses.TryGetBedSpot(out Vector3 sp, out _, out _);
                 float t = Time.time;
-                trace.Append($" [{sleep.Stage} spot {has} {sp:F1} dog {dog.transform.position:F1} pose {dog.Pose} v {dog.Legs.Velocity.magnitude:0.0} | down {dog.State.Down} scr {dog.Scrambling}/{manager.WantsScramble} called {dog.State.Called(t)} pet {dog.State.Petting(t)} sad {dog.State.Sad(t)} plan {dog.Plan.Mode} target {manager.TargetId} warn {manager.WarnId}/{manager.Warning} hurt {manager.PlayerHurt} welcome {dog.State.Welcoming(t)} hasPlayer {dog.Roster.HasPlayer} homelife {dog.InHomeLife} dest {fe.destination:F1} stopped {fe.isStopped} reached {fe.reachedDestination} standing {dog.Standing} hasPath {fe.hasPath} pending {fe.pathPending} remaining {fe.remainingDistance:0.0} end {fe.endOfPath:F1} tags {fe.pathfindingSettings.traversableTags} clip {(anim.GetCurrentAnimatorClipInfo(0).Length > 0 ? anim.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-")} trans {anim.IsInTransition(0)}]");
+                trace.Append($" [{sleep.Stage} spot {has} {sp:F1} dog {dog.transform.position:F1} pose {dog.Pose} v {dog.Legs.Velocity.magnitude:0.0} | down {dog.State.Down} scr {dog.Scrambling}/{manager.Senses.WantsScramble} called {dog.State.Called(t)} pet {dog.State.Petting(t)} sad {dog.State.Sad(t)} plan {dog.Plan.Mode} target {manager.Fight.TargetId} warn {manager.Fight.WarnId}/{manager.Fight.Warning} hurt {manager.Fight.PlayerHurt} welcome {dog.State.Welcoming(t)} hasPlayer {dog.Roster.HasPlayer} homelife {dog.InHomeLife} dest {fe.destination:F1} stopped {fe.isStopped} reached {fe.reachedDestination} standing {dog.Standing} hasPath {fe.hasPath} pending {fe.pathPending} remaining {fe.remainingDistance:0.0} end {fe.endOfPath:F1} tags {fe.pathfindingSettings.traversableTags} clip {(anim.GetCurrentAnimatorClipInfo(0).Length > 0 ? anim.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-")} trans {anim.IsInTransition(0)}]");
             }
             float d = Flat(dog.transform.position - anchor);
             closest = Mathf.Min(closest, d);
@@ -1497,11 +1498,11 @@ public static class DogPlayCheck
 
     static Vector3 Yard(float x, float z)
     {
-        RobotYard yard = Object.FindAnyObjectByType<RobotYard>();
+        HomeYard yard = Object.FindAnyObjectByType<HomeYard>();
         return Ground(yard.WorldToLocal.inverse.MultiplyPoint3x4(new Vector3(x, 0f, z)));
     }
 
-    static Vector3 YardRight => Object.FindAnyObjectByType<RobotYard>().WorldToLocal.inverse.MultiplyVector(Vector3.right).normalized;
+    static Vector3 YardRight => Object.FindAnyObjectByType<HomeYard>().WorldToLocal.inverse.MultiplyVector(Vector3.right).normalized;
 
     static void PlacePlayer(Vector3 at, Vector3 lookAt)
     {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using MB13.Aipocalypse.Core.PlayerSystem;
+using MB13.Aipocalypse.Core.RandomSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
 using MessagePipe;
 using NUnit.Framework;
@@ -41,6 +42,7 @@ namespace MB13.Aipocalypse.Tests
 
             var builder = new ContainerBuilder();
             builder.RegisterMessagePipe();
+            builder.RegisterInstance(new RandomService(1));
             builder.Register<PlayerRegistry>(Lifetime.Singleton);
             builder.RegisterInstance(_settings);
             builder.Register<SpawnVisibility>(Lifetime.Singleton);
@@ -138,23 +140,6 @@ namespace MB13.Aipocalypse.Tests
             Assert.That(members[0].gameObject.activeSelf, Is.True, "still here this frame");
             _spawns.Advance(0.02f);
             Assert.That(members[0].gameObject.activeSelf, Is.False, "no player sees it, so it went");
-        }
-
-        [Test]
-        public void Squad_FillsSlotsInOrder_FollowersKnowTheirLeader()
-        {
-            var squad = Track(ScriptableObject.CreateInstance<SpawnSquad>());
-            squad.Members.Add(new SquadMember(_chest, 1));
-            squad.Members.Add(new SquadMember(_coin, 2));
-            SpawnHandle handle = _spawns.Spawn(SpawnRequest.Of(squad, new RingArea(Vector3.zero, 0f, 5f)));
-            _spawns.Advance(0.02f);
-            var members = new List<Spawnable>();
-            handle.GetAlive(members);
-            Assert.That(members.Count, Is.EqualTo(3));
-            Assert.That(members[0].Card, Is.SameAs(_chest));
-            Assert.That(members[0].Info.Slot, Is.Zero);
-            Assert.That(members[1].Card, Is.SameAs(_coin));
-            Assert.That(members[2].Info.Leader, Is.SameAs(members[0]));
         }
 
         [Test]

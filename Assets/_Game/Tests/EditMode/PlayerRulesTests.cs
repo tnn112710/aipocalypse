@@ -1,6 +1,7 @@
 using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
+using MB13.Aipocalypse.Core.World;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -347,7 +348,7 @@ namespace MB13.Aipocalypse.Tests
             Assert.AreEqual(2f, HoldFeel.SprintCostScale(0.2f), 0.001f, "clamped to the mobility floor");
         }
 
-        sealed class FlatWater : MB13.Aipocalypse.Core.SpawnSystem.IWaterLevel
+        sealed class FlatWater : MB13.Aipocalypse.Core.World.IWaterLevel
         {
             public float Level;
             public bool TryGetLevel(Vector3 point, out float level)

@@ -1,12 +1,12 @@
-namespace MB13.Aipocalypse.Core.RobotSystem
+namespace MB13.Aipocalypse.Core
 {
     // Counts things that happen close together (hits for a knockdown, whistles for annoyance): keeps the latest times.
-    public sealed class RobotStreak
+    public sealed class Streak
     {
         readonly float[] _times;
         int _count;
 
-        public RobotStreak(int capacity) => _times = new float[capacity];
+        public Streak(int capacity) => _times = new float[capacity];
 
         // Adds one at `now`; returns how many of the kept ones (this one included) fall within `window` seconds.
         public int Add(float now, float window)

@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ami.BroAudio;
 using MB13.Aipocalypse.Core.AudioSystem;
-using MB13.Aipocalypse.Core.AnimalSystem;
 using MB13.Aipocalypse.Core.Combat;
-using MB13.Aipocalypse.Core.RobotSystem;
 using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.SleepSystem;
@@ -15,8 +13,8 @@ using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.PlayerSystem.Needs;
 using MB13.Aipocalypse.Core.RandomSystem;
-using MB13.Aipocalypse.Core.SpawnSystem;
 using MB13.Aipocalypse.Core.UI;
+using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using Pathfinding;
@@ -44,6 +42,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         readonly WorldClock _clock;
         readonly PlayerRegistry _players;
         readonly AudioService _audio;
+        readonly AstarPath _navigation;
         readonly CommandWheelPresenter _wheel;
         readonly DogVoice _voice;
         readonly RandomStream _random;
@@ -51,8 +50,8 @@ namespace MB13.Aipocalypse.Core.DogSystem
         readonly DogSenses _senses;
         bool _wasDown;
         readonly SicOrder _sic;
-        readonly AnimalHerd _herd;
-        readonly RobotRoster _robots;
+        readonly IHerd _herd;
+        readonly IVisitorGreeter _greeters;
         readonly IDisposable _subscriptions;
         readonly List<WheelSlice> _slices = new();
         Vector3 _lastPlayerPosition;
@@ -62,7 +61,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         float _nextIdleAct;
 
         public DogManager(DogRoster roster, DogSettings settings, WorldClock clock, PlayerRegistry players, AudioService audio,
-            CommandWheelPresenter wheel, IObjectResolver resolver, ISubscriber<PlayerRevived> revived, ISubscriber<TimeSkipEnded> skipEnded,
+            AstarPath navigation, CommandWheelPresenter wheel, IObjectResolver resolver, ISubscriber<PlayerRevived> revived, ISubscriber<TimeSkipEnded> skipEnded,
             ISubscriber<RaidStarted> raidStarted, ISubscriber<RaidEnded> raidEnded, IPublisher<PlayerComforted> comforted)
         {
             _comforted = comforted;
@@ -71,6 +70,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _clock = clock;
             _players = players;
             _audio = audio;
+            _navigation = navigation;
             _wheel = wheel;
             _voice = new DogVoice(settings);
             _sic = new SicOrder(this);
@@ -78,14 +78,14 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _random = resolver.TryResolve(out RandomService random) ? random.Stream("Dog") : new RandomStream(7);
             resolver.TryResolve(out EnemyRegistry enemies);
             resolver.TryResolve(out _herd);
-            resolver.TryResolve(out _robots);
+            resolver.TryResolve(out _greeters);
             resolver.TryResolve(out DamageService damage);
             resolver.TryResolve(out TimeService time);
             resolver.TryResolve(out IWaterLevel water);
             resolver.TryResolve(out WeatherService weather);
             resolver.TryResolve(out SleepService sleep);
             _fight = new DogFight(this, roster, settings, enemies, damage, time);
-            _senses = new DogSenses(roster, settings, water, weather, sleep);
+            _senses = new DogSenses(roster, settings, navigation, water, weather, sleep);
             // Optional: scenes without the needs have no comfort sources.
             if (resolver.TryResolve(out _comforts))
                 _comforts.Add(_comfort = new DogComfort(roster));
@@ -197,16 +197,12 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 player.View.position, player.View.forward, dog.transform.position, _senses.HasPathToPlayer, now, _senses.Separated(dog.transform.position));
         }
 
-        // ---- The world (DogSenses) ----
+        // ---- The world and the fight ----
 
-        // Whether it can walk to the player (checked every PathCheckInterval); false across the shut fence or into an island.
-        public bool HasPathToPlayer => _senses.HasPathToPlayer;
-
-        // The fence between it and the player: it scrambles over (DogScramble; when: DogSenses.WantsScramble).
-        public bool WantsScramble => _senses.WantsScramble;
-
-        // The player at the bed: a floor spot beside it for a following dog; `lyingDown` once they lie down.
-        public bool TryGetBedSpot(out Vector3 spot, out Vector3 bed, out bool lyingDown) => _senses.TryGetBedSpot(out spot, out bed, out lyingDown);
+        // What it senses (path to the player, the fence to scramble over, the player's bed) and its fight state (foes, the
+        // target and warnings, bites); the trees read them here.
+        public DogSenses Senses => _senses;
+        public DogFight Fight => _fight;
 
         // Looked at for LookTime within LookRange: a head tilt (at most every HeadTiltGap), when it's standing about.
         void LookedAt(Dog dog, IPlayer player, float now, float dt)
@@ -219,7 +215,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             Vector3 eye = player.View.position;
             Vector3 toDog = dog.transform.position + Vector3.up * 1f - eye;
             bool looking = toDog.sqrMagnitude <= _settings.LookRange * _settings.LookRange
-                && (ReferenceEquals(player.Interactor?.Focus, dog) || Vector3.Angle(player.View.forward, toDog) < LookAngle);
+                && (ReferenceEquals(player.Part<PlayerInteractor>()?.Focus, dog) || Vector3.Angle(player.View.forward, toDog) < LookAngle);
             _lookedFor = looking ? _lookedFor + dt : 0f;
             if (_lookedFor < _settings.LookTime || !dog.Standing || dog.Pose != DogPose.Stand || FlatMath.Length(dog.Legs.Velocity) > 0.3f
                 || !dog.State.TryHeadTilt(now))
@@ -232,7 +228,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         void IdleActs(Dog dog, float now)
         {
             bool still = dog.Standing && dog.Pose == DogPose.Stand && FlatMath.Length(dog.Legs.Velocity) < 0.1f && !dog.Swimming && !dog.InHouse
-                && !dog.Scrambling && !dog.State.Down && !InFight && !_roster.Raid && !dog.State.Called(now) && !dog.State.Petting(now)
+                && !dog.Scrambling && !dog.State.Down && !_fight.InFight && !_roster.Raid && !dog.State.Called(now) && !dog.State.Petting(now)
                 && !dog.State.Welcoming(now);
             if (!still)
             {
@@ -252,55 +248,20 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 dog.Act(act);
         }
 
-        // ---- The fight (DogFight) ----
-
-        // The enemy it's going for (−1: none) and one it should growl a warning at (−1: none), set each think.
-        public int TargetId => _fight.TargetId;
-        public int WarnId => _fight.WarnId;
-        public bool InFight => _fight.InFight;
-        public bool PlayerHurt => _fight.PlayerHurt;
-        public IReadOnlyList<FoeView> Foes => _fight.Foes;
-
-        public bool TryGetFoe(int id, out FoeView foe) => _fight.TryGetFoe(id, out foe);
-
-        // A warning under way: the warn branch holds until it's done.
-        public bool Warning => _fight.Warning;
-        public void Warned(float now) => _fight.Warned(now);
-        public void WarningDone() => _fight.WarningDone();
-
-        // The skirmish's bite (dealt after the tree's tick; Dog.BiteLanded reports it).
-        public void RequestBite(Dog dog, int foeId) => _fight.RequestBite(dog, foeId);
-        public bool Bite(Dog dog, int foeId) => _fight.Bite(dog, foeId);
-        public void Provoke(Dog dog, Vector3 dogAt, float now) => _fight.Provoke(dog, dogAt, now);
-
-        // Raiders near a Passive dog at home: it keeps away from them (never bites).
-        public bool RaiderClose(Dog dog, out Vector3 raider) => _fight.RaiderClose(dog, out raider);
-
-        // The enemy nearest the dog among those it sees (any distance).
-        public bool NearestFoe(Dog dog, out Vector3 at) => _fight.NearestFoe(dog, out at);
-
         // ---- The farm ----
 
-        public AnimalHerd Herd => _herd;
-        public int AnimalsOut => _herd == null ? 0 : _herd.Animals.Count - _herd.CountHome();
+        public IHerd Herd => _herd;
+        public int AnimalsOut => _herd == null ? 0 : _herd.Count - _herd.CountHome();
         public bool AtHome(Dog dog) => _roster.InYard(dog.transform.position);
 
         // A free robot close by greets the dog (it waves, heart eyes); the dog sniffs it (DogHomeLife picks it up).
         void GreetRobots(Dog dog, float now)
         {
-            if (_robots == null || !dog.InHomeLife || dog.State.Order == DogOrder.Follow || dog.GreetedBy != null || dog.State.Down
-                || InFight || _roster.Raid)
+            if (_greeters == null || !dog.InHomeLife || dog.State.Order == DogOrder.Follow || dog.GreetedBy != null || dog.State.Down
+                || _fight.InFight || _roster.Raid)
                 return;
-            for (int i = 0; i < _robots.Robots.Count; i++)
-            {
-                Robot robot = _robots.Robots[i];
-                if (FlatMath.Length(robot.transform.position - dog.transform.position) <= _settings.GreetRange && robot.TryGreetVisitor(dog.transform.position, now))
-                {
-                    // One robot at a time: the dog sniffs the one that greeted it.
-                    dog.GreetedBy = robot.transform;
-                    return;
-                }
-            }
+            // One robot at a time: the dog sniffs the one that greeted it.
+            dog.GreetedBy = _greeters.TryGreet(dog.transform.position, _settings.GreetRange, now);
         }
 
         public void HelpUp(Dog dog)
@@ -346,7 +307,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             if (_herd == null || AnimalsOut == 0)
                 return;
-            _herd.Orders.Call();
+            _herd.CallHome();
             dog.State.EndCall();
             dog.State.StartHerding(dog.transform.position, Time.time);
             TryPlay(dog, DogSound.Bark);
@@ -364,15 +325,12 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
         }
 
-        // Q with an enemy under the aim: "get it!" (even Passive).
-        public bool Sic(Dog dog, EnemyBrain enemy) => _fight.Sic(dog, enemy);
-
         // Answered a whistle (aimed at it or the plain fallback): it comes to heel, following again; annoyed, it comes
         // grumbling; still annoyed, it only shakes its head. In a fight a plain whistle means "back off".
         public bool Whistled(Dog dog, GameObject actor)
         {
             float now = Time.time;
-            bool fight = InFight;
+            bool fight = _fight.InFight;
             if (fight)
                 _fight.CallOff();
             switch (dog.State.Whistle(now, inFight: fight))
@@ -458,16 +416,15 @@ namespace MB13.Aipocalypse.Core.DogSystem
         {
             point = default;
             IPlayer player = _players.Current;
-            AstarPath navigation = AstarPath.active;
-            if (player == null || navigation == null)
+            if (player == null)
                 return false;
-            GraphNode from = navigation.GetNearest(player.Transform.position, NearestNodeConstraint.Walkable).node;
+            GraphNode from = _navigation.GetNearest(player.Transform.position, NearestNodeConstraint.Walkable).node;
             if (from == null)
                 return false;
             for (int i = 0; i < 12; i++)
             {
                 Vector2 jitter = UnityEngine.Random.insideUnitCircle * (2f + i * 0.5f);
-                var nearest = navigation.GetNearest(goal + new Vector3(jitter.x, 0f, jitter.y), NearestNodeConstraint.Walkable);
+                var nearest = _navigation.GetNearest(goal + new Vector3(jitter.x, 0f, jitter.y), NearestNodeConstraint.Walkable);
                 if (nearest.node == null || !PathUtilities.IsPathPossible(from, nearest.node) || Visible(player.View, nearest.position))
                     continue;
                 point = nearest.position;
@@ -505,7 +462,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 return false;
             }
 
-            public bool TryWhistle(GameObject actor) => _manager.Sic(_dog, _enemy);
+            public bool TryWhistle(GameObject actor) => _manager.Fight.Sic(_dog, _enemy);
         }
     }
 }

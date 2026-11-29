@@ -1,5 +1,4 @@
 using MB13.Aipocalypse.Core.Effects;
-using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.RandomSystem;
 using MessagePipe;
@@ -16,7 +15,6 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         readonly IPublisher<ShotFired> _shots;
         readonly RandomStream _random;
         // Optional (scenes without one are always day): how dark it is, for the tracer's glow.
-        readonly EnvironmentDirector _environment;
         readonly IGunUser _user;
         readonly GunInstance _item;
         readonly GunDefinition _definition;
@@ -29,14 +27,13 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         int _roundsToTracer;
 
         public GunShotSpawner(BulletSystem bullets, EffectPool effects, IPublisher<ShotFired> shots, RandomStream random,
-            EnvironmentDirector environment, IGunUser user, GunInstance item, Gun gun, GameObject view, Transform ejectionPort,
+            IGunUser user, GunInstance item, Gun gun, GameObject view, Transform ejectionPort,
             GunMounts mounts)
         {
             _bullets = bullets;
             _effects = effects;
             _shots = shots;
             _random = random;
-            _environment = environment;
             _user = user;
             _item = item;
             _definition = item.Gun;
@@ -98,7 +95,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                 _roundsToTracer = effects.NextTracerGap(Random.value);
             if (effects != null && effects.IsLastRound(_gun.Item.Rounds))
                 traced = true;
-            float darkness = _environment != null ? 1f - _environment.Daylight : 0f;
+            float darkness = _user.Darkness;
             // No hidden cone: hip inaccuracy is the visible wobble the aim already follows. Pellets spread around it.
             for (int i = 0; i < fire.Pellets; i++)
             {

@@ -158,7 +158,7 @@ namespace MB13.Aipocalypse.Core.UI
         {
             _equipment = player.Equipment;
             _inventory = _equipment?.Inventory;
-            _looting = player.Looting;
+            _looting = player.Part<PlayerLooting>();
             if (_inventory == null)
                 return;
             _actions = new InventoryActions(_equipment, Key);

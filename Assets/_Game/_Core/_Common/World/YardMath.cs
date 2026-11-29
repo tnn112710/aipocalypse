@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MB13.Aipocalypse.Core.RobotSystem
+namespace MB13.Aipocalypse.Core.World
 {
     // The yard as a turned box seen from above (height ignored): is a point inside, and the nearest point inside it.
     public static class YardMath

@@ -1,6 +1,6 @@
 # Sleep
 
-Sleeping in a bed to skip time. Code in `_Core/SleepSystem/` (namespace `MB13.Aipocalypse.Core.SleepSystem`), the screen in `_Core/UI/Hud/SleepScreen.cs`, data in `Data/Sleep/`, script map in [CODE_STRUCTURE.md](CODE_STRUCTURE.md).
+Sleeping in a bed to skip time. Code in `_Core/SleepSystem/` (namespace `MB13.Aipocalypse.Core.SleepSystem`), the screen in `_Core/SleepSystem/SleepScreen.cs` (on HUD.prefab), data in `Data/Sleep/`, script map in [CODE_STRUCTURE.md](CODE_STRUCTURE.md).
 
 ## How it plays
 

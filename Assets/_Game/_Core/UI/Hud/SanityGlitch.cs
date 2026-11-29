@@ -89,7 +89,7 @@ namespace MB13.Aipocalypse.Core.UI
         // The player's sanity share and its effect settings, when the player has sanity (else false: no glitch).
         public static bool TryRead(IPlayer player, out float sanity, out SanityEffectSettings effects)
         {
-            PlayerNeeds needs = player?.Needs;
+            PlayerNeeds needs = player?.Part<PlayerNeeds>();
             effects = needs?.Settings.SanityEffects;
             sanity = needs != null ? needs.Sanity.Normalized : 1f;
             return effects != null && needs.Sanity.Settings.Enabled && !player.IsDead;

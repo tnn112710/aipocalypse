@@ -54,7 +54,7 @@ public static class SpawnWakeProbe
         var sb = new StringBuilder();
         var resolver = Object.FindAnyObjectByType<GameLifetimeScope>().Container;
         var pool = resolver.Resolve<PrefabPool>();
-        var nav = resolver.Resolve<EnemyNavigation>();
+        var nav = resolver.Resolve<INavmeshQuery>();
         var card = resolver.Resolve<EnemySystemSettings>().Cards[0];
         var prefab = card.Variants.Keys.First(k => k != null);
         EnemyBrain Brain(Spawnable s) => s.GetComponent<EnemyBrain>();

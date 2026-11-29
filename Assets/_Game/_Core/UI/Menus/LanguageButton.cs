@@ -27,8 +27,12 @@ namespace MB13.Aipocalypse.Core.UI
         void Construct(LanguageService language, ISubscriber<LanguageChanged> changed)
         {
             _language = language;
+            // Hidden before its Awake, it never gets OnDestroy: a subscription here would never be disposed.
             if (language.Languages.Count < 2)
+            {
                 gameObject.SetActive(false);
+                return;
+            }
             _subscription = changed.Subscribe(_ => Refresh());
             Refresh();
         }

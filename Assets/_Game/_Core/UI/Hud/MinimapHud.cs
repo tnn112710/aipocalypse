@@ -1,4 +1,4 @@
-using MB13.Aipocalypse.Core.EnemySystem;
+using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.MapSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.PlayerSystem.Needs;
@@ -7,14 +7,14 @@ using VContainer;
 
 namespace MB13.Aipocalypse.Core.UI
 {
-    // Radar around the active player, heading up: living enemies within MinimapStyle.Range (EnemyRegistry, when the scene has
+    // Radar around the active player, heading up: living enemies within MinimapStyle.Range (IHostiles, when the scene has
     // one) and every MapMarker (its kind may pin it to the rim when out of range). Rebuilt every frame on its own canvas. At
     // very low sanity it lies: fake enemy dots, swapped compass letters (SanityGlitch).
     public sealed class MinimapHud : PlayerHudView
     {
         [SerializeField] MinimapView _view;
 
-        EnemyRegistry _enemies;
+        IHostiles _enemies;
         MapMarkerRegistry _markers;
         Vector2[] _enemyPositions;
 
@@ -54,10 +54,9 @@ namespace MB13.Aipocalypse.Core.UI
                 float radiusSquared = radius * radius;
                 for (int i = 0; i < _enemies.Count && count < _enemyPositions.Length; i++)
                 {
-                    EnemyBrain enemy = _enemies[i];
-                    if (enemy.IsDead)
+                    if (!_enemies.TryGetPosition(i, out Vector3 at))
                         continue;
-                    Vector2 position = MinimapMath.ToDisc(enemy.transform.position - origin, heading, scale);
+                    Vector2 position = MinimapMath.ToDisc(at - origin, heading, scale);
                     if (position.sqrMagnitude <= radiusSquared)
                         _enemyPositions[count++] = position;
                 }

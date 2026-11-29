@@ -39,6 +39,9 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 faceTurnSpeed: settings.FaceTurnSpeed);
         }
 
+        // Whether `point` is on the walkable graph (within `tolerance`, flat).
+        public bool OnGround(Vector3 point, float tolerance) => Mover.OnGround(point, tolerance, out _);
+
         public void SetGait(DogGait gait) => Mover.SetSpeed(Speed(gait));
         public void SetSpeed(float speed) => Mover.SetSpeed(speed);
         public void MoveTo(Vector3 destination, float timeout)

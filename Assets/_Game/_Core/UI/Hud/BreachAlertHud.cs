@@ -40,14 +40,7 @@ namespace MB13.Aipocalypse.Core.UI
             _text.color = _style.Color;
 
             _show?.Kill();
-            _group.alpha = 0f;
-            _text.transform.localScale = Vector3.one * _style.PunchScale;
-            _show = DOTween.Sequence()
-                .Append(_group.DOFade(1f, _style.FadeIn))
-                .Join(_text.transform.DOScale(1f, _style.FadeIn * 2f).SetEase(Ease.OutBack))
-                .AppendInterval(_style.Hold)
-                .Append(_group.DOFade(0f, _style.FadeOut))
-                .SetLink(gameObject);
+            _show = BannerTween.Show(_group, _text.transform, _style.FadeIn, _style.FadeIn * 2f, _style.Hold, _style.FadeOut, _style.PunchScale);
         }
 
         // Ahead, behind or to a side, from the active player's view (nothing without a player).

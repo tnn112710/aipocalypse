@@ -8,8 +8,8 @@ namespace MB13.Aipocalypse.Core.RobotSystem
     public sealed class RobotState
     {
         readonly RobotSettings _settings;
-        readonly RobotStreak _hits = new(8);
-        readonly RobotStreak _whistles = new(8);
+        readonly Streak _hits = new(8);
+        readonly SpamGuard _whistles = new();
         float _greetUntil = float.NegativeInfinity;
         float _hitUntil = float.NegativeInfinity;
         float _downAt = float.NegativeInfinity;
@@ -18,7 +18,6 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         float _wakeUntil = float.NegativeInfinity;
         float _cheerUntil = float.NegativeInfinity;
         float _stepAt = float.NegativeInfinity;
-        float _annoyedUntil = float.NegativeInfinity;
         float _seeOffUntil = float.NegativeInfinity;
         float _chatUntil = float.NegativeInfinity;
         bool _stepRequested;
@@ -56,7 +55,7 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         public bool CanWave(float now) => _waveCooldown.Ready(now);
         public bool CanGetNervous(float now) => _nervousCooldown.Ready(now);
         // Too many whistles: it ignores more for a while.
-        public bool Annoyed(float now) => now < _annoyedUntil;
+        public bool Annoyed(float now) => _whistles.Annoyed(now);
         public bool SeeingOff(float now) => now < _seeOffUntil;
         public bool Chatting(float now) => now < _chatUntil;
         public bool CanChat(float now) => _chatCooldown.Ready(now);
@@ -74,7 +73,7 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         {
             PatVersion++;
             _sulkUntil = float.NegativeInfinity;
-            _annoyedUntil = float.NegativeInfinity;
+            _whistles.Forgive();
             Greet(now, fresh: true);
         }
 
@@ -106,11 +105,9 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         {
             if (Annoyed(now))
                 return RobotWhistle.Ignored;
-            if (_whistles.Add(now, _settings.SpamWindow) < _settings.SpamWhistles)
+            if (_whistles.Press(now, _settings.SpamWhistles, _settings.SpamWindow, _settings.AnnoyedTime) != SpamResult.Annoyed)
                 return RobotWhistle.Come;
-            _whistles.Clear();
-            _annoyedUntil = now + _settings.AnnoyedTime;
-            _sulkUntil = Mathf.Max(_sulkUntil, _annoyedUntil);
+            _sulkUntil = Mathf.Max(_sulkUntil, _whistles.AnnoyedUntil);
             return RobotWhistle.Annoyed;
         }
 

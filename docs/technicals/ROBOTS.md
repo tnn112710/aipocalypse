@@ -57,7 +57,7 @@ Friendly robots who live at home. Menu robots will open the shop, upgrades, stor
 Robot (prefab root)          the bridge: IInteractable (E), IHoldInteractable (pat), IWhistleTarget (Q + prompt), INameTagged, IDamageable
                              (flinch / knockdown only); its role, face, animator, head, spot; State, Call, Work, Mover; no Update
 RobotState                   plain C#: greetings, pats, hits → knockdown → sulk, whistles → annoyed, nervous, night wake, step requests,
-                             cheer, welcome, seeing off, chats (RobotStreak counts hits and whistles)
+                             cheer, welcome, seeing off, chats (a Streak counts hits, SpamGuard the whistles; both `_Common`)
 RobotRole (SO)               a robot's job: DisplayName, Verb, Icon. RobotService (Menu: Shop, Storage, Upgrades) | RobotJob (CreateWork)
 IRobotLegs                   how it moves: RobotGroundLegs (EnemyMover on the navmesh, robots-only ground allowed); a flyer's later
 RobotFace / RobotFaceGlow    the face screen (mood, held expression, blinks, speech line, night glow) / a TimeOfDayReactor feeding it
@@ -69,7 +69,7 @@ RobotManager (entry point)   per frame: night, raids, the player leaving (see of
                              heads after the Animators; TryBeep
 RobotTasks (Behavior Designer)  flinch > step aside > hide (raid) > answer a call > nervous > greet > cheer > see off > chat > welcome >
                                 standby > work > home life
-RobotSpot / RobotYard        scene components: where a robot lives (radius, NoGo boxes, shelter) / the yard it never leaves
+RobotSpot / HomeYard         scene components (HomeYard is `_Common/World`, shared with the dog): where a robot lives (radius, NoGo boxes, shelter) / the yard it never leaves
 RobotDoorHop (Links assembly)  A* NodeLink2 handler: walk to the sill, hop the step
 RobotInstaller               registers the above, injects the scene's robots (collected on save / Play)
 PlayerWhistle (PlayerSystem) the Q key: prompt target + the whistle sound + a 50 m aim cast to an IWhistleTarget, else the heard
@@ -104,7 +104,7 @@ NameTagHud, InteractPromptHud (UI)  the name tag; the [E] / Hold / [Q] Call line
 
 ## In WorldMap
 
-`Home Robots` is its own scene root (a `Landmarks` rebuild doesn't delete it): `Yard` (`RobotYard`, 34 × 27 m, turned 50° like the fence), `Spot_Garden` (shelter: `Shelter_Garden`, inside the house), `Spot_House` (radius 1.6 m, a NoGo box over the doorway), `DoorLink_House` (a `NodeLink2` tagged RobotsOnly from the floor inside to the ground beside the flower pots, `Sill` and `Outside` children, `RobotDoorHop`), `RobotsOnly_House` (a `GraphUpdateScene` tagging the interior RobotsOnly, so enemies and animals never plan into the house: their paths end outside the door), `RobotCam_House`, `Robots/Robot_Shop`, `Robots/Robot_Upgrades`. AstarPath names tag 1 "Robots only". `RobotInstaller` sits on the `GameLifetimeScope`.
+`Home Robots` is its own scene root (a `Landmarks` rebuild doesn't delete it): `Yard` (`HomeYard`, 34 × 27 m, turned 50° like the fence), `Spot_Garden` (shelter: `Shelter_Garden`, inside the house), `Spot_House` (radius 1.6 m, a NoGo box over the doorway), `DoorLink_House` (a `NodeLink2` tagged RobotsOnly from the floor inside to the ground beside the flower pots, `Sill` and `Outside` children, `RobotDoorHop`), `RobotsOnly_House` (a `GraphUpdateScene` tagging the interior RobotsOnly, so enemies and animals never plan into the house: their paths end outside the door), `RobotCam_House`, `Robots/Robot_Shop`, `Robots/Robot_Upgrades`. AstarPath names tag 1 "Robots only". `RobotInstaller` sits on the `GameLifetimeScope`.
 
 ## Setup and checks
 

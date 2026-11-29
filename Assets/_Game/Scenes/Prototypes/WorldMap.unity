@@ -291599,6 +291599,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1051055994}
   - component: {fileID: 1051055993}
+  - component: {fileID: 1051056011}
   - component: {fileID: 1051055996}
   - component: {fileID: 1051055995}
   - component: {fileID: 1051055997}
@@ -291702,7 +291703,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f33d402c165b0184f872b1595c8ddc79, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyInstaller
-  _navigation: {fileID: 1847031691}
   _settings: {fileID: 11400000, guid: 1efb0b1dc230b2c459a2b10969f2ffbe, type: 2}
   _sceneEnemies: []
 --- !u!114 &1051055998
@@ -292038,6 +292038,19 @@ MonoBehaviour:
   - {fileID: 225237055}
   _piles:
   - {fileID: 1906216320}
+--- !u!114 &1051056011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1051055992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 346b79daf5fe8fb4d9bce610f9c13ed1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.NavigationSystem.NavigationInstaller
+  _navigation: {fileID: 1847031691}
 --- !u!1001 &1051122766
 PrefabInstance:
   m_ObjectHideFlags: 0

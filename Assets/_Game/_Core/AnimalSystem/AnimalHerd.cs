@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using MB13.Aipocalypse.Core.World;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.AnimalSystem
 {
     // The scene's farm animals and what they were told (HerdOrders): animals add themselves while enabled; the pen gate,
-    // the bell and the behaviour tasks read and change it. Each animal's own order (sent home) lives on the Animal.
-    public sealed class AnimalHerd
+    // the bell and the behaviour tasks read and change it. Each animal's own order (sent home) lives on the Animal. Other
+    // systems (the dog) see it as IHerd.
+    public sealed class AnimalHerd : IHerd
     {
         readonly List<Animal> _animals = new(16);
 
@@ -59,6 +61,16 @@ namespace MB13.Aipocalypse.Core.AnimalSystem
                 if (animal.Definition == definition && !animal.SentHome)
                     return animal;
             return null;
+        }
+
+        int IHerd.Count => _animals.Count;
+        IHerdAnimal IHerd.Animal(int index) => _animals[index];
+        bool IHerd.CallHome() => Orders.Call();
+
+        bool IHerd.TryGetHome(out Vector3 home)
+        {
+            home = Pen != null ? Pen.transform.position : default;
+            return Pen != null;
         }
 
         public int CountHome()

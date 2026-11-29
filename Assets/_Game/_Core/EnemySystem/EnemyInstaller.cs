@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.Bootstrap;
 using MB13.Aipocalypse.Core.Debugging;
-using MB13.Aipocalypse.Core.SpawnSystem;
+using MB13.Aipocalypse.Core.Entities;
+using MB13.Aipocalypse.Core.NavigationSystem;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using VContainer;
@@ -9,27 +10,23 @@ using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
-    // Scene system: enemy services (ticking, targeting, sounds, the navmesh SpawnService places walkers on), and injection of the
-    // enemies placed in the scene. Those are listed automatically when the scene is saved or Play starts, so nobody keeps the
-    // list by hand. Spawning and pooling are SpawnInstaller's.
+    // Scene system: enemy services (ticking, targeting, sounds), and injection of the enemies placed in the scene. Those are
+    // listed automatically when the scene is saved or Play starts, so nobody keeps the list by hand. The navmesh is
+    // NavigationInstaller's; spawning and pooling are SpawnInstaller's (only spawned enemies and the cheats need it).
     public sealed class EnemyInstaller : SceneInstaller
     {
-        [SerializeField, Tooltip("AstarPath of the scene's Navigation prefab")] AstarPath _navigation;
         [SerializeField, InlineEditor] EnemySystemSettings _settings;
         [SerializeField, ReadOnly, Tooltip("Collected on save / Play")] List<EnemyBrain> _sceneEnemies = new();
 
         public override string Problem =>
-            _navigation == null ? "no AstarPath (Navigation prefab) assigned" :
             _settings == null ? "no Enemy System Settings assigned" :
-            !TryGetComponent(out SpawnInstaller spawning) || spawning.Problem != null ? "needs a ready SpawnInstaller on this scope (spawning)" :
+            !TryGetComponent(out NavigationInstaller navigation) || navigation.Problem != null ? "needs a ready NavigationInstaller on this scope (the navmesh)" :
             null;
 
         public override void Install(IContainerBuilder builder)
         {
-            builder.RegisterInstance(_navigation);
             builder.RegisterInstance(_settings);
-            builder.Register<EnemyRegistry>(Lifetime.Singleton);
-            builder.Register<EnemyNavigation>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EnemyRegistry>(Lifetime.Singleton).AsSelf().As<IHostiles>();
             builder.Register<TargetRegistry>(Lifetime.Singleton);
             builder.Register<TargetSelector>(Lifetime.Singleton);
             builder.Register<AttackSlots>(Lifetime.Singleton);

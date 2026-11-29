@@ -7,6 +7,7 @@ How we test the game as it grows, so we never have to play from a fresh save to 
 | Layer | What it checks | Where | When it runs |
 | --- | --- | --- | --- |
 | Rule tests | Pure C# rules (damage, stamina, clock, spawn tables) and data / prefab wiring | `Tests/EditMode/` | Every change (`test run --mode editor`) |
+| Structure tests | Code-wide rules by reflection: `SceneDependencyTests` fails when a scene system takes another's service directly without declaring it (installer `Problem` + its list), so removing a system's installer never breaks the scope | `Tests/EditMode/` | Every change |
 | Feature tests | One behaviour in a tiny setup: one system plus what it needs, not the whole map | `Tests/EditMode/`, or `Tests/PlayMode/` when it needs play | Every change |
 | Smoke tests | The world map boots and the core loop works (`WorldMapSmokeTests`) | `Tests/PlayMode/` | Before a commit that touches the loop, and before every build |
 | Soak runs *(planned)* | A bot plays many days and raids unattended. Watches errors, frame time, enemy count, memory | `AgentScripts/` play-mode script | Overnight, before milestones |

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
+using MB13.Aipocalypse.Core.RandomSystem;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
 using UnityEngine;
@@ -13,7 +14,11 @@ namespace MB13.Aipocalypse.Core.RaidSystem
     // read from WorldClock.Now every tick, so clock cheats and jumps behave; a night that ended for any reason never restarts.
     public sealed class RaidDirector : ITickable, IStartable
     {
+        // Group sizes: replayable from the game's seed.
+        const string RandomStreamName = "raids";
+
         readonly WorldClock _clock;
+        readonly RandomStream _random;
         readonly RaidSettings _settings;
         readonly IRaidSchedule _schedule;
         readonly IRaidSpawner _spawner;
@@ -32,9 +37,10 @@ namespace MB13.Aipocalypse.Core.RaidSystem
         float _nextGroupAt;
 
         public RaidDirector(WorldClock clock, RaidSettings settings, IRaidSchedule schedule, IRaidSpawner spawner,
-            PlayerRegistry players, IPublisher<RaidStarted> started, IPublisher<RaidWaveStarted> waveStarted,
+            PlayerRegistry players, RandomService random, IPublisher<RaidStarted> started, IPublisher<RaidWaveStarted> waveStarted,
             IPublisher<RaidEnded> ended)
         {
+            _random = random.Stream(RandomStreamName);
             _clock = clock;
             _settings = settings;
             _schedule = schedule;
@@ -66,18 +72,12 @@ namespace MB13.Aipocalypse.Core.RaidSystem
                 _handledNights.Add(night);
         }
 
-        // The raid night `time` falls in; 0 by day.
-        public static int NightOf(WorldTime time, RaidSettings settings)
-        {
-            float hour = time.Hour;
-            if (hour >= settings.StartHour)
-                return time.Day;
-            return hour < settings.DawnHour ? time.Day - 1 : 0;
-        }
 
         // Gets the pool ready for the current or coming night.
         public void Start()
         {
+            if (!_settings.Enabled)
+                return;
             RaidPlan plan = _schedule.PlanFor(NightOrToday(_clock.Now));
             if (plan != null)
                 _spawner.Prepare(plan, _settings.AliveCap + _settings.CorpseHeadroom);
@@ -88,10 +88,10 @@ namespace MB13.Aipocalypse.Core.RaidSystem
         public void Advance(float deltaTime)
         {
             _time += deltaTime;
-            int night = NightOf(_clock.Now, _settings);
+            int night = _clock.Now.NightOf(_settings.StartHour, _settings.DawnHour);
             if (IsRunning && !_manual && night != Night)
                 EndRaid(RaidEndReason.Dawn);
-            if (!IsRunning && night > 0 && !_handledNights.Contains(night))
+            if (!IsRunning && _settings.Enabled && night > 0 && !_handledNights.Contains(night))
                 Begin(night, manual: false);
             if (IsRunning)
                 Run();
@@ -138,7 +138,7 @@ namespace MB13.Aipocalypse.Core.RaidSystem
 
         int NightOrToday(WorldTime now)
         {
-            int night = NightOf(now, _settings);
+            int night = now.NightOf(_settings.StartHour, _settings.DawnHour);
             return night > 0 ? night : now.Day;
         }
 
@@ -177,7 +177,7 @@ namespace MB13.Aipocalypse.Core.RaidSystem
                 bool announce = !Queued(entry.Card);
                 for (int left = entry.Count; left > 0;)
                 {
-                    int size = Mathf.Min(left, entry.Card.PickGroupSize(Random.value));
+                    int size = Mathf.Min(left, entry.Card.PickGroupSize(_random.Value));
                     _groups.Add(new PendingGroup(entry.Card, size, announce));
                     announce = false;
                     left -= size;

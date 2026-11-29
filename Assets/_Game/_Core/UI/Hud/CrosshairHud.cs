@@ -23,11 +23,6 @@ namespace MB13.Aipocalypse.Core.UI
 
         void Awake()
         {
-            if (_style == null)
-            {
-                Debug.LogWarning($"{name}: no CrosshairStyle assigned; using defaults.", this);
-                _style = ScriptableObject.CreateInstance<CrosshairStyle>();
-            }
             Canvas canvas = _crosshair.GetComponentInParent<Canvas>();
             _canvas = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
             if (_reticlePrefab != null)

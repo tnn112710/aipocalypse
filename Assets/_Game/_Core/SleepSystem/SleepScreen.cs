@@ -1,6 +1,6 @@
 using MB13.Aipocalypse.Core.LocalizationSystem;
-using MB13.Aipocalypse.Core.SleepSystem;
 using MB13.Aipocalypse.Core.TimeSystem;
+using MB13.Aipocalypse.Core.UI;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MB13.Aipocalypse.Input;
 using TMPro;
@@ -10,7 +10,7 @@ using UnityEngine.Localization;
 using UnityEngine.UI;
 using VContainer;
 
-namespace MB13.Aipocalypse.Core.UI
+namespace MB13.Aipocalypse.Core.SleepSystem
 {
     // Shows a sleep (SleepService; hidden in scenes without one): the wake-up clock to choose an hour (earlier / later,
     // Sleep, Cancel; Esc cancels), the eyes closing, the hours running past while asleep, and a line when the bed refuses.

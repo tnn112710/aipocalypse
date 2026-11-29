@@ -277,7 +277,12 @@ namespace MB13.Aipocalypse.Input
                 ApplyMode();
         }
 
-        public bool IsTextInputRequested => _textOwners.Count > 0;
+        // Puts the pointer at the screen centre (a radial menu opening). Play mode only: tests must not move the real mouse.
+        public void CentrePointer()
+        {
+            if (Application.isPlaying)
+                Mouse.current?.WarpCursorPosition(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+        }
 
         // Typing into a text line: turns the Player, UI and Debug maps off and the Console editing keys on until the same
         // owner releases it. The cursor keeps its state. Requests stack across owners.

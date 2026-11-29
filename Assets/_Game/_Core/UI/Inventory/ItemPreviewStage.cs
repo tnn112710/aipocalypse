@@ -43,7 +43,6 @@ namespace MB13.Aipocalypse.Core.UI
         float _zoom = 1f;
         int _layerIndex;
 
-        public Camera Camera => _camera;
         public GameObject Model => _model;
         public RectTransform Image => _image != null ? _image.rectTransform : null;
 

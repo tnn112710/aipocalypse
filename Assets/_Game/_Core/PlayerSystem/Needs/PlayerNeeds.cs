@@ -44,13 +44,6 @@ namespace MB13.Aipocalypse.Core.PlayerSystem.Needs
             _conditions.Changed += OnStatsChanged;
         }
 
-        public IMeter Meter(PlayerMeterId id) => id switch
-        {
-            PlayerMeterId.Health => _health,
-            PlayerMeterId.Stamina => _stamina,
-            _ => Need(id),
-        };
-
         public Need Need(PlayerMeterId id) => id switch
         {
             PlayerMeterId.Hunger => Hunger,

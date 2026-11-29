@@ -49,7 +49,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogIsRetreating : DogCondition
     {
-        protected override bool Check() => _dog.Manager.InFight && _dog.Roster.HasPlayer && _dog.Manager.TargetId < 0
+        protected override bool Check() => _dog.Manager.Fight.InFight && _dog.Roster.HasPlayer && _dog.Manager.Fight.TargetId < 0
             && (_dog.State.Retreating(_dog.Manager.Stats) || _dog.State.Limping(Time.time));
     }
 
@@ -90,7 +90,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogHasFoe : DogCondition
     {
-        protected override bool Check() => _dog.Manager.TargetId >= 0 || _dog.Pinning || _dog.BiteLanded == 2;
+        protected override bool Check() => _dog.Manager.Fight.TargetId >= 0 || _dog.Pinning || _dog.BiteLanded == 2;
     }
 
     // Circles the enemy, growling (a feint now and then); at an opening with its bite ready it darts in and bites (a
@@ -123,10 +123,10 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _dog.SetSniffing(false);
             _dog.SetPose(DogPose.Stand);
             Begin(Phase.Circle);
-            _foeId = _dog.Manager.TargetId;
+            _foeId = _dog.Manager.Fight.TargetId;
             _direction = Random.value < 0.5f ? 1 : -1;
             _roomChecked = false;
-            if (_dog.Manager.TryGetFoe(_foeId, out FoeView foe))
+            if (_dog.Manager.Fight.TryGetFoe(_foeId, out FoeView foe))
             {
                 Vector3 away = _dog.transform.position - foe.Position;
                 _angle = Mathf.Atan2(away.x, away.z);
@@ -168,15 +168,15 @@ namespace MB13.Aipocalypse.Core.DogSystem
                     Begin(Phase.Pin);
                     return TaskStatus.Running;
                 }
-                if (manager.TryGetFoe(_foeId, out FoeView bitten))
+                if (manager.Fight.TryGetFoe(_foeId, out FoeView bitten))
                     Escape(bitten);
                 else
                     return TaskStatus.Success;
                 return TaskStatus.Running;
             }
-            if (manager.TargetId != _foeId)
+            if (manager.Fight.TargetId != _foeId)
                 return TaskStatus.Success;
-            if (!manager.TryGetFoe(_foeId, out FoeView foe))
+            if (!manager.Fight.TryGetFoe(_foeId, out FoeView foe))
                 return TaskStatus.Success;
             float cooldown = stats.Get(DogStat.BiteCooldown);
             switch (_phase)
@@ -246,7 +246,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                     Vector3 local = _dog.transform.InverseTransformPoint(foe.Position);
                     _dog.Attack(Mathf.Abs(local.x) < 0.3f ? 0 : local.x < 0f ? 1 : 2);
                     _dog.State.Bitten(now, cooldown);
-                    manager.RequestBite(_dog, _foeId);
+                    manager.Fight.RequestBite(_dog, _foeId);
                     Begin(Phase.Biting);
                     return TaskStatus.Running;
                 }
@@ -310,7 +310,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogShouldWarn : DogCondition
     {
-        protected override bool Check() => (_dog.Manager.WarnId >= 0 || _dog.Manager.Warning) && _dog.State.Order == DogOrder.Follow;
+        protected override bool Check() => (_dog.Manager.Fight.WarnId >= 0 || _dog.Manager.Fight.Warning) && _dog.State.Order == DogOrder.Follow;
     }
 
     // Stops, faces the enemy in its fighting stance and growls (spatial: the player hears which way to look).
@@ -332,10 +332,10 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _started = true;
             _growled = false;
             _giveUp = Time.time + 6f;
-            _found = _dog.Manager.TryGetFoe(_dog.Manager.WarnId, out FoeView foe);
+            _found = _dog.Manager.Fight.TryGetFoe(_dog.Manager.Fight.WarnId, out FoeView foe);
             if (!_found)
                 return;
-            _dog.Manager.Warned(Time.time);
+            _dog.Manager.Fight.Warned(Time.time);
             _at = foe.Position;
             _dog.SetPose(DogPose.Stand);
             _dog.Legs.Halt();
@@ -355,7 +355,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 {
                     if (now < _giveUp)
                         return TaskStatus.Running;
-                    _dog.Manager.WarningDone();
+                    _dog.Manager.Fight.WarningDone();
                     return TaskStatus.Success;
                 }
                 _growled = true;
@@ -365,7 +365,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             }
             if (now < _until)
                 return TaskStatus.Running;
-            _dog.Manager.WarningDone();
+            _dog.Manager.Fight.WarningDone();
             return TaskStatus.Success;
         }
 
@@ -376,7 +376,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 return;
             _started = false;
             _dog.SetCombat(false);
-            _dog.Manager.WarningDone();
+            _dog.Manager.Fight.WarningDone();
         }
     }
 
@@ -385,7 +385,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
     [Category("Aipocalypse/Dogs")]
     public sealed class DogRaiderClose : DogCondition
     {
-        protected override bool Check() => _dog.Manager.RaiderClose(_dog, out _);
+        protected override bool Check() => _dog.Manager.Fight.RaiderClose(_dog, out _);
     }
 
     // Runs to the spot in the yard farthest from the raider (never bites); barks from there.
@@ -403,7 +403,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             if (now < _nextGo)
                 return TaskStatus.Running;
             _nextGo = now + 0.6f;
-            if (!_dog.Manager.RaiderClose(_dog, out Vector3 raider))
+            if (!_dog.Manager.Fight.RaiderClose(_dog, out Vector3 raider))
                 return TaskStatus.Success;
             Vector3 best = _dog.transform.position;
             float bestDistance = 0f;
@@ -455,7 +455,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             if (now < _nextLook)
                 return TaskStatus.Running;
             _nextLook = now + 0.3f;
-            if (!_dog.Manager.NearestFoe(_dog, out Vector3 raider))
+            if (!_dog.Manager.Fight.NearestFoe(_dog, out Vector3 raider))
                 return TaskStatus.Running;
             _dog.Legs.Face(raider);
             if (!_alerted && _dog.Standing)

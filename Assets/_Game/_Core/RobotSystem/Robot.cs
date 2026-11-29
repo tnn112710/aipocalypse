@@ -4,6 +4,7 @@ using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.Interaction;
 using MB13.Aipocalypse.Core.LocalizationSystem;
+using MB13.Aipocalypse.Core.World;
 using MessagePipe;
 using Opsive.BehaviorDesigner.Runtime;
 using UnityEngine;
@@ -283,7 +284,7 @@ namespace MB13.Aipocalypse.Core.RobotSystem
         public bool TryPlanMeet(Vector3 player, out Vector3 point)
         {
             RobotSettings settings = Settings;
-            RobotYard yard = Roster.Yard;
+            HomeYard yard = Roster.Yard;
             Matrix4x4 worldToLocal = yard != null ? yard.WorldToLocal : Matrix4x4.identity;
             Vector3 halfSize = yard != null ? yard.HalfSize : Vector3.one * 1e6f;
             Vector3 target = RobotCall.PlanMeetPoint(transform.position, player, settings.ArriveDistance, worldToLocal, halfSize, settings.YardMargin);

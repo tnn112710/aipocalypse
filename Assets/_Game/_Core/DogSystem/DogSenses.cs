@@ -1,6 +1,6 @@
 using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.SleepSystem;
-using MB13.Aipocalypse.Core.SpawnSystem;
+using MB13.Aipocalypse.Core.World;
 using Pathfinding;
 using UnityEngine;
 
@@ -21,6 +21,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
         readonly IWaterLevel _water;
         readonly WeatherService _weather;
         readonly SleepService _sleep;
+        readonly AstarPath _navigation;
         readonly DogWetness _wetness;
         bool _hasPath = true;
         float _nextPathCheck;
@@ -32,10 +33,12 @@ namespace MB13.Aipocalypse.Core.DogSystem
         bool _bedSpotFound;
         Vector3 _bedSpot;
 
-        public DogSenses(DogRoster roster, DogSettings settings, IWaterLevel water, WeatherService weather, SleepService sleep)
+        public DogSenses(DogRoster roster, DogSettings settings, AstarPath navigation, IWaterLevel water, WeatherService weather,
+            SleepService sleep)
         {
             _roster = roster;
             _settings = settings;
+            _navigation = navigation;
             _water = water;
             _weather = weather;
             _sleep = sleep;
@@ -77,20 +80,16 @@ namespace MB13.Aipocalypse.Core.DogSystem
             return Indoors(dog) != Indoors(player) || (_roster.Yard != null && _roster.InYard(dog) != _roster.InYard(player));
         }
 
-        static bool Indoors(Vector3 point)
+        bool Indoors(Vector3 point)
         {
-            AstarPath navigation = AstarPath.active;
-            GraphNode node = navigation != null ? navigation.GetNearest(point, NearestNodeConstraint.Walkable).node : null;
+            GraphNode node = _navigation.GetNearest(point, NearestNodeConstraint.Walkable).node;
             return node != null && node.Tag == EnemySystem.NavTags.RobotsOnly;
         }
 
-        static bool HasPath(Vector3 from, Vector3 to)
+        bool HasPath(Vector3 from, Vector3 to)
         {
-            AstarPath navigation = AstarPath.active;
-            if (navigation == null)
-                return true;
-            GraphNode a = navigation.GetNearest(from, NearestNodeConstraint.Walkable).node;
-            GraphNode b = navigation.GetNearest(to, NearestNodeConstraint.Walkable).node;
+            GraphNode a = _navigation.GetNearest(from, NearestNodeConstraint.Walkable).node;
+            GraphNode b = _navigation.GetNearest(to, NearestNodeConstraint.Walkable).node;
             return a == null || b == null || PathUtilities.IsPathPossible(a, b);
         }
 
@@ -138,7 +137,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             _shakeUntil = now + ShakeWindow;
         }
 
-        static bool Sheltered(Dog dog)
+        bool Sheltered(Dog dog)
         {
             Vector3 at = dog.transform.position;
             return dog.InHouse || Indoors(at)
@@ -169,18 +168,15 @@ namespace MB13.Aipocalypse.Core.DogSystem
         }
 
         // The walkable floor point closest to the bed among its sides (one is against a wall).
-        static Vector3 BedSide(Transform anchor)
+        Vector3 BedSide(Transform anchor)
         {
-            AstarPath navigation = AstarPath.active;
             Vector3 best = anchor.position;
-            if (navigation == null)
-                return best;
             float bestGap = float.MaxValue;
             Vector3[] sides = { anchor.right, -anchor.right, anchor.forward, -anchor.forward };
             foreach (Vector3 side in sides)
             {
                 Vector3 wanted = anchor.position + side * 1.2f;
-                NNInfo nearest = navigation.GetNearest(wanted, NearestNodeConstraint.Walkable);
+                NNInfo nearest = _navigation.GetNearest(wanted, NearestNodeConstraint.Walkable);
                 if (nearest.node == null)
                     continue;
                 float gap = Vector3.Distance(nearest.position, wanted);

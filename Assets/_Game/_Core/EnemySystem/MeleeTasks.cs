@@ -109,7 +109,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return TaskStatus.Failure;
             MeleeSettings melee = _brain.Definition.Melee;
             Vector3 position = target.PointFor(_brain.transform.position);
-            float sqrDistance = MeleeHit.SqrFlatDistance(_brain.transform.position, position);
+            float sqrDistance = FlatMath.SqrDistance(_brain.transform.position, position);
 
             float engage = _brain.Engaged ? melee.EngageRadius * Slack : melee.EngageRadius;
             _brain.Engaged = sqrDistance <= engage * engage;
@@ -173,7 +173,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _spot = Vector3.positiveInfinity;
             }
             Vector3 spot = CrowdSpread.RingPoint(target, _angle, melee.HoldDistance);
-            if (MeleeHit.SqrFlatDistance(spot, _spot) > SpotDrift * SpotDrift)
+            if (FlatMath.SqrDistance(spot, _spot) > SpotDrift * SpotDrift)
             {
                 _spot = spot;
                 _mover.MoveTo(spot, float.PositiveInfinity);
@@ -245,7 +245,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
 
             float reach = melee.AttackRange * RangeSlack;
-            if (MeleeHit.SqrFlatDistance(_brain.transform.position, position) > reach * reach || !_brain.HoldsSlot)
+            if (FlatMath.SqrDistance(_brain.transform.position, position) > reach * reach || !_brain.HoldsSlot)
                 return TaskStatus.Success;
             // Its objective (the farm) isn't hit: it stands there until ChooseTarget drops it or the player turns up.
             if (target.Kind == TargetKind.Farm)

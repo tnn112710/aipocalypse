@@ -6,10 +6,12 @@ using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
 using UnityEngine;
+using VContainer;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
     // Console commands on the scene's enemies (editor and development builds); they exist only in scenes with an EnemyInstaller.
+    // Spawning needs the scene's SpawnInstaller (optional: without it, spawn refuses and clear only hides).
     [CommandGroup("enemy")]
     public sealed class EnemyCommands : ConsoleCommands
     {
@@ -25,12 +27,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         readonly List<EnemyBrain> _gone = new();
         readonly List<SpawnHandle> _handles = new();
 
-        public EnemyCommands(CommandRegistry registry, EnemyRegistry enemies, SpawnService spawns, EnemySystemSettings settings,
-            PlayerRegistry players, DamageService damage) : base(registry)
+        public EnemyCommands(CommandRegistry registry, EnemyRegistry enemies, EnemySystemSettings settings, PlayerRegistry players,
+            DamageService damage, IObjectResolver resolver) : base(registry)
         {
             _damage = damage;
             _enemies = enemies;
-            _spawns = spawns;
+            resolver.TryResolve(out _spawns);
             _settings = settings;
             _players = players;
         }
@@ -45,6 +47,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             EnemySpawnCard found = Find(card);
             if (found == null)
                 return CommandResult.Fail($"No card '{card}'. Cards: {string.Join(", ", _settings.Cards.ConvertAll(c => c != null ? c.name : "-"))}");
+            if (_spawns == null)
+                return CommandResult.Fail("No SpawnInstaller in this scene");
             if (_players.Current is not { } player)
                 return CommandResult.Fail("No player in this scene");
             Transform body = player.Transform;
@@ -91,7 +95,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _gone.Add(_enemies[i]);
             foreach (EnemyBrain enemy in _gone)
             {
-                if (enemy.Spawnable != null)
+                if (enemy.Spawnable != null && _spawns != null)
                     _spawns.Despawn(enemy.Spawnable);
                 else
                     enemy.gameObject.SetActive(false);

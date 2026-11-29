@@ -77,25 +77,5 @@ namespace MB13.Aipocalypse.Tests
             _table.Entries.Clear();
             Assert.That(_table.Pick(SpawnConditions.Any, null, 0f), Is.Null);
         }
-
-        [Test]
-        public void Squad_FillsSlotsInMemberOrder()
-        {
-            var squad = ScriptableObject.CreateInstance<SpawnSquad>();
-            try
-            {
-                squad.Members.Add(new SquadMember(_wolf, 1));
-                squad.Members.Add(new SquadMember(_deer, 2));
-                Assert.That(squad.Count, Is.EqualTo(3));
-                Assert.That(squad.Lead, Is.SameAs(_wolf));
-                Assert.That(squad.CardAt(0), Is.SameAs(_wolf));
-                Assert.That(squad.CardAt(2), Is.SameAs(_deer));
-                Assert.That(squad.CardAt(3), Is.Null);
-            }
-            finally
-            {
-                Object.DestroyImmediate(squad);
-            }
-        }
     }
 }

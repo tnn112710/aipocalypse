@@ -301,6 +301,7 @@ namespace MB13.Aipocalypse.Tests
         {
             Campfire campfire = MakeCampfire(out _);
             campfire.RestoreSaved(5f, true);
+            Install(campfire, new CampfireRegistry());
             GameObject actor = Go("Actor");
 
             Assert.IsTrue(campfire.TryGetHoldPrompt(actor, out _));
@@ -309,6 +310,20 @@ namespace MB13.Aipocalypse.Tests
             Assert.IsFalse(campfire.Fuel.Lit);
             Assert.AreEqual(5f, campfire.Fuel.Fuel, 1e-4f);
             Assert.IsFalse(campfire.TryGetHoldPrompt(actor, out _), "nothing to put out");
+        }
+
+        [Test]
+        public void WithoutTheInstaller_TheFireAndThePileOfferNothing()
+        {
+            Campfire campfire = MakeCampfire(out _);
+            campfire.RestoreSaved(5f, true);
+            WoodPile pile = MakePile(Wood());
+            GameObject actor = Go("Actor");
+
+            Assert.IsFalse(campfire.TryGetPrompt(actor, out _), "CAMPFIRE.md: without its installer the fire is a prop");
+            Assert.IsFalse(campfire.TryGetHoldPrompt(actor, out _));
+            Assert.IsFalse(pile.TryGetPrompt(actor, out _));
+            Assert.IsFalse(pile.TryGetHoldPrompt(actor, out _));
         }
 
         [Test]

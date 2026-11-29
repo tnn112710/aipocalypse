@@ -4,6 +4,7 @@ using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Input;
 using Cysharp.Threading.Tasks;
 using MessagePipe;
+using UnityEngine;
 using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.PlayerSystem
@@ -70,20 +71,33 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         async UniTaskVoid RunAsync(IPlayer player, CancellationToken cancellation)
         {
             SetStage(RespawnStage.Fading);
-            await _fading.PublishAsync(new PlayerRespawnFading(), cancellation);
+            await PublishAsync(_fading, new PlayerRespawnFading(), cancellation);
             // A handler that ignores the token still returns after a revive: stop here, or the UI request would never be released.
             cancellation.ThrowIfCancellationRequested();
 
             _input.RequestUI(this);
             SetStage(RespawnStage.Preparing);
             player.MoveToSpawn();
-            await _respawning.PublishAsync(new PlayerRespawning(player.SpawnPosition), cancellation);
+            await PublishAsync(_respawning, new PlayerRespawning(player.SpawnPosition), cancellation);
             cancellation.ThrowIfCancellationRequested();
 
             SetStage(RespawnStage.Ready);
             await UniTask.WaitUntil(() => _input.UiConfirmPressed, cancellationToken: cancellation);
             // Revive publishes PlayerRevived, which ends the flow.
             player.Revive();
+        }
+
+        // A throwing subscriber is logged and skipped: the flow must still reach Ready, or gameplay input stays taken.
+        static async UniTask PublishAsync<T>(IAsyncPublisher<T> publisher, T message, CancellationToken cancellation)
+        {
+            try
+            {
+                await publisher.PublishAsync(message, cancellation);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         void End()
