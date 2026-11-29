@@ -4,7 +4,7 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 
 - **Importing** follows the usual rule (AGENTS.md → "Ask the user first"): ask, the user imports through the Package Manager (My Assets) into `Assets/_StoreAssets/<Kind>/<Pack>`, then add the ASSETS.md or PLUGINS.md row with a tag.
 - **Fit is not checked here:** many packs are older, Built-in-only, 2D or off-style. Check the store page for URP and Unity 6 support and the style brief before suggesting one.
-- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (87 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
+- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (90 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
 - **Refresh** (after buying, or when asked): see `AgentScripts/AssetStore/README.md`.
 
 ## Contents
@@ -366,10 +366,10 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 | [Sci-fi Weapons Arsenal](https://assetstore.unity.com/packages/3d/props/guns/sci-fi-weapons-arsenal-68367) | Chiako3D[A.K.A Cgi] | Nov 5, 2019 |  |
 | [Shatter Stone: Mining Resource Bundle \| RPG Ore & Crystal Gathering](https://assetstore.unity.com/packages/3d/props/shatter-stone-mining-resource-bundle-rpg-ore-crystal-gathering-269922) | Nv3D Studio Ltd | Jun 2, 2026 |  |
 | [Shatter Stone: Starter Pack](https://assetstore.unity.com/packages/3d/props/shatter-stone-starter-pack-274477) | Nv3D Studio Ltd | Mar 23, 2026 |  |
-| [Shatter Stone: Stylized Fuel & Earth](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-fuel-earth-316864) | Nv3D Studio Ltd | Mar 23, 2026 |  |
+| [Shatter Stone: Stylized Fuel & Earth](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-fuel-earth-316864) | Nv3D Studio Ltd | Mar 23, 2026 | NV3D Shatter Stone: Stylized Metals, Stylized Fuel & Earth, Mining Resource Bundle (Gemstones) |
 | [Shatter Stone: Stylized Gemstones](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-gemstones-291300) | Nv3D Studio Ltd | Mar 23, 2026 |  |
-| [Shatter Stone: Stylized Metals](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-metals-299297) | Nv3D Studio Ltd | Mar 23, 2026 |  |
-| [Shatter Stone: Stylized Mining Resource Bundle \| RPG Gem & Ore Gathering](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-mining-resource-bundle-rpg-gem-ore-gather-317230) | Nv3D Studio Ltd | Mar 23, 2026 |  |
+| [Shatter Stone: Stylized Metals](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-metals-299297) | Nv3D Studio Ltd | Mar 23, 2026 | NV3D Shatter Stone: Stylized Metals, Stylized Fuel & Earth, Mining Resource Bundle (Gemstones) |
+| [Shatter Stone: Stylized Mining Resource Bundle \| RPG Gem & Ore Gathering](https://assetstore.unity.com/packages/3d/props/shatter-stone-stylized-mining-resource-bundle-rpg-gem-ore-gather-317230) | Nv3D Studio Ltd | Mar 23, 2026 | NV3D Shatter Stone: Stylized Metals, Stylized Fuel & Earth, Mining Resource Bundle (Gemstones) |
 | [Stylized Food - Culinary Pack](https://assetstore.unity.com/packages/3d/props/food/stylized-food-culinary-pack-379718) | Newlua Studios | May 20, 2026 |  |
 | [Ultimate Low Poly Mining, Cave & Blacksmith Pack - Ores, Gems, Props, Tools](https://assetstore.unity.com/packages/3d/props/ultimate-low-poly-mining-cave-blacksmith-pack-ores-gems-props-to-189279) | Pure Poly | Sep 30, 2025 |  |
 | [Weapons FREE - Low Poly 3D Models Pack](https://assetstore.unity.com/packages/3d/props/weapons/weapons-free-low-poly-3d-models-pack-260492) | Ithappy | Nov 18, 2025 |  |
