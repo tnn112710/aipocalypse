@@ -777,7 +777,7 @@ Assets/_Game/
 │  ├─ Campfire/CampfireSettings.asset       the campfire's fuel, rain, light and pile tuning (CAMPFIRE.md); its sounds: Audio/Campfire (FireCrackle loop, FireIgnite, FireAddWood, FireSputter, FirePutOut, Campfire_Spatial 2–28 m); its HUD bar style: UI/CampfireFuel
 │  ├─ Robots/RobotSettings.asset            the service robots' switch, day, temper, whistle, reactions, face and beeps; Robots/Services/Shop.asset, Upgrades.asset (RobotService, menu + placeholder icon)
 │  ├─ Camera/ImpulseReaction.asset          rotation-only noise played by the player camera's impulse listener
-│  ├─ WorldTime/ClockSettings.asset         45 s per game hour (18-minute day), start day 1 07:00, phases Dawn 06 / Morning 08 / Afternoon 12 / Dusk 16 / Evening 18 / Midnight 00, speed 1
+│  ├─ WorldTime/ClockSettings.asset         60 s per game hour (24-minute day), start day 1 07:00, phases Dawn 06 / Morning 08 / Afternoon 12 / Dusk 16 / Evening 18 / Midnight 00, speed 1
 │  ├─ Environment/NightHighlight.asset      NightHighlightSettings: the enemies' night light
 │  ├─ Environment/Weather/                  Weather.asset (WeatherSettings), WeatherRules.asset (WeatherRules), PP_Lightning.asset (the flash's post exposure); built by AgentScripts/Weather/WeatherSetup
 │  ├─ Environment/Cozy/Weather/             Weather_<SkyWeather>.asset: our copies of COZY weather profiles without COZY audio, thunder, VFX Graph rain or inert FX (WeatherSetup.Profiles)
