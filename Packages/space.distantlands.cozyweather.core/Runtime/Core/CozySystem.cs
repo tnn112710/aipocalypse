@@ -234,10 +234,15 @@ namespace DistantLands.Cozy
         public virtual void ResetModules()
         {
             RemoveNullValues(modules);
-            ClearCaches();
 
             CozyModule[] instantiatedModules = ModuleHolder.GetComponents<CozyModule>();
             modules.Clear();
+
+            // Register every module before any of them is reset. ResetModule() may look up other
+            // modules (GetModule / Time / Calendar / ...); with a partially filled dictionary those
+            // lookups miss, and the miss is cached in singleModuleCache / listModuleCache for the
+            // rest of the session, so e.g. CozyWeather.Instance.Time stays null although the time
+            // module exists.
             foreach (CozyModule module in instantiatedModules)
             {
                 if (!modules.ContainsKey(module.GetType()))
@@ -245,10 +250,15 @@ namespace DistantLands.Cozy
                     modules[module.GetType()] = module;
                 }
                 module.System = this;
-                module.ResetModule();
             }
 
+            ClearCaches();
             UpdateModuleArray();
+
+            foreach (CozyModule module in instantiatedModules)
+            {
+                module.ResetModule();
+            }
         }
 
         void RemoveNullValues<TKey, TValue>(Dictionary<TKey, TValue> dict)

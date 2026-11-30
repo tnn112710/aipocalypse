@@ -29,7 +29,7 @@ What we *could* import from [syntystore.com](https://syntystore.com/). The proje
 | POLYGON - Goblin War Camp | `Assets/Synty/PolygonGoblinWarCamp` | Undecided |
 | POLYGON - Kaiju Pack | `Assets/Synty/PolygonKaiju` | Could |
 | POLYGON - Mech Pack | `Assets/Synty/PolygonMech` | Could |
-| POLYGON - Nature Biomes: Alpine Mountain, Meadow Forest, Swamp Marshland, Tropical Jungle (+ PNB Core shaders) | `Assets/Synty/PolygonNatureBiomes`, `Assets/Synty/PNB_Core` | Could |
+| POLYGON - Nature Biomes: Alpine Mountain, Meadow Forest, Swamp Marshland, Tropical Jungle (+ PNB Core shaders) | `Assets/Synty/PolygonNatureBiomes`, `Assets/Synty/PNB_Core` | Avoid |
 | POLYGON - Prototype Pack | `Assets/Synty/PolygonPrototype` | Avoid |
 | POLYGON - Werewolf | `Assets/Synty/PolygonWerewolf` | Could |
 | Sidekick Characters (tool) + Goblin Fighters, Goblin Species | `Assets/Synty/SidekickCharacters` | Undecided |
@@ -101,7 +101,7 @@ UI sprites, fonts and prefabs (we use sprites and fonts only, never their prefab
 
 ## POLYGON: nature biomes
 
-The world map is a meadow; these match the Synty style if we ever move off the current environment packs (ENVIRONMENT.md).
+**Avoid all Synty nature and environment packs (user, 2026-11-30): too low poly next to Raygeas.** Don't import or suggest them; Sidekick characters are fine. The list stays for reference.
 
 | Pack | Fit | Purpose |
 | --- | --- | --- |
