@@ -87,7 +87,15 @@ namespace MB13.Aipocalypse.Tests
             Assert.IsNotNull(scope, "no GameLifetimeScope");
             var director = scope.Container.Resolve<RaidDirector>();
             var enemies = scope.Container.Resolve<EnemyRegistry>();
-            scope.Container.Resolve<WorldClock>().JumpTo(scope.Container.Resolve<RaidSettings>().StartHour);
+            var settings = scope.Container.Resolve<RaidSettings>();
+            scope.Container.Resolve<WorldClock>().JumpTo(settings.StartHour);
+            // Raids switched off: the night stays quiet, and a raid started by hand still spawns.
+            if (!settings.Enabled)
+            {
+                yield return null;
+                Assert.IsFalse(director.IsRunning, "a raid came while raids are off");
+                director.StartNow();
+            }
 
             // Spawned enemies start (and register) on their first Start, a frame after they're made.
             for (float t = 0f; t < 5f && enemies.Count == 0; t += Time.deltaTime)

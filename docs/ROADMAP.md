@@ -24,6 +24,7 @@ Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-
 
 - **Keep the current map.** The slice work happens on `WorldMap`; the map redesign (Phase 1) waits until all the basic mechanics are done.
 - **Keep the current guns:** all 11 stay in the game and the slice.
+- **Raids on hold (user, 2026-11-30):** the nightly raids and the forecast board are switched off (`RaidSettings.Enabled`, `ForecastSettings.Enabled`), not removed, while exploring the regions comes first. The slice days below still assume raids and need rewriting once the exploration plan is agreed.
 
 **Done means:**
 

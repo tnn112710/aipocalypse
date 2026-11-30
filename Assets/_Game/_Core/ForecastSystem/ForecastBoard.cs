@@ -19,7 +19,7 @@ namespace MB13.Aipocalypse.Core.ForecastSystem
     // back and spin while the frame rattles, tick as they slow and land one after another with a pop and wood chips; the
     // last one stops short, teeters on its edge and tips over (longer for a boss, which always lands last, thuds and shakes
     // the board). Shots spin a plaque round its pin (it always lands face out), and the plaques rock in the wind.
-    // Injected by the scene's ForecastInstaller; without one every plaque stays blank.
+    // Injected by the scene's ForecastInstaller; without one every plaque stays blank. ForecastSettings.Enabled off hides it.
     [DisallowMultipleComponent]
     public sealed class ForecastBoard : MonoBehaviour, IHitReaction
     {
@@ -112,6 +112,12 @@ namespace MB13.Aipocalypse.Core.ForecastSystem
             _audio = audio;
             _effects = effects;
             resolver.TryResolve(out _weather);
+            // The forecast is switched off: the whole board, rope included, is hidden until it's back on.
+            if (!forecast.Enabled)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
             _subscriptions = DisposableBag.Create(
                 changed.Subscribe(_ => OnForecastChanged()),
                 revealed.Subscribe(e =>

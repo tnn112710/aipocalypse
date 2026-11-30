@@ -10,7 +10,7 @@ namespace MB13.Aipocalypse.Core.ForecastSystem
 {
     // Scene system: the night forecast, its daily reveal (ForecastReveal, saved) and the scene's forecast boards (collected on
     // save / Play, injected here with their pull ropes). WorldClock is optional: without it the forecast always shows. Remove
-    // the component (or turn ForecastSettings.Enabled off) and the boards stay blank.
+    // the component and the boards stay blank; turn ForecastSettings.Enabled off and they are hidden.
     public sealed partial class ForecastInstaller : SceneInstaller
     {
         [SerializeField, InlineEditor] ForecastSettings _settings;

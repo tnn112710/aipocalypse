@@ -4,6 +4,7 @@ The night forecast, the board in the yard that shows it, and how the player reve
 
 ## Rules today
 
+- **Switched off for now (user, 2026-11-30):** `ForecastSettings.Enabled` is off along with the raids, so every `ForecastBoard` hides itself (rope included) when it's injected. Nothing is removed: turn the flag back on and the board is back.
 - A night has three **periods** (`NightPeriod`): Evening 20:00–22:00, Midnight 22:00–00:00, Late night 00:00–02:00. Each brings a **fight** (`FightSize`): none, small, medium or boss.
 - **The same forecast every day**: small in all three periods (`ForecastSettings.Periods`). Rolling it per day and balancing come later.
 - **Display only.** The forecast doesn't drive the raids yet: raids still follow [RAIDS.md](RAIDS.md) (`EveryNightSchedule`). The period hours are stored but nothing reads them yet.
@@ -62,6 +63,6 @@ In WorldMap the board stands in front of the house on its right side (the `Forec
 
 ## Wiring
 
-`ForecastInstaller` (a `SceneInstaller` on the scene's `GameLifetimeScope`) registers `ForecastSettings`, `ForecastService`, `ForecastReveal` (entry point, ticked), `ForecastSaveSection` and, in cheat builds, `ForecastCommands`, and injects the scene's `ForecastBoard`s with their `ForecastRope` (collected on scene save / entering Play). It needs no other installer; `ForecastReveal` uses the `WorldClock` when there is one. Events (`_Common/Events/ForecastEvents.cs`): `ForecastChanged` (an override) and `ForecastRevealChanged` (`Revealed`, `Live`); the board spins on a live change and shows the state at once otherwise. Without the installer, or with `ForecastSettings.Enabled` off, the plaques stay blank.
+`ForecastInstaller` (a `SceneInstaller` on the scene's `GameLifetimeScope`) registers `ForecastSettings`, `ForecastService`, `ForecastReveal` (entry point, ticked), `ForecastSaveSection` and, in cheat builds, `ForecastCommands`, and injects the scene's `ForecastBoard`s with their `ForecastRope` (collected on scene save / entering Play). It needs no other installer; `ForecastReveal` uses the `WorldClock` when there is one. Events (`_Common/Events/ForecastEvents.cs`): `ForecastChanged` (an override) and `ForecastRevealChanged` (`Revealed`, `Live`); the board spins on a live change and shows the state at once otherwise. Without the installer the plaques stay blank; with `ForecastSettings.Enabled` off the boards are hidden (`SetActive(false)` in their injection).
 
 Rebuild everything (sounds, textures, materials, prefab, settings, WorldMap placement): `unity command script run --file AgentScripts/Forecast/ForecastBoardSetup.cs --entry ForecastBoardSetup.All`, then the import presets (`AudioImportKit.Apply`, see [tools-unity-broaudio](../../.agents/skills/tools-unity-broaudio/SKILL.md)); each step (`Audio`, `Textures`, `Prefab`, `Data`, `World`) also runs alone. `World` reopens WorldMap from disk, so save the scene first.

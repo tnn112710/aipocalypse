@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 19430c447ecb13b4c9a338e62899458e, type: 3}
   m_Name: ForecastSettings
   m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.ForecastSystem.ForecastSettings
-  Enabled: 1
+  Enabled: 0
   Periods:
   - key: 0
     value:
@@ -29,3 +29,6 @@ MonoBehaviour:
       StartHour: 0
       EndHour: 2
       Fight: 1
+  HideUntilRevealed: 1
+  NewForecastHour: 6
+  SelfRevealHour: 19

@@ -9,7 +9,7 @@ namespace MB13.Aipocalypse.Core.ForecastSystem
     [CreateAssetMenu(fileName = "ForecastSettings", menuName = "Aipocalypse/Forecast/Forecast Settings")]
     public sealed class ForecastSettings : ScriptableObject
     {
-        [Tooltip("Off: the board shows no forecast")] public bool Enabled = true;
+        [Tooltip("Off: no forecast, and the boards are hidden")] public bool Enabled = true;
 
         [BoxGroup("Periods"), SerializeField, Tooltip("Every NightPeriod needs an entry: its clock hours and the fight it brings")]
         public Dictionary<NightPeriod, ForecastPeriod> Periods = new()

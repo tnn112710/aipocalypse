@@ -4,6 +4,7 @@ Raid nights: when they run, what spawns and from where, how they end, and what a
 
 ## Rules today
 
+- **Switched off for now (user, 2026-11-30):** `RaidSettings.Enabled` is off while exploration comes first, so no raid night comes; the system is kept to bring back later. `raid.start` still runs one, and a death still costs `HoursLostOnDeath`. Turn the flag back on to restore the rules below.
 - **Every night is a raid night** (`EveryNightSchedule`): the same plan, `Data/Raids/Night_Default.asset`. Quiet nights, a difficulty ladder and Blood Moons replace or wrap `IRaidSchedule` later.
 - **Night N** runs from `RaidSettings.StartHour` (20:00) on day N to `DawnHour` (06:00) on day N + 1. The clock is never touched by a raid: the night passes at its normal speed.
 - **Waves** spawn in order. Each wave lists entries (a spawn card and a count); an entry spawns in groups of the card's group size (goblins 2–3), `GroupInterval` seconds apart (4 s), from the wave's `SpawnZone`. Never more than `AliveCap` (12) raiders alive: a group waits, or spawns partly up to the cap. Nothing spawns while the player is dead.
