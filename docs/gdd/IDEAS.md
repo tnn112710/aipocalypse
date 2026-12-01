@@ -147,6 +147,89 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - Ref: Valheim — Rested / Comfort rewards brief home preparation before combat
 - **Herd recall speed & Loki auto-sweep:** bump recalled animals to trot speed when the bell rings (currently chickens walk at 0.35 m/s) and let Loki automatically sweep stragglers when left at home, so bringing 14 animals into the paddock fits cleanly inside Dusk.
 
+### Regions and exploration (user, 2026-11-30; question round 2026-12-01)
+
+- **Direction (user):** exploring the regions comes first, like Escape from Duckov and Valheim; the nightly raids and the forecast board are switched off for now ([ROADMAP.md](../ROADMAP.md) → Decided). Many regions (Mushroom Forest, Deep Forest, swamp, highlands, volcano mountains, desert…), each with its own enemies, growing harder and more curious
+- **Every region has (user):** things to collect, eat and loot, materials; day enemies and night enemies; surprises; easter eggs and secrets; elites, a miniboss and a region boss. Some enemies cross regions (goblins, predators), some belong to one region, some come both day and night
+- Everything below is the user's answers from the question round (2026-12-01) unless marked as a suggestion. It differs from [CORE.md](CORE.md) in places (the region list and order, a region without a boss, guarded and hazard gates instead of all regions open, pursuit to the farm); CORE is not changed yet
+
+#### Order and layout
+
+- The Mushroom Forest is finished as one complete trip before the Deep Forest starts. Build order: mushrooms and eating, then the grave (until it exists the death roll costs almost nothing), then creatures
+- Today's forest across the river splits at the stream: the near half is the Mushroom Forest, the far half the Deep Forest. The near half is dressed as a mushroom forest on the existing terrain (no rebuild)
+- A normal Mushroom Forest trip takes 5–6 real minutes (half the daylight), with 5–6 places of interest
+- Deeper is richer and riskier: near the bridge brown mushrooms, berries and weak creatures; toward the stream the rare kinds, better chests and tougher creatures
+- Home shows the way back: smoke from the yard fire by day and a lit lantern on the house at dusk, both visible from the forest
+
+#### Mushrooms: a gacha (high risk, high reward)
+
+- Every kind has its own fixed odds. The common brown one is nearly safe: raw 2% death, 5% poison, 5% buff, otherwise only Hunger (about 20, so 5 feed a day); cooked, it cannot kill. Riskier kinds go up to about 10% death and 20% poison, with better buffs
+- Cooking halves the death and poison chances; an upgrade-tree skill lowers them further. Never two mushroom deaths in a row; the first few bites of a new game can poison but not kill. A mushroom death follows the normal grave rule; at home it costs a day instead (the player wakes the next morning with low Hunger and Thirst)
+- 5–6 kinds at first. One is the night kind: it sprouts from dusk, when few creatures are out yet, with richer patches deeper in. Picked spots regrow the next morning at random spots. A mushroom can be taken or eaten on the spot; food never spoils; mushrooms sell for Tokens by rarity
+  - Ref: Don't Starve — each mushroom kind can only be picked at one time of day
+- Each kind has its own single buff, lasting about one game hour (60 s): body (speed, stamina, jump, healing), combat (damage, steadier aim, reload) or senses (night sight, glowing enemies or loot). Different buffs stack, the same one refreshes
+- Practice makes a kind safer: eaten enough times, its death and poison chances drop for good. A death always fills in the field guide
+- The scenery caps and ordinary mushrooms glow a soft warm colour from late afternoon, brighter as night nears: the forest's own clock. Only the night kind glows a cold colour
+- Poison drains health and stops at 1 HP; a craftable antidote ends it
+- The field guide records the outcomes seen so far per kind, with a risk word instead of numbers
+- Every bite gets a short reveal (a chew, a pause, a sound and screen tint per outcome). An active buff or poison shows as a screen-edge tint; an icon with a timer comes with the stats HUD upgrade
+- **Monster mushrooms:** a chance on each pick, higher for rarer kinds, with a late warning (the mushroom shakes as the player reaches for it); one small mushroom creature comes out. Only rare, visibly rattling chests can hold a monster. Both are a gamble, not a punishment: run or fight, and killing it may drop a chest with a good reward. Loki growls at them later, as a skill unlock
+  - Ref: Pokémon Black / White — Foongus poses as an item ball and attacks when picked up
+
+#### Other food, drink and healing
+
+- Berries and fruit (safe). Meat and hide from hunting two prey animals (one small, one big); raw meat is risky, cooked meat is the best plain meal
+- Thirst on a trip: a bottle filled at home and at streams; berries add a little
+- Healing: cooked meals and one healing mushroom kind, which heals on every bite in place of a buff roll (its poison and death chances still apply); no medkit at first
+- Cooking: at home and at fixed fire pits in the regions; roasting one thing at a time, no recipes yet. A fire pit needs wood and burns down
+
+#### Mushroom Forest creatures and loot
+
+- 5 hostile types at first: 3 by day (two defensive, one aggressive), 2 by night (all aggressive). At night most day creatures hide and some stay. Killed creatures return every dawn. Elites are rare by day, common at night. Weak creatures behave the same all game. Creatures drop their own parts and a few Tokens
+- No region boss. One miniboss guards the crossing to the Deep Forest: it can be outrun, and a new player can beat it around day 3–5. The first kill gives a gun or gun part and opens a side crossing for good; it returns some days later at its own spot with a weaker reward, as an optional repeat fight
+- Gunshots draw nearby creatures and scare prey off
+- Hear it before you see it: every creature type has its own sound that carries through the trees
+- Loot containers return daily at new random spots; rarer ones take longer (a small chance the next day). Basics with a tiny jackpot. One or two chests need a key or tool from a later region
+- Two region materials: one gathered by day, one dropped only by night creatures
+- The robot found in the meadow runs the first workbench (antidote, lantern, gun parts, hide)
+- The trading robot buys a set amount per kind of goods each day, so the forest is not an endless Token farm
+- With no gun left, the player has the melee weapon, and a robot lends a worn pistol with a few rounds, once a day
+
+#### Night
+
+- Creatures arrive slowly through the whole night; deadly with starter gear, beatable later. Nothing out there is safe: a fire pit gives only a Sanity boost (and cooking)
+- Rewards for staying out: the night-only mushroom, better drops from night creatures, night-only loot spots, and later a night-only miniboss
+  - Ref: Escape from Duckov — night brings far more lethal enemies and exclusive loot
+- Pursuit: a creature gives up after a distance once it loses track of the player, but follows all the way home while it can track them. At the farm it goes only for the player
+  - Whether it can cross the river away from the bridge depends on its type (small ones need the bridge; spiders and large ones cross anywhere)
+  - A player killed by a creature from the regions drops a grave wherever they fall, the yard included
+  - No sleeping while hunted: out of its sight for a while (indoors counts) it loses track and walks back, otherwise it stays until dawn
+- At home, while raids are off: sleep, or quiet jobs (cooking, crafting, the stash, night fishing)
+
+#### Deep Forest
+
+- Goblin territory: camps, patrols, lookouts, traps. Goblins and a few lone giant trolls by day (two or three roam the whole region), no beasts. At night bigger spiders, while the goblins stay in their lit camps
+- A camp's lookout runs for a horn that wakes the camp; a cleared camp gives a camp chest
+- Dim even by day, draining Sanity: a lantern made from the night-only glowing mushroom is the answer
+- Mushrooms grow here and in other regions too, fewer of them, as the main food; later regions add their own kinds and pickables
+- It has the game's first region boss
+
+#### All regions
+
+- One main rule each; the next region's hazard needs an answer made from the previous region; difficulty is fixed per region; a region boss is summoned with offerings at an altar
+- Suggested, not decided: enemy slots per region — 1–2 prey, 2–3 day enemies, 1 surprise creature, 1–2 night enemies, 1–2 visitors from other regions, 1 miniboss, 1 boss; elites as modifiers, not new models. About 8–10 types, 4–6 of them new models
+  - Ref: Valheim — the Meadows has three weak creatures (Neck, Boar, Greyling); a starred creature is the same model with 2× or 3× health
+
+#### Quests
+
+- The guide drone gives the main quests, only the big goals; in the Mushroom Forest that is one: beat the miniboss
+- The home robots give sub quests (collect X, defeat X, kill N of Y): one-time requests that unlock services or recipes, plus one small daily job. A robot's first request teaches the food loop: bring three brown mushrooms and roast one
+- Active at once: the main quest and 3 sub quests
+
+#### Postponed
+
+- [TBD]: extra surprises (puffballs, bounce caps, fairy rings, spore days); secrets and easter eggs; the forest skills in the upgrade tree; the Deep Forest boss; when and how raids return; how edible creature drops and hunting fit the disguised-machine story (built as plain survival content until then)
+
 ### Map ideas for the map redesign (Phase 1, postponed)
 
 - Gates opened by getting stronger, not invisible walls: a fallen log until the axe upgrade, a ladder for ledges; 1–2 such items at most. Ref: Stardew Valley — the large log before the Secret Woods
@@ -179,6 +262,7 @@ Liked, but not part of the core loop. Build after the core loop works.
 - Raids per region faction — raids are per enemy type (user, 2026-11-07)
 - A separate XP skill tree — merged into the upgrade tree (user, 2026-11-29)
 - An endless run with no ending — the game ends with the final boss
+- For the regions (user, 2026-12-01): weak creatures turning timid once the player is strong, mushrooms as bait or thrown poison, silly mushroom effects (a tiny or giant player, phantoms), fire pits as safe spots at night, a miniboss tuned so only a speed mushroom outruns it, a smaller trial build before the Mushroom Forest's first version
 - Spending raw resources with no recipes — crafting has a workbench with tiers
 - Tired (fight-streak penalty) — ammo cost already limits fighting every night
 - Field campfire when caught outside at dusk — not wanted

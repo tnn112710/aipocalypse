@@ -1,5 +1,108 @@
 # Roadmap
 
+## Now: Mushroom Forest (exploration first)
+
+Plan prepared 2026-12-01 from the user's answers of that day; the rules themselves are in [IDEAS.md → Regions and exploration](gdd/IDEAS.md#regions-and-exploration-user-2026-11-30-question-round-2026-12-01). It covers only what is decided. Not planned: the postponed items (extra surprises, secrets, the forest skills, the Deep Forest boss, when raids return). Creature looks and behaviour are decided next (user), so Step 5 lists only the rules already fixed. The vertical slice below is unchanged and still assumes raids; this plan comes first.
+
+**Goal:** one complete Mushroom Forest trip on `WorldMap`: cross the bridge, gather and gamble on mushrooms, loot, get home before the night or pay for staying, die once and recover. The Deep Forest follows.
+
+**Done means:**
+
+1. A new player can live on the forest: food, drink and healing come from it and from the fire.
+2. Every bite, every death and every night trip has a cost the player can see coming.
+3. A normal trip takes 5–6 real minutes, and a new player beats the miniboss around day 3–5.
+4. 60 fps at 1080p on an RTX 3060 holds at night with the forest's creatures out.
+
+**Estimates:** rough, made before the detailed plans; hours as in the slice below (45 h weeks). About **305–490 h**, or **7–11 weeks**: mid-January to mid-February 2027. Step 5 is half of it and the least certain, since the creatures aren't chosen yet.
+
+**Order (user):** mushrooms and eating, then the grave, then creatures. The other steps sit where something needs them. Each step gets its own detailed plan before it is built.
+
+### Step 0: Write the decisions into the GDD (2–4 h): waits for the user's go-ahead
+
+- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Deep Forest; eight regions, seven Boss Rings), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
+- [ ] FARM_AND_ECONOMY.md: forest food, the trading robot's daily buy limit, the meadow robot's workbench
+- [ ] This file: the slice days rewritten without nightly raids
+- [ ] `official/IDENTITY.md` says "home defense" while raids are off: the user's call
+
+### Step 1: Mushrooms and eating (40–60 h)
+
+Builds on what exists: consumables used from a quick slot (`ConsumableDefinition`, `HeldConsumable`), timed heals and stat buffs (`PlayerEffects`, shown by `EffectsHud`), the needs (`Need.Add`; nothing refills Hunger or Thirst yet), pickups that respawn (`SpawnArea`), the yard campfire's feed path ([EQUIPMENT.md](technicals/EQUIPMENT.md), [NEEDS.md](technicals/NEEDS.md), [SPAWNING.md](technicals/SPAWNING.md), [CAMPFIRE.md](technicals/CAMPFIRE.md)).
+
+- [ ] Food as a consumable that restores Hunger and Thirst
+- [ ] The mushroom kinds as data (5–6): per kind, raw and cooked outcome weights (death, poison, buff, nothing), its Hunger, its one buff, sale value and rarity. Brown: raw 2 / 5 / 5, about 20 Hunger, cooked can't kill. The healing kind heals on every bite
+- [ ] Outcomes: the buff for 60 s (different buffs stack, the same one refreshes), poison that drains health and stops at 1 HP, death through the normal death flow
+- [ ] Protections, saved: never two mushroom deaths in a row, the first bites of a new game can't kill, practice lowers a kind's risk for good
+- [ ] Picking: mushroom spots with Take and Eat now; back at dawn at random spots; rarer kinds deeper in; the night kind from dusk, glowing in its own cold colour
+- [ ] Roasting at the yard campfire: one item at a time, raw to cooked (death and poison chances halved)
+- [ ] The field guide: outcomes seen per kind and a risk word; a death fills it in too
+- [ ] Feedback: the bite reveal (a sound and a screen tint per outcome); a buff or poison as a screen-edge tint, its icon only after the stats HUD upgrade
+- [ ] Berries (safe food), the water bottle (filled at home and at streams) and the antidote item (ends poison)
+
+Checked by: EditMode tests with fixed rolls for every outcome and protection, a 10,000-bite run per kind against its weights, and a Play probe in WorldMap (pick, eat, roast, save and load).
+
+### Step 2: The grave and rock bottom (18–28 h)
+
+Builds on: the death flow (`DeathTimeRule`: a death costs one hour and drops nothing today, [RAIDS.md](technicals/RAIDS.md)), the inventory, the save.
+
+- [ ] A death out in the regions drops everything carried, guns and Tokens included, into one grave where the player fell; the player wakes at home. Equipped melee and Loki's pack stay. Only the latest grave exists, with no timer; a drowned one washes ashore
+- [ ] The same grave when a creature from the regions kills the player on the home side
+- [ ] A mushroom death at home costs a day: the player wakes the next morning with low Hunger and Thirst
+- [ ] A way to find the grave again without a minimap
+- [ ] The lent pistol: a home robot hands over a worn pistol and a few rounds, once a day, when the player owns no gun
+
+Checked by: tests for what drops and what stays, and probes for each death (in the forest, at home by mushroom, in the yard by a chaser, save and load with a grave lying).
+
+### Step 3: Loot, selling and the first workbench (40–65 h)
+
+Builds on: searched crates and loot tables (`LootContainer`, `LootTable`), Bolt as the shop robot with no menu yet ([ROBOTS.md](technicals/ROBOTS.md)).
+
+- [ ] Forest containers: at new random spots each dawn, rarer ones slower (a small chance the next day); tables of basics with a tiny jackpot, better deeper in
+- [ ] One or two locked chests; their key comes with a later region
+- [ ] Bolt's shop menu: selling (mushrooms priced by rarity) and buying, with a set amount he buys per kind of goods each day
+- [ ] The robot found in the meadow and its first workbench: the antidote and the glow-cap lantern; the forest's two materials as items (one gathered by day, one dropped at night)
+
+### Step 4: The forest itself (40–65 h)
+
+- [ ] An asset shortlist for the mushroom look (BK Fantasy Forest is installed and unused); the picks wait for the user ([ASSETS.md](technicals/ASSETS.md) → Picking assets)
+- [ ] The near half of today's forest dressed on the existing terrain, the stream as its far border
+- [ ] 5–6 places of interest, the miniboss's crossing and the side crossing its first kill opens
+- [ ] Fire pits out there: wood, Sanity and roasting, never safety
+- [ ] The dusk clock: scenery caps and ordinary mushrooms glow warm from late afternoon
+- [ ] Home seen from the forest: smoke by day, a lit lantern on the house at dusk
+
+### Step 5: Creatures (120–190 h): looks and behaviour are decided first
+
+- [ ] Two prey animals, one small and one big: meat and hide; raw meat risky, roasted meat the best plain meal
+- [ ] Three day types (two defensive, one aggressive) and two night types (aggressive); elites rare by day and common at night; killed ones back every dawn; drops are their own parts and a few Tokens
+- [ ] The night: arrivals grow through the whole night, most day creatures hide; better drops and night-only loot spots for staying out
+- [ ] A sound per type, heard before it is seen; gunshots draw creatures and scare prey
+- [ ] Pursuit: a creature gives up after a distance once it loses the track and follows home while it has it; at the farm it goes only for the player; crossing the river depends on its type; no sleeping while hunted
+- [ ] Monster mushrooms and rattling chests: a chance by rarity, the late shake, one small creature, a reward chest when it dies
+- [ ] The miniboss at the crossing: can be outrun, beatable around day 3–5, a gun or gun part on its first kill, back some days later with a weaker reward
+
+### Step 6: Quests (30–50 h)
+
+- [ ] The guide drone with the Mushroom Forest's one main quest: beat the miniboss
+- [ ] Robot sub quests: one-time requests that unlock services or recipes, and one small daily job. The first request teaches food: bring three brown mushrooms and roast one
+- [ ] Tracking for the main quest and three sub quests
+
+### Step 7: Tune the trip (15–25 h)
+
+- [ ] The risky kinds' odds first, then the Hunger numbers (five brown mushrooms a day), the trip length, the lost day as the brake on practising at home, the miniboss by day 3–5
+- [ ] One outside playtest of the whole trip
+
+### After: Deep Forest
+
+Decided, planned in detail once the Mushroom Forest trip works: goblin camps with a horn lookout and a camp chest, two or three lone trolls, bigger spiders at night while the goblins stay in their lit camps, a dim forest that drains Sanity (answered by the glow-cap lantern), mushrooms there too, and the first region boss, summoned with offerings at an altar.
+
+### Needs a word from the user before its step starts
+
+- **Healing items already exist.** A bandage, a first aid kit, adrenaline and a stamina shot are in the game as placeholder consumables, and goblins drop the first aid kit. "No medkit at first" was answered without that fact. Keep them in the loot tables, or take them out? (Step 1)
+- **Searching pauses the game** except during a raid, which makes looting in the forest safe. Keep the pause, or none across the river? (Step 3)
+- **`EffectsHud` already shows running effects.** With "tint first, icon after the upgrade" it gets hidden until the stats HUD upgrade. (Step 1)
+- **Earlier item and crafting picks (2026-11-27 / 28) that these answers replace:** no robot requests (now robot sub quests), crafting only at home (now roasting at fire pits too), eating effects later (now first), the robot buys everything (now a daily limit). The rest of that proposal still waits for approval; Step 3 needs only two recipes from it.
+- **Asset picks:** the mushroom look (Step 4) and the creature models (Step 5).
+
 ## Current milestone: Vertical slice
 
 Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-day vertical slice** (about 1.5 hours of play in a build) where the whole loop (farm → explore → prepare → defend → sleep) is at final quality, in a small area: Day 1 wake-up/farm/food/trade/first HUD node → Day 2 bridge/Pine Forest/first thief raid → Day 3 Home/Prep Day + quiet night → Day 4 deeper outing + 2-period raid → Day 5 Blood Moon climax. It is used for the Steam page, a trailer and outside playtests.
@@ -24,7 +127,7 @@ Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-
 
 - **Keep the current map.** The slice work happens on `WorldMap`; the map redesign (Phase 1) waits until all the basic mechanics are done.
 - **Keep the current guns:** all 11 stay in the game and the slice.
-- **Raids on hold (user, 2026-11-30):** the nightly raids and the forecast board are switched off (`RaidSettings.Enabled`, `ForecastSettings.Enabled`), not removed, while exploring the regions comes first. The slice days below still assume raids and need rewriting once the exploration plan is agreed.
+- **Raids on hold (user, 2026-11-30):** the nightly raids and the forecast board are switched off (`RaidSettings.Enabled`, `ForecastSettings.Enabled`), not removed, while exploring the regions comes first. The slice days below still assume raids and get rewritten in Step 0 of the Mushroom Forest plan above.
 
 **Done means:**
 
