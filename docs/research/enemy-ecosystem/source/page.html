@@ -1,0 +1,356 @@
+<title>Forest Bestiary</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field guide. One sticky bar, then sections; each creature is a row that folds out into its full sheet. */
+:root {
+  --bg: #f2f4ee; --surface: #ffffff; --sunk: #e8ece3; --ink: #1a231c; --muted: #58675b; --line: #d3dacc;
+  --moss: #2c6a43; --cap: #b53d2c; --night: #26607c; --amber: #96600a; --own: #2c6a43; --on-accent: #ffffff;
+  --display: "Saira Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1511; --surface: #17201a; --sunk: #1e2a22; --ink: #e4eae2; --muted: #9babA0; --line: #2a372e;
+  --moss: #74c690; --cap: #e7755f; --night: #79bfdd; --amber: #e0a94a; --own: #74c690; --on-accent: #0f1511; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1511; --surface: #17201a; --sunk: #1e2a22; --ink: #e4eae2; --muted: #9baba0; --line: #2a372e;
+  --moss: #74c690; --cap: #e7755f; --night: #79bfdd; --amber: #e0a94a; --own: #74c690; --on-accent: #0f1511; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { font-family: var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 700 }
+h2 { font-size: 1.9rem; font-weight: 700; padding-top: 2.6rem; margin-bottom: .5rem }
+h3 { font-size: 1.35rem; font-weight: 700 }
+h4 { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin-bottom: .4rem }
+p { margin: 0 0 .5rem; max-width: 70ch }
+a { color: var(--night) }
+button { font: inherit; color: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--night); outline-offset: 2px }
+.sub { color: var(--muted); max-width: 70ch }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface) }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line) }
+.bar .wrap { display: flex; gap: .4rem 1rem; align-items: center; flex-wrap: wrap; padding-block: .5rem }
+.bar nav { display: flex; gap: .2rem .9rem; flex-wrap: wrap; flex: 1; min-width: 0 }
+.bar nav a { font-family: var(--display); text-transform: uppercase; font-weight: 600; font-size: 1.02rem; color: var(--ink); text-decoration: none; letter-spacing: .03em }
+.bar nav a:hover { color: var(--cap) }
+.count { font: 600 .78rem var(--mono); color: var(--muted) }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; font-weight: 600 }
+.btn.go { background: var(--moss); color: var(--on-accent); border-color: var(--moss) }
+
+header.top { padding-block: 2rem 1rem }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 1.2rem }
+.facts div { background: var(--surface); padding: .8rem 1rem }
+.facts b { display: block; font: 700 1.7rem/1 var(--display); letter-spacing: .01em }
+.facts span { color: var(--muted); font-size: .88rem }
+
+.region { background: var(--surface); border: 1px solid var(--line); padding: 1.1rem; margin-top: 1rem }
+.region .lead { color: var(--muted) }
+.strip { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0 1rem }
+.sgroup { border-top: 3px solid var(--moss); padding-top: .35rem; min-width: 0 }
+.sgroup.night { border-color: var(--night) } .sgroup.prey { border-color: var(--line) } .sgroup.surprise { border-color: var(--amber) } .sgroup.boss { border-color: var(--cap) }
+.slabel { font: 600 .9rem var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted) }
+.scells { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem }
+.mini { width: 104px; text-decoration: none; color: var(--ink); font-size: .78rem; font-weight: 600; line-height: 1.2 }
+.mini img, .mini .noimg { width: 104px; height: 78px; object-fit: cover; display: block; background: var(--sunk); margin-bottom: .2rem }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem }
+.two > div { min-width: 0 }
+ul.lessons, ul.places, ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem }
+ul.lessons li, ul.places li, ul.plain li { border-left: 3px solid var(--line); padding-left: .6rem }
+ul.lessons b, ul.places b, ul.plain b { display: block }
+ul.lessons span, ul.places span, ul.plain span { color: var(--muted); font-size: .9rem; display: block }
+ul.places em { font-style: normal; font: 600 .72rem var(--mono); color: var(--muted); text-transform: uppercase }
+
+.type { background: var(--surface); border: 1px solid var(--line); margin-top: -1px }
+.type.is-cut { opacity: .5 }
+.trow { display: grid; grid-template-columns: 112px minmax(150px, 1.1fr) minmax(220px, 2.4fr) minmax(140px, 1fr) minmax(150px, 1.1fr) 168px; gap: .9rem; padding: .8rem; align-items: start }
+.trow > div { min-width: 0 }
+.tpic img, .tpic .noimg { width: 112px; height: 112px; object-fit: cover; background: var(--sunk); display: block }
+.klass { color: var(--cap); font-weight: 600; font-size: .9rem; margin: .1rem 0 .35rem }
+.chips { display: flex; flex-wrap: wrap; gap: .25rem }
+.chip { font: 600 .68rem var(--mono); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--line); padding: .1rem .35rem; color: var(--muted); border-radius: 3px }
+.chip.day { color: var(--moss); border-color: var(--moss) } .chip.night { color: var(--night); border-color: var(--night) }
+.chip.boss { color: var(--on-accent); background: var(--cap); border-color: var(--cap) } .chip.odd, .chip.el { color: var(--amber); border-color: var(--amber) }
+.tdoes p { font-size: .93rem } .tdoes .ans { color: var(--muted) } .tdoes .ans b { color: var(--moss); font: 600 .72rem var(--mono); text-transform: uppercase; margin-right: .3rem }
+.tstats { font-variant-numeric: tabular-nums }
+.num { font: 600 1.25rem var(--mono) } .num span { font: 400 .75rem var(--body); color: var(--muted) }
+.stk, .sz { font: 400 .74rem var(--mono); color: var(--muted) }
+.pips { display: flex; gap: 3px; margin-top: .35rem } .pips i { width: 14px; height: 6px; background: var(--line) } .pips i.on { background: var(--cap) }
+.mname { font-weight: 600; font-size: .92rem } .tmodel { font-size: .85rem; color: var(--muted) } .tmodel .mname { color: var(--ink) } .more { font: 400 .74rem var(--mono) }
+.tag { font: 600 .68rem var(--mono); padding: .05rem .35rem; border-radius: 3px; white-space: nowrap }
+.tag.own { color: var(--on-accent); background: var(--own) } .tag.buy { color: var(--ink); background: var(--sunk); border: 1px solid var(--line) } .tag.flag { color: var(--amber); border: 1px solid var(--amber) }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.seg button { flex: 1; background: var(--surface); border: 0; border-left: 1px solid var(--line); padding: .3rem 0; font-size: .8rem; font-weight: 600 }
+.seg button:first-child { border-left: 0 }
+.seg button[aria-pressed="true"][data-v="keep"] { background: var(--moss); color: var(--on-accent) }
+.seg button[aria-pressed="true"][data-v="change"] { background: var(--amber); color: var(--on-accent) }
+.seg button[aria-pressed="true"][data-v="cut"] { background: var(--cap); color: var(--on-accent) }
+.open { margin-top: .4rem; width: 100%; border: 1px solid var(--line); background: var(--sunk); border-radius: 6px; padding: .3rem; font-size: .8rem; font-weight: 600 }
+.tdetail { border-top: 1px solid var(--line); padding: 1rem .8rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.4rem; background: var(--sunk) }
+dl { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .45rem .8rem; align-content: start; font-size: .9rem }
+dt { font: 600 .72rem var(--mono); text-transform: uppercase; color: var(--muted); padding-top: .15rem } dd { margin: 0; min-width: 0 }
+.phase b { font: 600 .78rem var(--mono); margin-right: .4rem; color: var(--cap) }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .86rem } th, td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top }
+thead th { font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted) } td.r { text-align: right; font-family: var(--mono) }
+.atk td:nth-child(3), .atk td:nth-child(4) { font-family: var(--mono); white-space: nowrap }
+.models { display: grid; gap: .6rem; align-content: start }
+.model { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: .7rem; background: var(--surface); border: 1px solid var(--line); padding: .5rem }
+.model.is-used { border-color: var(--moss); box-shadow: inset 3px 0 0 var(--moss) }
+.model img, .model .noimg { width: 150px; height: 112px; object-fit: cover; background: var(--sunk) }
+.noimg { display: grid; place-items: center; color: var(--muted); font: 400 .7rem var(--mono); text-align: center }
+.mrank { font: 600 .68rem var(--mono); text-transform: uppercase; color: var(--moss) } .mbody p { font-size: .84rem; margin: .2rem 0 0; color: var(--muted) } .mbody p.mclips { color: var(--ink) }
+.mact { display: flex; gap: .8rem; align-items: center; margin-top: .4rem; font-size: .82rem } .use { border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: .15rem .5rem; font-size: .78rem; font-weight: 600 }
+.model.is-used .use { background: var(--moss); color: var(--on-accent); border-color: var(--moss) }
+
+.shots { display: grid; gap: 1rem; margin-top: .8rem } figure { margin: 0; background: var(--surface); border: 1px solid var(--line) } figure img { display: block; width: 100% }
+figcaption { padding: .5rem .8rem; font-size: .88rem; color: var(--muted) }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.4rem; margin-top: .6rem } .cols > div { min-width: 0 }
+.panel { background: var(--surface); border: 1px solid var(--line); padding: 1rem }
+tr.first th a { font-weight: 700 } .szS, .szM, .szL { font: 600 .8rem var(--mono) } .szL { color: var(--cap) } .szM { color: var(--amber) } .szS { color: var(--moss) }
+ol.order { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem } ol.order span { color: var(--muted); display: block; font-size: .88rem }
+.lreg { background: var(--surface); border: 1px solid var(--line); padding: .9rem; margin-top: .6rem } .lreg p { color: var(--muted); font-size: .9rem }
+.lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem }
+.lcell { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: .5rem; align-items: center; font-size: .82rem }
+.lcell img, .lcell .noimg { width: 64px; height: 48px; object-fit: cover; background: var(--sunk) } .lcell span { display: block; color: var(--muted) } .lcell .lm { font: 400 .7rem var(--mono) }
+.lgrid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) }
+ul.plain a { font-size: .8rem }
+tfoot th, tfoot td { font-weight: 600; border-bottom: 0 }
+.q { background: var(--surface); border: 1px solid var(--line); padding: .9rem; margin-top: .6rem }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .5rem }
+.opts button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .5rem .7rem } .opts button span { display: block; color: var(--muted); font-size: .84rem }
+.opts button[aria-pressed="true"] { border-color: var(--moss); box-shadow: inset 3px 0 0 var(--moss); background: var(--sunk) }
+#out { width: 100%; min-height: 9rem; font: .8rem var(--mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding: .6rem; margin-top: .6rem }
+footer { color: var(--muted); font-size: .85rem; padding-block: 2rem 3rem }
+@media (max-width: 1080px) { .trow { grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.6fr) } .tpic img, .tpic .noimg { width: 96px; height: 96px } .tstats, .tmodel, .tpick { grid-column: span 1 } .tdetail { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 640px) { .trow { grid-template-columns: 80px minmax(0, 1fr) } .tpic img, .tpic .noimg { width: 80px; height: 80px } .tdoes, .tstats, .tmodel, .tpick { grid-column: 1 / -1 } dl { grid-template-columns: minmax(0, 1fr) } .model { grid-template-columns: 104px minmax(0, 1fr) } .model img, .model .noimg { width: 104px; height: 78px } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+[id] { scroll-margin-top: 4.5rem }
+</style>
+
+<div class="bar"><div class="wrap">
+  <nav aria-label="Sections"><a href="#play">How it plays</a><a href="#mushroom">Mushroom Forest</a><a href="#deep">Deep Forest</a><a href="#spares">Spares</a><a href="#light">In the forest</a><a href="#map">On the map</a><a href="#night">Night and elites</a><a href="#trip">One trip</a><a href="#models">Models</a><a href="#ai">Shared code</a><a href="#refs">Other games</a><a href="#later">Later regions</a><a href="#decide">Decide</a></nav>
+  <span class="count" id="count"></span>
+  <button type="button" class="btn go" id="copy">Copy my picks</button>
+</div></div>
+
+<div class="wrap">
+<header class="top">
+  <h1>Forest Bestiary</h1>
+  <p class="sub">The creatures of the Mushroom Forest and the Deep Forest: what each one does, what it asks of the player, and which model plays it. A proposal built on your answers of 1 December. Every row has my pick first; change anything with the buttons and send the result back with Copy my picks.</p>
+  <div class="facts">
+    <div><b>{{NTYPES}} creatures</b><span>{{NMF}} in the Mushroom Forest, {{NDF}} in the Deep Forest, each with a full sheet</span></div>
+    <div><b>3 model sources</b><span>Lil_Pupinduy for creatures, Synty Sidekick for goblins, Desk Dragons for spiders and flies. Your owned N-hance set is the free backup</span></div>
+    <div><b>{{TOTAL}} to buy</b><span>You chose to buy everything for both forests: {{NBUY}} packs, with the Lanternfly model added</span></div>
+    <div><b>17 installed models</b><span>Tested in the forest across the river at noon, dusk and night</span></div>
+  </div>
+</header>
+
+<section id="play">
+  <h2>How the two forests play</h2>
+  <p class="sub">Each creature asks one question and has one clear answer, and every attack has a warning you can see and hear. The first forest teaches six habits on weak creatures; its guardian tests all six. The second forest asks the same things from groups.</p>
+  {{PANEL_MF}}
+  {{PANEL_DF}}
+</section>
+
+<section id="mushroom">
+  <h2>Mushroom Forest</h2>
+  <p class="sub">Your rules: two prey, three day creatures (two defensive, one aggressive), two night creatures, one guardian at the crossing, no region boss. Shots to kill use pistol 25, AK 20, shotgun 96 and axe 35 damage.</p>
+  {{MF}}
+</section>
+
+<section id="deep">
+  <h2>Deep Forest</h2>
+  <p class="sub">Your rules: goblins and a few lone trolls by day, no beasts, bigger spiders at night while the goblins stay in their lit camps. The first three goblins are already in the game.</p>
+  {{DF}}
+</section>
+
+<section id="spares">
+  <h2>Spares, if some are cut</h2>
+  <p class="sub">Each forest has a bench: creatures with a model already found that can take a cut creature's place. Most are owned or bought anyway, so the bench costs nothing until it is used.</p>
+  <div class="lreg"><h4>Mushroom Forest bench</h4><div class="lgrid wide">{{BENCH_MF}}</div></div>
+  <div class="lreg"><h4>Deep Forest bench</h4><div class="lgrid wide">{{BENCH_DF}}</div></div>
+  <div class="panel" style="margin-top:.6rem"><h4>What holds the design up</h4><ul class="plain">{{KEEPERS}}</ul></div>
+</section>
+
+<section id="light">
+  <h2>In the forest</h2>
+  <p class="sub">The installed candidates, standing in the forest across the river in Play, under the game's own sky. These are bare models, not finished enemies, so the night picture is close but not exact. The Lil_Pupinduy picks are not bought yet and could not be tested.</p>
+  <div class="shots">{{L_A12}}{{L_A18}}{{L_A22}}{{L_B12}}{{L_B17}}</div>
+  <div class="cols">
+    <div class="panel"><h4>What the test showed</h4><ul class="plain">
+      <li><b>The spiders are the best fit of anything installed.</b><span>Readable at noon, glowing at dusk, a clear outline at night.</span></li>
+      <li><b>The N-hance stump, Giant, Cyclops and Treant sit well in this forest.</b><span>They make safe free stand-ins while the Lil_Pupinduy packs are bought.</span></li>
+      <li><b>The Malbers boar looked out of place.</b><span>Flat faceted shading next to smooth stylized models. Rabbit and deer bother less at a distance.</span></li>
+      <li><b>At night the outline is everything.</b><span>Pick shapes that differ: wide and spiky (spider), tall and round (mushroom), high and small (fly).</span></li>
+    </ul></div>
+    <div class="panel"><h4>What it did not show</h4><ul class="plain">
+      <li><b>Motion in the game.</b><span>The clips of the owned picks are now measured (Clip check on each sheet), but nobody has watched them play in the game yet.</span></li>
+      <li><b>The mosquito's real material.</b><span>It was shown with a temporary one; the pack's own is the old Built-in kind.</span></li>
+      <li><b>Any model not owned.</b><span>Store pictures only.</span></li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="map">
+  <h2>On the map</h2>
+  <p class="sub">Where the Mushroom Forest places could sit on the map you have today, and who stands at each. Deeper is richer and riskier, as you decided: the safe caps are by the bridge, the best patch is by the stream.</p>
+  <div class="shots">{{MAP}}</div>
+  <div class="panel" style="margin-top:1rem"><div class="scroll"><table><thead><tr><th>Place</th><th>By day</th><th>At night</th></tr></thead><tbody>{{POIS}}</tbody></table></div>
+  <p class="sub" style="margin-top:.6rem">About 20 creatures stand in the forest by day. At night Stalkers arrive in pairs, up to three pairs by midnight, and one or two Sporecarrier swarms after 22:00.</p></div>
+</section>
+
+<section id="night">
+  <h2>Night and elites</h2>
+  <p class="sub">An elite is the same creature with one extra thing you can see, and it drops double. The last column says what each creature does once it is dark.</p>
+  <div class="panel"><div class="scroll"><table><thead><tr><th>Creature</th><th>What its elite adds</th><th>At night</th></tr></thead><tbody>{{ELITES}}</tbody></table></div></div>
+</section>
+
+<section id="trip">
+  <h2>One trip on paper</h2>
+  <p class="sub">A careful first day trip round the loop, with the pistol (25 damage) and 100 health. Rounds assume about seven hits in ten; health lost assumes one enemy attack in three lands. Guesses to tune in play, not measurements.</p>
+  <div class="cols">
+    <div class="panel"><div class="scroll"><table><thead><tr><th>Stop</th><th>What happens</th><th class="r">Rounds</th><th class="r">Health lost</th></tr></thead><tbody>{{TRIP}}</tbody>
+    <tfoot><tr><th colspan="2">The loop without the Deep End</th><td class="r">about 20</td><td class="r">45 to 60</td></tr></tfoot></table></div></div>
+    <div class="panel"><h4>What this says</h4><ul class="plain">
+      <li><b>A day trip costs about 20 rounds and half the health bar.</b><span>It brings back about ten caps, three meat, a hide, spore sacs, glow glands and a chest or two.</span></li>
+      <li><b>Every day creature can be beaten with the axe.</b><span>The pistol makes a trip safer, not possible. With the axe on Shroomlings and the Tusker the trip costs about 10 rounds.</span></li>
+      <li><b>The open number is ammo coming in.</b><span>The trip only works if chests and the shop return about what it costs. That is not set yet.</span></li>
+      <li><b>A night out is about 35 to 45 rounds.</b><span>Three Stalker pairs and two swarms. With starter gear that is more than you carry, which is your deadly early night.</span></li>
+      <li><b>Old Cap takes about 35 rounds</b><span>if half your hits land on the spore sacs, plus axe swings in the long recovery. That fits day 3 to 5.</span></li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="models">
+  <h2>Models and what to buy</h2>
+  <div class="cols">
+    <div class="panel"><h4>Buy list for both forests</h4>
+      <div class="scroll"><table><thead><tr><th>Pack</th><th>From</th><th>Plays</th><th class="r">Price</th></tr></thead><tbody>{{BUY}}</tbody>
+      <tfoot><tr><th colspan="3">All {{NBUY}} (your choice)</th><td class="r">{{TOTAL}}</td></tr><tr><th colspan="3">The two in bold unblock the first forest</th><td class="r">{{FIRST}}</td></tr></tfoot></table></div>
+      <p class="sub" style="margin-top:.6rem">Every pick has its own attack, hit and death clips, shows no AI-made notice on its store page, and is under your $30 single-pack limit. Prices read on 1 December 2026; several Lil_Pupinduy packs are marked half price.</p>
+    </div>
+    <div class="panel"><h4>Looked at and ruled out</h4><ul class="plain">{{RULED}}</ul></div>
+  </div>
+</section>
+
+<section id="ai">
+  <h2>Shared code</h2>
+  <p class="sub">The roster is built from a small set of shared pieces, so a new creature is mostly new numbers. Size is S for days, M for about a week, L for more. These are rough.</p>
+  <div class="cols">
+    <div class="panel" style="grid-column: 1 / -1"><div class="scroll"><table><thead><tr><th>Piece</th><th>What it adds</th><th>Who needs it</th><th>Today</th><th>Size</th></tr></thead><tbody>{{AI}}</tbody></table></div>
+      <p class="sub" style="margin-top:.6rem">{{BUILT}}</p></div>
+    <div class="panel"><h4>Order I would build in</h4><ol class="order">{{ORDER}}</ol></div>
+    <div class="panel"><h4>Rules every creature keeps</h4><ul class="plain">
+      <li><b>One job each.</b><span>If two creatures ask the same question, one goes.</span></li>
+      <li><b>A warning before every hit.</b><span>A pose and a sound, never under half a second.</span></li>
+      <li><b>A way to walk away.</b><span>Defensive creatures give up at their leash. Night creatures follow by your pursuit rules.</span></li>
+      <li><b>Elites add one thing.</b><span>The same model, bigger, with one extra move you can see.</span></li>
+      <li><b>A sound per type.</b><span>Buzz, click, rattle, creak: you hear what is coming before you see it.</span></li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="refs">
+  <h2>Other games, checked</h2>
+  <p class="sub">Facts read from wikis, guides and one review on 1 December 2026, and what they changed here.</p>
+  <div class="cols">
+    <div class="panel"><h4>What they do</h4><ul class="plain">{{REFS}}</ul></div>
+    <div class="panel"><h4>What changed in this proposal</h4><ul class="plain">{{CHANGED}}</ul></div>
+  </div>
+  <h3 style="margin-top:1.4rem">Wider store sweep</h3>
+  {{SWEEP}}
+</section>
+
+<section id="later">
+  <h2>Later regions</h2>
+  <p class="sub">An outline only, to show the same three sources carry the whole game. Nothing here needs a decision now.</p>
+  {{LATER}}
+</section>
+
+<section id="decide">
+  <h2>Decide</h2>
+  <p class="sub">Pick an option in each box. My pick is the first one. Your choices stay in this browser; Copy my picks puts them on the clipboard to paste back to me.</p>
+  <div class="panel" style="margin-top:.6rem"><h4>Already answered on 1 December</h4><ul class="plain">{{ANSWERED}}</ul></div>
+  {{QUESTIONS}}
+  <textarea id="out" readonly aria-label="Your picks as text"></textarea>
+</section>
+
+<footer>Design references behind the rules: one question per enemy and readable warnings (DOOM Eternal, Halo), weak creatures in a first region and starred elites (Valheim), lethal nights with their own loot (Escape from Duckov), specials that work in pairs (Left 4 Dead, Deep Rock Galactic). Sources are in the project's enemy design notes.</footer>
+</div>
+
+<script>
+const IMG = {{IMG}};
+const NAMES = {{NAMES}};
+const QS = {{QS}};
+document.querySelectorAll('img[data-k]').forEach(i => { if (IMG[i.dataset.k]) i.src = IMG[i.dataset.k]; });
+
+const KEY = 'forest-bestiary-picks';
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { picks = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) {} render(); };
+
+function render() {
+  let k = 0, c = 0, x = 0;
+  document.querySelectorAll('.seg').forEach(seg => {
+    const v = picks['e.' + seg.dataset.type];
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    seg.closest('.type').classList.toggle('is-cut', v === 'cut');
+    if (v === 'keep') k++; else if (v === 'change') c++; else if (v === 'cut') x++;
+  });
+  document.querySelectorAll('.model').forEach(m => {
+    const used = (picks['m.' + m.dataset.type] || 0) === Number(m.dataset.i);
+    m.classList.toggle('is-used', used);
+    m.querySelector('.use').textContent = used ? 'Using this one' : 'Use this one';
+  });
+  document.querySelectorAll('[data-pickname]').forEach(el => { const t = el.dataset.pickname; el.textContent = NAMES[t].models[picks['m.' + t] || 0]; });
+  document.querySelectorAll('.q').forEach(q => {
+    const v = picks[q.dataset.q];
+    q.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === v)));
+  });
+  const total = Object.keys(NAMES).length;
+  document.getElementById('count').textContent = k + ' keep · ' + c + ' change · ' + x + ' cut · ' + (total - k - c - x) + ' left';
+  document.getElementById('out').value = text();
+}
+
+function text() {
+  const lines = ['Forest Bestiary picks'];
+  for (const id in NAMES) {
+    const v = picks['e.' + id], m = picks['m.' + id] || 0;
+    if (v || m) lines.push(NAMES[id].name + ': ' + (v || 'no verdict') + (m ? ', model: ' + NAMES[id].models[m] : ''));
+  }
+  for (const q in QS) if (picks[q] !== undefined) lines.push(QS[q].title + ': ' + QS[q].opts[picks[q]]);
+  return lines.length > 1 ? lines.join('\n') : 'Nothing picked yet.';
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.parentElement.classList.contains('seg')) {
+    const key = 'e.' + b.parentElement.dataset.type;
+    if (picks[key] === b.dataset.v) delete picks[key]; else picks[key] = b.dataset.v;
+    save();
+  } else if (b.classList.contains('use')) {
+    picks['m.' + b.dataset.type] = Number(b.dataset.i); save();
+  } else if (b.classList.contains('open')) {
+    const d = document.getElementById(b.getAttribute('aria-controls'));
+    d.hidden = !d.hidden; b.setAttribute('aria-expanded', String(!d.hidden)); b.textContent = d.hidden ? 'Details' : 'Close';
+  } else if (b.closest('.q')) {
+    const q = b.closest('.q').dataset.q, i = Number(b.dataset.i);
+    if (picks[q] === i) delete picks[q]; else picks[q] = i;
+    save();
+  } else if (b.id === 'copy') {
+    const out = document.getElementById('out'), t = text();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy my picks', 1600); };
+    const fallback = () => { out.scrollIntoView({ block: 'center' }); out.focus(); out.select(); b.textContent = 'Select and copy below'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }
+});
+document.querySelectorAll('.mini').forEach(a => a.addEventListener('click', () => {
+  const d = document.getElementById('d-' + a.getAttribute('href').slice(3));
+  if (d && d.hidden) d.parentElement.querySelector('.open').click();
+}));
+render();
+</script>
