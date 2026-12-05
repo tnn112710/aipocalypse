@@ -329,7 +329,7 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - A bigger Great Lake with a big island, where the castle or tower of the final boss should stand (like Sauron's tower)
     - **Added (user, 2026-12-06):** a seventh portal on the final boss island; the dock at home and the boat to the Green Hills are removed, so the island is reached by its portal only
     - Suggested, not decided: portal 1 sits on the Dark Forest side of the stream, so the miniboss still guards the only way out of the Mushroom Forest; the Jungle keeps its bridge from the Green Hills as a second entrance; the island portal stands at the south end, a walk of about 330 m from the tower, and opens when every region boss is beaten
-    - **Chosen (user, 2026-12-06):** the redrawn map, 1R, is the layout to build from later; it is saved in [world-map-layout-1R.md](../concepts/world-map-layout-1R.md) and today's map does not change yet
+    - **Decided (user, 2026-12-06; in CORE.md and the roadmap):** the redrawn map, 1R, is the layout the new map is built from; it is saved in [world-map-layout-1R.md](../concepts/world-map-layout-1R.md) and today's map does not change yet
     - Open (???): the final boss tower on the island against the off-map final zone in CORE.md; seven portals against the 3–4 of the third round; the Jungle is now about 470 m wide, under the 500 m asked for forests
   - Open (???): which layout; the tile size; the length of the day
 - **Layout 1R review (suggested 2026-12-06, the user asked how to make it more fun; none decided).** Numbers are the pins on [world-map-layout-1R-suggestions.jpg](../concepts/world-map-layout-1R-suggestions.jpg)
@@ -342,6 +342,22 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - **7. The oases are the Desert's route:** the Desert's rule is thirst, and the player crosses from oasis to oasis; one is dry, one is guarded, one hides something
   - **8. Camps at the forks:** a campfire lit at a portal fork lets the player sleep out, with worse rest than at home, so the far regions are a two-day trip and not a race against dusk
   - Concern: portals 1 and 4 both join the Dark Forest and the Swamp, 500 m apart; the broken bridge in 5 gives portal 1 its own job
+- **Portal rules (user, 2026-12-06): one-way or two-way?** The user's concern: with two-way portals the player can leave any danger at once, ferry loot home and skip the dusk, and the extraction feeling is lost.
+  - **Decided (user, 2026-12-06): entrance portals and exit portals.** Moved to [CORE.md](CORE.md#day-dusk-and-exploration) → Portals and to the roadmap on 2026-12-06: this is what gets built
+    - Entrance portals stand at the zone forks, as on layout 1R; there is no going back through them
+    - Each zone has 5–6 fixed exit sites; 2–3 of them are picked as that zone's exits, and an open exit shows a column of light
+    - An exit is never next to a fork
+    - Leaving is a fight: the player triggers the exit portal, then defends against the enemies that come for 1 minute while it activates. An upgrade can shorten the time later. The aim is an extraction that is never easy
+    - Beating the region boss opens an exit at the altar
+    - Suggested, not decided: re-roll the 2–3 open exits at dawn; one of them always deep in the zone; an exit is spent for the day once used, which caps ferrying; the defence reuses the wave spawning built for the night raids, with the zone's own creatures; an interrupted activation (the player leaves the site or goes down) starts again
+    - Ref: Escape from Tarkov — each map has many fixed extraction points and a raid gives the player a few of them, changing from raid to raid
+    - Ref: Helldivers 2 — calling the shuttle starts a defence of about two minutes at the landing zone; the wait is the climax of a mission
+    - Open (???): do exits close at dusk or stay open at night; when the open exits are re-picked; does the Mushroom Forest, which has no fork portal, get exits; what the island portal does
+  - **Earlier suggestion, replaced by the decision above:** two-way portals with a wake of 30–45 s, closing at dusk, one trip home a day, calmer after the region boss
+  - **Other ways considered, not taken:**
+    - One-way out, walk home: the purest, but the Jungle is 3.5 km of path, about 19 minutes at a walk against about 10 minutes of daylight; it needs camps or shortcuts, and suits the near regions only
+    - A weight limit on the way home (Ref: Valheim, already under Fast-travel portal): simple, but reads as padding when the walk has nothing in it
+    - A paid return (a charge crafted from region materials): a tax more than a decision; usable as an extra on top of the recommended rules
 - **Region variation (user, 2026-12-05):** highlands, mountains and rocky valleys from the BK packs, to vary the regions
   - Suggested, not decided:
     - They are landforms, not regions: no creatures, boss or main rule of their own. Use them as variants inside a region and as the land between regions, which the bigger map has room for (about 2 km² of regions on 3.75 km²)

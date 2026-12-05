@@ -19,7 +19,7 @@ Plan prepared 2026-12-01 from the user's answers of that day; the rules themselv
 
 ### Step 0: Write the decisions into the GDD (2–4 h): waits for the user's go-ahead
 
-- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; eight regions: the third fantasy forest was added on 2026-12-05, its boss undecided, and the Glacier Zone was merged into the Frozen Peaks on 2026-12-06; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
+- [ ] CORE.md: the region order, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side. Written in on 2026-12-06: the ten regions, the Mushroom Forest's boss altar (it had no boss in the 2026-12-01 answers), layout 1R and the portal rules
 - [ ] FARM_AND_ECONOMY.md: forest food, the trading robot's daily buy limit, the meadow robot's workbench
 - [ ] This file: the slice days rewritten without nightly raids
 - [ ] `official/IDENTITY.md` says "home defense" while raids are off: the user's call
@@ -98,10 +98,36 @@ Estimate redone 2026-12-01 for the ten creatures proposed in the Forest Bestiary
 Recorded in [IDEAS.md → Forests, ruins, a cave, the island and the misty plateau](gdd/IDEAS.md#forests-ruins-a-cave-the-island-and-the-misty-plateau-user-2026-12-05). None of it is in the steps or the hours above.
 
 - Ruins and a cave come first; where they sit is open. The cave is the first interior (holes in the terrain, paths underground, shutting out the sky and weather)
-- An island in the middle of the Great Lake, hard to reach in the early and mid game; how it is reached is open
+- An island in the middle of the Great Lake, hard to reach in the early and mid game. Decided 2026-12-06: it holds the final boss's tower and is reached only by its portal (below)
 - The Highlands as a misty plateau
-- A third fantasy forest, a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (imported 2026-12-05); where it sits, its creatures and its boss are open
+- A third fantasy forest, a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (imported 2026-12-05). It sits in the south-east on layout 1R; its creatures and its boss are open
 - An abandoned, creepy castle: left for later
+
+### Decided 2026-12-06 (user): the new world map and the portals
+
+These are decisions and will be built. They are not ideas. They are not scheduled or estimated yet: the Mushroom Forest steps above still run on today's `WorldMap`, and this work starts when the new map does (Phase 1 below). The rules are in [CORE.md → Day, dusk and exploration](gdd/CORE.md#day-dusk-and-exploration); the map is [world-map-layout-1R.md](concepts/world-map-layout-1R.md).
+
+**The map**
+
+- [ ] Build the new map from layout 1R: 2 × 3 km, about 4.2 km² playable inside uneven border mountains, home in the south-west
+- [ ] Ten regions: Mushroom Forest, Dark Forest, Swamp, Highlands, Green Hills, Rocky Hills, Fantasy Jungle, Frozen Peaks, Desert, Lava Mountains
+- [ ] On foot, home leads only to the Mushroom Forest: the Great Lake and the mountains close the rest
+- [ ] Region borders are streams, rivers and cliff lines, crossed at bridges and gates; the streams, ponds, lakes, the Jungle ridge and the Desert oases follow the user's sketch
+- [ ] The Great Lake has a long island with the final boss's castle or tower
+- [ ] No boat and no dock: the island is reached only by its portal
+- [ ] Every region has a boss altar, the Mushroom Forest included
+
+**The portals**
+
+- [ ] Seven entrance portals: six at the forks where regions meet, one on the island. Small spots blended into the regions; entrances only, with no going back through them
+- [ ] Exit portals inside each region: 5–6 fixed sites, 2–3 of them open, each open one marked by a column of light, never next to a fork
+- [ ] Leaving is a fight: trigger the exit, then defend for 1 minute against the enemies that come while it activates
+- [ ] An upgrade that shortens the 1 minute
+- [ ] Beating a region's boss opens an exit at its altar
+
+**Still to decide before it is built (user):** whether exits close at dusk; when the open exits are re-picked; whether the Mushroom Forest, reached on foot, has exits; how the player leaves home; what opens the island's portal; whether the tower replaces the off-map final zone or is its entrance.
+
+**Not decided:** the suggestions in [IDEAS.md → Map ideas](gdd/IDEAS.md#map-ideas-for-the-map-redesign-phase-1-postponed) (the layout 1R review, the extras on the exit portals). Nothing there is built without the user's word.
 
 ### After: Dark Forest
 
@@ -175,7 +201,7 @@ A bigger map replaces the prototype WorldMap as the game scene. WorldMap stays a
 
 The whole map gets generator quality. Only the home side and one corner of the Pine Forest get final art in the slice; the other regions stay rough until their updates.
 
-- [ ] Layout for the whole game (home, 3 regions, final zone, rivers) and a travel-time check: how far you can go and come back before dark (12–17 h)
+- [ ] Layout for the whole game: decided 2026-12-06, layout 1R with ten regions ([world-map-layout-1R.md](concepts/world-map-layout-1R.md)). Left: a travel-time check with the portal rules. The hours of this phase were estimated for 2 × 2 km and three regions and need redoing (12–17 h)
 - [ ] Generator for a bigger, tiled map (the current one assumes a single 1 km terrain) (29–46 h)
 - [ ] Build heights, water, textures, vegetation and boundary (35–52 h)
 - [ ] Home base, fence, raid spawn zone, A* navmesh at the new size (12–17 h)

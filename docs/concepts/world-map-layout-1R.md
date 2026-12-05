@@ -1,6 +1,6 @@
 # World map layout 1R
 
-Date: 2026-12-06. Status: the layout chosen by the user for the later map build. It is a 2D plan with approximate sizes, not a Unity scene. Today's WorldMap (about 700 × 700 m playable) does not change yet.
+Date: 2026-12-06. Status: decided (user). The new map will be built from this layout; it is in [CORE.md](../gdd/CORE.md#day-dusk-and-exploration) and on the [roadmap](../ROADMAP.md). It is a 2D plan with approximate sizes, not a Unity scene. Today's WorldMap (about 700 × 700 m playable) does not change yet.
 
 ![Layout 1R: ten regions round the Great Lake, home in the south-west](world-map-layout-1R.jpg)
 
@@ -38,7 +38,7 @@ Tier is the suggested order of difficulty. Walk is the path distance from home.
 
 ## Portals
 
-Small spots at forks in the road, blended into the regions. Names are working names.
+Entrance portals: small spots at forks in the road, blended into the regions, with no going back through them. The way home is an exit portal inside a region (5–6 fixed sites per region, 2–3 open, never next to a fork; their places are not drawn yet). Names are working names.
 
 | # | Name | At (x, z) | Regions |
 | --- | --- | --- | --- |
@@ -59,7 +59,6 @@ Small spots at forks in the road, blended into the regions. Names are working na
 ## Open
 
 - The final boss tower on the island against the off-map final zone in [CORE.md](../gdd/CORE.md).
-- Seven portals against the 3–4 asked for in the third round.
 - What opens the island portal. Suggested: every region boss beaten.
 - The Jungle is about 470 m wide, under the 500 m asked for forests.
 - Whether portal 1 should also open to the Mushroom Forest, which would let the player walk round the miniboss.
