@@ -292,6 +292,20 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Map ideas for the map redesign (Phase 1, postponed)
 
+- **Map size (user, 2026-12-05):** about 1.5 × 2.5 km, a rectangle longer north to south, home in the south, so the map can grow north later (in [CORE.md](CORE.md#world--companions)). I had estimated 1.5 × 1.5 km playable as enough for nine or ten regions (about 2.0–2.25 km²; nothing measured in a blockout)
+  - Suggested, not decided:
+    - 1.5 × 2.5 km playable inside a 2 × 3 km terrain of six 1 km tiles, with boundary mountains in the 250 m band around it; today's 1 km terrain stays as the south-west tile and new tiles come one Early Access update at a time
+    - Two lanes north instead of one corridor, so a trip does not always cross the same first regions: a cold lane climbing in the west (Dark Forest, misty Highlands, Frozen Peaks, Glacier Zone) and a warm lowland lane in the east (Great Lake, Swamp, the third forest, a Savanna, Desert), with the Lava Mountains at the far north
+    - The north edge is a pass that can open later, not a solid range
+    - A day trip on foot reaches about 800 m of path from home (walk 3 m/s, sprint 6 m/s, about 9 minutes of daylight) and the north end is about 2.3 km away, so the far regions need the home portal
+  - Open (???): is 1.5 × 2.5 km the playable area or the whole terrain; where each region sits; the tile size
+- **Region variation (user, 2026-12-05):** highlands, mountains and rocky valleys from the BK packs, to vary the regions
+  - Suggested, not decided:
+    - They are landforms, not regions: no creatures, boss or main rule of their own. Use them as variants inside a region and as the land between regions, which the bigger map has room for (about 2 km² of regions on 3.75 km²)
+    - Three levels: a region (rule, creatures, boss), an area variant inside it (its own landform and look, one or two places of interest, the region's creatures), a place (the cave, ruins)
+    - Each landform changes a fight: a ridge gives high ground and long shots, a rocky valley is a corridor with cover and ambushes, a plateau is reached by a climb or a pass
+    - BK packs: Mountains (installed) for ridges and passes between the lanes, in place of invisible walls; Asian Mountains (installed, unused) for a valley of rock pillars; Mesa Desert (owned) for canyons; Highlands ($50) for curved plateaus; the first Pure Nature (owned, not imported) has ruins and modular rocks
+  - Open (???): variants inside regions, or regions of their own
 - Gates opened by getting stronger, not invisible walls: a fallen log until the axe upgrade, a ladder for ledges; 1–2 such items at most. Ref: Stardew Valley — the large log before the Secret Woods
 - Shortcuts home (ziplines from far lookouts) instead of a smaller map; travel upgrades later (bike, zipline, hauling). Ref: Dome Keeper — lifts remove hauling later in a run
 - Landmarks seen from home (the waterfall, a lookout tower, one giant tree): every far zone has a silhouette to point at. Ref: Grounded — the big oak works as a compass

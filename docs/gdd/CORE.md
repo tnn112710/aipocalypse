@@ -181,6 +181,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 - **Home:** a house on a ridge above the sea, the yard and paddock, the meadow and the river (see [Places](#places)). Farming, fishing, chopping, services and defense share the meadow side.
 - **Bridge:** initially broken; repairing it opens the safe way into the outer zone. Repair costs and the introductory sequence are open.
 - **Outer zone:** open regions with their own enemy mixes and bosses, ranked by difficulty; the locked final zone sits off the map, reached by teleport (see [Day, dusk and exploration](#day-dusk-and-exploration)); substantially more dangerous at night.
+- **Map (user, 2026-12-05):** a rectangle of about 1.5 × 2.5 km, longer north to south, with the home in the south, so the world can grow further north later. Today's built map is about 700 × 700 m playable; the layout is open.
 - **Weather:** intended to affect activities and visibility; refined later.
 - **Guide drone:** guide, tips and in-world information; comic tech-support personality; secretly connected to the AI Lord.
 - **Dog:** Loki can accompany exploration or stay home, herd and fight (bite and run; built, [DOGS.md](../technicals/DOGS.md)); later he helps bring animals home. A safe backpack for him is open.
@@ -205,7 +206,7 @@ At the start the AI Lord destroys the player's assists; the player is on their o
 
 | Area | Needed decision |
 | --- | --- |
-| World | Region order and layout, which regions ship in the first Early Access version, the map size nine regions need (today's playable map is about 700 × 700 m), where the third forest sits and whether it has a boss, how Frozen Peaks and Glacier Zone differ in look and play, how the Highlands' mist plays, where the ruins and the cave sit, how the lake island is reached and what is on it; final zone layout, teleport start and Unleashed Loadout overcharge drops (post-EA-launch), region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
+| World | Region order and layout, which regions ship in the first Early Access version, the layout of the 1.5 × 2.5 km map and whether that size is the playable area or the whole terrain, where the third forest sits and whether it has a boss, how Frozen Peaks and Glacier Zone differ in look and play, how the Highlands' mist plays, where the ruins and the cave sit, how the lake island is reached and what is on it; final zone layout, teleport start and Unleashed Loadout overcharge drops (post-EA-launch), region materials, daytime pursuit limits, river-swim upgrades, the fast-travel portal (later) |
 | Raids | Balance values in [RAIDS.md](RAIDS.md#open), the forecast board's Blood Moon countdown |
 | Major events | Warnings, stages and rewards; eclipse enemies and boss with the enemy-system revision |
 | Bosses | Each region boss's identity, summoning, Boss Ring powers, rewards and difficulty steps |

@@ -151,7 +151,7 @@ Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-
 
 **Open decisions (user):**
 
-- **Map size**, for when Phase 1 comes back: 2 × 2 km is assumed. The layout and a travel-time check decide it: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
+- **Map size**, for when Phase 1 comes back: about 1.5 × 2.5 km, longer north to south, home in the south, room to grow north (user, 2026-12-05; 2 × 2 km was assumed before, and Phase 1's hours were estimated for that size with three regions). The layout and a travel-time check come next: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
 - **The farm animal:** decided 2026-11-12: cows and sheep first (built, below); chickens or goats later if wanted.
 - **Crops:** in the slice, or stretch only.
 - **Blood Moon on night 5** (decided user, 2026-11-29). This is a slice-only cadence; the full game has it every 10 days.
