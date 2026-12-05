@@ -126,6 +126,7 @@ DoubleVerticalSlot
 .flow-output > .flow-handle { align-self: flex-end; }
 .flow-row { flex-direction: row; align-items: center; min-height: 20px; flex-shrink: 0; }
 .flow-output .flow-row { flex-direction: row-reverse; }
-.port-grip { width: 16px; -unity-text-align: middle-center; }
+.port-grip { width: 16px; height: 16px; align-items: center; justify-content: center; }
+.port-grip-mark { width: 8px; height: 1px; margin-bottom: 1px; background-color: rgb(128, 128, 128); }
 .port-insertion { display: none; position: absolute; height: 2px; left: 0; right: 0; background-color: rgb(76, 204, 255); }
 .port-insertion-visible { display: flex; }

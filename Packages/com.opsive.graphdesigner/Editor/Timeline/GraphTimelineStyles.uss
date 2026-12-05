@@ -15,6 +15,36 @@
     flex-shrink: 0;
 }
 
+.graph-timeline-workspace-title-content {
+    height: 100%;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 0;
+}
+
+.graph-timeline-workspace-title-content .graph-timeline-workspace-tabs {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.graph-timeline-workspace-expand {
+    width: 18px;
+    min-width: 18px;
+    flex-shrink: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    -unity-text-align: middle-center;
+}
+
 .graph-timeline-workspace-body {
     flex-direction: row;
     flex-grow: 1;

@@ -63,11 +63,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.ParticlesTasks
                 m_NextBurstTime = Time.time + m_Interval.Value;
             }
 
-            if (m_CurrentCycle >= m_Cycles.Value) {
-                return TaskStatus.Success;
-            }
-
-            return TaskStatus.Success;
+            return m_CurrentCycle >= m_Cycles.Value ? TaskStatus.Success : TaskStatus.Running;
         }
 
         /// <summary>

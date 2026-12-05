@@ -16,17 +16,15 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
     using Unity.Entities;
 
     /// <summary>
-    /// Resets the evaluation status.
+    /// Clears per-tick branch state and rearms automatic trees.
     /// </summary>
     [DisableAutoCreation]
     [UpdateInGroup(typeof(BehaviorTreeSystemGroup), OrderLast = true)]
     [BurstCompile]
     public partial struct EvaluationCleanupSystem : ISystem
     {
-        private EntityQuery m_EvaluateCleanupQuery;
-        private ComponentTypeHandle<EnabledFlag> m_EnabledComponentHandle;
-        private ComponentTypeHandle<EvaluateFlag> m_EvaluateComponentHandle;
-        private BufferTypeHandle<BranchComponent> m_BranchComponentHandle;
+        private EntityQuery m_BranchResetQuery;
+        private EntityQuery m_RearmQuery;
 
         /// <summary>
         /// Creates the required objects for use within the job system.
@@ -35,14 +33,17 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         [BurstCompile]
         private void OnCreate(ref SystemState state)
         {
-            m_EvaluateCleanupQuery = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<EvaluateFlag>()
+            m_BranchResetQuery = new EntityQueryBuilder(Allocator.Temp)
+                .WithPresent<EvaluateFlag>()
                 .WithAllRW<BranchComponent>()
-                .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
+                .WithAbsent<BakedBehaviorTree>()
                 .Build(ref state);
-            m_EnabledComponentHandle = state.GetComponentTypeHandle<EnabledFlag>();
-            m_EvaluateComponentHandle = state.GetComponentTypeHandle<EvaluateFlag>();
-            m_BranchComponentHandle = state.GetBufferTypeHandle<BranchComponent>();
+            m_BranchResetQuery.SetChangedVersionFilter(ComponentType.ReadWrite<BranchComponent>());
+            m_RearmQuery = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<EnabledFlag, BranchComponent>()
+                .WithDisabledRW<EvaluateFlag>()
+                .WithAbsent<BakedBehaviorTree>()
+                .Build(ref state);
         }
 
         /// <summary>
@@ -52,52 +53,44 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         [BurstCompile]
         private void OnUpdate(ref SystemState state)
         {
-            // Reset the evaluation status.
-            m_EnabledComponentHandle.Update(ref state);
-            m_EvaluateComponentHandle.Update(ref state);
-            m_BranchComponentHandle.Update(ref state);
-            var evaluationCleanupJob = new EvaluationCleanupJob()
-            {
-                EnabledComponentHandle = m_EnabledComponentHandle,
-                EvaluateComponentHandle = m_EvaluateComponentHandle,
-                BranchComponentHandle = m_BranchComponentHandle,
-            };
-            state.Dependency = evaluationCleanupJob.ScheduleParallel(m_EvaluateCleanupQuery, state.Dependency);
+            // EvaluateFlag may already be off when the tree finishes its tick. Reset at the end of
+            // this update so a later tick can run even if it is requested inside the next traversal.
+            state.Dependency = new BranchResetJob().ScheduleParallel(m_BranchResetQuery, state.Dependency);
+            if (!m_RearmQuery.IsEmpty) {
+                state.Dependency = new RearmJob().ScheduleParallel(m_RearmQuery, state.Dependency);
+            }
         }
 
         /// <summary>
-        /// Job that resets the EvaluationComponent component value.
+        /// Resets branch execution state in chunks with branch changes since the last cleanup.
         /// </summary>
-        [BurstCompile(CompileSynchronously = true)]
-        public struct EvaluationCleanupJob : IJobChunk
+        [BurstCompile]
+        private partial struct BranchResetJob : IJobEntity
         {
-            [UnityEngine.Tooltip("A reference to the Enabled Component Handle.")]
-            public ComponentTypeHandle<EnabledFlag> EnabledComponentHandle;
-            [UnityEngine.Tooltip("A reference to the Evaluate Component Handle.")]
-            public ComponentTypeHandle<EvaluateFlag> EvaluateComponentHandle;
-            [UnityEngine.Tooltip("A reference to the Branch Component Handle.")]
-            public BufferTypeHandle<BranchComponent> BranchComponentHandle;
-
             /// <summary>
-            /// Resets the EvaluationComponent component value.
+            /// Resets the branch state for the next tick.
             /// </summary>
-            /// <param name="chunk">Block of memory that contains the entity and components.</param>
-            /// <param name="unfilteredChunkIndex">The index of the chunk.</param>
-            /// <param name="useEnabledMask">Should the enabled mask be used?</param>
-            /// <param name="chunkEnabledMask">The bitwise enabled mask.</param>
-            [BurstCompile]
-            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            /// <param name="branches">The branch buffer for this tree.</param>
+            private void Execute(ref DynamicBuffer<BranchComponent> branches)
             {
-                var branchAccessor = chunk.GetBufferAccessor(ref BranchComponentHandle);
-                for (int i = 0; i < chunk.Count; i++) {
-                    // If the chunk is enabled then it should be evaluated.
-                    if (chunk.IsComponentEnabled<EnabledFlag>(ref EnabledComponentHandle, i)) {
-                        chunk.SetComponentEnabled<EvaluateFlag>(ref EvaluateComponentHandle, i, true);
-                    }
+                BehaviorTraversalCore.ResetBranchExecutionState(ref branches);
+            }
+        }
 
-                    var branchComponents = branchAccessor[i];
-                    BehaviorTraversalCore.ResetBranchExecutionState(ref branchComponents);
-                }
+        /// <summary>
+        /// Enables evaluation for automatic trees that are waiting for the next update.
+        /// </summary>
+        [BurstCompile]
+        [WithDisabled(typeof(EvaluateFlag))]
+        private partial struct RearmJob : IJobEntity
+        {
+            /// <summary>
+            /// Rearms evaluation for the matched tree.
+            /// </summary>
+            /// <param name="evaluate">The disabled evaluation flag.</param>
+            private void Execute(EnabledRefRW<EvaluateFlag> evaluate)
+            {
+                evaluate.ValueRW = true;
             }
         }
     }
@@ -133,7 +126,10 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         [BurstCompile]
         private void OnUpdate(ref SystemState state)
         {
-            // Clean up the interrupted tag.
+            if (m_InterruptedCleanupQuery.IsEmpty) {
+                return;
+            }
+
             m_InterruptedComponentHandle.Update(ref state);
             var interruptedJob = new InterruptedCleanupJob()
             {
@@ -154,13 +150,15 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
             /// <summary>
             /// Resets the InterruptedFlag value.
             /// </summary>
-            /// <param name="entity">The entity that is being acted upon.</param>
-            /// <param name="entityIndex">The index of the entity.</param>
+            /// <param name="chunk">The chunk containing interrupted trees.</param>
+            /// <param name="unfilteredChunkIndex">The index of the chunk before filtering.</param>
+            /// <param name="useEnabledMask">Should the enabled mask be used?</param>
+            /// <param name="chunkEnabledMask">The enabled mask for the chunk.</param>
             [BurstCompile]
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                for (int i = 0; i < chunk.Count; i++) {
-                    // Only chunks with the tag enabled will be returned so there's no need to check if the tag is enabled.
+                var enumerator = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (enumerator.NextEntityIndex(out var i)) {
                     chunk.SetComponentEnabled<InterruptedFlag>(ref InterruptedComponentHandle, i, false);
                 }
             }

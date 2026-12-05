@@ -5,14 +5,14 @@ metadata:
   asset: "Behavior Designer Pro"
   publisher: "Opsive"
   asset-version: "3.3.4"
-  skill-version: "1.0.1"
+  skill-version: "1.0.2"
   unity: "2022.3.11+"
   render-pipelines: "Built-in, URP, HDRP (core behavior logic)"
   category: "tools/visual-scripting"
   asset-store-url: "https://assetstore.unity.com/packages/tools/visual-scripting/behavior-designer-pro-3-dots-powered-behavior-trees-368344"
   documentation-url: "https://opsive.com/support/documentation/behavior-designer-pro/"
   support-url: "https://opsive.com/support/"
-  last-verified: "2026-11-10"
+  last-verified: "2026-11-19"
 ---
 
 # Create and Reuse Subtrees
@@ -76,6 +76,8 @@ Start with a valid saved graph and identify whether the request concerns the who
 
 **Steps:** Use Subtree Reference Selector, populate its Subtrees array, and bind Index to a Graph integer. Supply an index within `[0, count)`. Reevaluate On Index Change defaults to true; test a runtime index change through the tree variable API. Do not use an invalid index to mean "no behavior": the implementation falls back to the original array when no selection is produced. For custom selection, override `EvaluateSubgraphs(Opsive.GraphDesigner.Runtime.IGraphComponent)` and `Subtrees`; do not copy older parameterless `EvaluateSubtrees` examples. When requesting explicit reinjection, `BehaviorTree.ReevaluateSubtreeReferences()` restarts the tree, so verify active-action cleanup and re-entry.
 
+For frequent switches among known alternatives, connect one Subtree Reference to each alternative's event branch on the same tree. Put the swappable logic under Start in each subtree, and route gameplay event handlers so they only activate the intended branch. Set each reference's Graph variable overrides on the parent tree. After starting the tree, resolve and retain the event nodes from that instance's `EventNodes`. From gameplay code outside traversal, call `TrySwitchToBranch(eventNode)` to end the current branches and start the chosen alternative. All alternatives are initialized at startup and stay resident on the NPC's existing entity. Use task start and end callbacks to set up and release per-execution state. Test two NPCs that share the assets with different graph-variable values and profile warmed switches with Unity's `GC.Alloc` marker. Custom task callbacks contribute their own allocations.
+
 **Expected result:** A valid selection activates the intended subtree and a change leaves no abandoned gameplay effects.
 
 ## Verification
@@ -95,6 +97,7 @@ Start with a valid saved graph and identify whether the request concerns the who
 | `Opsive.BehaviorDesigner.Runtime.Tasks.Actions.SubtreeReferenceSelector` | Node | Selects a subtree using an integer index. |
 | `SubtreeReference.EvaluateSubgraphs(Opsive.GraphDesigner.Runtime.IGraphComponent)` | Virtual method | Computes a custom selection before graph retrieval. |
 | `Opsive.BehaviorDesigner.Runtime.BehaviorTree.ReevaluateSubtreeReferences()` | Method | Rebuilds references by restarting the tree. |
+| `BehaviorTree.TrySwitchToBranch(IEventNode)` | Method | Ends the active branches and starts an already initialized alternative on the same entity. |
 
 ## Common issues
 

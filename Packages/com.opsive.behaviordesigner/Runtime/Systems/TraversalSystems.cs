@@ -34,7 +34,9 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         private void OnCreate(ref SystemState state)
         {
             m_JobScheduled = false;
-            m_Query = SystemAPI.QueryBuilder().WithAllRW<BranchComponent, TaskComponent>().WithAbsent<BakedBehaviorTree>().Build();
+            // Automatic trees can have a pending branch transition even when an event defers their next task update.
+            m_Query = SystemAPI.QueryBuilder().WithAllRW<BranchComponent, TaskComponent>()
+                .WithAny<EnabledFlag, EvaluateFlag, InterruptedFlag>().WithAbsent<BakedBehaviorTree>().Build();
         }
 
         /// <summary>
@@ -43,7 +45,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         /// <param name="state">The current state of the system.</param>
         private void OnUpdate(ref SystemState state)
         {
-            if (m_Query.IsEmptyIgnoreFilter) {
+            if (m_Query.IsEmpty) {
                 m_JobScheduled = false;
                 return;
             }
@@ -90,7 +92,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
             /// Executes the job.
             /// </summary>
             /// <param name="entity">The entity that is being acted upon.</param>
-            /// <param name="entityIndex">The index of the entity.</param
+            /// <param name="entityIndex">The index of the entity.</param>
             /// <param name="branchComponents">An array of branch components.</param>
             /// <param name="taskComponents">An array of task components.</param>
             [BurstCompile]
@@ -151,11 +153,11 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         {
             Active = Evaluate = true;
 
-            var hasQuery32 = !m_Query32.IsEmptyIgnoreFilter;
-            var hasQuery64 = !m_Query64.IsEmptyIgnoreFilter;
-            var hasQuery128 = !m_Query128.IsEmptyIgnoreFilter;
-            var hasQuery512 = !m_Query512.IsEmptyIgnoreFilter;
-            var hasQuery4096 = !m_Query4096.IsEmptyIgnoreFilter;
+            var hasQuery32 = !m_Query32.IsEmpty;
+            var hasQuery64 = !m_Query64.IsEmpty;
+            var hasQuery128 = !m_Query128.IsEmpty;
+            var hasQuery512 = !m_Query512.IsEmpty;
+            var hasQuery4096 = !m_Query4096.IsEmpty;
             if (!hasQuery32 && !hasQuery64 && !hasQuery128 && !hasQuery512 && !hasQuery4096) {
                 Active = Evaluate = false;
                 m_JobScheduled = false;

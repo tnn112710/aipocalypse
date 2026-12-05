@@ -4,15 +4,15 @@ description: "Use this skill whenever the user wants to 'write a custom behavior
 metadata:
   asset: "Behavior Designer Pro"
   publisher: "Opsive"
-  asset-version: "3.3.4"
-  skill-version: "1.0.0"
+  asset-version: "3.3.5"
+  skill-version: "1.0.3"
   unity: "2022.3.11+"
   render-pipelines: "Built-in, URP, HDRP (core behavior logic)"
   category: "tools/visual-scripting"
   asset-store-url: "https://assetstore.unity.com/packages/tools/visual-scripting/behavior-designer-pro-3-dots-powered-behavior-trees-368344"
   documentation-url: "https://opsive.com/support/documentation/behavior-designer-pro/"
   support-url: "https://opsive.com/support/"
-  last-verified: "2026-10-09"
+  last-verified: "2026-12-01"
 ---
 
 # Write Custom GameObject Tasks
@@ -99,6 +99,14 @@ public sealed class SetTargetActiveTask : Opsive.BehaviorDesigner.Runtime.Tasks.
 **Steps:** Add Tooltip attributes to public/serialized fields and XML comments to classes and methods. Use `Opsive.GraphDesigner.Runtime.Variables.SharedVariable<T>` and `.Value`. A missing contained GameObject may justify a check; a wrapper-null guard conceals an authoring/initialization problem and should not be added. Initialize meaningful literal defaults, bind shared fields in the task inspector, and test a change to the bound value at runtime. For custom component calls, verify the component's actual API before writing the call.
 
 **Expected result:** Fields appear in the task inspector and their literal or bound values drive execution.
+
+### Workflow: Preserve a reflected component method through a rename
+
+**Goal:** Keep existing Stacked Action and Stacked Conditional rows working after moving the component or renaming its method.
+
+**Steps:** Add Unity's `MovedFrom` to a component that changes its type identity. A move from the global namespace requires a Shared version that resolves an empty former namespace. With a compatible release, set `sourceNamespace: ""` and provide the original assembly name. Add `[MovedFromMethod("HandleNavigationMovement")]` to the renamed public method and import `Opsive.BehaviorDesigner.Runtime.Tasks`. Keep the parameter and return types compatible. If several overloads were renamed, put the alias on each corresponding overload. Reopen the graph and verify the instance method runs on the assigned target. Change the target to a GameObject missing the component and verify that the task reports Failure. Restore the target and save the graph to record the new binding. Keep the aliases while older graphs still use the saved names.
+
+**Expected result:** The existing row resolves in the Inspector and at runtime. Saving records its current component, method, and parameter identities while retaining the row's settings.
 
 ## Verification
 

@@ -25,7 +25,6 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.CharacterControllerTasks
         private CharacterController m_ResolvedCharacterController;
         private float m_OriginalHeight;
         private float m_ElapsedTime;
-        private bool m_IsTransitioning;
 
         /// <summary>
         /// Called when the state machine is initialized.
@@ -47,7 +46,6 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.CharacterControllerTasks
         {
             base.OnStart();
             m_ElapsedTime = 0.0f;
-            m_IsTransitioning = false;
             if (m_ResolvedCharacterController != null) {
                 m_OriginalHeight = m_ResolvedCharacterController.height;
             }
@@ -64,27 +62,18 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.CharacterControllerTasks
             }
 
             if (m_SmoothTransition.Value && m_TransitionDuration.Value > 0.0f) {
-                if (!m_IsTransitioning) {
-                    m_IsTransitioning = true;
-                    m_ElapsedTime = 0.0f;
+                var startHeight = m_Enable.Value ? m_DisabledHeight.Value : m_OriginalHeight;
+                var endHeight = m_Enable.Value ? m_OriginalHeight : m_DisabledHeight.Value;
+                m_ElapsedTime = Mathf.Min(m_ElapsedTime + Time.deltaTime, m_TransitionDuration.Value);
+                var progress = m_ElapsedTime / m_TransitionDuration.Value;
+                if (progress < 1.0f) {
+                    m_ResolvedCharacterController.height = Mathf.Lerp(startHeight, endHeight, progress);
+                    return TaskStatus.Running;
                 }
 
-                m_ElapsedTime += Time.deltaTime;
-                var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
-
-                if (m_Enable.Value) {
-                    m_ResolvedCharacterController.height = Mathf.Lerp(m_DisabledHeight.Value, m_OriginalHeight, progress);
-                    if (progress >= 1.0f) {
-                        m_ResolvedCharacterController.enabled = true;
-                        m_IsTransitioning = false;
-                    }
-                } else {
-                    m_ResolvedCharacterController.height = Mathf.Lerp(m_OriginalHeight, m_DisabledHeight.Value, progress);
-                    if (progress >= 1.0f) {
-                        m_ResolvedCharacterController.enabled = false;
-                        m_IsTransitioning = false;
-                    }
-                }
+                m_ResolvedCharacterController.enabled = m_Enable.Value;
+                // Keep the original height available for a later enable action.
+                m_ResolvedCharacterController.height = endHeight;
             } else {
                 m_ResolvedCharacterController.enabled = m_Enable.Value;
             }

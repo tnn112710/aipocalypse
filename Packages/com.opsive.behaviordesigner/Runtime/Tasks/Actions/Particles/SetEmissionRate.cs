@@ -64,6 +64,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.ParticlesTasks
                 var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
                 var currentRate = Mathf.Lerp(m_StartEmissionRate, m_TargetEmissionRate.Value, progress);
                 m_EmissionModule.rateOverTime = currentRate;
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_EmissionModule.rateOverTime = m_TargetEmissionRate.Value;
             }

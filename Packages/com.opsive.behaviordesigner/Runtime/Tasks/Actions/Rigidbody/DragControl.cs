@@ -72,6 +72,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.RigidbodyTasks
                 var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
                 m_ResolvedRigidbody.linearDamping = Mathf.Lerp(m_StartLinearDrag, m_LinearDrag.Value, progress);
                 m_ResolvedRigidbody.angularDamping = Mathf.Lerp(m_StartAngularDrag, m_AngularDrag.Value, progress);
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_ResolvedRigidbody.linearDamping = m_LinearDrag.Value;
                 m_ResolvedRigidbody.angularDamping = m_AngularDrag.Value;
@@ -82,6 +83,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.RigidbodyTasks
                 var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
                 m_ResolvedRigidbody.drag = Mathf.Lerp(m_StartLinearDrag, m_LinearDrag.Value, progress);
                 m_ResolvedRigidbody.angularDrag = Mathf.Lerp(m_StartAngularDrag, m_AngularDrag.Value, progress);
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_ResolvedRigidbody.drag = m_LinearDrag.Value;
                 m_ResolvedRigidbody.angularDrag = m_AngularDrag.Value;

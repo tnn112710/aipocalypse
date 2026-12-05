@@ -15,6 +15,39 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
     using UnityEngine;
 
     /// <summary>
+    /// Shares query and playback setup between the two conditional abort phases.
+    /// </summary>
+    internal static class ConditionalAbortSystemUtility
+    {
+        /// <summary>
+        /// Selects initialized trees that requested evaluation and contain reevaluable tasks.
+        /// </summary>
+        /// <param name="state">The state of the calling system.</param>
+        /// <returns>The conditional abort query.</returns>
+        internal static EntityQuery CreateQuery(ref SystemState state)
+        {
+            using var builder = new EntityQueryBuilder(Allocator.Temp);
+            return builder.WithAllRW<BranchComponent, TaskComponent>()
+                .WithAllRW<ReevaluateTaskComponent>()
+                .WithAll<EvaluateFlag>()
+                .WithAbsent<BakedBehaviorTree>()
+                .Build(ref state);
+        }
+
+        /// <summary>
+        /// Publishes the phase's flag changes before the next systems run.
+        /// </summary>
+        /// <param name="state">The state of the system that scheduled the job.</param>
+        /// <param name="commandBuffer">The buffer containing the scheduled changes.</param>
+        internal static void CompletePhase(ref SystemState state, ref EntityCommandBuffer commandBuffer)
+        {
+            state.Dependency.Complete();
+            commandBuffer.Playback(state.EntityManager);
+            commandBuffer.Dispose();
+        }
+    }
+
+    /// <summary>
     /// System which checks for any tasks that should be reevaluated with conditional aborts. This system only marks the tasks, it does not do
     /// the actual reevaluation or interruption.
     /// </summary>
@@ -28,10 +61,10 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         /// <summary>
         /// Builds the query.
         /// </summary>
-        /// <param name="state">THe current SystemState.</param>
+        /// <param name="state">The current SystemState.</param>
         private void OnCreate(ref SystemState state)
         {
-            m_Query = SystemAPI.QueryBuilder().WithAllRW<BranchComponent>().WithAllRW<TaskComponent>().WithAllRW<ReevaluateTaskComponent>().WithAbsent<BakedBehaviorTree>().Build();
+            m_Query = ConditionalAbortSystemUtility.CreateQuery(ref state);
         }
 
         /// <summary>
@@ -41,7 +74,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         [BurstCompile]
         private void OnUpdate(ref SystemState state)
         {
-            if (m_Query.IsEmptyIgnoreFilter) {
+            if (m_Query.IsEmpty) {
                 return;
             }
 
@@ -51,10 +84,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
                 EntityCommandBuffer = ecb.AsParallelWriter()
             }.ScheduleParallel(m_Query, state.Dependency);
 
-            // The jobs must be run immediately for the reevaluation task systems.
-            state.Dependency.Complete();
-            ecb.Playback(state.EntityManager);
-            ecb.Dispose();
+            ConditionalAbortSystemUtility.CompletePhase(ref state, ref ecb);
         }
 
         /// <summary>
@@ -94,10 +124,10 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         /// <summary>
         /// Builds the query.
         /// </summary>
-        /// <param name="state">THe current SystemState.</param>
+        /// <param name="state">The current SystemState.</param>
         private void OnCreate(ref SystemState state)
         {
-            m_Query = SystemAPI.QueryBuilder().WithAllRW<BranchComponent>().WithAllRW<TaskComponent>().WithAllRW<ReevaluateTaskComponent>().WithAbsent<BakedBehaviorTree>().Build();
+            m_Query = ConditionalAbortSystemUtility.CreateQuery(ref state);
         }
 
         /// <summary>
@@ -107,7 +137,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
         [BurstCompile]
         private void OnUpdate(ref SystemState state)
         {
-            if (m_Query.IsEmptyIgnoreFilter) {
+            if (m_Query.IsEmpty) {
                 return;
             }
 
@@ -117,10 +147,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Systems
                 EntityCommandBuffer = ecb.AsParallelWriter()
             }.ScheduleParallel(m_Query, state.Dependency);
 
-            // The jobs must be run immediately for the next systems.
-            state.Dependency.Complete();
-            ecb.Playback(state.EntityManager);
-            ecb.Dispose();
+            ConditionalAbortSystemUtility.CompletePhase(ref state, ref ecb);
         }
 
         /// <summary>

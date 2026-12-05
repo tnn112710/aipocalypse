@@ -59,15 +59,16 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.RigidbodyTasks
                 return TaskStatus.Success;
             }
 
+            m_ResolvedRigidbody.centerOfMass = m_CenterOfMassOffset.Value;
+
             if (m_TransitionDuration.Value > 0.0f) {
                 m_ElapsedTime += Time.deltaTime;
                 var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
                 m_ResolvedRigidbody.mass = Mathf.Lerp(m_StartMass, m_TargetMass.Value, progress);
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_ResolvedRigidbody.mass = m_TargetMass.Value;
             }
-
-            m_ResolvedRigidbody.centerOfMass = m_CenterOfMassOffset.Value;
 
             return TaskStatus.Success;
         }

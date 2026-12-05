@@ -26,7 +26,7 @@ namespace Opsive.BehaviorDesigner.Editor.Controls.Actions.Animator
         protected override VisualElement GetControl(TypeControlInput input, AnimatorSetStateAction target)
         {
             return ConditionalActionControlBuilder.BuildStringFallbackControl(input, target,
-                new[] { "m_TargetGameObject" }, "m_StateName", new[] { "m_StateHash" }, "m_Layer", "m_TransitionDuration");
+                new[] { "m_TargetGameObject" }, "m_StateName", new[] { "m_StateHash" }, "m_Layer", "m_NormalizedStartTime");
         }
     }
 }

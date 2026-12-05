@@ -10,7 +10,6 @@ namespace Opsive.BehaviorDesigner.Editor.Controls
     using Opsive.GraphDesigner.Runtime;
     using Opsive.Shared.Editor.UIElements.Controls;
     using Opsive.Shared.Editor.UIElements.Controls.Types;
-    using Opsive.Shared.Utility;
     using System;
     using System.Reflection;
     using UnityEngine.UIElements;
@@ -40,27 +39,9 @@ namespace Opsive.BehaviorDesigner.Editor.Controls
         {
             var taskDelegate = input.Target as TaskDelegateBase;
 
-            // Get the type and the method to determine if the method is static.
-            var actionType = TypeUtility.GetType(taskDelegate.ReflectedType);
-            if (actionType == null) {
-                return new Label($"Error: Unable to find the type {taskDelegate.ReflectedType}.");
-            }
-            Type[] parameterTypes;
-            if (taskDelegate.ParameterTypes != null) {
-                parameterTypes = new Type[taskDelegate.ParameterTypes.Length];
-                for (int i = 0; i < parameterTypes.Length; ++i) {
-                    parameterTypes[i] = TypeUtility.GetType(taskDelegate.ParameterTypes[i]);
-                    if (parameterTypes[i] == null) {
-                        return new Label($"Error: Unable to find the parameter type {taskDelegate.ParameterTypes[i]}.");
-                    }
-                }
-            } else {
-                parameterTypes = new Type[0];
-            }
-
-            var method = actionType.GetMethod(taskDelegate.MethodName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static, null, parameterTypes, null);
+            var method = taskDelegate.ResolveMethod(out var error);
             if (method == null) {
-                return new Label($"Error: Unable to find the method {taskDelegate.MethodName}.");
+                return new Label($"Error: {error}");
             }
 
             var verticalLayout = new VisualElement();

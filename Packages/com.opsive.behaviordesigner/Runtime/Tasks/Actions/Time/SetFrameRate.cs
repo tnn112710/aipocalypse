@@ -10,26 +10,13 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.Time
     using UnityEngine;
 
     [Opsive.Shared.Utility.Category("Time")]
-    [Opsive.Shared.Utility.Description("Sets target frame rate with smooth transition.")]
+    [Opsive.Shared.Utility.Description("Sets the application target frame rate immediately.")]
     public class SetFrameRate : Action
     {
-        [Tooltip("The target frame rate (-1 = unlimited).")]
+        [Tooltip("The target frame rate (-1 = platform default).")]
         [SerializeField] protected SharedVariable<int> m_TargetFrameRate = 60;
-        [Tooltip("The transition duration (0 = instant).")]
-        [SerializeField] protected SharedVariable<float> m_TransitionDuration = 0.0f;
-
-        private int m_StartFrameRate;
-        private float m_ElapsedTime;
-
-        /// <summary>
-        /// Called when the action starts.
-        /// </summary>
-        public override void OnStart()
-        {
-            base.OnStart();
-            m_StartFrameRate = Application.targetFrameRate;
-            m_ElapsedTime = 0.0f;
-        }
+        // Kept for graphs authored with the deprecated frame-rate ramp.
+        [SerializeField, HideInInspector] protected SharedVariable<float> m_TransitionDuration = 0.0f;
 
         /// <summary>
         /// Updates the frame rate.
@@ -37,15 +24,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.Time
         /// <returns>The status of the action.</returns>
         public override TaskStatus OnUpdate()
         {
-            if (m_TransitionDuration.Value > 0.0f) {
-                m_ElapsedTime += UnityEngine.Time.unscaledDeltaTime;
-                var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
-                var currentFrameRate = Mathf.RoundToInt(Mathf.Lerp(m_StartFrameRate, m_TargetFrameRate.Value, progress));
-                Application.targetFrameRate = currentFrameRate;
-            } else {
-                Application.targetFrameRate = m_TargetFrameRate.Value;
-            }
-
+            Application.targetFrameRate = m_TargetFrameRate.Value;
             return TaskStatus.Success;
         }
 

@@ -18,16 +18,8 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.Utility
         [Tooltip("Should the interval use unscaled time?")]
         [SerializeField] protected SharedVariable<bool> m_UseUnscaledTime = false;
 
-        private float m_LastExecutionTime = -1f;
-
-        /// <summary>
-        /// Called when the action is started.
-        /// </summary>
-        public override void OnStart()
-        {
-            base.OnStart();
-            m_LastExecutionTime = -1f;
-        }
+        private float m_LastScaledExecutionTime = -1f;
+        private float m_LastUnscaledExecutionTime = -1f;
 
         /// <summary>
         /// Executes the action logic.
@@ -35,11 +27,12 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.Utility
         /// <returns>The status of the action.</returns>
         public override TaskStatus OnUpdate()
         {
-            var currentTime = m_UseUnscaledTime.Value ? Time.unscaledTime : Time.time;
-
-            // Check if enough time has passed since last execution.
-            if (m_LastExecutionTime < 0 || currentTime - m_LastExecutionTime >= m_MinInterval.Value) {
-                m_LastExecutionTime = currentTime;
+            var useUnscaledTime = m_UseUnscaledTime.Value;
+            var currentTime = useUnscaledTime ? Time.unscaledTime : Time.time;
+            var lastExecutionTime = useUnscaledTime ? m_LastUnscaledExecutionTime : m_LastScaledExecutionTime;
+            if (lastExecutionTime < 0 || currentTime - lastExecutionTime >= m_MinInterval.Value) {
+                m_LastScaledExecutionTime = Time.time;
+                m_LastUnscaledExecutionTime = Time.unscaledTime;
                 return TaskStatus.Success;
             }
 

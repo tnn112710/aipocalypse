@@ -10,7 +10,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AnimatorTasks
     using UnityEngine;
 
     [Opsive.Shared.Utility.Category("Animator")]
-    [Opsive.Shared.Utility.Description("Sets animator state by name or hash with transition duration and layer selection.")]
+    [Opsive.Shared.Utility.Description("Sets animator state by name or hash with a normalized start time and layer selection.")]
     public class SetState : TargetGameObjectAction
     {
         [Tooltip("The state name (leave empty to use State Hash).")]
@@ -19,8 +19,9 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AnimatorTasks
         [SerializeField] protected SharedVariable<int> m_StateHash = 0;
         [Tooltip("The layer index.")]
         [SerializeField] protected SharedVariable<int> m_Layer = 0;
-        [Tooltip("The transition duration.")]
-        [SerializeField] protected SharedVariable<float> m_TransitionDuration = 0.0f;
+        [UnityEngine.Serialization.FormerlySerializedAs("m_TransitionDuration")]
+        [Tooltip("The normalized playback start time (0 = start, 0.5 = halfway).")]
+        [SerializeField] protected SharedVariable<float> m_NormalizedStartTime = 0.0f;
 
         private Animator m_ResolvedAnimator;
         private bool m_HasSetState;
@@ -56,9 +57,9 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AnimatorTasks
 
             if (!m_HasSetState) {
                 if (!string.IsNullOrEmpty(m_StateName.Value)) {
-                    m_ResolvedAnimator.Play(m_StateName.Value, m_Layer.Value, m_TransitionDuration.Value);
+                    m_ResolvedAnimator.Play(m_StateName.Value, m_Layer.Value, m_NormalizedStartTime.Value);
                 } else if (m_StateHash.Value != 0) {
-                    m_ResolvedAnimator.Play(m_StateHash.Value, m_Layer.Value, m_TransitionDuration.Value);
+                    m_ResolvedAnimator.Play(m_StateHash.Value, m_Layer.Value, m_NormalizedStartTime.Value);
                 }
                 m_HasSetState = true;
             }
@@ -75,7 +76,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AnimatorTasks
             m_StateName = "";
             m_StateHash = 0;
             m_Layer = 0;
-            m_TransitionDuration = 0.0f;
+            m_NormalizedStartTime = 0.0f;
         }
     }
 }

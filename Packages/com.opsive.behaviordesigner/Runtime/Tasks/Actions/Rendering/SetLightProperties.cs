@@ -63,6 +63,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.RenderingTasks
 
                 m_ResolvedLight.color = Color.Lerp(m_StartColor, m_LightColor.Value, progress);
                 m_ResolvedLight.intensity = Mathf.Lerp(m_StartIntensity, m_Intensity.Value, progress);
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_ResolvedLight.color = m_LightColor.Value;
                 m_ResolvedLight.intensity = m_Intensity.Value;

@@ -7,6 +7,7 @@
 namespace Opsive.BehaviorDesigner.Runtime.Groups
 {
     using Opsive.BehaviorDesigner.Runtime.Components;
+    using Unity.Collections;
     using Unity.Entities;
     using UnityEngine;
 
@@ -18,7 +19,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Groups
     public partial class BehaviorTreeSystemGroup : ComponentSystemGroup
     {
         private bool m_Alive;
-        private EntityQuery m_ActiveGraphQuery;
+        private EntityQuery m_PendingWorkQuery;
 
         public bool Alive { get => m_Alive; }
 
@@ -50,7 +51,11 @@ namespace Opsive.BehaviorDesigner.Runtime.Groups
             base.OnCreate();
 
             m_Alive = true;
-            m_ActiveGraphQuery = GetEntityQuery(ComponentType.ReadOnly<EnabledFlag>());
+            using var builder = new EntityQueryBuilder(Allocator.Temp);
+            m_PendingWorkQuery = builder.WithAll<BranchComponent>()
+                .WithAny<EnabledFlag, EvaluateFlag, InterruptFlag, InterruptedFlag, BehaviorTreeLifecycleTransitionComponent>()
+                .WithAbsent<BakedBehaviorTree>()
+                .Build(this);
         }
 
         /// <summary>
@@ -58,12 +63,14 @@ namespace Opsive.BehaviorDesigner.Runtime.Groups
         /// </summary>
         protected override void OnUpdate()
         {
-            base.OnUpdate();
-
-            // A tree waiting for the next frame remains enabled even when no traversal job ran this pass.
-            if (m_ActiveGraphQuery.IsEmpty) {
+            // Starting a branch or requesting a manual tick wakes the group. Check at the start of the
+            // update so cleanup jobs can finish asynchronously and late tick requests stay pending.
+            if (m_PendingWorkQuery.IsEmpty) {
                 Enabled = false;
+                return;
             }
+
+            base.OnUpdate();
         }
 
         /// <summary>

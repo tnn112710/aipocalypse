@@ -53,7 +53,8 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AudioTasks
         {
             base.OnStart();
             m_CurrentIndex = 0;
-            m_NextPlayTime = 0.0f;
+            var firstEntry = m_AudioClips != null && m_AudioClips.Count > 0 ? m_AudioClips[0] : null;
+            m_NextPlayTime = Time.time + (firstEntry != null ? firstEntry.delay.Value : 0.0f);
             m_IsPlaying = false;
         }
 
@@ -63,38 +64,31 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.AudioTasks
         /// <returns>The status of the action.</returns>
         public override TaskStatus OnUpdate()
         {
-            if (m_ResolvedAudioSource == null) {
+            if (m_ResolvedAudioSource == null || m_AudioClips == null) {
                 return TaskStatus.Success;
             }
 
-            if (m_AudioClips == null || m_AudioClips.Count == 0) {
-                return TaskStatus.Success;
+            if (m_IsPlaying) {
+                if (m_ResolvedAudioSource.isPlaying) { return TaskStatus.Running; }
+                m_IsPlaying = false;
+                m_CurrentIndex++;
+                var nextEntry = m_CurrentIndex < m_AudioClips.Count ? m_AudioClips[m_CurrentIndex] : null;
+                m_NextPlayTime = Time.time + (nextEntry != null ? nextEntry.delay.Value : 0.0f);
             }
 
-            if (m_CurrentIndex >= m_AudioClips.Count) {
-                return TaskStatus.Success;
-            }
-
-            if (!m_IsPlaying && Time.time >= m_NextPlayTime) {
+            while (m_CurrentIndex < m_AudioClips.Count) {
                 var entry = m_AudioClips[m_CurrentIndex];
                 if (entry != null && entry.clip.Value != null) {
+                    if (Time.time < m_NextPlayTime) { return TaskStatus.Running; }
                     m_ResolvedAudioSource.clip = entry.clip.Value;
                     m_ResolvedAudioSource.volume = entry.volume.Value;
                     m_ResolvedAudioSource.Play();
                     m_IsPlaying = true;
-                } else {
-                    m_CurrentIndex++;
-                    m_IsPlaying = false;
-                    m_NextPlayTime = Time.time;
+                    return TaskStatus.Running;
                 }
-            }
-
-            if (m_IsPlaying && !m_ResolvedAudioSource.isPlaying) {
-                m_IsPlaying = false;
                 m_CurrentIndex++;
-                var entry = m_CurrentIndex < m_AudioClips.Count ? m_AudioClips[m_CurrentIndex] : null;
-                var delay = entry != null ? entry.delay.Value : 0.0f;
-                m_NextPlayTime = Time.time + delay;
+                var nextEntry = m_CurrentIndex < m_AudioClips.Count ? m_AudioClips[m_CurrentIndex] : null;
+                m_NextPlayTime = Time.time + (nextEntry != null ? nextEntry.delay.Value : 0.0f);
             }
 
             return TaskStatus.Success;

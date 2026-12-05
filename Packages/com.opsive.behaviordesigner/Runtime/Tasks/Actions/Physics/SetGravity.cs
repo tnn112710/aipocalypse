@@ -10,16 +10,16 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
     using UnityEngine;
 
     [Opsive.Shared.Utility.Category("Physics")]
-    [Opsive.Shared.Utility.Description("Sets global or local gravity with smooth transition.")]
+    [Opsive.Shared.Utility.Description("Sets global gravity with an optional transition or applies acceleration to a Rigidbody.")]
     public class SetGravity : Action
     {
         [Tooltip("The target gravity vector.")]
         [SerializeField] protected SharedVariable<Vector3> m_Gravity = new Vector3(0, -9.81f, 0);
-        [Tooltip("The transition duration (0 = instant).")]
+        [Tooltip("The global gravity transition duration (0 = instant).")]
         [SerializeField] protected SharedVariable<float> m_TransitionDuration = 0.0f;
-        [Tooltip("Whether to set global Physics.gravity or local Rigidbody gravity.")]
+        [Tooltip("Whether to set Physics.gravity or apply acceleration to the Rigidbody.")]
         [SerializeField] protected SharedVariable<bool> m_UseGlobalGravity = true;
-        [Tooltip("The Rigidbody to set local gravity on. Only used if Use Global Gravity is false.")]
+        [Tooltip("The Rigidbody to accelerate when Use Global Gravity is false.")]
         [SerializeField] protected SharedVariable<Rigidbody> m_Rigidbody;
 
         private Vector3 m_StartGravity;
@@ -32,12 +32,7 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
         {
             base.OnStart();
             m_ElapsedTime = 0.0f;
-
-            if (m_UseGlobalGravity.Value) {
-                m_StartGravity = Physics.gravity;
-            } else if (m_Rigidbody.Value != null) {
-                m_StartGravity = Physics.gravity;
-            }
+            m_StartGravity = Physics.gravity;
         }
 
         /// <summary>
@@ -46,24 +41,19 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
         /// <returns>The status of the action.</returns>
         public override TaskStatus OnUpdate()
         {
-            if (m_TransitionDuration.Value > 0.0f) {
-                m_ElapsedTime += Time.deltaTime;
-                var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
-                var currentGravity = Vector3.Lerp(m_StartGravity, m_Gravity.Value, progress);
-
-                if (m_UseGlobalGravity.Value) {
-                    Physics.gravity = currentGravity;
-                } else if (m_Rigidbody.Value != null) {
-                    m_Rigidbody.Value.useGravity = false;
-                    m_Rigidbody.Value.AddForce(currentGravity, ForceMode.Acceleration);
-                }
-            } else {
-                if (m_UseGlobalGravity.Value) {
+            if (m_UseGlobalGravity.Value) {
+                var duration = m_TransitionDuration.Value;
+                if (duration > 0.0f) {
+                    m_ElapsedTime += Time.deltaTime;
+                    var progress = Mathf.Clamp01(m_ElapsedTime / duration);
+                    Physics.gravity = Vector3.Lerp(m_StartGravity, m_Gravity.Value, progress);
+                    if (progress < 1.0f) { return TaskStatus.Running; }
+                } else {
                     Physics.gravity = m_Gravity.Value;
-                } else if (m_Rigidbody.Value != null) {
-                    m_Rigidbody.Value.useGravity = false;
-                    m_Rigidbody.Value.AddForce(m_Gravity.Value, ForceMode.Acceleration);
                 }
+            } else if (m_Rigidbody.Value != null) {
+                m_Rigidbody.Value.useGravity = false;
+                m_Rigidbody.Value.AddForce(m_Gravity.Value, ForceMode.Acceleration);
             }
 
             return TaskStatus.Success;

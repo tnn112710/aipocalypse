@@ -69,6 +69,9 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.CharacterControllerTasks
                 return TaskStatus.Success;
             }
 
+            m_ResolvedCharacterController.slopeLimit = m_SlopeLimit.Value;
+            m_ResolvedCharacterController.stepOffset = m_StepOffset.Value;
+
             if (m_TransitionDuration.Value > 0.0f) {
                 m_ElapsedTime += Time.deltaTime;
                 var progress = Mathf.Clamp01(m_ElapsedTime / m_TransitionDuration.Value);
@@ -76,14 +79,12 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.CharacterControllerTasks
                 m_ResolvedCharacterController.height = Mathf.Lerp(m_StartHeight, m_Height.Value, progress);
                 m_ResolvedCharacterController.radius = Mathf.Lerp(m_StartRadius, m_Radius.Value, progress);
                 m_ResolvedCharacterController.center = Vector3.Lerp(m_StartCenter, m_Center.Value, progress);
+                if (progress < 1.0f) { return TaskStatus.Running; }
             } else {
                 m_ResolvedCharacterController.height = m_Height.Value;
                 m_ResolvedCharacterController.radius = m_Radius.Value;
                 m_ResolvedCharacterController.center = m_Center.Value;
             }
-
-            m_ResolvedCharacterController.slopeLimit = m_SlopeLimit.Value;
-            m_ResolvedCharacterController.stepOffset = m_StepOffset.Value;
 
             return TaskStatus.Success;
         }

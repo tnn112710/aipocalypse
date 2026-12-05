@@ -22,8 +22,12 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
         [Tooltip("The duration to ignore collision (0 = permanent).")]
         [SerializeField] protected SharedVariable<float> m_Duration = 0.0f;
 
-        private float m_ElapsedTime;
+        private float m_RestoreTime;
         private bool m_HasSetIgnore;
+        private Collider m_AppliedCollider1;
+        private Collider m_AppliedCollider2;
+        private bool m_PreviousIgnore;
+        private float m_AppliedDuration;
 
         /// <summary>
         /// Called when the action starts.
@@ -31,7 +35,6 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
         public override void OnStart()
         {
             base.OnStart();
-            m_ElapsedTime = 0.0f;
             m_HasSetIgnore = false;
         }
 
@@ -41,24 +44,50 @@ namespace Opsive.BehaviorDesigner.Runtime.Tasks.Actions.PhysicsTasks
         /// <returns>The status of the action.</returns>
         public override TaskStatus OnUpdate()
         {
-            if (m_Collider1.Value == null || m_Collider2.Value == null) {
-                return TaskStatus.Success;
-            }
-
             if (!m_HasSetIgnore) {
-                Physics.IgnoreCollision(m_Collider1.Value, m_Collider2.Value, m_Ignore.Value);
+                var first = m_Collider1.Value;
+                var second = m_Collider2.Value;
+                if (first == null || second == null) { return TaskStatus.Success; }
+
+                m_AppliedCollider1 = first;
+                m_AppliedCollider2 = second;
+                m_AppliedDuration = m_Duration.Value;
+                m_RestoreTime = Time.time + m_AppliedDuration;
+                m_PreviousIgnore = Physics.GetIgnoreCollision(first, second);
+                Physics.IgnoreCollision(first, second, m_Ignore.Value);
                 m_HasSetIgnore = true;
+                if (m_AppliedDuration <= 0.0f) { return TaskStatus.Success; }
+                return TaskStatus.Running;
             }
 
-            if (m_Duration.Value > 0.0f) {
-                m_ElapsedTime += Time.deltaTime;
-                if (m_ElapsedTime >= m_Duration.Value) {
-                    Physics.IgnoreCollision(m_Collider1.Value, m_Collider2.Value, !m_Ignore.Value);
-                    return TaskStatus.Success;
-                }
-            }
+            if (m_AppliedDuration <= 0.0f) { return TaskStatus.Success; }
+            if (Time.time < m_RestoreTime) { return TaskStatus.Running; }
 
+            RestoreCollisionSetting();
             return TaskStatus.Success;
+        }
+
+        /// <summary>
+        /// Restores a temporary collision setting when the action ends or is interrupted.
+        /// </summary>
+        public override void OnEnd()
+        {
+            RestoreCollisionSetting();
+            base.OnEnd();
+        }
+
+        /// <summary>
+        /// Restores the original setting for the exact collider pair that was modified.
+        /// </summary>
+        private void RestoreCollisionSetting()
+        {
+            if (m_HasSetIgnore && m_AppliedDuration > 0.0f &&
+                m_AppliedCollider1 != null && m_AppliedCollider2 != null) {
+                Physics.IgnoreCollision(m_AppliedCollider1, m_AppliedCollider2, m_PreviousIgnore);
+            }
+            m_HasSetIgnore = false;
+            m_AppliedCollider1 = null;
+            m_AppliedCollider2 = null;
         }
 
         /// <summary>
