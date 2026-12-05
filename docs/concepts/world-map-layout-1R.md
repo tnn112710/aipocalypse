@@ -13,7 +13,7 @@ Layout 1, The Horseshoe, of the third round, with the changes the user painted o
 - 2 × 3 km terrain, about 4.2 km² playable inside uneven border mountains. North is up; coordinates below are metres, x east and z north, from the south-west corner.
 - Home in the south-west. The lake and the mountains close it in, so the only way out on foot is the Mushroom Forest.
 - A ridge covers the Jungle on the lake side.
-- The long island holds the final boss tower, at about (1020, 940).
+- The long island holds the final boss tower, at about (1020, 940). It is reached by its own portal only: there is no boat and no dock (user, 2026-12-06).
 - The streams, ponds, lake edge, island, ridge, border mountains and oases are the shapes the user painted.
 
 ## Regions
@@ -43,11 +43,12 @@ Small spots at forks in the road, blended into the regions. Names are working na
 | # | Name | At (x, z) | Regions |
 | --- | --- | --- | --- |
 | 1 | Lake Corner | 724, 1209 | Dark Forest, Swamp (Mushroom Forest side closed by the stream) |
-| 2 | Jungle Gate | 1348, 830 | Green Hills, Fantasy Jungle; boat landing |
+| 2 | Jungle Gate | 1348, 830 | Green Hills, Fantasy Jungle |
 | 3 | Snowline | 804, 2289 | Highlands, Frozen Peaks, Rocky Hills |
 | 4 | Forest Gate | 801, 1719 | Dark Forest, Highlands, Swamp, Rocky Hills |
 | 5 | Lakehead | 1505, 1447 | Swamp, Green Hills, Desert |
 | 6 | Ash Gate | 1473, 2119 | Rocky Hills, Desert, Lava Mountains |
+| 7 | Tower Island | 1030, 610 | South end of the island; the tower is about 330 m north of it |
 
 ## Sources
 
@@ -58,7 +59,8 @@ Small spots at forks in the road, blended into the regions. Names are working na
 ## Open
 
 - The final boss tower on the island against the off-map final zone in [CORE.md](../gdd/CORE.md).
-- Six portals against the 3–4 asked for in the third round.
+- Seven portals against the 3–4 asked for in the third round.
+- What opens the island portal. Suggested: every region boss beaten.
 - The Jungle is about 470 m wide, under the 500 m asked for forests.
 - Whether portal 1 should also open to the Mushroom Forest, which would let the player walk round the miniboss.
 - Bosses of the Mushroom Forest, Jungle, Green Hills and Rocky Hills.

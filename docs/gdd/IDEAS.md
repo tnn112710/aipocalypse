@@ -327,10 +327,21 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - Uneven border mountains, not a perfect rectangle
     - Oases in the Desert
     - A bigger Great Lake with a big island, where the castle or tower of the final boss should stand (like Sauron's tower)
-    - Suggested, not decided: portal 1 sits on the Dark Forest side of the stream, so the miniboss still guards the only way out of the Mushroom Forest; the boat lands at the Jungle Gate (portal 2), since the ridge closes the old landing; the Jungle keeps its bridge from the Green Hills as a second entrance
+    - **Added (user, 2026-12-06):** a seventh portal on the final boss island; the dock at home and the boat to the Green Hills are removed, so the island is reached by its portal only
+    - Suggested, not decided: portal 1 sits on the Dark Forest side of the stream, so the miniboss still guards the only way out of the Mushroom Forest; the Jungle keeps its bridge from the Green Hills as a second entrance; the island portal stands at the south end, a walk of about 330 m from the tower, and opens when every region boss is beaten
     - **Chosen (user, 2026-12-06):** the redrawn map, 1R, is the layout to build from later; it is saved in [world-map-layout-1R.md](../concepts/world-map-layout-1R.md) and today's map does not change yet
-    - Open (???): the final boss tower on the island against the off-map final zone in CORE.md; six portals against the 3–4 of the third round; the Jungle is now about 470 m wide, under the 500 m asked for forests
+    - Open (???): the final boss tower on the island against the off-map final zone in CORE.md; seven portals against the 3–4 of the third round; the Jungle is now about 470 m wide, under the 500 m asked for forests
   - Open (???): which layout; the tile size; the length of the day
+- **Layout 1R review (suggested 2026-12-06, the user asked how to make it more fun; none decided).** Numbers are the pins on [world-map-layout-1R-suggestions.jpg](../concepts/world-map-layout-1R-suggestions.jpg)
+  - **1. The tower shows progress:** each region boss beaten lights one fire on the tower, seen from home and from every shore, so the world shows how far the player is with no HUD. The tower can hold the teleport to the off-map final zone, which keeps CORE's final zone and the user's tower. Ref: Subnautica — no map; the wrecked Aurora, seen from almost anywhere on the surface, is the landmark players steer by
+  - **2. (Set aside: the user removed the boat on 2026-12-06.) The lake is played in three steps:** something in the deep water stops swimming across; a raft that keeps to the west shore (home to the Lake Corner), then a boat (the Jungle Gate), and the tower only with every Boss Ring
+  - **3. (Set aside with 2: it needs a boat.) A water cave through the Jungle ridge:** a boat-only back door into the Jungle, which makes the ridge a place and gives the cave a spot. The Jungle's glow shows over the ridge at night from home
+  - **4. Out by portal, home by water:** portals take the player out but not the haul back; every painted river runs to the Great Lake, so a raft ride down a river is the fast, one-way trip home with loot. Six portals then do not remove the journey. Ref: Valheim — ore and metal bars cannot pass portals, so boats and carts stay in use; some players call it padding, so keep the ride short and eventful
+  - **5. Broken bridges:** each stream border has its one marked entrance and one broken bridge, repaired with that region's materials, as a permanent shortcut. First one: Mushroom Forest to the Lake Corner, repairable once the miniboss is beaten, which answers the open point on portal 1 and shortens the first walk of every trip
+  - **6. Lookouts:** one high point per region; climbing it draws that region on a paper map (fits the HUD earned back). The Highlands' south edge, above the Dark Forest and the lake, is the big one
+  - **7. The oases are the Desert's route:** the Desert's rule is thirst, and the player crosses from oasis to oasis; one is dry, one is guarded, one hides something
+  - **8. Camps at the forks:** a campfire lit at a portal fork lets the player sleep out, with worse rest than at home, so the far regions are a two-day trip and not a race against dusk
+  - Concern: portals 1 and 4 both join the Dark Forest and the Swamp, 500 m apart; the broken bridge in 5 gives portal 1 its own job
 - **Region variation (user, 2026-12-05):** highlands, mountains and rocky valleys from the BK packs, to vary the regions
   - Suggested, not decided:
     - They are landforms, not regions: no creatures, boss or main rule of their own. Use them as variants inside a region and as the land between regions, which the bigger map has room for (about 2 km² of regions on 3.75 km²)
