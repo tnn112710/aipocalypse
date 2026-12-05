@@ -68,9 +68,14 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                                 ? ""
                                 : $", {property.AdditionalAttributeProperties}";
 
+                            bool quality = property.VariableUsage.HasFlag(VariableUsage.Quality);
+                            if (quality)
+                                propertiesBuilder.AppendLine("        [HideInInspector]");
                             propertiesBuilder.AppendLine($"        [Tooltip(\"{property.Tooltip}\")]");
                             propertiesBuilder.AppendLine($"        [EclipseProperty(VarType.{property.TypeValueString}, \"{property.Name}\"{attributeArguments})]");
                             propertiesBuilder.AppendLine($"        public {eclipseType} {variableName} = new {eclipseType}(default);");
+
+                            if (quality) continue;
 
                             captureBuilder.AppendLine($"            {variableName} = new {eclipseType}(parameters.{parameterName});");
                             applyBuilder.AppendLine($"            if (!{variableName}.disabled)");

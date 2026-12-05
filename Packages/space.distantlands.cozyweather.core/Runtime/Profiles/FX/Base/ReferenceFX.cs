@@ -8,12 +8,14 @@ namespace DistantLands.Cozy
 {
     public abstract class ReferenceFX<T> : CozyFXProfile where T : Component
     {
+        [System.NonSerialized]
         public T instance;
 
         /// <summary>
         /// Override to instantiate a prefab rather than an empty game object.
         /// </summary>
         internal virtual T Prefab => null;
+        protected virtual bool SupportsEditorPreview => false;
 
         [SerializeField]
         private TransitionTimeModifier transitionTimeModifier = TransitionTimeModifier.Linear;
@@ -23,7 +25,7 @@ namespace DistantLands.Cozy
 
         public override bool InitializeEffect()
         {
-            if (!Application.isPlaying)
+            if (!Application.isPlaying && (!SupportsEditorPreview || !CozyPreferences.PreviewFXInEditor))
                 return false;
 
             CozyWeather weatherManager = CozyWeather.Instance;
@@ -46,6 +48,7 @@ namespace DistantLands.Cozy
                 }
 
                 instance.gameObject.name = name;
+                CozyVFXProvider.SetTransientFlags(instance.transform);
                 if (weatherManager.VFXProvider.GetFXParent<T>(out Transform parent))
                 {
                     instance.transform.parent = parent;
@@ -72,6 +75,12 @@ namespace DistantLands.Cozy
 
         public override void PlayEffect(float weight)
         {
+            if (!Application.isPlaying && (!SupportsEditorPreview || !CozyPreferences.PreviewFXInEditor))
+                return;
+
+            if (!Application.isPlaying && weight == 0 && instance == null)
+                return;
+
             if (instance == null && !InitializeEffect())
                 return;
 
@@ -90,6 +99,9 @@ namespace DistantLands.Cozy
 
         public override void StopEffect()
         {
+            if (!Application.isPlaying && (!SupportsEditorPreview || !CozyPreferences.PreviewFXInEditor || instance == null))
+                return;
+
             if (instance == null && !InitializeEffect())
                 return;
 
@@ -100,10 +112,14 @@ namespace DistantLands.Cozy
 
         public override void DeinitializeEffect()
         {
+            if (!instance) return;
+
             if (Application.isPlaying)
-                Destroy(instance);
+                Destroy(instance.gameObject);
             else
-                DestroyImmediate(instance);
+                DestroyImmediate(instance.gameObject);
+            instance = null;
         }
+
     }
 }

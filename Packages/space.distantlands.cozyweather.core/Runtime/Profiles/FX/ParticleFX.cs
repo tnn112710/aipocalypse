@@ -14,6 +14,7 @@ namespace DistantLands.Cozy
     {
         public CozyShurikenInstance prefab;
         internal override CozyShurikenInstance Prefab => prefab;
+        protected override bool SupportsEditorPreview => true;
         public int layer;
         [Range(0, 1)]
         public float targetWeight = 1;
@@ -26,6 +27,9 @@ namespace DistantLands.Cozy
         public override void GetDefaultInstance()
         {
             instance.gameObject.layer = layer;
+            if (!Application.isPlaying)
+                foreach (var manager in instance.GetComponentsInChildren<CozyShurikenInstance>(true))
+                    manager.Initialize();
         }
 
         public override void StopReference()

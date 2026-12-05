@@ -11,6 +11,7 @@ namespace DistantLands.Cozy.EditorScripts.Generation
     public enum VariableUsage
     {
         None = 0,
+        Quality = 1,
     }
     public interface IVariableData
     {

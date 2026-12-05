@@ -146,21 +146,21 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color1 = model.fogGradientColor1;
-                color2 = model.fogGradientColor2;
-                color3 = model.fogGradientColor3;
-                color4 = model.fogGradientColor4;
-                color5 = model.fogGradientColor5;
-                density1 = model.fogGradientDensity1;
-                density2 = model.fogGradientDensity2;
-                density3 = model.fogGradientDensity3;
-                density4 = model.fogGradientDensity4;
-                density5 = model.fogGradientDensity5;
-                start1 = model.fogGradientStart1;
-                start2 = model.fogGradientStart2;
-                start3 = model.fogGradientStart3;
-                start4 = model.fogGradientStart4;
-                start5 = model.fogGradientStart5;
+                color1 = model.fogGradientColor1.Copy();
+                color2 = model.fogGradientColor2.Copy();
+                color3 = model.fogGradientColor3.Copy();
+                color4 = model.fogGradientColor4.Copy();
+                color5 = model.fogGradientColor5.Copy();
+                density1 = model.fogGradientDensity1.Copy();
+                density2 = model.fogGradientDensity2.Copy();
+                density3 = model.fogGradientDensity3.Copy();
+                density4 = model.fogGradientDensity4.Copy();
+                density5 = model.fogGradientDensity5.Copy();
+                start1 = model.fogGradientStart1.Copy();
+                start2 = model.fogGradientStart2.Copy();
+                start3 = model.fogGradientStart3.Copy();
+                start4 = model.fogGradientStart4.Copy();
+                start5 = model.fogGradientStart5.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -185,35 +185,35 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color1.overrideValue)
-                model.fogGradientColor1 = color1;
+                model.fogGradientColor1 = color1.Copy();
             if (color2.overrideValue)
-                model.fogGradientColor2 = color2;
+                model.fogGradientColor2 = color2.Copy();
             if (color3.overrideValue)
-                model.fogGradientColor3 = color3;
+                model.fogGradientColor3 = color3.Copy();
             if (color4.overrideValue)
-                model.fogGradientColor4 = color4;
+                model.fogGradientColor4 = color4.Copy();
             if (color5.overrideValue)
-                model.fogGradientColor5 = color5;
+                model.fogGradientColor5 = color5.Copy();
             if (density1.overrideValue)
-                model.fogGradientDensity1 = density1;
+                model.fogGradientDensity1 = density1.Copy();
             if (density2.overrideValue)
-                model.fogGradientDensity2 = density2;
+                model.fogGradientDensity2 = density2.Copy();
             if (density3.overrideValue)
-                model.fogGradientDensity3 = density3;
+                model.fogGradientDensity3 = density3.Copy();
             if (density4.overrideValue)
-                model.fogGradientDensity4 = density4;
+                model.fogGradientDensity4 = density4.Copy();
             if (density5.overrideValue)
-                model.fogGradientDensity5 = density5;
+                model.fogGradientDensity5 = density5.Copy();
             if (start1.overrideValue)
-                model.fogGradientStart1 = start1;
+                model.fogGradientStart1 = start1.Copy();
             if (start2.overrideValue)
-                model.fogGradientStart2 = start2;
+                model.fogGradientStart2 = start2.Copy();
             if (start3.overrideValue)
-                model.fogGradientStart3 = start3;
+                model.fogGradientStart3 = start3.Copy();
             if (start4.overrideValue)
-                model.fogGradientStart4 = start4;
+                model.fogGradientStart4 = start4.Copy();
             if (start5.overrideValue)
-                model.fogGradientStart5 = start5;
+                model.fogGradientStart5 = start5.Copy();
         }
     }
 
@@ -283,12 +283,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.fogSunLightFlareColor;
-                squish = model.fogSunLightFlareSquish;
-                intensity = model.fogSunLightFlareIntensity;
-                falloff = model.fogSunLightFlareFalloff;
-                minDistance = model.fogSunLightFlareMinDistance;
-                maxDistance = model.fogSunLightFlareMaxDistance;
+                color = model.fogSunLightFlareColor.Copy();
+                squish = model.fogSunLightFlareSquish.Copy();
+                intensity = model.fogSunLightFlareIntensity.Copy();
+                falloff = model.fogSunLightFlareFalloff.Copy();
+                minDistance = model.fogSunLightFlareMinDistance.Copy();
+                maxDistance = model.fogSunLightFlareMaxDistance.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -304,17 +304,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.fogSunLightFlareColor = color;
+                model.fogSunLightFlareColor = color.Copy();
             if (squish.overrideValue)
-                model.fogSunLightFlareSquish = squish;
+                model.fogSunLightFlareSquish = squish.Copy();
             if (intensity.overrideValue)
-                model.fogSunLightFlareIntensity = intensity;
+                model.fogSunLightFlareIntensity = intensity.Copy();
             if (falloff.overrideValue)
-                model.fogSunLightFlareFalloff = falloff;
+                model.fogSunLightFlareFalloff = falloff.Copy();
             if (minDistance.overrideValue)
-                model.fogSunLightFlareMinDistance = minDistance;
+                model.fogSunLightFlareMinDistance = minDistance.Copy();
             if (maxDistance.overrideValue)
-                model.fogSunLightFlareMaxDistance = maxDistance;
+                model.fogSunLightFlareMaxDistance = maxDistance.Copy();
         }
     }
 
@@ -384,12 +384,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.fogMoonLightFlareColor;
-                squish = model.fogMoonLightFlareSquish;
-                intensity = model.fogMoonLightFlareIntensity;
-                falloff = model.fogMoonLightFlareFalloff;
-                minDistance = model.fogMoonLightFlareMinDistance;
-                maxDistance = model.fogMoonLightFlareMaxDistance;
+                color = model.fogMoonLightFlareColor.Copy();
+                squish = model.fogMoonLightFlareSquish.Copy();
+                intensity = model.fogMoonLightFlareIntensity.Copy();
+                falloff = model.fogMoonLightFlareFalloff.Copy();
+                minDistance = model.fogMoonLightFlareMinDistance.Copy();
+                maxDistance = model.fogMoonLightFlareMaxDistance.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -405,17 +405,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.fogMoonLightFlareColor = color;
+                model.fogMoonLightFlareColor = color.Copy();
             if (squish.overrideValue)
-                model.fogMoonLightFlareSquish = squish;
+                model.fogMoonLightFlareSquish = squish.Copy();
             if (intensity.overrideValue)
-                model.fogMoonLightFlareIntensity = intensity;
+                model.fogMoonLightFlareIntensity = intensity.Copy();
             if (falloff.overrideValue)
-                model.fogMoonLightFlareFalloff = falloff;
+                model.fogMoonLightFlareFalloff = falloff.Copy();
             if (minDistance.overrideValue)
-                model.fogMoonLightFlareMinDistance = minDistance;
+                model.fogMoonLightFlareMinDistance = minDistance.Copy();
             if (maxDistance.overrideValue)
-                model.fogMoonLightFlareMaxDistance = maxDistance;
+                model.fogMoonLightFlareMaxDistance = maxDistance.Copy();
         }
     }
 
@@ -485,12 +485,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                sunSideColor = model.fogTwoToneSunSideColor;
-                antiSunSideColor = model.fogTwoToneAntiSunSideColor;
-                sunSideDensity = model.fogTwoToneSunSideDensity;
-                antiSunSideDensity = model.fogTwoToneAntiSunSideDensity;
-                smoothness = model.fogTwoToneSmoothness;
-                offset = model.fogTwoToneOffset;
+                sunSideColor = model.fogTwoToneSunSideColor.Copy();
+                antiSunSideColor = model.fogTwoToneAntiSunSideColor.Copy();
+                sunSideDensity = model.fogTwoToneSunSideDensity.Copy();
+                antiSunSideDensity = model.fogTwoToneAntiSunSideDensity.Copy();
+                smoothness = model.fogTwoToneSmoothness.Copy();
+                offset = model.fogTwoToneOffset.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -506,17 +506,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (sunSideColor.overrideValue)
-                model.fogTwoToneSunSideColor = sunSideColor;
+                model.fogTwoToneSunSideColor = sunSideColor.Copy();
             if (antiSunSideColor.overrideValue)
-                model.fogTwoToneAntiSunSideColor = antiSunSideColor;
+                model.fogTwoToneAntiSunSideColor = antiSunSideColor.Copy();
             if (sunSideDensity.overrideValue)
-                model.fogTwoToneSunSideDensity = sunSideDensity;
+                model.fogTwoToneSunSideDensity = sunSideDensity.Copy();
             if (antiSunSideDensity.overrideValue)
-                model.fogTwoToneAntiSunSideDensity = antiSunSideDensity;
+                model.fogTwoToneAntiSunSideDensity = antiSunSideDensity.Copy();
             if (smoothness.overrideValue)
-                model.fogTwoToneSmoothness = smoothness;
+                model.fogTwoToneSmoothness = smoothness.Copy();
             if (offset.overrideValue)
-                model.fogTwoToneOffset = offset;
+                model.fogTwoToneOffset = offset.Copy();
         }
     }
 
@@ -610,15 +610,15 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.fogHeightColor;
-                falloff = model.fogHeightFalloff;
-                smoothness = model.fogHeightSmoothness;
-                baseHeight = model.fogHeightBaseHeight;
-                density = model.fogHeightDensity;
-                variationNoise = model.fogHeightVariationNoise;
-                variationAmount = model.fogHeightVariationAmount;
-                variationTextureScale = model.fogHeightVariationTextureScale;
-                variationTextureFlow = model.fogHeightVariationTextureFlow;
+                color = model.fogHeightColor.Copy();
+                falloff = model.fogHeightFalloff.Copy();
+                smoothness = model.fogHeightSmoothness.Copy();
+                baseHeight = model.fogHeightBaseHeight.Copy();
+                density = model.fogHeightDensity.Copy();
+                variationNoise = model.fogHeightVariationNoise.Copy();
+                variationAmount = model.fogHeightVariationAmount.Copy();
+                variationTextureScale = model.fogHeightVariationTextureScale.Copy();
+                variationTextureFlow = model.fogHeightVariationTextureFlow.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -637,23 +637,23 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.fogHeightColor = color;
+                model.fogHeightColor = color.Copy();
             if (falloff.overrideValue)
-                model.fogHeightFalloff = falloff;
+                model.fogHeightFalloff = falloff.Copy();
             if (smoothness.overrideValue)
-                model.fogHeightSmoothness = smoothness;
+                model.fogHeightSmoothness = smoothness.Copy();
             if (baseHeight.overrideValue)
-                model.fogHeightBaseHeight = baseHeight;
+                model.fogHeightBaseHeight = baseHeight.Copy();
             if (density.overrideValue)
-                model.fogHeightDensity = density;
+                model.fogHeightDensity = density.Copy();
             if (variationNoise.overrideValue)
-                model.fogHeightVariationNoise = variationNoise;
+                model.fogHeightVariationNoise = variationNoise.Copy();
             if (variationAmount.overrideValue)
-                model.fogHeightVariationAmount = variationAmount;
+                model.fogHeightVariationAmount = variationAmount.Copy();
             if (variationTextureScale.overrideValue)
-                model.fogHeightVariationTextureScale = variationTextureScale;
+                model.fogHeightVariationTextureScale = variationTextureScale.Copy();
             if (variationTextureFlow.overrideValue)
-                model.fogHeightVariationTextureFlow = variationTextureFlow;
+                model.fogHeightVariationTextureFlow = variationTextureFlow.Copy();
         }
     }
 
@@ -723,12 +723,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                densityMultiplier = model.fogBaseDensityMultiplier;
-                height = model.fogBaseHeight;
-                smoothness = model.fogBaseSmoothness;
-                baseHeight = model.fogBaseBaseHeight;
-                baseSmoothness = model.fogBaseBaseSmoothness;
-                transitionDistance = model.fogBaseTransitionDistance;
+                densityMultiplier = model.fogBaseDensityMultiplier.Copy();
+                height = model.fogBaseHeight.Copy();
+                smoothness = model.fogBaseSmoothness.Copy();
+                baseHeight = model.fogBaseBaseHeight.Copy();
+                baseSmoothness = model.fogBaseBaseSmoothness.Copy();
+                transitionDistance = model.fogBaseTransitionDistance.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -744,17 +744,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (densityMultiplier.overrideValue)
-                model.fogBaseDensityMultiplier = densityMultiplier;
+                model.fogBaseDensityMultiplier = densityMultiplier.Copy();
             if (height.overrideValue)
-                model.fogBaseHeight = height;
+                model.fogBaseHeight = height.Copy();
             if (smoothness.overrideValue)
-                model.fogBaseSmoothness = smoothness;
+                model.fogBaseSmoothness = smoothness.Copy();
             if (baseHeight.overrideValue)
-                model.fogBaseBaseHeight = baseHeight;
+                model.fogBaseBaseHeight = baseHeight.Copy();
             if (baseSmoothness.overrideValue)
-                model.fogBaseBaseSmoothness = baseSmoothness;
+                model.fogBaseBaseSmoothness = baseSmoothness.Copy();
             if (transitionDistance.overrideValue)
-                model.fogBaseTransitionDistance = transitionDistance;
+                model.fogBaseTransitionDistance = transitionDistance.Copy();
         }
     }
 

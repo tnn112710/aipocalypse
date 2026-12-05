@@ -8,12 +8,11 @@ using UnityEngine;
 using UnityEditor.Experimental.GraphView;
 using UnityEditor;
 using System.Linq;
-using System.Reflection;
 
 namespace DistantLands.Cozy.EditorScripts
 {
     /// <summary>
-    /// Search provider for atmosphere overrides on atmosphere profiles and modules
+    /// Search provider for atmosphere overrides on the atmosphere profile
     /// </summary>
     public class AtmosphereOverrideSearchProvider : ScriptableObject, ISearchWindowProvider
     {
@@ -23,22 +22,6 @@ namespace DistantLands.Cozy.EditorScripts
         public SerializedProperty arrayProperty;
         public Action action;
         public AtmosphereModel model;
-
-        private static void DisablePropertyOverrides(AtmosphereOverride atmosphereOverride)
-        {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
-
-            foreach (FieldInfo propertyField in atmosphereOverride.GetType().GetFields(flags))
-            {
-                Type propertyType = propertyField.FieldType;
-                if (!propertyType.IsGenericType || propertyType.GetGenericTypeDefinition() != typeof(AtmosphereProperty<>))
-                    continue;
-
-                object property = propertyField.GetValue(atmosphereOverride);
-                propertyType.GetField(nameof(AtmosphereProperty<FloatValue>.overrideValue), flags).SetValue(property, false);
-                propertyField.SetValue(atmosphereOverride, property);
-            }
-        }
 
 
         public List<SearchTreeEntry> CreateSearchTree(SearchWindowContext context)
@@ -126,7 +109,6 @@ namespace DistantLands.Cozy.EditorScripts
             if (model != null)
             {
                 atmosphereOverride.CopyModel(model);
-                DisablePropertyOverrides(atmosphereOverride);
             }
             int index = arrayProperty.arraySize;
             arrayProperty.InsertArrayElementAtIndex(index);

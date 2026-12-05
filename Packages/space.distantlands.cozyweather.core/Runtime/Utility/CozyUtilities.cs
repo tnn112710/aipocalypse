@@ -21,11 +21,11 @@ namespace DistantLands.Cozy
         public static Color AdjustHSV(Color color, float hueDelta, float saturationDelta, float valueDelta, bool hdr = false)
         {
             float maxComponent = Mathf.Max(color.r, color.g, color.b);
-            float hdrIntensity = (hdr && maxComponent > 1f) ? maxComponent : 1f;
+            float intensity = (hdr && maxComponent > 1f) ? maxComponent : 1f;
 
-            Color normalizedColor = (hdrIntensity > 1f) ? color / hdrIntensity : color;
-
-            Color.RGBToHSV(normalizedColor, out float h, out float s, out float v);
+            Color.RGBToHSV(
+                new Color(color.r / intensity, color.g / intensity, color.b / intensity),
+                out float h, out float s, out float v);
 
             h = Mathf.Repeat(h + hueDelta, 1f);
 
@@ -33,12 +33,25 @@ namespace DistantLands.Cozy
                 ? Mathf.Lerp(s, 1f, saturationDelta)
                 : Mathf.Lerp(s, 0f, -saturationDelta);
 
-            v = valueDelta >= 0f
-                ? Mathf.Lerp(v, 1f, valueDelta)
-                : Mathf.Lerp(v, 0f, -valueDelta);
+            if (valueDelta >= 0f)
+            {
+                if (intensity > 1f)
+                    intensity *= 1f + valueDelta;
+                else
+                {
+                    v = Mathf.Lerp(v, 1f, valueDelta);
+                    // Mathf.Lerp clamps t to [0,1], so any delta above 1 must be applied as HDR intensity.
+                    if (hdr && valueDelta > 1f)
+                        intensity *= 1f + (valueDelta - 1f);
+                }
+            }
+            else
+            {
+                v = Mathf.Lerp(v, 0f, -valueDelta); 
+            }
 
-            Color result = Color.HSVToRGB(h, s, v, hdr);
-            return result * hdrIntensity;
+            Color rgb = Color.HSVToRGB(h, s, v);
+            return new Color(rgb.r * intensity, rgb.g * intensity, rgb.b * intensity, color.a);
         }
 
         /// <summary>

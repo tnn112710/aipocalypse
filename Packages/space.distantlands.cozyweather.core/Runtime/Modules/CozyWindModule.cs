@@ -73,6 +73,10 @@ namespace DistantLands.Cozy
         public float HeadingChangeRate { get => headingChangeRate; set => headingChangeRate = Mathf.Max(value, 0.001f); }
         public float GustingPower { get => windParameters.gustingPower; set => gustingPower.Value = value; }
         public float GustingFrequency { get => windParameters.gustingFrequency; set => gustingFrequency.Value = value; }
+        
+
+        private Vector3 windVelocity;
+        private Vector3 windPosition;
 
 
         [SerializeField]
@@ -188,8 +192,12 @@ namespace DistantLands.Cozy
 
             if (useShaders)
             {
+                windVelocity = Vector3.Lerp(windVelocity, WindParameters.windStrength * windMultiplier * WindDirection, 0.5f * Time.deltaTime);
+                windPosition += windVelocity * Time.deltaTime;
+
                 Shader.SetGlobalFloat("CZY_WindTime", m_WindTime);
                 Shader.SetGlobalVector("CZY_WindDirection", WindParameters.windStrength * windMultiplier * WindDirection);
+                Shader.SetGlobalVector("CZY_WindPosition", windPosition);
 
                 for (int i = 0; i < globalShaderProperties.Count; i++)
                 {

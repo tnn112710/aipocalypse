@@ -13,6 +13,9 @@ namespace DistantLands.Cozy.Eclipse
         [Tooltip("Sets the height of the cumulus layer")]
         [EclipseProperty(VarType.Float, "Height")]
         public EclipseFloatValue height = new EclipseFloatValue(default);
+        [Tooltip("Blend between a small noise and a large noise to combine similar shapes")]
+        [EclipseProperty(VarType.Float, "Cohesion", minFloat = 0, maxFloat = 1)]
+        public EclipseFloatValue cohesion = new EclipseFloatValue(default);
         [Tooltip("Darkens the cloud layer in thick clouds")]
         [EclipseProperty(VarType.Float, "DarkeningIntensity")]
         public EclipseFloatValue darkeningIntensity = new EclipseFloatValue(default);
@@ -23,11 +26,11 @@ namespace DistantLands.Cozy.Eclipse
         [EclipseProperty(VarType.Color, "ShadeColor")]
         public EclipseColorValue shadeColor = new EclipseColorValue(default);
         [Tooltip("Sets the primary scale for volumetric cloud placement mask.")]
-        [EclipseProperty(VarType.Float, "PlacementScale1")]
-        public EclipseFloatValue placementScale1 = new EclipseFloatValue(default);
+        [EclipseProperty(VarType.Vector3, "PlacementScale1")]
+        public EclipseVector3Value placementScale1 = new EclipseVector3Value(default);
         [Tooltip("Sets the secondary scale for volumetric cloud placement mask.")]
-        [EclipseProperty(VarType.Float, "PlacementScale2")]
-        public EclipseFloatValue placementScale2 = new EclipseFloatValue(default);
+        [EclipseProperty(VarType.Vector3, "PlacementScale2")]
+        public EclipseVector3Value placementScale2 = new EclipseVector3Value(default);
         [Tooltip("Sets the density of the volumetric layer")]
         [EclipseProperty(VarType.Float, "Density")]
         public EclipseFloatValue density = new EclipseFloatValue(default);
@@ -40,15 +43,19 @@ namespace DistantLands.Cozy.Eclipse
         [Tooltip("Sets the base elevation height where volumetric cloud rendering starts.")]
         [EclipseProperty(VarType.Float, "PlacementHeight")]
         public EclipseFloatValue placementHeight = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Sets the raymarching sample step distance inside the clouds.")]
         [EclipseProperty(VarType.Float, "StepSize")]
         public EclipseFloatValue stepSize = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Sets the total number of raymarching sample iterations.")]
         [EclipseProperty(VarType.Float, "Steps")]
         public EclipseFloatValue steps = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Controls the distance-based level of detail reduction factor.")]
         [EclipseProperty(VarType.Float, "LODCoefficient")]
         public EclipseFloatValue lODCoefficient = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Sets the reduced raymarching step count applied at distance.")]
         [EclipseProperty(VarType.Float, "LODSteps")]
         public EclipseFloatValue lODSteps = new EclipseFloatValue(default);
@@ -58,28 +65,25 @@ namespace DistantLands.Cozy.Eclipse
         [Tooltip("Sets the intensity brightness of light highlights along cloud edges.")]
         [EclipseProperty(VarType.Float, "HighlightBrightness")]
         public EclipseFloatValue highlightBrightness = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Sets the raymarching step size for computing light highlights.")]
         [EclipseProperty(VarType.Float, "HighlightStepSize")]
         public EclipseFloatValue highlightStepSize = new EclipseFloatValue(default);
 
         public override bool CaptureFromParameters(AtmosphereParameters parameters) {
             height = new EclipseFloatValue(parameters.cloudsVolumetricHeight);
+            cohesion = new EclipseFloatValue(parameters.cloudsVolumetricCohesion);
             darkeningIntensity = new EclipseFloatValue(parameters.cloudsVolumetricDarkeningIntensity);
             litColor = new EclipseColorValue(parameters.cloudsVolumetricLitColor);
             shadeColor = new EclipseColorValue(parameters.cloudsVolumetricShadeColor);
-            placementScale1 = new EclipseFloatValue(parameters.cloudsVolumetricPlacementScale1);
-            placementScale2 = new EclipseFloatValue(parameters.cloudsVolumetricPlacementScale2);
+            placementScale1 = new EclipseVector3Value(parameters.cloudsVolumetricPlacementScale1);
+            placementScale2 = new EclipseVector3Value(parameters.cloudsVolumetricPlacementScale2);
             density = new EclipseFloatValue(parameters.cloudsVolumetricDensity);
             noiseScale = new EclipseFloatValue(parameters.cloudsVolumetricNoiseScale);
             noiseAmount = new EclipseFloatValue(parameters.cloudsVolumetricNoiseAmount);
             placementHeight = new EclipseFloatValue(parameters.cloudsVolumetricPlacementHeight);
-            stepSize = new EclipseFloatValue(parameters.cloudsVolumetricStepSize);
-            steps = new EclipseFloatValue(parameters.cloudsVolumetricSteps);
-            lODCoefficient = new EclipseFloatValue(parameters.cloudsVolumetricLODCoefficient);
-            lODSteps = new EclipseFloatValue(parameters.cloudsVolumetricLODSteps);
             windStrength = new EclipseFloatValue(parameters.cloudsVolumetricWindStrength);
             highlightBrightness = new EclipseFloatValue(parameters.cloudsVolumetricHighlightBrightness);
-            highlightStepSize = new EclipseFloatValue(parameters.cloudsVolumetricHighlightStepSize);
             return true;
         }
 
@@ -87,6 +91,8 @@ namespace DistantLands.Cozy.Eclipse
             if (!active || weight <= 0f) return;
             if (!height.disabled)
                 parameters.cloudsVolumetricHeight.Lerp(height.value, weight);
+            if (!cohesion.disabled)
+                parameters.cloudsVolumetricCohesion.Lerp(cohesion.value, weight);
             if (!darkeningIntensity.disabled)
                 parameters.cloudsVolumetricDarkeningIntensity.Lerp(darkeningIntensity.value, weight);
             if (!litColor.disabled)
@@ -105,20 +111,10 @@ namespace DistantLands.Cozy.Eclipse
                 parameters.cloudsVolumetricNoiseAmount.Lerp(noiseAmount.value, weight);
             if (!placementHeight.disabled)
                 parameters.cloudsVolumetricPlacementHeight.Lerp(placementHeight.value, weight);
-            if (!stepSize.disabled)
-                parameters.cloudsVolumetricStepSize.Lerp(stepSize.value, weight);
-            if (!steps.disabled)
-                parameters.cloudsVolumetricSteps.Lerp(steps.value, weight);
-            if (!lODCoefficient.disabled)
-                parameters.cloudsVolumetricLODCoefficient.Lerp(lODCoefficient.value, weight);
-            if (!lODSteps.disabled)
-                parameters.cloudsVolumetricLODSteps.Lerp(lODSteps.value, weight);
             if (!windStrength.disabled)
                 parameters.cloudsVolumetricWindStrength.Lerp(windStrength.value, weight);
             if (!highlightBrightness.disabled)
                 parameters.cloudsVolumetricHighlightBrightness.Lerp(highlightBrightness.value, weight);
-            if (!highlightStepSize.disabled)
-                parameters.cloudsVolumetricHighlightStepSize.Lerp(highlightStepSize.value, weight);
         }
     }
 

@@ -23,6 +23,8 @@ namespace DistantLands.Cozy.EditorScripts
 
             PropertyField mainTexture = new PropertyField(property.FindPropertyRelative("mainTexture"));
             container.Add(mainTexture);
+            PropertyField cohesion = new PropertyField(property.FindPropertyRelative("cohesion"));
+            container.Add(cohesion);
             PropertyField placementHeight = new PropertyField(property.FindPropertyRelative("placementHeight"));
             placementHeight.style.marginTop = 10;
             container.Add(placementHeight);
@@ -51,6 +53,8 @@ namespace DistantLands.Cozy.EditorScripts
             container.Add(noiseScale);
             PropertyField noiseAmount = new PropertyField(property.FindPropertyRelative("noiseAmount"));
             container.Add(noiseAmount);
+            PropertyField blueNoise = new PropertyField(property.FindPropertyRelative("blueNoise"));
+            container.Add(blueNoise);
 
             Label coloringLabel = new Label("Coloring");
             coloringLabel.AddToClassList("h2");
@@ -70,32 +74,9 @@ namespace DistantLands.Cozy.EditorScripts
             highlightBrightness.enabledSelf = CozyPreferences.CurrentStyle.UseCloudsVolumetricHighlights;
             container.Add(highlightBrightness);
 
-            PropertyField highlightStepSize = new PropertyField(property.FindPropertyRelative("highlightStepSize"));
-            highlightStepSize.enabledSelf = CozyPreferences.CurrentStyle.UseCloudsVolumetricHighlights;
-            container.Add(highlightStepSize);
-
             Tooltip useHighlight = new Tooltip("Highlights are currently disabled in the style.", StatusType.Warning);
-            useHighlight.style.display = !CozyPreferences.CurrentStyle.UseCloudsVolumetricHighlights ? DisplayStyle.Flex : DisplayStyle.None;
-            container.Add(useHighlight);
-
-            Label raymarchingLabel = new Label("Raymarching");
-            raymarchingLabel.AddToClassList("h2");
-            container.Add(raymarchingLabel);
-
-            PropertyField steps = new PropertyField(property.FindPropertyRelative("steps"));
-            container.Add(steps);
-
-            PropertyField stepSize = new PropertyField(property.FindPropertyRelative("stepSize"));
-            container.Add(stepSize);
-
-            PropertyField lODSteps = new PropertyField(property.FindPropertyRelative("lODSteps"));
-            container.Add(lODSteps);
-
-            PropertyField lODCoefficient = new PropertyField(property.FindPropertyRelative("lODCoefficient"));
-            container.Add(lODCoefficient);
-
-            PropertyField blueNoise = new PropertyField(property.FindPropertyRelative("blueNoise"));
-            container.Add(blueNoise);
+            if (!CozyPreferences.CurrentStyle.UseCloudsVolumetricHighlights)
+                container.Add(useHighlight);
 
             return container;
         }

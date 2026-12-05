@@ -13,11 +13,12 @@
 TEXTURE2D(CZY_Clouds_Volumetric_MainTexture); SAMPLER(samplerCZY_Clouds_Volumetric_MainTexture);
 TEXTURE3D(CZY_Clouds_Volumetric_NoiseTexture); SAMPLER(samplerCZY_Clouds_Volumetric_NoiseTexture);
 uniform float CZY_Clouds_Volumetric_Height;
+uniform float CZY_Clouds_Volumetric_Cohesion;
 uniform float CZY_Clouds_Volumetric_DarkeningIntensity;
 uniform float4 CZY_Clouds_Volumetric_LitColor;
 uniform float4 CZY_Clouds_Volumetric_ShadeColor;
-uniform float CZY_Clouds_Volumetric_PlacementScale1;
-uniform float CZY_Clouds_Volumetric_PlacementScale2;
+uniform float3 CZY_Clouds_Volumetric_PlacementScale1;
+uniform float3 CZY_Clouds_Volumetric_PlacementScale2;
 uniform float CZY_Clouds_Volumetric_Density;
 uniform float CZY_Clouds_Volumetric_NoiseScale;
 uniform float CZY_Clouds_Volumetric_NoiseAmount;
@@ -38,6 +39,15 @@ uniform float CZY_Clouds_Volumetric_HighlightStepSize;
 
 // Clouds VolumetricSelfShadowing
 #pragma shader_feature _ CZY_USE_CLOUDSVOLUMETRICSELFSHADOWING
+
+// Clouds Volumetric3DPlacement
+#pragma shader_feature _ CZY_USE_CLOUDSVOLUMETRIC3DPLACEMENT
+
+// Clouds VolumetricPointLights
+#pragma shader_feature _ CZY_USE_CLOUDSVOLUMETRICPOINTLIGHTS
+
+// Clouds VolumetricVolumes
+#pragma shader_feature _ CZY_USE_CLOUDSVOLUMETRICVOLUMES
 
 // Clouds Cumulonimbus
 #pragma shader_feature _ CZY_USE_CLOUDSCUMULONIMBUS

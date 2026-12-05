@@ -172,6 +172,7 @@ namespace DistantLands.Cozy
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (!CozyWeather.Active) return;
+            if (!CozyPreferences.Exists) return;
             if (renderingData.cameraData.cameraType == CameraType.Preview) return;
             if (renderingData.cameraData.renderType == CameraRenderType.Overlay) return;
             if (renderingData.cameraData.camera.TryGetComponent(out CozyCameraRendering cameraSettings) &&
@@ -235,7 +236,7 @@ namespace DistantLands.Cozy
 
         private void UpdateMaterialKeywords()
         {
-            CozyMaterialProvider.ApplyKeywords(runtimeSky, runtimeFog, runtimeClouds, runtimeVolumetricClouds, runtimeSunshafts);
+            CozyMaterialProvider.ApplyKeywords(CozyPreferences.CurrentStyle, runtimeSky, runtimeFog, runtimeClouds, runtimeVolumetricClouds, runtimeSunshafts);
         }
 
         private void ReleaseMaterials()

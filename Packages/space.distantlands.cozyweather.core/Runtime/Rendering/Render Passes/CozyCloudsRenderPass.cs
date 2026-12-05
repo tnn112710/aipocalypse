@@ -7,6 +7,8 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Rendering.RenderGraphModule;
+using System.Collections.Generic;
+
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -32,12 +34,14 @@ namespace DistantLands.Cozy
             public bool hasTime;
             public Vector4 worldOffset;
             public readonly Matrix4x4[] viewProjMatrices = new Matrix4x4[2];
+            public readonly Vector4[] viewPositions = new Vector4[2];
             public Vector3 previousPosition;
             public Quaternion previousRotation;
             public float previousTime;
             public bool previousHasTime;
             public Vector4 previousWorldOffset;
             public readonly Matrix4x4[] previousViewProjMatrices = new Matrix4x4[2];
+            public readonly Vector4[] previousViewPositions = new Vector4[2];
         }
 
         private EyeHistory[] m_Eyes = { new EyeHistory(), new EyeHistory() };
@@ -113,7 +117,7 @@ namespace DistantLands.Cozy
         }
 
         public bool TryGetPreviousFrame(int eyeIndex, out Vector3 position, out Quaternion rotation,
-            out float time, out bool hasTime, out Matrix4x4[] viewProjMatrices)
+            out float time, out bool hasTime, out Matrix4x4[] viewProjMatrices, out Vector4[] viewPositions)
         {
             EyeHistory eye = m_Eyes[eyeIndex];
             if (eye.lastRenderedFrame != Time.frameCount)
@@ -127,6 +131,7 @@ namespace DistantLands.Cozy
                     eye.previousHasTime = eye.hasTime;
                     eye.previousWorldOffset = eye.worldOffset;
                     System.Array.Copy(eye.viewProjMatrices, eye.previousViewProjMatrices, 2);
+                    System.Array.Copy(eye.viewPositions, eye.previousViewPositions, 2);
                 }
             }
 
@@ -135,12 +140,13 @@ namespace DistantLands.Cozy
             time = eye.previousTime;
             hasTime = eye.previousHasTime;
             viewProjMatrices = eye.previousViewProjMatrices;
+            viewPositions = eye.previousViewPositions;
             return eye.hasPreviousFrame &&
                 eye.previousWorldOffset.Equals(Shader.GetGlobalVector(CozyShaderIDs.baseWeatherCloudWorldOffset));
         }
 
         public void RecordCurrentFrame(int eyeIndex, Vector3 position, Quaternion rotation,
-            float time, bool hasTime, Matrix4x4[] viewProjMatrices)
+            float time, bool hasTime, Matrix4x4[] viewProjMatrices, Vector4[] viewPositions)
         {
             EyeHistory eye = m_Eyes[eyeIndex];
             eye.position = position;
@@ -149,6 +155,7 @@ namespace DistantLands.Cozy
             eye.hasTime = hasTime;
             eye.worldOffset = Shader.GetGlobalVector(CozyShaderIDs.baseWeatherCloudWorldOffset);
             System.Array.Copy(viewProjMatrices, eye.viewProjMatrices, 2);
+            System.Array.Copy(viewPositions, eye.viewPositions, 2);
             eye.lastRenderedFrame = Time.frameCount;
         }
     }
@@ -161,15 +168,22 @@ namespace DistantLands.Cozy
         private MaterialPropertyBlock m_SharedPropertyBlock = new();
 
         public float positionThreshold = 10f;
-        public float rotationThreshold = 0.025f;
+        public float rotationThreshold = 2f;
         public float timeThreshold = 0.005f;
+        private Vector4[] lightPositions;
+        private Vector4[] lightColors;
 
         private static readonly int kFogTexPropertyId = Shader.PropertyToID("_FogTex");
         private static readonly int kSkyTexPropertyId = Shader.PropertyToID("_SkyTex");
         private static readonly int kHistoryTexPropertyId = Shader.PropertyToID("_HistoryTex");
         private static readonly int kDepthHistoryTexPropertyId = Shader.PropertyToID("_DepthHistoryTex");
         private static readonly int kPrevViewProjMatrixId = Shader.PropertyToID("_CozyPrevViewProjMatrix");
+        private static readonly int kPrevViewPositionsId = Shader.PropertyToID("_CozyPrevViewPositions");
+        private static readonly int kCloudHistorySizeId = Shader.PropertyToID("_CozyCloudHistorySize");
         private static readonly int kHistoryWeightPropertyId = Shader.PropertyToID("_HistoryWeight");
+        private static readonly int kCloudDepthCullingId = Shader.PropertyToID("_CozyCloudDepthCulling");
+
+        private static readonly int CloudAdditionalLightId = Shader.PropertyToID("CZY_");
 
         private class VolumetricPassData
         {
@@ -180,7 +194,10 @@ namespace DistantLands.Cozy
             public TextureHandle fogTexture;
             public TextureHandle skyTexture;
             public Matrix4x4[] prevViewProjMatrices;
+            public Vector4[] prevViewPositions;
+            public Vector4 historySize;
             public float historyWeight;
+            public float depthCulling;
         }
 
         private class MainPassData
@@ -228,6 +245,41 @@ namespace DistantLands.Cozy
 
             if (CozyPreferences.CurrentStyle.UseCloudsVolumetric)
             {
+
+                // Pass point lights to the volumetric cloud shader.
+                const int maxCloudLights = 8;
+                var activeLights = CozyCloudLight.ActiveLights;
+                int lightCount = Mathf.Min(activeLights.Count, maxCloudLights);
+                Shader.SetGlobalInt("CZY_CloudAdditionalLightCount", lightCount);
+
+                lightColors ??= new Vector4[maxCloudLights];
+                lightPositions ??= new Vector4[maxCloudLights];
+
+                if (lightCount > 0)
+                {
+                    int index = 0;
+
+                    for (int i = 0; i < lightCount; i++)
+                    {
+                        var light = activeLights[i];
+                        Color lightColor = light.Color;
+                        Vector3 lightPos = light.transform.position;
+
+                        float range = light.Range * 100;
+                        float intensity = light.Intensity * 1000;
+                        lightPositions[index] = new Vector4(lightPos.x, lightPos.y, lightPos.z, range);
+                        lightColors[index] = new Vector4(
+                            lightColor.r * intensity,
+                            lightColor.g * intensity,
+                            lightColor.b * intensity,
+                            1);
+                        index++;
+                    }
+
+                    Shader.SetGlobalVectorArray("CZY_CloudAdditionalLightPositions", lightPositions);
+                    Shader.SetGlobalVectorArray("CZY_CloudAdditionalLightColors", lightColors);
+                }
+
                 int targetWidth = Mathf.Max(1, (int)(cameraDesc.width / (float)CozyPreferences.CloudDownsampling));
                 int targetHeight = Mathf.Max(1, (int)(cameraDesc.height / (float)CozyPreferences.CloudDownsampling));
 
@@ -257,12 +309,12 @@ namespace DistantLands.Cozy
                         cameraDesc.dimension,
                         cameraDesc.slices,
                         cameraData.cameraTargetDescriptor);
-                        
+
                     var clearParams = new ImportResourceParams
                     {
                         clearOnFirstUse = true,
                         clearColor = Color.clear,
-                        discardOnLastUse = false 
+                        discardOnLastUse = false
                     };
 
                     historyWrite = renderGraph.ImportTexture(cloudsHistory.CurrentColor(eyeIndex), clearParams);
@@ -294,15 +346,20 @@ namespace DistantLands.Cozy
 
                 int viewCount = xrEnabled ? Mathf.Clamp(cameraData.xr.viewCount, 1, 2) : 1;
                 Matrix4x4[] currentViewProjMatrices = new Matrix4x4[2];
+                Vector4[] currentViewPositions = new Vector4[2];
                 for (int viewIndex = 0; viewIndex < viewCount; viewIndex++)
                 {
                     Matrix4x4 viewMatrix = cameraData.GetViewMatrix(viewIndex);
                     Matrix4x4 projectionMatrix = cameraData.GetProjectionMatrix(viewIndex);
                     currentViewProjMatrices[viewIndex] = GL.GetGPUProjectionMatrix(projectionMatrix, true) * viewMatrix;
+                    currentViewPositions[viewIndex] = xrEnabled ? viewMatrix.inverse.GetColumn(3) : (Vector4)currentCamera.transform.position;
                 }
 
                 if (viewCount == 1)
+                {
                     currentViewProjMatrices[1] = currentViewProjMatrices[0];
+                    currentViewPositions[1] = currentViewPositions[0];
+                }
 
                 Vector3 currentCamPos = currentCamera.transform.position;
                 Quaternion currentCamRot = currentCamera.transform.rotation;
@@ -314,6 +371,7 @@ namespace DistantLands.Cozy
                 }
 
                 Matrix4x4[] prevViewProjMatrices = (Matrix4x4[])currentViewProjMatrices.Clone();
+                Vector4[] prevViewPositions = (Vector4[])currentViewPositions.Clone();
                 Vector3 prevCamPos = currentCamPos;
                 Quaternion prevCamRot = currentCamRot;
                 bool hasPrevCameraFrame = false;
@@ -324,16 +382,18 @@ namespace DistantLands.Cozy
                 {
                     hasPrevCameraFrame = cloudsHistory.TryGetPreviousFrame(
                         eyeIndex, out Vector3 previousPosition, out Quaternion previousRotation,
-                        out float previousTime, out bool previousHasTime, out Matrix4x4[] previousMatrices);
+                        out float previousTime, out bool previousHasTime, out Matrix4x4[] previousMatrices,
+                        out Vector4[] previousViewPositions);
                     if (hasPrevCameraFrame)
                     {
                         prevCamPos = previousPosition;
                         prevCamRot = previousRotation;
                         System.Array.Copy(previousMatrices, prevViewProjMatrices, prevViewProjMatrices.Length);
+                        System.Array.Copy(previousViewPositions, prevViewPositions, prevViewPositions.Length);
                         if (hasTime && previousHasTime)
                             timeMovement = Mathf.Abs(previousTime - currentTime);
                     }
-                    cloudsHistory.RecordCurrentFrame(eyeIndex, currentCamPos, currentCamRot, currentTime, hasTime, currentViewProjMatrices);
+                    cloudsHistory.RecordCurrentFrame(eyeIndex, currentCamPos, currentCamRot, currentTime, hasTime, currentViewProjMatrices, currentViewPositions);
                 }
 
                 float posMovement = Vector3.Distance(currentCamPos, prevCamPos);
@@ -362,7 +422,10 @@ namespace DistantLands.Cozy
                     passData.historyTexture = historyRead;
                     passData.depthHistoryTexture = historyDepthRead;
                     passData.prevViewProjMatrices = prevViewProjMatrices;
+                    passData.prevViewPositions = prevViewPositions;
+                    passData.historySize = new Vector4(targetWidth, targetHeight, 0f, 0f);
                     passData.historyWeight = currentHistoryWeight;
+                    passData.depthCulling = cameraDesc.useDynamicScale || cameraData.cameraTargetDescriptor.useDynamicScale ? 0f : 1f;
 
                     builder.UseTexture(passData.fogTexture, AccessFlags.Read);
                     builder.UseTexture(passData.skyTexture, AccessFlags.Read);
@@ -450,7 +513,10 @@ namespace DistantLands.Cozy
                 data.propertyBlock.SetTexture(kDepthHistoryTexPropertyId, data.depthHistoryTexture);
 
             data.propertyBlock.SetMatrixArray(kPrevViewProjMatrixId, data.prevViewProjMatrices);
+            data.propertyBlock.SetVectorArray(kPrevViewPositionsId, data.prevViewPositions);
+            data.propertyBlock.SetVector(kCloudHistorySizeId, data.historySize);
             data.propertyBlock.SetFloat(kHistoryWeightPropertyId, data.historyWeight);
+            data.propertyBlock.SetFloat(kCloudDepthCullingId, data.depthCulling);
 
             context.cmd.DrawProcedural(Matrix4x4.identity, data.material, 0, MeshTopology.Triangles, 3, 1, data.propertyBlock);
         }

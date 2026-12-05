@@ -15,9 +15,12 @@ namespace DistantLands.Cozy
     {
         [SerializeReference]
         public List<CozyIntegration> integrations = new();
-        public static List<CozyIntegration> Integrations => Instance.integrations;
+        public static List<CozyIntegration> Integrations => Exists ? _instance.integrations : new List<CozyIntegration>();
 
-        public static void Initialize() => Instance.OnInitialize();
+        public static void Initialize()
+        {
+            if (Exists) _instance.OnInitialize();
+        }
 
         private void OnInitialize()
         {
@@ -29,7 +32,10 @@ namespace DistantLands.Cozy
                 integration.Initialize();
             }
         }
-        public static void Deinitialize() => Instance.OnDeinitialize();
+        public static void Deinitialize()
+        {
+            if (_instance != null) _instance.OnDeinitialize();
+        }
 
         private void OnDeinitialize()
         {
@@ -41,29 +47,42 @@ namespace DistantLands.Cozy
         }
 
         //Boilerplate
+        public static void ResetInstance()
+        {
+            Deinitialize();
+            _instance = null;
+            Initialize();
+        }
         private static CozyIntegrations _instance;
-        public static CozyIntegrations Instance
+        private static bool _warnedMissing;
+
+        /// <summary>
+        /// True if a COZY Integrations asset exists in Resources/COZY 4. Logs a single warning if it does not.
+        /// </summary>
+        public static bool Exists
         {
             get
             {
                 if (_instance == null)
                 {
-                    _instance = Resources.Load<CozyIntegrations>("COZY Integrations");
+                    _instance = Resources.Load<CozyIntegrations>("COZY 4/COZY Integrations");
 
-                    if (_instance == null)
+                    if (_instance == null && !_warnedMissing)
                     {
-                        Debug.LogError("Settings asset 'COZY Integrations' not found in any Resources folder. Please create one.");
+                        _warnedMissing = true;
+                        Debug.LogWarning("COZY: Settings asset 'COZY Integrations' was not found in a Resources/COZY 4 folder, so integrations are disabled. Run Tools > COZY: Weather 4 > Project Setup to create it.");
                     }
                 }
-                return _instance;
+                return _instance != null;
             }
         }
+        public static CozyIntegrations Instance => Exists ? _instance : null;
         public static bool Setup => _instance != null;
 
 #if UNITY_EDITOR
         public static SerializedObject GetSerializedSettings()
         {
-            return new SerializedObject(Instance);
+            return Exists ? new SerializedObject(_instance) : null;
         }
 #endif
     }

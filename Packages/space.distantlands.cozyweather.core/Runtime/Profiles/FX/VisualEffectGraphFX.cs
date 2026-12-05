@@ -12,6 +12,7 @@ namespace DistantLands.Cozy
     {
         public CozyVFXInstance prefab;
         internal override CozyVFXInstance Prefab => prefab;
+        protected override bool SupportsEditorPreview => true;
         public int layer;
         [Range(0, 1)]
         public float targetWeight = 1;
@@ -24,6 +25,13 @@ namespace DistantLands.Cozy
         public override void GetDefaultInstance()
         {
             instance.gameObject.layer = layer;
+            if (!Application.isPlaying)
+            {
+                foreach (var manager in instance.GetComponentsInChildren<CozyVFXInstance>(true))
+                    manager.Initialize();
+                foreach (var effect in instance.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
+                    effect.pause = true;
+            }
         }
 
         public override void StopReference()

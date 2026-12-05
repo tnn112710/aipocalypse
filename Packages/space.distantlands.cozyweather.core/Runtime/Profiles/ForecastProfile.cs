@@ -259,6 +259,9 @@ namespace DistantLands.Cozy
         public void OnAfterDeserialize()
         {
             _forecastingBehaviorDictionary.Clear();
+            _forecastableProfilesHash.Clear();
+
+            if (profiles == null) return;
 
             foreach (var item in profiles)
             {

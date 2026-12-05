@@ -26,7 +26,11 @@ namespace DistantLands.Cozy.Blocks
             SortAndValidate();
 
 #if UNITY_EDITOR
+#if UNITY_6000_5_OR_NEWER
             foreach (BlocksModule module in FindObjectsByType<BlocksModule>(FindObjectsInactive.Include))
+#else
+            foreach (BlocksModule module in FindObjectsByType<BlocksModule>(FindObjectsSortMode.None))
+#endif
             {
                 if (module.CollectionProfile == this)
                     module.RefreshProfileCache();

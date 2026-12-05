@@ -25,6 +25,13 @@ namespace DistantLands.Cozy.Blocks
         [BlockProperty(VarType.Float, "Height")]
         public BlockFloatValue height = new BlockFloatValue(default);
         /// <summary>
+        /// Blend between a small noise and a large noise to combine similar shapes
+        /// </summary>
+        [CozySearchable]
+        [Tooltip("Blend between a small noise and a large noise to combine similar shapes")]
+        [BlockProperty(VarType.Float, "Cohesion", minFloat = 0, maxFloat = 1)]
+        public BlockFloatValue cohesion = new BlockFloatValue(default);
+        /// <summary>
         /// Darkens the cloud layer in thick clouds
         /// </summary>
         [CozySearchable]
@@ -50,15 +57,15 @@ namespace DistantLands.Cozy.Blocks
         /// </summary>
         [CozySearchable]
         [Tooltip("Sets the primary scale for volumetric cloud placement mask.")]
-        [BlockProperty(VarType.Float, "PlacementScale1")]
-        public BlockFloatValue placementScale1 = new BlockFloatValue(default);
+        [BlockProperty(VarType.Vector3, "PlacementScale1")]
+        public BlockVector3Value placementScale1 = new BlockVector3Value(default);
         /// <summary>
         /// Sets the secondary scale for volumetric cloud placement mask.
         /// </summary>
         [CozySearchable]
         [Tooltip("Sets the secondary scale for volumetric cloud placement mask.")]
-        [BlockProperty(VarType.Float, "PlacementScale2")]
-        public BlockFloatValue placementScale2 = new BlockFloatValue(default);
+        [BlockProperty(VarType.Vector3, "PlacementScale2")]
+        public BlockVector3Value placementScale2 = new BlockVector3Value(default);
         /// <summary>
         /// Sets the density of the volumetric layer
         /// </summary>
@@ -90,28 +97,28 @@ namespace DistantLands.Cozy.Blocks
         /// <summary>
         /// Sets the raymarching sample step distance inside the clouds.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the raymarching sample step distance inside the clouds.")]
         [BlockProperty(VarType.Float, "StepSize")]
         public BlockFloatValue stepSize = new BlockFloatValue(default);
         /// <summary>
         /// Sets the total number of raymarching sample iterations.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the total number of raymarching sample iterations.")]
         [BlockProperty(VarType.Float, "Steps")]
         public BlockFloatValue steps = new BlockFloatValue(default);
         /// <summary>
         /// Controls the distance-based level of detail reduction factor.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Controls the distance-based level of detail reduction factor.")]
         [BlockProperty(VarType.Float, "LODCoefficient")]
         public BlockFloatValue lODCoefficient = new BlockFloatValue(default);
         /// <summary>
         /// Sets the reduced raymarching step count applied at distance.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the reduced raymarching step count applied at distance.")]
         [BlockProperty(VarType.Float, "LODSteps")]
         public BlockFloatValue lODSteps = new BlockFloatValue(default);
@@ -132,29 +139,25 @@ namespace DistantLands.Cozy.Blocks
         /// <summary>
         /// Sets the raymarching step size for computing light highlights.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the raymarching step size for computing light highlights.")]
         [BlockProperty(VarType.Float, "HighlightStepSize")]
         public BlockFloatValue highlightStepSize = new BlockFloatValue(default);
 
         public override bool CaptureFromParameters(AtmosphereParameters parameters) {
             height = new BlockFloatValue(parameters.cloudsVolumetricHeight);
+            cohesion = new BlockFloatValue(parameters.cloudsVolumetricCohesion);
             darkeningIntensity = new BlockFloatValue(parameters.cloudsVolumetricDarkeningIntensity);
             litColor = new BlockColorValue(parameters.cloudsVolumetricLitColor);
             shadeColor = new BlockColorValue(parameters.cloudsVolumetricShadeColor);
-            placementScale1 = new BlockFloatValue(parameters.cloudsVolumetricPlacementScale1);
-            placementScale2 = new BlockFloatValue(parameters.cloudsVolumetricPlacementScale2);
+            placementScale1 = new BlockVector3Value(parameters.cloudsVolumetricPlacementScale1);
+            placementScale2 = new BlockVector3Value(parameters.cloudsVolumetricPlacementScale2);
             density = new BlockFloatValue(parameters.cloudsVolumetricDensity);
             noiseScale = new BlockFloatValue(parameters.cloudsVolumetricNoiseScale);
             noiseAmount = new BlockFloatValue(parameters.cloudsVolumetricNoiseAmount);
             placementHeight = new BlockFloatValue(parameters.cloudsVolumetricPlacementHeight);
-            stepSize = new BlockFloatValue(parameters.cloudsVolumetricStepSize);
-            steps = new BlockFloatValue(parameters.cloudsVolumetricSteps);
-            lODCoefficient = new BlockFloatValue(parameters.cloudsVolumetricLODCoefficient);
-            lODSteps = new BlockFloatValue(parameters.cloudsVolumetricLODSteps);
             windStrength = new BlockFloatValue(parameters.cloudsVolumetricWindStrength);
             highlightBrightness = new BlockFloatValue(parameters.cloudsVolumetricHighlightBrightness);
-            highlightStepSize = new BlockFloatValue(parameters.cloudsVolumetricHighlightStepSize);
             return true;
         }
 
@@ -162,6 +165,8 @@ namespace DistantLands.Cozy.Blocks
             if (!active || !FeatureEnabledGlobally) return;
             if (!height.disabled)
                 parameters.cloudsVolumetricHeight.Lerp(height.value, weight);
+            if (!cohesion.disabled)
+                parameters.cloudsVolumetricCohesion.Lerp(cohesion.value, weight);
             if (!darkeningIntensity.disabled)
                 parameters.cloudsVolumetricDarkeningIntensity.Lerp(darkeningIntensity.value, weight);
             if (!litColor.disabled)
@@ -180,20 +185,10 @@ namespace DistantLands.Cozy.Blocks
                 parameters.cloudsVolumetricNoiseAmount.Lerp(noiseAmount.value, weight);
             if (!placementHeight.disabled)
                 parameters.cloudsVolumetricPlacementHeight.Lerp(placementHeight.value, weight);
-            if (!stepSize.disabled)
-                parameters.cloudsVolumetricStepSize.Lerp(stepSize.value, weight);
-            if (!steps.disabled)
-                parameters.cloudsVolumetricSteps.Lerp(steps.value, weight);
-            if (!lODCoefficient.disabled)
-                parameters.cloudsVolumetricLODCoefficient.Lerp(lODCoefficient.value, weight);
-            if (!lODSteps.disabled)
-                parameters.cloudsVolumetricLODSteps.Lerp(lODSteps.value, weight);
             if (!windStrength.disabled)
                 parameters.cloudsVolumetricWindStrength.Lerp(windStrength.value, weight);
             if (!highlightBrightness.disabled)
                 parameters.cloudsVolumetricHighlightBrightness.Lerp(highlightBrightness.value, weight);
-            if (!highlightStepSize.disabled)
-                parameters.cloudsVolumetricHighlightStepSize.Lerp(highlightStepSize.value, weight);
         }
     }
 

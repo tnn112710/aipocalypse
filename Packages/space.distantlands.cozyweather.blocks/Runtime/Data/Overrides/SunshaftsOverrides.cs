@@ -41,7 +41,7 @@ namespace DistantLands.Cozy.Blocks
         /// <summary>
         /// Set the step count
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Set the step count")]
         [BlockProperty(VarType.Float, "Steps")]
         public BlockFloatValue steps = new BlockFloatValue(default);
@@ -57,7 +57,6 @@ namespace DistantLands.Cozy.Blocks
             color = new BlockColorValue(parameters.sunshaftsScreenspaceColor);
             intensity = new BlockFloatValue(parameters.sunshaftsScreenspaceIntensity);
             length = new BlockFloatValue(parameters.sunshaftsScreenspaceLength);
-            steps = new BlockFloatValue(parameters.sunshaftsScreenspaceSteps);
             cloudMaskAmount = new BlockFloatValue(parameters.sunshaftsScreenspaceCloudMaskAmount);
             return true;
         }
@@ -70,8 +69,6 @@ namespace DistantLands.Cozy.Blocks
                 parameters.sunshaftsScreenspaceIntensity.Lerp(intensity.value, weight);
             if (!length.disabled)
                 parameters.sunshaftsScreenspaceLength.Lerp(length.value, weight);
-            if (!steps.disabled)
-                parameters.sunshaftsScreenspaceSteps.Lerp(steps.value, weight);
             if (!cloudMaskAmount.disabled)
                 parameters.sunshaftsScreenspaceCloudMaskAmount.Lerp(cloudMaskAmount.value, weight);
         }

@@ -201,6 +201,7 @@ namespace DistantLands.Cozy
         public static int cloudsVolumetricMainTexture;
         public static int cloudsVolumetricNoiseTexture;
         public static int cloudsVolumetricHeight;
+        public static int cloudsVolumetricCohesion;
         public static int cloudsVolumetricDarkeningIntensity;
         public static int cloudsVolumetricLitColor;
         public static int cloudsVolumetricShadeColor;
@@ -221,6 +222,9 @@ namespace DistantLands.Cozy
         public static int cloudsVolumetricHighlightStepSize;
         public static LocalKeyword useCloudsVolumetricHighlights;
         public static LocalKeyword useCloudsVolumetricSelfShadowing;
+        public static LocalKeyword useCloudsVolumetric3DPlacement;
+        public static LocalKeyword useCloudsVolumetricPointLights;
+        public static LocalKeyword useCloudsVolumetricVolumes;
         public static LocalKeyword useCloudsCumulonimbus;
         public static int cloudsCumulonimbusMainTexture;
         public static int cloudsCumulonimbusRamp;
@@ -516,6 +520,7 @@ namespace DistantLands.Cozy
             cloudsVolumetricMainTexture = Shader.PropertyToID("CZY_Clouds_Volumetric_MainTexture");
             cloudsVolumetricNoiseTexture = Shader.PropertyToID("CZY_Clouds_Volumetric_NoiseTexture");
             cloudsVolumetricHeight = Shader.PropertyToID("CZY_Clouds_Volumetric_Height");
+            cloudsVolumetricCohesion = Shader.PropertyToID("CZY_Clouds_Volumetric_Cohesion");
             cloudsVolumetricDarkeningIntensity = Shader.PropertyToID("CZY_Clouds_Volumetric_DarkeningIntensity");
             cloudsVolumetricLitColor = Shader.PropertyToID("CZY_Clouds_Volumetric_LitColor");
             cloudsVolumetricShadeColor = Shader.PropertyToID("CZY_Clouds_Volumetric_ShadeColor");
@@ -540,6 +545,15 @@ namespace DistantLands.Cozy
 
             // VolumetricSelfShadowing
             useCloudsVolumetricSelfShadowing = new LocalKeyword(VolumetricCloudsShader, "CZY_USE_CLOUDSVOLUMETRICSELFSHADOWING");
+
+            // Volumetric3DPlacement
+            useCloudsVolumetric3DPlacement = new LocalKeyword(VolumetricCloudsShader, "CZY_USE_CLOUDSVOLUMETRIC3DPLACEMENT");
+
+            // VolumetricPointLights
+            useCloudsVolumetricPointLights = new LocalKeyword(VolumetricCloudsShader, "CZY_USE_CLOUDSVOLUMETRICPOINTLIGHTS");
+
+            // VolumetricVolumes
+            useCloudsVolumetricVolumes = new LocalKeyword(VolumetricCloudsShader, "CZY_USE_CLOUDSVOLUMETRICVOLUMES");
 
             // Cumulonimbus
             useCloudsCumulonimbus = new LocalKeyword(VolumetricCloudsShader, "CZY_USE_CLOUDSCUMULONIMBUS");

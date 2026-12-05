@@ -218,6 +218,27 @@ namespace DistantLands.Cozy
             useCloudsVolumetricSelfShadowing = !useCloudsVolumetricSelfShadowing;
             if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();
          }
+        public bool UseCloudsVolumetric3DPlacement => useClouds && useCloudsVolumetric3DPlacement;
+        [SerializeField]
+        private bool useCloudsVolumetric3DPlacement;
+        public void ToggleCloudsVolumetric3DPlacement() {
+            useCloudsVolumetric3DPlacement = !useCloudsVolumetric3DPlacement;
+            if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();
+         }
+        public bool UseCloudsVolumetricPointLights => useClouds && useCloudsVolumetricPointLights;
+        [SerializeField]
+        private bool useCloudsVolumetricPointLights;
+        public void ToggleCloudsVolumetricPointLights() {
+            useCloudsVolumetricPointLights = !useCloudsVolumetricPointLights;
+            if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();
+         }
+        public bool UseCloudsVolumetricVolumes => useClouds && useCloudsVolumetricVolumes;
+        [SerializeField]
+        private bool useCloudsVolumetricVolumes;
+        public void ToggleCloudsVolumetricVolumes() {
+            useCloudsVolumetricVolumes = !useCloudsVolumetricVolumes;
+            if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();
+         }
         public bool UseCloudsCumulonimbus => useClouds && useCloudsCumulonimbus;
         [SerializeField]
         private bool useCloudsCumulonimbus;
@@ -266,5 +287,52 @@ namespace DistantLands.Cozy
             if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();
          }
 
+        [System.Serializable]
+        public class LightingSunCloudShadowsQuality
+        {
+            [Tooltip("Sets the resolution of the cloud shadow cookie")]
+            [Min(8)] public float resolution = 2048;
+            [Tooltip("Sets the number of steps used when raymarching the cloud shadow")]
+            [Min(1)] public float steps = 32;
+        }
+        [SerializeField] private LightingSunCloudShadowsQuality qualityLightingSunCloudShadows = new LightingSunCloudShadowsQuality();
+
+        [System.Serializable]
+        public class CloudsVolumetricQuality
+        {
+            [Tooltip("Sets the raymarching sample step distance inside the clouds.")]
+            [Min(0.01f)] public float stepSize = 16;
+            [Tooltip("Sets the total number of raymarching sample iterations.")]
+            [Min(1)] public float steps = 64;
+            [Tooltip("Controls the distance-based level of detail reduction factor.")]
+            [Min(1)] public float lODCoefficient = 2;
+            [Tooltip("Sets the reduced raymarching step count applied at distance.")]
+            [Min(1)] public float lODSteps = 3;
+            [Tooltip("Sets the raymarching step size for computing light highlights.")]
+            [Min(0.01f)] public float highlightStepSize = 75;
+        }
+        [SerializeField] private CloudsVolumetricQuality qualityCloudsVolumetric = new CloudsVolumetricQuality();
+
+        [System.Serializable]
+        public class SunshaftsScreenspaceQuality
+        {
+            [Tooltip("Set the step count")]
+            [Min(1)] public float steps = 32;
+        }
+        [SerializeField] private SunshaftsScreenspaceQuality qualitySunshaftsScreenspace = new SunshaftsScreenspaceQuality();
+
+
+        public void ApplyQuality(AtmosphereParameters parameters)
+        {
+            parameters.lightingSunCloudShadowsResolution.value = Mathf.Max(8, qualityLightingSunCloudShadows.resolution);
+            parameters.lightingSunCloudShadowsSteps.value = Mathf.Max(1, qualityLightingSunCloudShadows.steps);
+            parameters.cloudsVolumetricStepSize.value = Mathf.Max(0.01f, qualityCloudsVolumetric.stepSize);
+            parameters.cloudsVolumetricSteps.value = Mathf.Max(1, qualityCloudsVolumetric.steps);
+            parameters.cloudsVolumetricLODCoefficient.value = Mathf.Max(1, qualityCloudsVolumetric.lODCoefficient);
+            parameters.cloudsVolumetricLODSteps.value = Mathf.Max(1, qualityCloudsVolumetric.lODSteps);
+            parameters.cloudsVolumetricHighlightStepSize.value = Mathf.Max(0.01f, qualityCloudsVolumetric.highlightStepSize);
+            parameters.sunshaftsScreenspaceSteps.value = Mathf.Max(1, qualitySunshaftsScreenspace.steps);
+
+        }
     }
 }

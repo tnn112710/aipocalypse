@@ -29,14 +29,14 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                         presetValue: "Constant<FloatValue>(1f)",
                         disabledValue: 1)
                 )
-                .Has(new FeatureData("SunCloudShadows", "Adds shadows for the volumetric clouds to the sun's light cookie", FeatureUsage.All)
-                    .WithFloat("Resolution", "Sets the resolution of the cloud shadow cookie", 
+                .Has(new FeatureData("SunCloudShadows", "Adds shadows for the volumetric clouds to the sun's light cookie", FeatureUsage.All, PerformanceOverhead.Normal)
+                    .WithFloat("Resolution", "Sets the resolution of the cloud shadow cookie", variableUsage: VariableUsage.Quality,
                         presetValue:"Constant<FloatValue>(2048)",
                         disabledValue: 2048)
                     .WithFloat("Size", "Sets the size of the cloud shadow cookie", 
                         presetValue:"Constant<FloatValue>(20000)",
                         disabledValue: 20000)
-                    .WithFloat("Steps", "Sets the number of steps used when raymarching the cloud shadow", 
+                    .WithFloat("Steps", "Sets the number of steps used when raymarching the cloud shadow", variableUsage: VariableUsage.Quality,
                         presetValue:"Constant<FloatValue>(32)",
                         disabledValue: 32)
                     .WithFloat("BlurRadius", "Sets the radius of the cloud blurring", 
@@ -447,8 +447,7 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                     .WithFloat("SkyLightAmount", "Controls how much lighting affects sky fog interactions.")
                     .WithFloat("CloudsFogAmount", "Controls the influence of fog over cloud rendering layers.")
                     .WithFloat("CloudsLightAmount", "Controls how much light passes through fog into cloud layers.")
-                )
-                ,
+                ),
 
             new LayerData("Clouds", hasShader: true)
                 .Has(new FeatureData("Volumetric", "Adds volumetric support to the clouds", FeatureUsage.All, PerformanceOverhead.Heavy)
@@ -458,49 +457,58 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                     .WithTexture3D("NoiseTexture", "Sets the texture volumetric for erosion and detailing",
                         defaultValue: "Packages/space.distantlands.cozyweather.core/Content/Textures/Cloud Textures/3D Cloud Noise.asset")
                     .WithFloat("Height", "Sets the height of the cumulus layer",
-                        presetValue: "Constant<FloatValue>(1300)")
+                        presetValue: "Constant<FloatValue>(2000)")
+                    .WithFloat("Cohesion", "Blend between a small noise and a large noise to combine similar shapes",
+                        presetValue: "Constant<FloatValue>(0.5f)",
+                        additionalAttributeProperties: "minFloat = 0, maxFloat = 1")
                     .WithFloat("DarkeningIntensity", "Darkens the cloud layer in thick clouds",
-                        presetValue: "Constant<FloatValue>(1.5f)")
+                        presetValue: "Constant<FloatValue>(2f)")
                     .WithColor("LitColor", "Sets the color of the lit clouds",
-                        presetValue: "FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 0.25f), AdjustHSV(preset.NightColor, 0, -0.40f, -0.1f), AdjustHSV(preset.MorningColor, 0, -0.22f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.22f, 0.15f, true))")
+                        presetValue: "FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 3.65f, true), AdjustHSV(preset.NightColor, 0, -0.40f, 0.3f), AdjustHSV(preset.MorningColor, 0, -0.12f, 0.25f, true), AdjustHSV(preset.EveningColor, 0, -0.12f, 0.25f, true))")
                     .WithColor("ShadeColor", "Sets the color of the shaded clouds",
-                        presetValue: "TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.50f, -0.05f), AdjustHSV(preset.NightColor, 0, -0.20f, 0.05f))")
-                    .WithFloat("PlacementScale1", "Sets the primary scale for volumetric cloud placement mask.",
-                        presetValue: "Constant<FloatValue>(1.5f)")
-                    .WithFloat("PlacementScale2", "Sets the secondary scale for volumetric cloud placement mask.",
-                        presetValue: "Constant<FloatValue>(0.82f)")
+                        presetValue: "TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.20f, -0.55f, true), AdjustHSV(preset.NightColor, 0, -0.20f, 0.1f))")
+                    .WithVector3("PlacementScale1", "Sets the primary scale for volumetric cloud placement mask.",
+                        presetValue: "Constant<Vector3Value>(new Vector3(1,1,1))")
+                    .WithVector3("PlacementScale2", "Sets the secondary scale for volumetric cloud placement mask.",
+                        presetValue: "Constant<Vector3Value>(new Vector3(0.8f,0.8f,0.8f))")
                     .WithFloat("Density", "Sets the density of the volumetric layer",
-                        presetValue: "Constant<FloatValue>(2)")
+                        presetValue: "Constant<FloatValue>(10)")
                     .WithFloat("NoiseScale", "Sets the scale of the noise for the volumetric layer",
-                        presetValue: "Constant<FloatValue>(7)")
+                        presetValue: "Constant<FloatValue>(5)")
                     .WithFloat("NoiseAmount", "Controls the strength of noise erosion on cloud edges.",
-                        presetValue: "Constant<FloatValue>(1.5f)")
+                        presetValue: "Constant<FloatValue>(1f)")
                     .WithFloat("PlacementHeight", "Sets the base elevation height where volumetric cloud rendering starts.",
-                        presetValue: "Constant<FloatValue>(1500)")
+                        presetValue: "Constant<FloatValue>(2500)")
                     .WithTexture2D("Ramp", "Ramp texture driving height-based density and lighting gradients.",
-                        defaultValue: "Packages/space.distantlands.cozyweather.core/Content/Textures/Cloud Textures/Fluffy Clouds Density Ramp.png")
-                    .WithFloat("StepSize", "Sets the raymarching sample step distance inside the clouds.",
+                        defaultValue: "Packages/space.distantlands.cozyweather.core/Content/Textures/Cloud Textures/Thick Clouds Density Ramp.png")
+                    .WithFloat("StepSize", "Sets the raymarching sample step distance inside the clouds.", variableUsage: VariableUsage.Quality,
                         presetValue: "Constant<FloatValue>(16)")
-                    .WithFloat("Steps", "Sets the total number of raymarching sample iterations.",
+                    .WithFloat("Steps", "Sets the total number of raymarching sample iterations.", variableUsage: VariableUsage.Quality,
                         presetValue: "Constant<FloatValue>(64)")
-                    .WithFloat("LODCoefficient", "Controls the distance-based level of detail reduction factor.",
+                    .WithFloat("LODCoefficient", "Controls the distance-based level of detail reduction factor.", variableUsage: VariableUsage.Quality,
                         presetValue: "Constant<FloatValue>(2)")
-                    .WithFloat("LODSteps", "Sets the reduced raymarching step count applied at distance.",
+                    .WithFloat("LODSteps", "Sets the reduced raymarching step count applied at distance.", variableUsage: VariableUsage.Quality,
                         presetValue: "Constant<FloatValue>(3)")
                     .WithTexture2D("BlueNoise", "Blue noise texture used for jittering raymarch offsets to reduce banding.",
                         defaultValue: "Packages/space.distantlands.cozyweather.core/Content/VFX Graph/Textures/Blue Noise.png")
                     .WithFloat("WindStrength", "Controls how strongly wind speeds move the volumetric cloud noise.",
                         presetValue: "Constant<FloatValue>(1)")
                     .WithFloat("HighlightBrightness", "Sets the intensity brightness of light highlights along cloud edges.",
-                        presetValue: "Constant<FloatValue>(0.6f)")
-                    .WithFloat("HighlightStepSize", "Sets the raymarching step size for computing light highlights.",
+                        presetValue: "Constant<FloatValue>(0.2f)")
+                    .WithFloat("HighlightStepSize", "Sets the raymarching step size for computing light highlights.", variableUsage: VariableUsage.Quality,
                         presetValue: "Constant<FloatValue>(75)")
                 )
                 .Has(new FeatureData("VolumetricHighlights", "Adds raymarched lighting to the clouds. Requires volumetric clouds", FeatureUsage.ToggleOnly, PerformanceOverhead.Heavy)
                     .UseShader("VolumetricClouds"))
                 .Has(new FeatureData("VolumetricSelfShadowing", "Adds raymarched self-shadowing to the clouds. Requires volumetric clouds", FeatureUsage.ToggleOnly, PerformanceOverhead.Heavy)
                     .UseShader("VolumetricClouds"))
-                .Has(new FeatureData("Cumulonimbus", "Massive dark storm clouds that form on the horizon. Requires volumetric clouds", FeatureUsage.All, PerformanceOverhead.Heavy)
+                .Has(new FeatureData("Volumetric3DPlacement", "Uses a more expensive 3D noise for cloud sampling for better shapes. Requires volumetric clouds", FeatureUsage.ToggleOnly, PerformanceOverhead.Normal)
+                    .UseShader("VolumetricClouds"))
+                .Has(new FeatureData("VolumetricPointLights", "Adds point lighting to the clouds. Use the Cloud Light component.", FeatureUsage.ToggleOnly, PerformanceOverhead.Heavy)
+                    .UseShader("VolumetricClouds"))
+                .Has(new FeatureData("VolumetricVolumes", "Adds individual volumes to the clouds. Use the Cloud Volume component.", FeatureUsage.ToggleOnly, PerformanceOverhead.Heavy)
+                    .UseShader("VolumetricClouds"))
+                .Has(new FeatureData("Cumulonimbus", "Massive dark storm clouds that form on the horizon. Requires volumetric clouds", FeatureUsage.All, PerformanceOverhead.Normal)
                     .UseShader("VolumetricClouds")
                     .WithTexture2D("MainTexture", "Sets the main texture used for placement. Textures are packed such that the B value determines the cloud density",
                         defaultValue: "Packages/space.distantlands.cozyweather.core/Content/Textures/Cloud Textures/Generated Cloud Noise.png")
@@ -545,7 +553,7 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                 )
                 .Has(new FeatureData("Cirrus", "Draws a 2D cloud layer based on the properties of cirrus clouds", FeatureUsage.All, PerformanceOverhead.Lightweight)
                     .WithTexture2D("MainTexture", "Sets the main texture used for placement. Textures are packed such that the B value determines the cloud density",
-                        defaultValue: "Packages/space.distantlands.cozyweather.core/Content/VFX Graph/Textures/Cirrus Clouds.png")
+                        defaultValue: "Packages/space.distantlands.cozyweather.core/Content/Textures/Cloud Textures/Cirrus Clouds.png")
                     .WithFloat("Height", "Sets the height of the layer",
                         presetValue: "Constant<FloatValue>(15000)")
                     .WithVector3("TextureScale", "Sets the scale of the texture",
@@ -577,12 +585,12 @@ namespace DistantLands.Cozy.EditorScripts.Generation
             new LayerData("Sunshafts", hasShader: true)
                 .Has(new FeatureData("Screenspace", "Adds a sunshafts post effect to your world.", FeatureUsage.All, PerformanceOverhead.Normal)
                     .WithColor("Color", "Set the color of the sunshafts",
-                        presetValue: "Constant<ColorValue>(preset.SunColor)")
+                        presetValue: "Constant<ColorValue>(AdjustHSV(preset.SunColor, 0, -0.12f, -0.15f, true))")
                     .WithFloat("Intensity", "Set the brightness of the sunshafts", additionalAttributeProperties:"minFloat = 0, maxFloat = 1",
                         presetValue:"TwoStateInterpolated<FloatValue>(0.25f, 0)")
                     .WithFloat("Length", "Blurs the sunshafts to sets the length", additionalAttributeProperties:"minFloat = 0, maxFloat = 1",
                         presetValue:"Constant<FloatValue>(0.8f)")
-                    .WithFloat("Steps", "Set the step count",
+                    .WithFloat("Steps", "Set the step count", variableUsage: VariableUsage.Quality,
                         presetValue:"Constant<FloatValue>(32)")
                     .WithFloat("CloudMaskAmount", "How strongly do clouds occlude sunrays", additionalAttributeProperties:"minFloat = 0, maxFloat = 1",
                         presetValue:"Constant<FloatValue>(1.0f)")

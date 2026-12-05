@@ -267,20 +267,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DistantLands.Cozy.Runtime::DistantLands.Cozy.CozyWeatherModule
   timeTillProfileChange:
-    hours: 7
-    minutes: 53
-    seconds: 46
-    milliseconds: 104
+    hours: 8
+    minutes: 27
+    seconds: 8
+    milliseconds: 437
   resolvedProfileDuration:
-    hours: 7
-    minutes: 53
-    seconds: 46
-    milliseconds: 104
+    hours: 8
+    minutes: 27
+    seconds: 8
+    milliseconds: 437
   transitionTime: 5
   timerSpeedMultiplier: 1
   forecastProfile: {fileID: 11400000, guid: 8a6296a55ec94494fa4791955335bbcc, type: 2}
   weatherChangeMode: 0
-  weatherInitializationBehavior: 1
+  weatherInitializationBehavior: 3
   nextWeatherSelectionMode: 0
   weatherChangeTime:
     hours: 12
@@ -601,15 +601,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DistantLands.Cozy.Runtime::DistantLands.Cozy.CozyAmbienceModule
   timeTillProfileChange:
-    hours: 1
-    minutes: 18
-    seconds: 51
-    milliseconds: 134
+    hours: 0
+    minutes: 55
+    seconds: 5
+    milliseconds: 780
   resolvedProfileDuration:
-    hours: 1
-    minutes: 18
-    seconds: 51
-    milliseconds: 134
+    hours: 0
+    minutes: 55
+    seconds: 5
+    milliseconds: 780
   transitionTime: 5
   timerSpeedMultiplier: 1
   defaultProfile: {fileID: 11400000, guid: e1524d194ad97f34ebbaddeea31a44ca, type: 2}
@@ -1403,7 +1403,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
   m_LensFlareData: {fileID: 11400000, guid: 3d7ed7a6a1d734e44bb000db7cdc3caf, type: 2}
   version: 0
-  intensity: 2
+  intensity: 1.3404746
   maxAttenuationDistance: 100
   maxAttenuationScale: 100
   distanceAttenuationCurve:
@@ -3411,6 +3411,7 @@ GameObject:
   - component: {fileID: 2021098611}
   - component: {fileID: 2021098610}
   - component: {fileID: 2021098614}
+  - component: {fileID: 2021098615}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -3548,6 +3549,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f6c6a690a5fa784a8e5ae54c60d8986, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DistantLands.Cozy.Runtime::DistantLands.Cozy.CozyTrackPoint
+--- !u!114 &2021098615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021098609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 618b0e3f6c65dd247a4a016150006c57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.FreeCamera
+  m_LookSpeedController: 120
+  m_LookSpeedMouse: 4
+  m_MoveSpeed: 10
+  m_MoveSpeedIncrement: 2.5
+  m_Turbo: 10
 --- !u!1001 &2087480153
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -49,7 +49,8 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                         copySectionBuilder.AppendLine($"            {varName}.value = parameters.{varName}.value;");
 
                         //Create blend function body
-                        blendSectionBuilder.AppendLine($"             {varName}.Lerp(parameters.{varName}, weight);");
+                        if (!property.VariableUsage.HasFlag(VariableUsage.Quality))
+                            blendSectionBuilder.AppendLine($"             {varName}.Lerp(parameters.{varName}, weight);");
                     }
 
                     variableSectionBuilder.AppendLine();

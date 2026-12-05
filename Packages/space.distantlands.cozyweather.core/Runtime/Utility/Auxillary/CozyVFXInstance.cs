@@ -2,12 +2,14 @@
 //  COZY: Stylized Weather 4
 //  All code included in this file is protected under the Unity Asset Store Eula
 
+using System.Collections;
 using UnityEngine;
 using UnityEngine.VFX;
 
 namespace DistantLands.Cozy
 {
     [AddComponentMenu("Distant Lands/Cozy/Visual Effect Manager")]
+    [ExecuteAlways]
     [RequireComponent(typeof(VisualEffect))]
     public class CozyVFXInstance : MonoBehaviour
     {
@@ -15,18 +17,26 @@ namespace DistantLands.Cozy
         private bool stopped = false;
         private bool useIntensity = true;
         private bool useWind = true;
+        private bool useWorldOffset = true;
         private VisualEffect visualEffect;
 
-        public static int renderDistanceID;
-        public static int windDirectionID;
-        public static int depthTextureScaleID;
-        private static int intensityID;
+        private static readonly int renderDistanceID = Shader.PropertyToID("RenderDistance");
+        private static readonly int windDirectionID = Shader.PropertyToID("Wind");
+        private static readonly int worldOffsetID = Shader.PropertyToID("WorldOffset");
+        private static readonly int intensityID = Shader.PropertyToID("Intensity");
 
         CozyWindModule wind;
 
         void OnEnable()
         {
-            SetupShaderIDs();
+            Initialize();
+        }
+
+        public void Initialize()
+        {
+            playingAtMaxIntensity = false;
+            stopped = false;
+            useIntensity = true;
 
             visualEffect = GetComponent<VisualEffect>();
 
@@ -34,6 +44,10 @@ namespace DistantLands.Cozy
                 visualEffect.SetFloat(renderDistanceID, CozyPreferences.FXRenderDistance);
 
             useWind = CozyWeather.Instance && CozyWeather.Instance.GetModule(out wind) && visualEffect.HasVector3(windDirectionID);
+            useWorldOffset = CozyWeather.Instance && visualEffect.HasVector3(worldOffsetID);
+
+            if (useWorldOffset)
+                CozyWeather.OnWorldShift += ShiftWorld;
 
             if (!visualEffect.HasFloat(intensityID))
             {
@@ -42,12 +56,25 @@ namespace DistantLands.Cozy
             }
         }
 
-        void SetupShaderIDs()
+        void OnDisable()
         {
-            renderDistanceID = Shader.PropertyToID("RenderDistance");
-            depthTextureScaleID = Shader.PropertyToID("DepthTextureScale");
-            intensityID = Shader.PropertyToID("Intensity");
-            windDirectionID = Shader.PropertyToID("WindDirection");
+            if (useWorldOffset)
+                CozyWeather.OnWorldShift -= ShiftWorld;
+        }
+
+        void ShiftWorld(Vector3 offset)
+        {
+            StartCoroutine(UpdateWorldOffset(offset));
+        }
+
+        IEnumerator UpdateWorldOffset(Vector3 offset)
+        {
+            if (!useWorldOffset) yield break;
+
+            visualEffect.SetVector3(worldOffsetID, offset);
+            yield return null;
+            visualEffect.SetVector3(worldOffsetID, Vector3.zero);
+
         }
 
         public void Play(float strength, float targetWeight)

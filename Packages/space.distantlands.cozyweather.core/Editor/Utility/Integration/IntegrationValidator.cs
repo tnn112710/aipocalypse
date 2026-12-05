@@ -13,16 +13,13 @@ namespace DistantLands.Cozy.EditorScripts
     [InitializeOnLoad]
     public class IntegrationValidator : AssetPostprocessor
     {
-        // InitializeOnLoad ensures this runs immediately on project load or script compilation
         static IntegrationValidator()
         {
             EditorApplication.delayCall += ValidateProjectIntegrations;
         }
 
-        // AssetPostprocessor ensures this runs if a user imports a new integration package
         private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
         {
-            // Simple check to avoid running on irrelevant asset imports
             if (importedAssets.Any(a => a.Contains("Cozy") || a.EndsWith(".cs")))
             {
                 ValidateProjectIntegrations();
@@ -31,8 +28,8 @@ namespace DistantLands.Cozy.EditorScripts
 
         public static void ValidateProjectIntegrations()
         {
+            if (!CozyIntegrations.Exists) return;
             var settings = CozyIntegrations.Instance;
-            if (settings == null) return;
 
             SerializedObject serializedSettings = CozyIntegrations.GetSerializedSettings();
             SerializedProperty integrationsProp = serializedSettings.FindProperty("integrations");

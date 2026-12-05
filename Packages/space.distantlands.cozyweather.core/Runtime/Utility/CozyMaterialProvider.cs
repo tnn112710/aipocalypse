@@ -66,47 +66,37 @@ namespace DistantLands.Cozy
             KeywordsChanged?.Invoke();
         }
 
-        internal static void ApplyKeywords(Material SkyMaterial, Material FogMaterial, Material CloudsMaterial, Material VolumetricCloudsMaterial, Material SunshaftsMaterial)
+        public static void ApplyKeywords(CozyStyle style, Material SkyMaterial, Material FogMaterial, Material CloudsMaterial, Material VolumetricCloudsMaterial, Material SunshaftsMaterial)
         {
-            if (SkyMaterial != null)
-            {
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyGradient, CozyPreferences.CurrentStyle.UseSkyGradient);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyTwoTone, CozyPreferences.CurrentStyle.UseSkyTwoTone);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyStars, CozyPreferences.CurrentStyle.UseSkyStars);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyConstellations, CozyPreferences.CurrentStyle.UseSkyConstellations);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyGalaxy, CozyPreferences.CurrentStyle.UseSkyGalaxy);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyRainbow, CozyPreferences.CurrentStyle.UseSkyRainbow);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyLightColumns, CozyPreferences.CurrentStyle.UseSkyLightColumns);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyShootingStars, CozyPreferences.CurrentStyle.UseSkyShootingStars);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkySunDisk, CozyPreferences.CurrentStyle.UseSkySunDisk);
-            SkyMaterial.SetKeyword(CozyShaderIDs.useSkyMoonDisk, CozyPreferences.CurrentStyle.UseSkyMoonDisk);
-            }
-            if (FogMaterial != null)
-            {
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogGradient, CozyPreferences.CurrentStyle.UseFogGradient);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogSunLightFlare, CozyPreferences.CurrentStyle.UseFogSunLightFlare);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogMoonLightFlare, CozyPreferences.CurrentStyle.UseFogMoonLightFlare);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogVolumetric, CozyPreferences.CurrentStyle.UseFogVolumetric);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogTwoTone, CozyPreferences.CurrentStyle.UseFogTwoTone);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogHeight, CozyPreferences.CurrentStyle.UseFogHeight);
-            FogMaterial.SetKeyword(CozyShaderIDs.useFogBase, CozyPreferences.CurrentStyle.UseFogBase);
-            }
-            if (VolumetricCloudsMaterial != null)
-            {
-            VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetric, CozyPreferences.CurrentStyle.UseCloudsVolumetric);
-            VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricHighlights, CozyPreferences.CurrentStyle.UseCloudsVolumetricHighlights);
-            VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricSelfShadowing, CozyPreferences.CurrentStyle.UseCloudsVolumetricSelfShadowing);
-            VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCumulonimbus, CozyPreferences.CurrentStyle.UseCloudsCumulonimbus);
-            }
-            if (CloudsMaterial != null)
-            {
-            CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCumulus, CozyPreferences.CurrentStyle.UseCloudsCumulus);
-            CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsAltocumulus, CozyPreferences.CurrentStyle.UseCloudsAltocumulus);
-            CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCirrus, CozyPreferences.CurrentStyle.UseCloudsCirrus);
-            CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsContrails, CozyPreferences.CurrentStyle.UseCloudsContrails);
-            }
-            if (SunshaftsMaterial != null)
-            SunshaftsMaterial.SetKeyword(CozyShaderIDs.useSunshaftsScreenspace, CozyPreferences.CurrentStyle.UseSunshaftsScreenspace);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyGradient, style.UseSkyGradient);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyTwoTone, style.UseSkyTwoTone);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyStars, style.UseSkyStars);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyConstellations, style.UseSkyConstellations);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyGalaxy, style.UseSkyGalaxy);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyRainbow, style.UseSkyRainbow);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyLightColumns, style.UseSkyLightColumns);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyShootingStars, style.UseSkyShootingStars);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkySunDisk, style.UseSkySunDisk);
+            if (SkyMaterial != null) SkyMaterial.SetKeyword(CozyShaderIDs.useSkyMoonDisk, style.UseSkyMoonDisk);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogGradient, style.UseFogGradient);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogSunLightFlare, style.UseFogSunLightFlare);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogMoonLightFlare, style.UseFogMoonLightFlare);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogVolumetric, style.UseFogVolumetric);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogTwoTone, style.UseFogTwoTone);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogHeight, style.UseFogHeight);
+            if (FogMaterial != null) FogMaterial.SetKeyword(CozyShaderIDs.useFogBase, style.UseFogBase);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetric, style.UseCloudsVolumetric);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricHighlights, style.UseCloudsVolumetricHighlights);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricSelfShadowing, style.UseCloudsVolumetricSelfShadowing);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetric3DPlacement, style.UseCloudsVolumetric3DPlacement);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricPointLights, style.UseCloudsVolumetricPointLights);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsVolumetricVolumes, style.UseCloudsVolumetricVolumes);
+            if (VolumetricCloudsMaterial != null) VolumetricCloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCumulonimbus, style.UseCloudsCumulonimbus);
+            if (CloudsMaterial != null) CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCumulus, style.UseCloudsCumulus);
+            if (CloudsMaterial != null) CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsAltocumulus, style.UseCloudsAltocumulus);
+            if (CloudsMaterial != null) CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsCirrus, style.UseCloudsCirrus);
+            if (CloudsMaterial != null) CloudsMaterial.SetKeyword(CozyShaderIDs.useCloudsContrails, style.UseCloudsContrails);
+            if (SunshaftsMaterial != null) SunshaftsMaterial.SetKeyword(CozyShaderIDs.useSunshaftsScreenspace, style.UseSunshaftsScreenspace);
 
         }
     }

@@ -45,12 +45,14 @@ namespace DistantLands.Cozy.Eclipse
         public override string Category => "Lighting";
         public override bool FeatureEnabledGlobally => CozyPreferences.CurrentStyle.UseLightingSunCloudShadows;
         public override void ToggleFeature() => CozyPreferences.CurrentStyle.ToggleLightingSunCloudShadows();
+        [HideInInspector]
         [Tooltip("Sets the resolution of the cloud shadow cookie")]
         [EclipseProperty(VarType.Float, "Resolution")]
         public EclipseFloatValue resolution = new EclipseFloatValue(default);
         [Tooltip("Sets the size of the cloud shadow cookie")]
         [EclipseProperty(VarType.Float, "Size")]
         public EclipseFloatValue size = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Sets the number of steps used when raymarching the cloud shadow")]
         [EclipseProperty(VarType.Float, "Steps")]
         public EclipseFloatValue steps = new EclipseFloatValue(default);
@@ -62,9 +64,7 @@ namespace DistantLands.Cozy.Eclipse
         public EclipseFloatValue intensity = new EclipseFloatValue(default);
 
         public override bool CaptureFromParameters(AtmosphereParameters parameters) {
-            resolution = new EclipseFloatValue(parameters.lightingSunCloudShadowsResolution);
             size = new EclipseFloatValue(parameters.lightingSunCloudShadowsSize);
-            steps = new EclipseFloatValue(parameters.lightingSunCloudShadowsSteps);
             blurRadius = new EclipseFloatValue(parameters.lightingSunCloudShadowsBlurRadius);
             intensity = new EclipseFloatValue(parameters.lightingSunCloudShadowsIntensity);
             return true;
@@ -72,12 +72,8 @@ namespace DistantLands.Cozy.Eclipse
 
         public override void ApplyToAtmosphere(AtmosphereParameters parameters, float weight) {
             if (!active || weight <= 0f) return;
-            if (!resolution.disabled)
-                parameters.lightingSunCloudShadowsResolution.Lerp(resolution.value, weight);
             if (!size.disabled)
                 parameters.lightingSunCloudShadowsSize.Lerp(size.value, weight);
-            if (!steps.disabled)
-                parameters.lightingSunCloudShadowsSteps.Lerp(steps.value, weight);
             if (!blurRadius.disabled)
                 parameters.lightingSunCloudShadowsBlurRadius.Lerp(blurRadius.value, weight);
             if (!intensity.disabled)

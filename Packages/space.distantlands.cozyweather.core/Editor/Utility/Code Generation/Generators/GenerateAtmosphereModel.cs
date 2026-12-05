@@ -41,6 +41,8 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                         variableSectionBuilder.AppendLine($"        [Tooltip(\"{property.Tooltip}\")]");
                         variableSectionBuilder.AppendLine($"        public AtmosphereProperty<{property.DeclareCSharpProperty()}> {varName};");
 
+                        if (property.VariableUsage.HasFlag(VariableUsage.Quality)) continue;
+
                         if (!string.IsNullOrEmpty(property.PresetValue))
                         {
                             updateSectionBuilder.AppendLine($"              {varName} = {property.PresetValue};");

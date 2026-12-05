@@ -14,6 +14,7 @@ namespace DistantLands.Cozy
         private bool playingAtMaxIntensity = false;
         private bool stopped = false;
         private bool useIntensity = true;
+        private bool initialized;
 
         [SerializeField]
         private ParticleSystem[] m_ParticleSystems;
@@ -31,7 +32,18 @@ namespace DistantLands.Cozy
 
         void OnEnable()
         {
+            Initialize();
+        }
+
+        public void Initialize()
+        {
+            if (initialized) return;
+            initialized = true;
             m_ParticleSystems ??= new ParticleSystem[0];
+            m_ParticleTypes ??= new List<ParticleType>();
+            m_ParticleTypes.Clear();
+            playingAtMaxIntensity = false;
+            stopped = false;
 
             if (m_ParticleSystems.Length == 0)
                 m_ParticleSystems = GetComponentsInChildren<ParticleSystem>();

@@ -217,6 +217,14 @@ namespace DistantLands.Cozy.EditorScripts
 
             RefreshInspector();
 
+            Button button = new();
+            button.text = "Edit Profile";
+            button.clicked += () =>
+            {
+                Selection.activeObject = weatherModule.CurrentLocalProfile;
+            };
+            root.Add(button);
+
 
             Label forecastProfileLabel = new Label("Forecast");
             forecastProfileLabel.AddToClassList("h1");

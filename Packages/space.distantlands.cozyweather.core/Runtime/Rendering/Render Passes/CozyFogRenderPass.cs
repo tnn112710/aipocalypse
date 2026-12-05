@@ -181,20 +181,34 @@ namespace DistantLands.Cozy
                     if (fogVolumeHistory != null)
                     {
                         fogVolumeHistory.Update(volDesc);
-                        currHistoryHandle = renderGraph.ImportTexture(fogVolumeHistory.currentVolume);
-                        prevHistoryHandle = renderGraph.ImportTexture(fogVolumeHistory.previousVolume);
-                        hasValidHistory = true;
+                        RTHandle currentRT = fogVolumeHistory.currentVolume;
+                        RTHandle previousRT = fogVolumeHistory.previousVolume;
+
+                        if (currentRT != null)
+                        {
+                            currHistoryHandle = renderGraph.ImportTexture(currentRT);
+                            // The previous frame RT doesn't exist until history has been written once.
+                            hasValidHistory = previousRT != null;
+                            prevHistoryHandle = hasValidHistory
+                                ? renderGraph.ImportTexture(previousRT)
+                                : renderGraph.CreateTexture(scratchVolDesc);
+                        }
+                        else
+                        {
+                            currHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
+                            prevHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
+                        }
                     }
                     else
                     {
                         currHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
-                        prevHistoryHandle = renderGraph.defaultResources.blackTexture3DXR;
+                        prevHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
                     }
                 }
                 else
                 {
                     currHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
-                    prevHistoryHandle = renderGraph.defaultResources.blackTexture3DXR;
+                    prevHistoryHandle = renderGraph.CreateTexture(scratchVolDesc);
                 }
 
                 Matrix4x4 viewMatrix = camera.worldToCameraMatrix;

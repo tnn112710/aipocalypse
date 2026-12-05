@@ -241,15 +241,24 @@ namespace DistantLands.Cozy
         WeatherProfile GetNextWeatherProfile(WeatherProfile lastProfile, ConditionSnapshot conditionSnapshot)
         {
             var potentialNextProfiles = ForecastProfile.PotentialNextProfiles(lastProfile);
+
+            // No forecast-next rules: weigh every forecastable profile by its conditions.
+            List<(WeatherProfile profile, float chance)> candidates = new();
             if (potentialNextProfiles == null || potentialNextProfiles.Count == 0)
-                return forecastProfile.RandomWeatherProfile;
+            {
+                foreach (var item in forecastProfile.profiles)
+                    if (item.profile != null)
+                        candidates.Add((item.profile, 1f));
+            }
+            else
+                candidates.AddRange(potentialNextProfiles);
 
             float totalWeight = 0f;
             List<(WeatherProfile profile, float chance)> validProfiles = new();
 
-            foreach (var weather in potentialNextProfiles)
+            foreach (var weather in candidates)
             {
-                float chance = weather.profile.GetChance(conditionSnapshot);
+                float chance = weather.profile.GetChance(conditionSnapshot) * weather.chance;
                 if (chance > 0)
                 {
                     validProfiles.Add((weather.profile, chance));

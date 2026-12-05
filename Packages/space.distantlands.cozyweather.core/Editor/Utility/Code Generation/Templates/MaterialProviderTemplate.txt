@@ -16,7 +16,7 @@ namespace DistantLands.Cozy
             KeywordsChanged?.Invoke();
         }
 
-        internal static void ApplyKeywords(Material SkyMaterial, Material FogMaterial, Material CloudsMaterial, Material VolumetricCloudsMaterial, Material SunshaftsMaterial)
+        public static void ApplyKeywords(CozyStyle style, Material SkyMaterial, Material FogMaterial, Material CloudsMaterial, Material VolumetricCloudsMaterial, Material SunshaftsMaterial)
         {
 /*__KEYWORDS__*/
         }

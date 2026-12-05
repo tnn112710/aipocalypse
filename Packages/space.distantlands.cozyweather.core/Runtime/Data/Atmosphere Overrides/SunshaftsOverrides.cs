@@ -41,7 +41,7 @@ namespace DistantLands.Cozy
         /// <summary>
         /// Set the step count
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Set the step count")]
         [AtmosphereProperty(VarType.Float, "Steps")]
         public AtmosphereProperty<FloatValue> steps;
@@ -58,7 +58,6 @@ namespace DistantLands.Cozy
             color.SetValue(ref parameters.sunshaftsScreenspaceColor, time);
             intensity.SetValue(ref parameters.sunshaftsScreenspaceIntensity, time);
             length.SetValue(ref parameters.sunshaftsScreenspaceLength, time);
-            steps.SetValue(ref parameters.sunshaftsScreenspaceSteps, time);
             cloudMaskAmount.SetValue(ref parameters.sunshaftsScreenspaceCloudMaskAmount, time);
         }
 
@@ -66,11 +65,10 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.sunshaftsScreenspaceColor;
-                intensity = model.sunshaftsScreenspaceIntensity;
-                length = model.sunshaftsScreenspaceLength;
-                steps = model.sunshaftsScreenspaceSteps;
-                cloudMaskAmount = model.sunshaftsScreenspaceCloudMaskAmount;
+                color = model.sunshaftsScreenspaceColor.Copy();
+                intensity = model.sunshaftsScreenspaceIntensity.Copy();
+                length = model.sunshaftsScreenspaceLength.Copy();
+                cloudMaskAmount = model.sunshaftsScreenspaceCloudMaskAmount.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -78,22 +76,19 @@ namespace DistantLands.Cozy
             parameters.sunshaftsScreenspaceColor.Lerp(color.GetValue(parameters.sunshaftsScreenspaceColor, time), weight);
             parameters.sunshaftsScreenspaceIntensity.Lerp(intensity.GetValue(parameters.sunshaftsScreenspaceIntensity, time), weight);
             parameters.sunshaftsScreenspaceLength.Lerp(length.GetValue(parameters.sunshaftsScreenspaceLength, time), weight);
-            parameters.sunshaftsScreenspaceSteps.Lerp(steps.GetValue(parameters.sunshaftsScreenspaceSteps, time), weight);
             parameters.sunshaftsScreenspaceCloudMaskAmount.Lerp(cloudMaskAmount.GetValue(parameters.sunshaftsScreenspaceCloudMaskAmount, time), weight);
         }
 
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.sunshaftsScreenspaceColor = color;
+                model.sunshaftsScreenspaceColor = color.Copy();
             if (intensity.overrideValue)
-                model.sunshaftsScreenspaceIntensity = intensity;
+                model.sunshaftsScreenspaceIntensity = intensity.Copy();
             if (length.overrideValue)
-                model.sunshaftsScreenspaceLength = length;
-            if (steps.overrideValue)
-                model.sunshaftsScreenspaceSteps = steps;
+                model.sunshaftsScreenspaceLength = length.Copy();
             if (cloudMaskAmount.overrideValue)
-                model.sunshaftsScreenspaceCloudMaskAmount = cloudMaskAmount;
+                model.sunshaftsScreenspaceCloudMaskAmount = cloudMaskAmount.Copy();
         }
     }
 

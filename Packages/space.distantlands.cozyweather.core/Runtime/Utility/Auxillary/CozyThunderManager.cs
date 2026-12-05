@@ -59,6 +59,7 @@ namespace DistantLands.Cozy
                 (AudioSource, AudioLowPassFilter) CreateAudioSource()
                 {
                     GameObject audioSourceObject = new("Thunder Audio");
+                    audioSourceObject.hideFlags = HideFlags.HideAndDontSave;
                     audioSourceObject.transform.parent = parent;
                     audioSourceObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                     AudioSource source = audioSourceObject.AddComponent<AudioSource>();
@@ -106,6 +107,7 @@ namespace DistantLands.Cozy
                 }
 
                 GameObject lightObject = new("Lightning & Thunder Light");
+                lightObject.hideFlags = HideFlags.HideAndDontSave;
                 lightObject.transform.parent = parent;
                 lightObject.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 thunderLight = lightObject.AddComponent<Light>();
@@ -194,7 +196,9 @@ namespace DistantLands.Cozy
         {
             float timer = 0;
 
-            VisualEffect instance = thunderPrefab != null ? Instantiate(thunderPrefab, position, Quaternion.identity) : null;
+            VisualEffect instance = thunderPrefab != null ? Instantiate(thunderPrefab, position, Quaternion.identity, transform) : null;
+            if (instance != null)
+                CozyVFXProvider.SetTransientFlags(instance.transform);
 
             while (timer < duration)
             {

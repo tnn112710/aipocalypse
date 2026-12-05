@@ -12,9 +12,10 @@ using UnityEditor;
 
 namespace DistantLands.Cozy
 {
+    [CreateAssetMenu(fileName = "Prefs", menuName = "Distant Lands/Create Prefs")]
     public class CozyPreferences : ScriptableObject
     {
-        public static float SkyPitch => Instance.skyPitch;
+        public static float SkyPitch => Instance.skyPitch+ Instance.skyPitchOffset;
         public static float SkyPitchOffset
         {
             get => Instance.skyPitchOffset;
@@ -137,6 +138,10 @@ namespace DistantLands.Cozy
         {
             get => Instance.updateInEditMode; set => Instance.updateInEditMode = value;
         }
+        public static bool PreviewFXInEditor
+        {
+            get => Instance.previewFXInEditor; set => Instance.previewFXInEditor = value;
+        }
         public static bool Fog
         {
             get => Instance.fog; set => Instance.fog = value;
@@ -177,20 +182,49 @@ namespace DistantLands.Cozy
         public static MeridiemBlock TwilightTimes => Instance.twilightTimes;
         public static MeridiemBlock NightTimes => Instance.nightTimes;
 
-        public static CozyStyle[] Styles => Instance.styles;
-        public static CozyStyle CurrentStyle => Instance.styles[Instance.styleSelection];
+        public static CozyStyle[] Styles => HasStyles ? Instance.styles : new[] { FallbackStyle };
+        private static bool HasStyles => Instance.styles != null && Instance.styles.Length > 0;
+        private static CozyStyle FallbackStyle
+        {
+            get
+            {
+                if (_fallbackStyle == null)
+                {
+                    _fallbackStyle = CreateInstance<CozyStyle>();
+                    _fallbackStyle.hideFlags = HideFlags.HideAndDontSave;
+                }
+                return _fallbackStyle;
+            }
+        }
+        public static CozyStyle CurrentStyle
+        {
+            get
+            {
+                if (!HasStyles) return FallbackStyle;
+                var style = Instance.styles[Mathf.Clamp(Instance.styleSelection, 0, Instance.styles.Length - 1)];
+                return style != null ? style : FallbackStyle;
+            }
+        }
         public static CozyStyle SelectStyle(int id)
         {
-            Instance.styleSelection = Mathf.Clamp(id, 0, Instance.styles.Length - 1);
+            if (!HasStyles) return FallbackStyle;
+            int selection = Mathf.Clamp(id, 0, Instance.styles.Length - 1);
+            bool changed = Instance.styleSelection != selection;
+            Instance.styleSelection = selection;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                EditorUtility.SetDirty(Instance);
+#endif
+            if (Application.isPlaying && changed && CozyWeather.Instance != null)
+                CozyWeather.Instance.ResetQuality();
             return CurrentStyle;
         }
         public static CozyStyle SelectStyle(string id)
         {
-            if (Instance.styles.Any(x => x.name == id))
-                Instance.styleSelection = Instance.styles.Select((value, index) => new { value, index = index + 1 })
-                .Where(pair => pair.value.name == id)
-                .Select(pair => pair.index)
-                .FirstOrDefault() - 1;
+            if (!HasStyles) return FallbackStyle;
+            int index = Array.FindIndex(Instance.styles, x => x != null && x.name == id);
+            if (index >= 0)
+                return SelectStyle(index);
 
             return CurrentStyle;
         }
@@ -284,6 +318,9 @@ namespace DistantLands.Cozy
         [SerializeField]
         private bool updateInEditMode = true;
         [SerializeField]
+        [Tooltip("Preview particle and Visual Effect Graph weather effects in the editor.")]
+        private bool previewFXInEditor = false;
+        [SerializeField]
         private bool fog = true;
         [SerializeField]
         private bool followCamera = true;
@@ -318,6 +355,7 @@ namespace DistantLands.Cozy
 
         [SerializeField]
         private CozyStyle[] styles;
+        [SerializeField]
         private int styleSelection;
 
         [SerializeField]
@@ -341,20 +379,64 @@ namespace DistantLands.Cozy
 
         //Boilerplate
         private static CozyPreferences _instance;
+        public static CozyPreferences ResetInstance()
+        {
+            _instance = null;
+            _nextRetryTick = 0;
+            return Instance;
+        }
+
+        private static CozyPreferences _fallback;
+        private static CozyStyle _fallbackStyle;
+        private static bool _warnedMissing;
+        private static int _nextRetryTick;
+        private const int RetryIntervalMs = 2000;
+
+        /// <summary>
+        /// True if a COZY Settings asset exists in Resources/COZY 4. When false, <see cref="Instance"/> returns temporary in-memory defaults.
+        /// </summary>
+        public static bool Exists
+        {
+            get
+            {
+                TryLoad();
+                return _instance != null;
+            }
+        }
+
+        private static void TryLoad()
+        {
+            if (_instance != null) return;
+            if (_fallback != null && Environment.TickCount - _nextRetryTick < 0) return;
+
+            _instance = Resources.Load<CozyPreferences>("COZY 4/COZY Settings");
+            if (_instance != null)
+            {
+                _warnedMissing = false;
+                return;
+            }
+
+            _nextRetryTick = Environment.TickCount + RetryIntervalMs;
+        }
+
         public static CozyPreferences Instance
         {
             get
             {
-                if (_instance == null)
-                {
-                    _instance = Resources.Load<CozyPreferences>("COZY Settings");
+                TryLoad();
+                if (_instance != null) return _instance;
 
-                    if (_instance == null)
-                    {
-                        Debug.LogError("Settings asset 'COZY Settings' not found in any Resources folder. Please create one.");
-                    }
+                if (_fallback == null)
+                {
+                    _fallback = CreateInstance<CozyPreferences>();
+                    _fallback.hideFlags = HideFlags.HideAndDontSave;
                 }
-                return _instance;
+                if (!_warnedMissing)
+                {
+                    _warnedMissing = true;
+                    Debug.LogWarning("COZY: Settings asset 'COZY Settings' was not found in a Resources/COZY 4 folder, so temporary defaults are being used. Run Tools > COZY: Weather 4 > Project Setup to create it.");
+                }
+                return _fallback;
             }
         }
         public static bool Setup => _instance != null;
@@ -362,7 +444,7 @@ namespace DistantLands.Cozy
 #if UNITY_EDITOR
         public static SerializedObject GetSerializedSettings()
         {
-            return new SerializedObject(Instance);
+            return Exists ? new SerializedObject(_instance) : null;
         }
 #endif
     }

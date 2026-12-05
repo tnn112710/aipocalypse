@@ -18,6 +18,8 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                 return;
 
             StringBuilder featuresBuilder = new();
+            StringBuilder qualityBuilder = new();
+            StringBuilder applyQualityBuilder = new();
 
             foreach (var layer in data)
             {
@@ -39,11 +41,38 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                         featuresBuilder.AppendLine($"            use{layer.name}{feature.name} = !use{layer.name}{feature.name};");
                         featuresBuilder.AppendLine($"            if (CozyWeather.Instance) CozyWeather.Instance.ResetQuality();");
                         featuresBuilder.AppendLine("         }");
+
+                        var qualityVariables = feature.variables.Where(v => v.VariableUsage.HasFlag(VariableUsage.Quality)).ToArray();
+                        if (qualityVariables.Length == 0) continue;
+
+                        string groupName = $"{layer.name}{feature.name}Quality";
+                        string fieldName = $"quality{layer.name}{feature.name}";
+                        qualityBuilder.AppendLine($"        [System.Serializable]");
+                        qualityBuilder.AppendLine($"        public class {groupName}");
+                        qualityBuilder.AppendLine("        {");
+                        foreach (var variable in qualityVariables)
+                        {
+                            string variableName = GenerateVariableStack.VariableName(variable.Name);
+                            if (variable.TypeValueString != "Float" || string.IsNullOrEmpty(variable.PresetValue) ||
+                                !variable.PresetValue.StartsWith("Constant<FloatValue>(") || !variable.PresetValue.EndsWith(")"))
+                                throw new System.InvalidOperationException($"Quality setting {layer.name}{feature.name}{variable.Name} requires a constant float preset.");
+                            string defaultValue = variable.PresetValue.Replace("Constant<FloatValue>(", "").TrimEnd(')');
+                            string minimum = variable.Name == "Resolution" ? "8" :
+                                variable.Name == "StepSize" || variable.Name == "HighlightStepSize" ? "0.01f" : "1";
+                            qualityBuilder.AppendLine($"            [Tooltip(\"{variable.Tooltip}\")]");
+                            qualityBuilder.AppendLine($"            [Min({minimum})] public float {variableName} = {defaultValue};");
+                            applyQualityBuilder.AppendLine($"            parameters.{GenerateVariableStack.VariableName($"{layer.name}{feature.name}{variable.Name}")}.value = Mathf.Max({minimum}, {fieldName}.{variableName});");
+                        }
+                        qualityBuilder.AppendLine("        }");
+                        qualityBuilder.AppendLine($"        [SerializeField] private {groupName} {fieldName} = new {groupName}();");
+                        qualityBuilder.AppendLine();
                     }
                 }
             }
 
-            GenerateVariableStack.Replace(ref fileContent, ("/*__FEATURES__*/", featuresBuilder.ToString()));
+            GenerateVariableStack.Replace(ref fileContent, ("/*__FEATURES__*/", featuresBuilder.ToString()),
+                ("/*__QUALITY__*/", qualityBuilder.ToString()),
+                ("/*__APPLY_QUALITY__*/", applyQualityBuilder.ToString()));
             GenerateVariableStack.WriteFile(fileContent, OUTPUT_PATH, "CozyStyle", "cs");
         }
     }

@@ -236,6 +236,7 @@ namespace DistantLands.Cozy.EditorScripts
                     {
                         Label h1 = new Label(line.Substring(2));
                         h1.AddToClassList("h1");
+                        h1.style.whiteSpace = WhiteSpace.PreWrap;
                         targetContainer.Add(h1);
                     }
                     else if (line.StartsWith("## "))
@@ -244,26 +245,36 @@ namespace DistantLands.Cozy.EditorScripts
                         if (line.Substring(3).Contains(VersionChecking.InstalledVersion))
                             versionTitle += " (Installed)";
                         Label h2 = new Label(versionTitle);
+                        h2.style.whiteSpace = WhiteSpace.PreWrap;
                         h2.AddToClassList("h2");
                         targetContainer.Add(h2);
                     }
                     else if (line.StartsWith("### "))
                     {
                         Label h3 = new Label(line.Substring(4));
+                        h3.style.whiteSpace = WhiteSpace.PreWrap;
                         h3.AddToClassList("h3");
                         targetContainer.Add(h3);
+                    }
+                    else if (line.StartsWith("#### "))
+                    {
+                        Label h4 = new Label(line.Substring(5));
+                        h4.style.whiteSpace = WhiteSpace.PreWrap;
+                        h4.AddToClassList("h4");
+                        targetContainer.Add(h4);
                     }
 
                     else if (line.StartsWith("- ") || line.StartsWith("* "))
                     {
                         Label bullet = new Label($"•  {line.Substring(2)}");
-                        // bullet.AddToClassList("bullet");
+                        bullet.style.whiteSpace = WhiteSpace.PreWrap;
                         targetContainer.Add(bullet);
                     }
 
                     else
                     {
                         Label body = new Label(line);
+                        body.style.whiteSpace = WhiteSpace.PreWrap;
                         targetContainer.Add(body);
                     }
                 }

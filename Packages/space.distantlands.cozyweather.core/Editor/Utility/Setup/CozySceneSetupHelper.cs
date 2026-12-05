@@ -119,11 +119,11 @@ namespace DistantLands.Cozy.EditorScripts
         {
             directionalLights = new();
 
-            #if UNITY_6000_4_OR_NEWER
+#if UNITY_6000_4_OR_NEWER
             Light[] lights = FindObjectsByType<Light>();
-            #else
+#else
             Light[] lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
-            #endif
+#endif
 
             foreach (Light light in lights)
                 if (light.type == LightType.Directional)
@@ -144,6 +144,7 @@ namespace DistantLands.Cozy.EditorScripts
             biome.biomeType = BiomeType.Local;
             BoxCollider collider = gameObject.AddComponent<BoxCollider>();
             collider.size = Vector3.one * 10;
+            Selection.activeObject = gameObject;
         }
 
         [MenuItem("Tools/COZY: Weather 4/Create Global Biome", priority = 50)]
@@ -153,6 +154,25 @@ namespace DistantLands.Cozy.EditorScripts
             GameObject gameObject = new("New Biome");
             CozyBiome biome = gameObject.AddComponent<CozyBiome>();
             biome.biomeType = BiomeType.Global;
+            Selection.activeObject = gameObject;
+        }
+
+        [MenuItem("GameObject/Distant Lands/COZY: Weather 4/Create Cloud Light")]
+        public static void CreateCloudLight()
+        {
+            GameObject gameObject = new("Cloud Light");
+            gameObject.transform.localScale = new Vector3(1000, 1000, 1000);
+            CozyCloudLight light = gameObject.AddComponent<CozyCloudLight>();
+            Selection.activeObject = gameObject;
+        }
+
+        [MenuItem("GameObject/Distant Lands/COZY: Weather 4/Create Cloud Volume")]
+        public static void CreateCloudVolume()
+        {
+            GameObject gameObject = new("Cloud Volume");
+            gameObject.transform.localScale = new Vector3(1000, 1000, 1000);
+            CloudVolume volume = gameObject.AddComponent<CloudVolume>();
+            Selection.activeObject = gameObject;
         }
     }
 }

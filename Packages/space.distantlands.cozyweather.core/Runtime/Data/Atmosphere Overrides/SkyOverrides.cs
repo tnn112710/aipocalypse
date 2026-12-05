@@ -74,12 +74,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                zenithColor = model.skyGradientZenithColor;
-                horizonColor = model.skyGradientHorizonColor;
-                groundColor = model.skyGradientGroundColor;
-                zenithExponent = model.skyGradientZenithExponent;
-                groundExponent = model.skyGradientGroundExponent;
-                offset = model.skyGradientOffset;
+                zenithColor = model.skyGradientZenithColor.Copy();
+                horizonColor = model.skyGradientHorizonColor.Copy();
+                groundColor = model.skyGradientGroundColor.Copy();
+                zenithExponent = model.skyGradientZenithExponent.Copy();
+                groundExponent = model.skyGradientGroundExponent.Copy();
+                offset = model.skyGradientOffset.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -95,17 +95,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (zenithColor.overrideValue)
-                model.skyGradientZenithColor = zenithColor;
+                model.skyGradientZenithColor = zenithColor.Copy();
             if (horizonColor.overrideValue)
-                model.skyGradientHorizonColor = horizonColor;
+                model.skyGradientHorizonColor = horizonColor.Copy();
             if (groundColor.overrideValue)
-                model.skyGradientGroundColor = groundColor;
+                model.skyGradientGroundColor = groundColor.Copy();
             if (zenithExponent.overrideValue)
-                model.skyGradientZenithExponent = zenithExponent;
+                model.skyGradientZenithExponent = zenithExponent.Copy();
             if (groundExponent.overrideValue)
-                model.skyGradientGroundExponent = groundExponent;
+                model.skyGradientGroundExponent = groundExponent.Copy();
             if (offset.overrideValue)
-                model.skyGradientOffset = offset;
+                model.skyGradientOffset = offset.Copy();
         }
     }
 
@@ -159,10 +159,10 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                sunSideColor = model.skyTwoToneSunSideColor;
-                antiSunSideColor = model.skyTwoToneAntiSunSideColor;
-                offset = model.skyTwoToneOffset;
-                exponent = model.skyTwoToneExponent;
+                sunSideColor = model.skyTwoToneSunSideColor.Copy();
+                antiSunSideColor = model.skyTwoToneAntiSunSideColor.Copy();
+                offset = model.skyTwoToneOffset.Copy();
+                exponent = model.skyTwoToneExponent.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -176,13 +176,13 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (sunSideColor.overrideValue)
-                model.skyTwoToneSunSideColor = sunSideColor;
+                model.skyTwoToneSunSideColor = sunSideColor.Copy();
             if (antiSunSideColor.overrideValue)
-                model.skyTwoToneAntiSunSideColor = antiSunSideColor;
+                model.skyTwoToneAntiSunSideColor = antiSunSideColor.Copy();
             if (offset.overrideValue)
-                model.skyTwoToneOffset = offset;
+                model.skyTwoToneOffset = offset.Copy();
             if (exponent.overrideValue)
-                model.skyTwoToneExponent = exponent;
+                model.skyTwoToneExponent = exponent.Copy();
         }
     }
 
@@ -268,14 +268,14 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.skyStarsColor;
-                cubemap = model.skyStarsCubemap;
-                intensity = model.skyStarsIntensity;
-                rotationOffset = model.skyStarsRotationOffset;
-                mode = model.skyStarsMode;
-                twinkleAmount = model.skyStarsTwinkleAmount;
-                twinkleSpeed = model.skyStarsTwinkleSpeed;
-                twinkleNoise = model.skyStarsTwinkleNoise;
+                color = model.skyStarsColor.Copy();
+                cubemap = model.skyStarsCubemap.Copy();
+                intensity = model.skyStarsIntensity.Copy();
+                rotationOffset = model.skyStarsRotationOffset.Copy();
+                mode = model.skyStarsMode.Copy();
+                twinkleAmount = model.skyStarsTwinkleAmount.Copy();
+                twinkleSpeed = model.skyStarsTwinkleSpeed.Copy();
+                twinkleNoise = model.skyStarsTwinkleNoise.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -293,21 +293,21 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.skyStarsColor = color;
+                model.skyStarsColor = color.Copy();
             if (cubemap.overrideValue)
-                model.skyStarsCubemap = cubemap;
+                model.skyStarsCubemap = cubemap.Copy();
             if (intensity.overrideValue)
-                model.skyStarsIntensity = intensity;
+                model.skyStarsIntensity = intensity.Copy();
             if (rotationOffset.overrideValue)
-                model.skyStarsRotationOffset = rotationOffset;
+                model.skyStarsRotationOffset = rotationOffset.Copy();
             if (mode.overrideValue)
-                model.skyStarsMode = mode;
+                model.skyStarsMode = mode.Copy();
             if (twinkleAmount.overrideValue)
-                model.skyStarsTwinkleAmount = twinkleAmount;
+                model.skyStarsTwinkleAmount = twinkleAmount.Copy();
             if (twinkleSpeed.overrideValue)
-                model.skyStarsTwinkleSpeed = twinkleSpeed;
+                model.skyStarsTwinkleSpeed = twinkleSpeed.Copy();
             if (twinkleNoise.overrideValue)
-                model.skyStarsTwinkleNoise = twinkleNoise;
+                model.skyStarsTwinkleNoise = twinkleNoise.Copy();
         }
     }
 
@@ -369,11 +369,11 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.skyConstellationsColor;
-                cubemap = model.skyConstellationsCubemap;
-                intensity = model.skyConstellationsIntensity;
-                shimmerAmount = model.skyConstellationsShimmerAmount;
-                shimmerSpeed = model.skyConstellationsShimmerSpeed;
+                color = model.skyConstellationsColor.Copy();
+                cubemap = model.skyConstellationsCubemap.Copy();
+                intensity = model.skyConstellationsIntensity.Copy();
+                shimmerAmount = model.skyConstellationsShimmerAmount.Copy();
+                shimmerSpeed = model.skyConstellationsShimmerSpeed.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -388,15 +388,15 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.skyConstellationsColor = color;
+                model.skyConstellationsColor = color.Copy();
             if (cubemap.overrideValue)
-                model.skyConstellationsCubemap = cubemap;
+                model.skyConstellationsCubemap = cubemap.Copy();
             if (intensity.overrideValue)
-                model.skyConstellationsIntensity = intensity;
+                model.skyConstellationsIntensity = intensity.Copy();
             if (shimmerAmount.overrideValue)
-                model.skyConstellationsShimmerAmount = shimmerAmount;
+                model.skyConstellationsShimmerAmount = shimmerAmount.Copy();
             if (shimmerSpeed.overrideValue)
-                model.skyConstellationsShimmerSpeed = shimmerSpeed;
+                model.skyConstellationsShimmerSpeed = shimmerSpeed.Copy();
         }
     }
 
@@ -458,11 +458,11 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                primaryColor = model.skyGalaxyPrimaryColor;
-                secondaryColor = model.skyGalaxySecondaryColor;
-                tertiaryColor = model.skyGalaxyTertiaryColor;
-                intensity = model.skyGalaxyIntensity;
-                cubemap = model.skyGalaxyCubemap;
+                primaryColor = model.skyGalaxyPrimaryColor.Copy();
+                secondaryColor = model.skyGalaxySecondaryColor.Copy();
+                tertiaryColor = model.skyGalaxyTertiaryColor.Copy();
+                intensity = model.skyGalaxyIntensity.Copy();
+                cubemap = model.skyGalaxyCubemap.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -477,15 +477,15 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (primaryColor.overrideValue)
-                model.skyGalaxyPrimaryColor = primaryColor;
+                model.skyGalaxyPrimaryColor = primaryColor.Copy();
             if (secondaryColor.overrideValue)
-                model.skyGalaxySecondaryColor = secondaryColor;
+                model.skyGalaxySecondaryColor = secondaryColor.Copy();
             if (tertiaryColor.overrideValue)
-                model.skyGalaxyTertiaryColor = tertiaryColor;
+                model.skyGalaxyTertiaryColor = tertiaryColor.Copy();
             if (intensity.overrideValue)
-                model.skyGalaxyIntensity = intensity;
+                model.skyGalaxyIntensity = intensity.Copy();
             if (cubemap.overrideValue)
-                model.skyGalaxyCubemap = cubemap;
+                model.skyGalaxyCubemap = cubemap.Copy();
         }
     }
 
@@ -539,10 +539,10 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                placement = model.skyRainbowPlacement;
-                texture = model.skyRainbowTexture;
-                width = model.skyRainbowWidth;
-                intensity = model.skyRainbowIntensity;
+                placement = model.skyRainbowPlacement.Copy();
+                texture = model.skyRainbowTexture.Copy();
+                width = model.skyRainbowWidth.Copy();
+                intensity = model.skyRainbowIntensity.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -556,13 +556,13 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (placement.overrideValue)
-                model.skyRainbowPlacement = placement;
+                model.skyRainbowPlacement = placement.Copy();
             if (texture.overrideValue)
-                model.skyRainbowTexture = texture;
+                model.skyRainbowTexture = texture.Copy();
             if (width.overrideValue)
-                model.skyRainbowWidth = width;
+                model.skyRainbowWidth = width.Copy();
             if (intensity.overrideValue)
-                model.skyRainbowIntensity = intensity;
+                model.skyRainbowIntensity = intensity.Copy();
         }
     }
 
@@ -624,11 +624,11 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.skyLightColumnsColor;
-                texture = model.skyLightColumnsTexture;
-                intensity = model.skyLightColumnsIntensity;
-                height = model.skyLightColumnsHeight;
-                position = model.skyLightColumnsPosition;
+                color = model.skyLightColumnsColor.Copy();
+                texture = model.skyLightColumnsTexture.Copy();
+                intensity = model.skyLightColumnsIntensity.Copy();
+                height = model.skyLightColumnsHeight.Copy();
+                position = model.skyLightColumnsPosition.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -643,15 +643,15 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.skyLightColumnsColor = color;
+                model.skyLightColumnsColor = color.Copy();
             if (texture.overrideValue)
-                model.skyLightColumnsTexture = texture;
+                model.skyLightColumnsTexture = texture.Copy();
             if (intensity.overrideValue)
-                model.skyLightColumnsIntensity = intensity;
+                model.skyLightColumnsIntensity = intensity.Copy();
             if (height.overrideValue)
-                model.skyLightColumnsHeight = height;
+                model.skyLightColumnsHeight = height.Copy();
             if (position.overrideValue)
-                model.skyLightColumnsPosition = position;
+                model.skyLightColumnsPosition = position.Copy();
         }
     }
 
@@ -737,14 +737,14 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                color = model.skyShootingStarsColor;
-                secondaryColor = model.skyShootingStarsSecondaryColor;
-                intensity = model.skyShootingStarsIntensity;
-                lifetime = model.skyShootingStarsLifetime;
-                particleCount = model.skyShootingStarsParticleCount;
-                width = model.skyShootingStarsWidth;
-                travelDistance = model.skyShootingStarsTravelDistance;
-                delay = model.skyShootingStarsDelay;
+                color = model.skyShootingStarsColor.Copy();
+                secondaryColor = model.skyShootingStarsSecondaryColor.Copy();
+                intensity = model.skyShootingStarsIntensity.Copy();
+                lifetime = model.skyShootingStarsLifetime.Copy();
+                particleCount = model.skyShootingStarsParticleCount.Copy();
+                width = model.skyShootingStarsWidth.Copy();
+                travelDistance = model.skyShootingStarsTravelDistance.Copy();
+                delay = model.skyShootingStarsDelay.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -762,21 +762,21 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (color.overrideValue)
-                model.skyShootingStarsColor = color;
+                model.skyShootingStarsColor = color.Copy();
             if (secondaryColor.overrideValue)
-                model.skyShootingStarsSecondaryColor = secondaryColor;
+                model.skyShootingStarsSecondaryColor = secondaryColor.Copy();
             if (intensity.overrideValue)
-                model.skyShootingStarsIntensity = intensity;
+                model.skyShootingStarsIntensity = intensity.Copy();
             if (lifetime.overrideValue)
-                model.skyShootingStarsLifetime = lifetime;
+                model.skyShootingStarsLifetime = lifetime.Copy();
             if (particleCount.overrideValue)
-                model.skyShootingStarsParticleCount = particleCount;
+                model.skyShootingStarsParticleCount = particleCount.Copy();
             if (width.overrideValue)
-                model.skyShootingStarsWidth = width;
+                model.skyShootingStarsWidth = width.Copy();
             if (travelDistance.overrideValue)
-                model.skyShootingStarsTravelDistance = travelDistance;
+                model.skyShootingStarsTravelDistance = travelDistance.Copy();
             if (delay.overrideValue)
-                model.skyShootingStarsDelay = delay;
+                model.skyShootingStarsDelay = delay.Copy();
         }
     }
 
@@ -838,11 +838,11 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                haloColor = model.skySunDiskHaloColor;
-                haloFalloff = model.skySunDiskHaloFalloff;
-                color = model.skySunDiskColor;
-                size = model.skySunDiskSize;
-                texture = model.skySunDiskTexture;
+                haloColor = model.skySunDiskHaloColor.Copy();
+                haloFalloff = model.skySunDiskHaloFalloff.Copy();
+                color = model.skySunDiskColor.Copy();
+                size = model.skySunDiskSize.Copy();
+                texture = model.skySunDiskTexture.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -857,15 +857,15 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (haloColor.overrideValue)
-                model.skySunDiskHaloColor = haloColor;
+                model.skySunDiskHaloColor = haloColor.Copy();
             if (haloFalloff.overrideValue)
-                model.skySunDiskHaloFalloff = haloFalloff;
+                model.skySunDiskHaloFalloff = haloFalloff.Copy();
             if (color.overrideValue)
-                model.skySunDiskColor = color;
+                model.skySunDiskColor = color.Copy();
             if (size.overrideValue)
-                model.skySunDiskSize = size;
+                model.skySunDiskSize = size.Copy();
             if (texture.overrideValue)
-                model.skySunDiskTexture = texture;
+                model.skySunDiskTexture = texture.Copy();
         }
     }
 
@@ -999,20 +999,20 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                displayStyle = model.skyMoonDiskDisplayStyle;
-                placementMode = model.skyMoonDiskPlacementMode;
-                phaseMode = model.skyMoonDiskPhaseMode;
-                color = model.skyMoonDiskColor;
-                size = model.skyMoonDiskSize;
-                rotation = model.skyMoonDiskRotation;
-                texture = model.skyMoonDiskTexture;
-                normalMap = model.skyMoonDiskNormalMap;
-                normalStrength = model.skyMoonDiskNormalStrength;
-                declination = model.skyMoonDiskDeclination;
-                declinationPeriod = model.skyMoonDiskDeclinationPeriod;
-                declinationOffset = model.skyMoonDiskDeclinationOffset;
-                orbitPeriod = model.skyMoonDiskOrbitPeriod;
-                orbitOffset = model.skyMoonDiskOrbitOffset;
+                displayStyle = model.skyMoonDiskDisplayStyle.Copy();
+                placementMode = model.skyMoonDiskPlacementMode.Copy();
+                phaseMode = model.skyMoonDiskPhaseMode.Copy();
+                color = model.skyMoonDiskColor.Copy();
+                size = model.skyMoonDiskSize.Copy();
+                rotation = model.skyMoonDiskRotation.Copy();
+                texture = model.skyMoonDiskTexture.Copy();
+                normalMap = model.skyMoonDiskNormalMap.Copy();
+                normalStrength = model.skyMoonDiskNormalStrength.Copy();
+                declination = model.skyMoonDiskDeclination.Copy();
+                declinationPeriod = model.skyMoonDiskDeclinationPeriod.Copy();
+                declinationOffset = model.skyMoonDiskDeclinationOffset.Copy();
+                orbitPeriod = model.skyMoonDiskOrbitPeriod.Copy();
+                orbitOffset = model.skyMoonDiskOrbitOffset.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -1036,33 +1036,33 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (displayStyle.overrideValue)
-                model.skyMoonDiskDisplayStyle = displayStyle;
+                model.skyMoonDiskDisplayStyle = displayStyle.Copy();
             if (placementMode.overrideValue)
-                model.skyMoonDiskPlacementMode = placementMode;
+                model.skyMoonDiskPlacementMode = placementMode.Copy();
             if (phaseMode.overrideValue)
-                model.skyMoonDiskPhaseMode = phaseMode;
+                model.skyMoonDiskPhaseMode = phaseMode.Copy();
             if (color.overrideValue)
-                model.skyMoonDiskColor = color;
+                model.skyMoonDiskColor = color.Copy();
             if (size.overrideValue)
-                model.skyMoonDiskSize = size;
+                model.skyMoonDiskSize = size.Copy();
             if (rotation.overrideValue)
-                model.skyMoonDiskRotation = rotation;
+                model.skyMoonDiskRotation = rotation.Copy();
             if (texture.overrideValue)
-                model.skyMoonDiskTexture = texture;
+                model.skyMoonDiskTexture = texture.Copy();
             if (normalMap.overrideValue)
-                model.skyMoonDiskNormalMap = normalMap;
+                model.skyMoonDiskNormalMap = normalMap.Copy();
             if (normalStrength.overrideValue)
-                model.skyMoonDiskNormalStrength = normalStrength;
+                model.skyMoonDiskNormalStrength = normalStrength.Copy();
             if (declination.overrideValue)
-                model.skyMoonDiskDeclination = declination;
+                model.skyMoonDiskDeclination = declination.Copy();
             if (declinationPeriod.overrideValue)
-                model.skyMoonDiskDeclinationPeriod = declinationPeriod;
+                model.skyMoonDiskDeclinationPeriod = declinationPeriod.Copy();
             if (declinationOffset.overrideValue)
-                model.skyMoonDiskDeclinationOffset = declinationOffset;
+                model.skyMoonDiskDeclinationOffset = declinationOffset.Copy();
             if (orbitPeriod.overrideValue)
-                model.skyMoonDiskOrbitPeriod = orbitPeriod;
+                model.skyMoonDiskOrbitPeriod = orbitPeriod.Copy();
             if (orbitOffset.overrideValue)
-                model.skyMoonDiskOrbitOffset = orbitOffset;
+                model.skyMoonDiskOrbitOffset = orbitOffset.Copy();
         }
     }
 

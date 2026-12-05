@@ -49,6 +49,14 @@ namespace DistantLands.Cozy
             interpolatedValue = values;
         }
 
+        public AtmosphereProperty<T> Copy()
+        {
+            var copy = this;
+            if (interpolatedValue != null)
+                copy.interpolatedValue = (AtmosphereGradientKey[])interpolatedValue.Clone();
+            return copy;
+        }
+
         public T Evaluate(MeridiemTime time)
         {
 

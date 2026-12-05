@@ -2,12 +2,25 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace DistantLands.Cozy
 {
     public static class FlareOcclusion
     {
-        public static Camera TargetCamera;
+        public static Camera TargetCamera
+        {
+            get => s_TargetCamera;
+            set
+            {
+                if (s_TargetCamera == value) return;
+                s_TargetCamera = value;
+                s_Entries.Clear();
+            }
+        }
+        static Camera s_TargetCamera;
         const int PatchSize = 8;
 
         class Entry { public Vector2 uv; public float visibility = 1f; public bool inFlight; public int lastFrame; }
@@ -37,8 +50,9 @@ namespace DistantLands.Cozy
             }
 
             e.lastFrame = Time.frameCount;
-            e.uv = new Vector2(screenPoint.x / TargetCamera.pixelWidth,
-                               screenPoint.y / TargetCamera.pixelHeight);
+            Rect pixelRect = TargetCamera.pixelRect;
+            e.uv = new Vector2((screenPoint.x - pixelRect.x) / pixelRect.width,
+                               (screenPoint.y - pixelRect.y) / pixelRect.height);
             return e.visibility;
         }
 
@@ -67,7 +81,18 @@ namespace DistantLands.Cozy
                         for (int i = 0; i < px.Length; i++) sum += px[i].w;
                         float raw = 1f - Mathf.Clamp01(sum / px.Length);
                         float t = 1f - Mathf.Exp(-30.0f * Time.deltaTime);
+#if UNITY_EDITOR
+                        if (!Application.isPlaying) t = 1f;
+#endif
                         entry.visibility = Mathf.Lerp(entry.visibility, raw, t);
+#if UNITY_EDITOR
+                        if (!Application.isPlaying && EditorWindow.focusedWindow is SceneView sceneView &&
+                            sceneView.camera == TargetCamera)
+                        {
+                            EditorApplication.QueuePlayerLoopUpdate();
+                            sceneView.Repaint();
+                        }
+#endif
                     });
             }
         }

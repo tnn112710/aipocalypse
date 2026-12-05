@@ -70,18 +70,24 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                         propertiesBuilder.AppendLine("        /// <summary>");
                         propertiesBuilder.AppendLine($"        /// {property.Tooltip}");
                         propertiesBuilder.AppendLine("        /// </summary>");
-                        propertiesBuilder.AppendLine("        [CozySearchable]");
+                        bool quality = property.VariableUsage.HasFlag(VariableUsage.Quality);
+                        if (quality)
+                            propertiesBuilder.AppendLine("        [HideInInspector]");
+                        else
+                            propertiesBuilder.AppendLine("        [CozySearchable]");
                         propertiesBuilder.AppendLine($"        [Tooltip(\"{property.Tooltip}\")]");
                         string attr = property.AdditionalAttributeProperties == "" ? "" : $", {property.AdditionalAttributeProperties}";
                         propertiesBuilder.AppendLine($"        [AtmosphereProperty(VarType.{property.TypeValueString}, \"{property.Name}\"{attr})]");
                         propertiesBuilder.AppendLine($"        public AtmosphereProperty<{propType}> {varName};");
 
+                        if (quality) continue;
+
                         functionOutput.AppendLine($"            {varName}.SetValue(ref parameters.{paramRefName}, time);");
                         
                         applyToModelOutput.AppendLine($"            if ({varName}.overrideValue)");
-                        applyToModelOutput.AppendLine($"                model.{paramRefName} = {varName};");
+                        applyToModelOutput.AppendLine($"                model.{paramRefName} = {varName}.Copy();");
                         
-                        copyModelFunctionOutput.AppendLine($"                {varName} = model.{paramRefName};");
+                        copyModelFunctionOutput.AppendLine($"                {varName} = model.{paramRefName}.Copy();");
 
                         // Add default value logic here adapted to your VariableData definitions
                         // ...

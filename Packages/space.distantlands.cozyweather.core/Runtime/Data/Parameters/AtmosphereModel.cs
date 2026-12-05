@@ -766,6 +766,11 @@ namespace DistantLands.Cozy
         [Tooltip("Sets the height of the cumulus layer")]
         public AtmosphereProperty<FloatValue> cloudsVolumetricHeight;
         /// <summary>
+        /// Blend between a small noise and a large noise to combine similar shapes
+        /// </summary>
+        [Tooltip("Blend between a small noise and a large noise to combine similar shapes")]
+        public AtmosphereProperty<FloatValue> cloudsVolumetricCohesion;
+        /// <summary>
         /// Darkens the cloud layer in thick clouds
         /// </summary>
         [Tooltip("Darkens the cloud layer in thick clouds")]
@@ -784,12 +789,12 @@ namespace DistantLands.Cozy
         /// Sets the primary scale for volumetric cloud placement mask.
         /// </summary>
         [Tooltip("Sets the primary scale for volumetric cloud placement mask.")]
-        public AtmosphereProperty<FloatValue> cloudsVolumetricPlacementScale1;
+        public AtmosphereProperty<Vector3Value> cloudsVolumetricPlacementScale1;
         /// <summary>
         /// Sets the secondary scale for volumetric cloud placement mask.
         /// </summary>
         [Tooltip("Sets the secondary scale for volumetric cloud placement mask.")]
-        public AtmosphereProperty<FloatValue> cloudsVolumetricPlacementScale2;
+        public AtmosphereProperty<Vector3Value> cloudsVolumetricPlacementScale2;
         /// <summary>
         /// Sets the density of the volumetric layer
         /// </summary>
@@ -1066,9 +1071,7 @@ namespace DistantLands.Cozy
                lightingSunLightIntensity = Disabled<FloatValue>(0f);
                lightingSunShadowType = Disabled<EnumValue<LightShadows>>(LightShadows.Soft);
                lightingSunShadowIntensity = Disabled<FloatValue>(1f);
-               lightingSunCloudShadowsResolution = Disabled<FloatValue>(2048f);
                lightingSunCloudShadowsSize = Disabled<FloatValue>(20000f);
-               lightingSunCloudShadowsSteps = Disabled<FloatValue>(32f);
                lightingSunCloudShadowsBlurRadius = Disabled<FloatValue>(1f);
                lightingSunCloudShadowsIntensity = Disabled<FloatValue>(0.5f);
                lightingSunLensFlareReference = Constant<ObjectValue<LensFlareDataSRP>>(defaultReferences.defaultLightingSunLensFlareReference);
@@ -1201,24 +1204,20 @@ namespace DistantLands.Cozy
                cloudsVolumetricMainTexture = Constant<Texture2DValue>(defaultReferences.defaultCloudsVolumetricMainTexture);
                cloudsVolumetricNoiseTexture = Constant<Texture3DValue>(defaultReferences.defaultCloudsVolumetricNoiseTexture);
                cloudsVolumetricHeight = Disabled<FloatValue>(0f);
+               cloudsVolumetricCohesion = Disabled<FloatValue>(0f);
                cloudsVolumetricDarkeningIntensity = Disabled<FloatValue>(0f);
                cloudsVolumetricLitColor = Disabled<ColorValue>(new Color(0f, 0f, 0f, 0f));
                cloudsVolumetricShadeColor = Disabled<ColorValue>(new Color(0f, 0f, 0f, 0f));
-               cloudsVolumetricPlacementScale1 = Disabled<FloatValue>(0f);
-               cloudsVolumetricPlacementScale2 = Disabled<FloatValue>(0f);
+               cloudsVolumetricPlacementScale1 = Disabled<Vector3Value>(new Vector3(0f, 0f, 0f));
+               cloudsVolumetricPlacementScale2 = Disabled<Vector3Value>(new Vector3(0f, 0f, 0f));
                cloudsVolumetricDensity = Disabled<FloatValue>(0f);
                cloudsVolumetricNoiseScale = Disabled<FloatValue>(0f);
                cloudsVolumetricNoiseAmount = Disabled<FloatValue>(0f);
                cloudsVolumetricPlacementHeight = Disabled<FloatValue>(0f);
                cloudsVolumetricRamp = Constant<Texture2DValue>(defaultReferences.defaultCloudsVolumetricRamp);
-               cloudsVolumetricStepSize = Disabled<FloatValue>(0f);
-               cloudsVolumetricSteps = Disabled<FloatValue>(0f);
-               cloudsVolumetricLODCoefficient = Disabled<FloatValue>(0f);
-               cloudsVolumetricLODSteps = Disabled<FloatValue>(0f);
                cloudsVolumetricBlueNoise = Constant<Texture2DValue>(defaultReferences.defaultCloudsVolumetricBlueNoise);
                cloudsVolumetricWindStrength = Disabled<FloatValue>(0f);
                cloudsVolumetricHighlightBrightness = Disabled<FloatValue>(0f);
-               cloudsVolumetricHighlightStepSize = Disabled<FloatValue>(0f);
                cloudsCumulonimbusMainTexture = Constant<Texture2DValue>(defaultReferences.defaultCloudsCumulonimbusMainTexture);
                cloudsCumulonimbusRamp = Constant<Texture2DValue>(defaultReferences.defaultCloudsCumulonimbusRamp);
                cloudsCumulusMainTexture = Constant<Texture2DValue>(defaultReferences.defaultCloudsCumulusMainTexture);
@@ -1253,7 +1252,6 @@ namespace DistantLands.Cozy
                sunshaftsScreenspaceColor = Disabled<ColorValue>(new Color(0f, 0f, 0f, 0f));
                sunshaftsScreenspaceIntensity = Disabled<FloatValue>(0f);
                sunshaftsScreenspaceLength = Disabled<FloatValue>(0f);
-               sunshaftsScreenspaceSteps = Disabled<FloatValue>(0f);
                sunshaftsScreenspaceCloudMaskAmount = Disabled<FloatValue>(0f);
 
         }
@@ -1270,9 +1268,7 @@ namespace DistantLands.Cozy
               lightingSunLightIntensity = TwoStateInterpolated<FloatValue>(preset.LightingIntensity * 2, 0);
               lightingSunShadowType = Constant<EnumValue<LightShadows>>(LightShadows.Soft);
               lightingSunShadowIntensity = Constant<FloatValue>(1f);
-              lightingSunCloudShadowsResolution = Constant<FloatValue>(2048);
               lightingSunCloudShadowsSize = Constant<FloatValue>(20000);
-              lightingSunCloudShadowsSteps = Constant<FloatValue>(32);
               lightingSunCloudShadowsBlurRadius = Constant<FloatValue>(1);
               lightingSunCloudShadowsIntensity = Constant<FloatValue>(0.5f);
               lightingSunLensFlareIntensity = TwoStateInterpolated<FloatValue>(1, 0);
@@ -1375,23 +1371,19 @@ namespace DistantLands.Cozy
               fogBaseBaseHeight = Constant<FloatValue>(0);
               fogBaseBaseSmoothness = Constant<FloatValue>(100);
               fogBaseTransitionDistance = Constant<FloatValue>(650);
-              cloudsVolumetricHeight = Constant<FloatValue>(1300);
-              cloudsVolumetricDarkeningIntensity = Constant<FloatValue>(1.5f);
-              cloudsVolumetricLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 0.25f), AdjustHSV(preset.NightColor, 0, -0.40f, -0.1f), AdjustHSV(preset.MorningColor, 0, -0.22f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.22f, 0.15f, true));
-              cloudsVolumetricShadeColor = TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.50f, -0.05f), AdjustHSV(preset.NightColor, 0, -0.20f, 0.05f));
-              cloudsVolumetricPlacementScale1 = Constant<FloatValue>(1.5f);
-              cloudsVolumetricPlacementScale2 = Constant<FloatValue>(0.82f);
-              cloudsVolumetricDensity = Constant<FloatValue>(2);
-              cloudsVolumetricNoiseScale = Constant<FloatValue>(7);
-              cloudsVolumetricNoiseAmount = Constant<FloatValue>(1.5f);
-              cloudsVolumetricPlacementHeight = Constant<FloatValue>(1500);
-              cloudsVolumetricStepSize = Constant<FloatValue>(16);
-              cloudsVolumetricSteps = Constant<FloatValue>(64);
-              cloudsVolumetricLODCoefficient = Constant<FloatValue>(2);
-              cloudsVolumetricLODSteps = Constant<FloatValue>(3);
+              cloudsVolumetricHeight = Constant<FloatValue>(2000);
+              cloudsVolumetricCohesion = Constant<FloatValue>(0.5f);
+              cloudsVolumetricDarkeningIntensity = Constant<FloatValue>(2f);
+              cloudsVolumetricLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 3.65f, true), AdjustHSV(preset.NightColor, 0, -0.40f, 0.3f), AdjustHSV(preset.MorningColor, 0, -0.12f, 0.25f, true), AdjustHSV(preset.EveningColor, 0, -0.12f, 0.25f, true));
+              cloudsVolumetricShadeColor = TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.20f, -0.55f, true), AdjustHSV(preset.NightColor, 0, -0.20f, 0.1f));
+              cloudsVolumetricPlacementScale1 = Constant<Vector3Value>(new Vector3(1,1,1));
+              cloudsVolumetricPlacementScale2 = Constant<Vector3Value>(new Vector3(0.8f,0.8f,0.8f));
+              cloudsVolumetricDensity = Constant<FloatValue>(10);
+              cloudsVolumetricNoiseScale = Constant<FloatValue>(5);
+              cloudsVolumetricNoiseAmount = Constant<FloatValue>(1f);
+              cloudsVolumetricPlacementHeight = Constant<FloatValue>(2500);
               cloudsVolumetricWindStrength = Constant<FloatValue>(1);
-              cloudsVolumetricHighlightBrightness = Constant<FloatValue>(0.6f);
-              cloudsVolumetricHighlightStepSize = Constant<FloatValue>(75);
+              cloudsVolumetricHighlightBrightness = Constant<FloatValue>(0.2f);
               cloudsCumulusHeight = Constant<FloatValue>(8000);
               cloudsCumulusLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 0.25f), AdjustHSV(preset.NightColor, 0, -0.40f, -0.1f), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
               cloudsCumulusShadeColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.50f, -0.05f), AdjustHSV(preset.NightColor, 0, -0.20f, 0.05f), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
@@ -1416,10 +1408,9 @@ namespace DistantLands.Cozy
               cloudsContrailsColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.52f, 0.35f, true), AdjustHSV(preset.NightColor, 0, -0.52f, -0.15f, true), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
               cloudsContrailsDensity = Constant<FloatValue>(1);
               cloudsContrailsWindStrength = Constant<FloatValue>(1);
-              sunshaftsScreenspaceColor = Constant<ColorValue>(preset.SunColor);
+              sunshaftsScreenspaceColor = Constant<ColorValue>(AdjustHSV(preset.SunColor, 0, -0.12f, -0.15f, true));
               sunshaftsScreenspaceIntensity = TwoStateInterpolated<FloatValue>(0.25f, 0);
               sunshaftsScreenspaceLength = Constant<FloatValue>(0.8f);
-              sunshaftsScreenspaceSteps = Constant<FloatValue>(32);
               sunshaftsScreenspaceCloudMaskAmount = Constant<FloatValue>(1.0f);
 
 
@@ -1447,9 +1438,7 @@ namespace DistantLands.Cozy
               lightingSunLightIntensity = TwoStateInterpolated<FloatValue>(preset.LightingIntensity * 2, 0);
               lightingSunShadowType = Constant<EnumValue<LightShadows>>(LightShadows.Soft);
               lightingSunShadowIntensity = Constant<FloatValue>(1f);
-              lightingSunCloudShadowsResolution = Constant<FloatValue>(2048);
               lightingSunCloudShadowsSize = Constant<FloatValue>(20000);
-              lightingSunCloudShadowsSteps = Constant<FloatValue>(32);
               lightingSunCloudShadowsBlurRadius = Constant<FloatValue>(1);
               lightingSunCloudShadowsIntensity = Constant<FloatValue>(0.5f);
               lightingSunLensFlareIntensity = TwoStateInterpolated<FloatValue>(1, 0);
@@ -1552,23 +1541,19 @@ namespace DistantLands.Cozy
               fogBaseBaseHeight = Constant<FloatValue>(0);
               fogBaseBaseSmoothness = Constant<FloatValue>(100);
               fogBaseTransitionDistance = Constant<FloatValue>(650);
-              cloudsVolumetricHeight = Constant<FloatValue>(1300);
-              cloudsVolumetricDarkeningIntensity = Constant<FloatValue>(1.5f);
-              cloudsVolumetricLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 0.25f), AdjustHSV(preset.NightColor, 0, -0.40f, -0.1f), AdjustHSV(preset.MorningColor, 0, -0.22f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.22f, 0.15f, true));
-              cloudsVolumetricShadeColor = TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.50f, -0.05f), AdjustHSV(preset.NightColor, 0, -0.20f, 0.05f));
-              cloudsVolumetricPlacementScale1 = Constant<FloatValue>(1.5f);
-              cloudsVolumetricPlacementScale2 = Constant<FloatValue>(0.82f);
-              cloudsVolumetricDensity = Constant<FloatValue>(2);
-              cloudsVolumetricNoiseScale = Constant<FloatValue>(7);
-              cloudsVolumetricNoiseAmount = Constant<FloatValue>(1.5f);
-              cloudsVolumetricPlacementHeight = Constant<FloatValue>(1500);
-              cloudsVolumetricStepSize = Constant<FloatValue>(16);
-              cloudsVolumetricSteps = Constant<FloatValue>(64);
-              cloudsVolumetricLODCoefficient = Constant<FloatValue>(2);
-              cloudsVolumetricLODSteps = Constant<FloatValue>(3);
+              cloudsVolumetricHeight = Constant<FloatValue>(2000);
+              cloudsVolumetricCohesion = Constant<FloatValue>(0.5f);
+              cloudsVolumetricDarkeningIntensity = Constant<FloatValue>(2f);
+              cloudsVolumetricLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 3.65f, true), AdjustHSV(preset.NightColor, 0, -0.40f, 0.3f), AdjustHSV(preset.MorningColor, 0, -0.12f, 0.25f, true), AdjustHSV(preset.EveningColor, 0, -0.12f, 0.25f, true));
+              cloudsVolumetricShadeColor = TwoStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.20f, -0.55f, true), AdjustHSV(preset.NightColor, 0, -0.20f, 0.1f));
+              cloudsVolumetricPlacementScale1 = Constant<Vector3Value>(new Vector3(1,1,1));
+              cloudsVolumetricPlacementScale2 = Constant<Vector3Value>(new Vector3(0.8f,0.8f,0.8f));
+              cloudsVolumetricDensity = Constant<FloatValue>(10);
+              cloudsVolumetricNoiseScale = Constant<FloatValue>(5);
+              cloudsVolumetricNoiseAmount = Constant<FloatValue>(1f);
+              cloudsVolumetricPlacementHeight = Constant<FloatValue>(2500);
               cloudsVolumetricWindStrength = Constant<FloatValue>(1);
-              cloudsVolumetricHighlightBrightness = Constant<FloatValue>(0.6f);
-              cloudsVolumetricHighlightStepSize = Constant<FloatValue>(75);
+              cloudsVolumetricHighlightBrightness = Constant<FloatValue>(0.2f);
               cloudsCumulusHeight = Constant<FloatValue>(8000);
               cloudsCumulusLitColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.80f, 0.25f), AdjustHSV(preset.NightColor, 0, -0.40f, -0.1f), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
               cloudsCumulusShadeColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.50f, -0.05f), AdjustHSV(preset.NightColor, 0, -0.20f, 0.05f), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
@@ -1593,10 +1578,9 @@ namespace DistantLands.Cozy
               cloudsContrailsColor = FourStateInterpolated<ColorValue>(AdjustHSV(preset.DayColor, 0, -0.52f, 0.35f, true), AdjustHSV(preset.NightColor, 0, -0.52f, -0.15f, true), AdjustHSV(preset.MorningColor, 0, -0.32f, 0.15f, true), AdjustHSV(preset.EveningColor, 0, -0.32f, 0.15f, true));
               cloudsContrailsDensity = Constant<FloatValue>(1);
               cloudsContrailsWindStrength = Constant<FloatValue>(1);
-              sunshaftsScreenspaceColor = Constant<ColorValue>(preset.SunColor);
+              sunshaftsScreenspaceColor = Constant<ColorValue>(AdjustHSV(preset.SunColor, 0, -0.12f, -0.15f, true));
               sunshaftsScreenspaceIntensity = TwoStateInterpolated<FloatValue>(0.25f, 0);
               sunshaftsScreenspaceLength = Constant<FloatValue>(0.8f);
-              sunshaftsScreenspaceSteps = Constant<FloatValue>(32);
               sunshaftsScreenspaceCloudMaskAmount = Constant<FloatValue>(1.0f);
 
 
@@ -1616,9 +1600,7 @@ namespace DistantLands.Cozy
                   parameters.lightingSunLightIntensity = lightingSunLightIntensity.GetValue(parameters.lightingSunLightIntensity, time);
                   parameters.lightingSunShadowType = lightingSunShadowType.GetValue(parameters.lightingSunShadowType, time);
                   parameters.lightingSunShadowIntensity = lightingSunShadowIntensity.GetValue(parameters.lightingSunShadowIntensity, time);
-                  parameters.lightingSunCloudShadowsResolution = lightingSunCloudShadowsResolution.GetValue(parameters.lightingSunCloudShadowsResolution, time);
                   parameters.lightingSunCloudShadowsSize = lightingSunCloudShadowsSize.GetValue(parameters.lightingSunCloudShadowsSize, time);
-                  parameters.lightingSunCloudShadowsSteps = lightingSunCloudShadowsSteps.GetValue(parameters.lightingSunCloudShadowsSteps, time);
                   parameters.lightingSunCloudShadowsBlurRadius = lightingSunCloudShadowsBlurRadius.GetValue(parameters.lightingSunCloudShadowsBlurRadius, time);
                   parameters.lightingSunCloudShadowsIntensity = lightingSunCloudShadowsIntensity.GetValue(parameters.lightingSunCloudShadowsIntensity, time);
                   parameters.lightingSunLensFlareReference = lightingSunLensFlareReference.GetValue(parameters.lightingSunLensFlareReference, time);
@@ -1751,6 +1733,7 @@ namespace DistantLands.Cozy
                   parameters.cloudsVolumetricMainTexture = cloudsVolumetricMainTexture.GetValue(parameters.cloudsVolumetricMainTexture, time);
                   parameters.cloudsVolumetricNoiseTexture = cloudsVolumetricNoiseTexture.GetValue(parameters.cloudsVolumetricNoiseTexture, time);
                   parameters.cloudsVolumetricHeight = cloudsVolumetricHeight.GetValue(parameters.cloudsVolumetricHeight, time);
+                  parameters.cloudsVolumetricCohesion = cloudsVolumetricCohesion.GetValue(parameters.cloudsVolumetricCohesion, time);
                   parameters.cloudsVolumetricDarkeningIntensity = cloudsVolumetricDarkeningIntensity.GetValue(parameters.cloudsVolumetricDarkeningIntensity, time);
                   parameters.cloudsVolumetricLitColor = cloudsVolumetricLitColor.GetValue(parameters.cloudsVolumetricLitColor, time);
                   parameters.cloudsVolumetricShadeColor = cloudsVolumetricShadeColor.GetValue(parameters.cloudsVolumetricShadeColor, time);
@@ -1761,14 +1744,9 @@ namespace DistantLands.Cozy
                   parameters.cloudsVolumetricNoiseAmount = cloudsVolumetricNoiseAmount.GetValue(parameters.cloudsVolumetricNoiseAmount, time);
                   parameters.cloudsVolumetricPlacementHeight = cloudsVolumetricPlacementHeight.GetValue(parameters.cloudsVolumetricPlacementHeight, time);
                   parameters.cloudsVolumetricRamp = cloudsVolumetricRamp.GetValue(parameters.cloudsVolumetricRamp, time);
-                  parameters.cloudsVolumetricStepSize = cloudsVolumetricStepSize.GetValue(parameters.cloudsVolumetricStepSize, time);
-                  parameters.cloudsVolumetricSteps = cloudsVolumetricSteps.GetValue(parameters.cloudsVolumetricSteps, time);
-                  parameters.cloudsVolumetricLODCoefficient = cloudsVolumetricLODCoefficient.GetValue(parameters.cloudsVolumetricLODCoefficient, time);
-                  parameters.cloudsVolumetricLODSteps = cloudsVolumetricLODSteps.GetValue(parameters.cloudsVolumetricLODSteps, time);
                   parameters.cloudsVolumetricBlueNoise = cloudsVolumetricBlueNoise.GetValue(parameters.cloudsVolumetricBlueNoise, time);
                   parameters.cloudsVolumetricWindStrength = cloudsVolumetricWindStrength.GetValue(parameters.cloudsVolumetricWindStrength, time);
                   parameters.cloudsVolumetricHighlightBrightness = cloudsVolumetricHighlightBrightness.GetValue(parameters.cloudsVolumetricHighlightBrightness, time);
-                  parameters.cloudsVolumetricHighlightStepSize = cloudsVolumetricHighlightStepSize.GetValue(parameters.cloudsVolumetricHighlightStepSize, time);
                   parameters.cloudsCumulonimbusMainTexture = cloudsCumulonimbusMainTexture.GetValue(parameters.cloudsCumulonimbusMainTexture, time);
                   parameters.cloudsCumulonimbusRamp = cloudsCumulonimbusRamp.GetValue(parameters.cloudsCumulonimbusRamp, time);
                   parameters.cloudsCumulusMainTexture = cloudsCumulusMainTexture.GetValue(parameters.cloudsCumulusMainTexture, time);
@@ -1803,7 +1781,6 @@ namespace DistantLands.Cozy
                   parameters.sunshaftsScreenspaceColor = sunshaftsScreenspaceColor.GetValue(parameters.sunshaftsScreenspaceColor, time);
                   parameters.sunshaftsScreenspaceIntensity = sunshaftsScreenspaceIntensity.GetValue(parameters.sunshaftsScreenspaceIntensity, time);
                   parameters.sunshaftsScreenspaceLength = sunshaftsScreenspaceLength.GetValue(parameters.sunshaftsScreenspaceLength, time);
-                  parameters.sunshaftsScreenspaceSteps = sunshaftsScreenspaceSteps.GetValue(parameters.sunshaftsScreenspaceSteps, time);
                   parameters.sunshaftsScreenspaceCloudMaskAmount = sunshaftsScreenspaceCloudMaskAmount.GetValue(parameters.sunshaftsScreenspaceCloudMaskAmount, time);
 
                 return;
@@ -1813,9 +1790,7 @@ namespace DistantLands.Cozy
             lightingSunLightIntensity.Lerp(ref parameters.lightingSunLightIntensity, lightingSunLightIntensity.GetValue(parameters.lightingSunLightIntensity, time), weight);
             lightingSunShadowType.Lerp(ref parameters.lightingSunShadowType, lightingSunShadowType.GetValue(parameters.lightingSunShadowType, time), weight);
             lightingSunShadowIntensity.Lerp(ref parameters.lightingSunShadowIntensity, lightingSunShadowIntensity.GetValue(parameters.lightingSunShadowIntensity, time), weight);
-            lightingSunCloudShadowsResolution.Lerp(ref parameters.lightingSunCloudShadowsResolution, lightingSunCloudShadowsResolution.GetValue(parameters.lightingSunCloudShadowsResolution, time), weight);
             lightingSunCloudShadowsSize.Lerp(ref parameters.lightingSunCloudShadowsSize, lightingSunCloudShadowsSize.GetValue(parameters.lightingSunCloudShadowsSize, time), weight);
-            lightingSunCloudShadowsSteps.Lerp(ref parameters.lightingSunCloudShadowsSteps, lightingSunCloudShadowsSteps.GetValue(parameters.lightingSunCloudShadowsSteps, time), weight);
             lightingSunCloudShadowsBlurRadius.Lerp(ref parameters.lightingSunCloudShadowsBlurRadius, lightingSunCloudShadowsBlurRadius.GetValue(parameters.lightingSunCloudShadowsBlurRadius, time), weight);
             lightingSunCloudShadowsIntensity.Lerp(ref parameters.lightingSunCloudShadowsIntensity, lightingSunCloudShadowsIntensity.GetValue(parameters.lightingSunCloudShadowsIntensity, time), weight);
             lightingSunLensFlareReference.Lerp(ref parameters.lightingSunLensFlareReference, lightingSunLensFlareReference.GetValue(parameters.lightingSunLensFlareReference, time), weight);
@@ -1948,6 +1923,7 @@ namespace DistantLands.Cozy
             cloudsVolumetricMainTexture.Lerp(ref parameters.cloudsVolumetricMainTexture, cloudsVolumetricMainTexture.GetValue(parameters.cloudsVolumetricMainTexture, time), weight);
             cloudsVolumetricNoiseTexture.Lerp(ref parameters.cloudsVolumetricNoiseTexture, cloudsVolumetricNoiseTexture.GetValue(parameters.cloudsVolumetricNoiseTexture, time), weight);
             cloudsVolumetricHeight.Lerp(ref parameters.cloudsVolumetricHeight, cloudsVolumetricHeight.GetValue(parameters.cloudsVolumetricHeight, time), weight);
+            cloudsVolumetricCohesion.Lerp(ref parameters.cloudsVolumetricCohesion, cloudsVolumetricCohesion.GetValue(parameters.cloudsVolumetricCohesion, time), weight);
             cloudsVolumetricDarkeningIntensity.Lerp(ref parameters.cloudsVolumetricDarkeningIntensity, cloudsVolumetricDarkeningIntensity.GetValue(parameters.cloudsVolumetricDarkeningIntensity, time), weight);
             cloudsVolumetricLitColor.Lerp(ref parameters.cloudsVolumetricLitColor, cloudsVolumetricLitColor.GetValue(parameters.cloudsVolumetricLitColor, time), weight);
             cloudsVolumetricShadeColor.Lerp(ref parameters.cloudsVolumetricShadeColor, cloudsVolumetricShadeColor.GetValue(parameters.cloudsVolumetricShadeColor, time), weight);
@@ -1958,14 +1934,9 @@ namespace DistantLands.Cozy
             cloudsVolumetricNoiseAmount.Lerp(ref parameters.cloudsVolumetricNoiseAmount, cloudsVolumetricNoiseAmount.GetValue(parameters.cloudsVolumetricNoiseAmount, time), weight);
             cloudsVolumetricPlacementHeight.Lerp(ref parameters.cloudsVolumetricPlacementHeight, cloudsVolumetricPlacementHeight.GetValue(parameters.cloudsVolumetricPlacementHeight, time), weight);
             cloudsVolumetricRamp.Lerp(ref parameters.cloudsVolumetricRamp, cloudsVolumetricRamp.GetValue(parameters.cloudsVolumetricRamp, time), weight);
-            cloudsVolumetricStepSize.Lerp(ref parameters.cloudsVolumetricStepSize, cloudsVolumetricStepSize.GetValue(parameters.cloudsVolumetricStepSize, time), weight);
-            cloudsVolumetricSteps.Lerp(ref parameters.cloudsVolumetricSteps, cloudsVolumetricSteps.GetValue(parameters.cloudsVolumetricSteps, time), weight);
-            cloudsVolumetricLODCoefficient.Lerp(ref parameters.cloudsVolumetricLODCoefficient, cloudsVolumetricLODCoefficient.GetValue(parameters.cloudsVolumetricLODCoefficient, time), weight);
-            cloudsVolumetricLODSteps.Lerp(ref parameters.cloudsVolumetricLODSteps, cloudsVolumetricLODSteps.GetValue(parameters.cloudsVolumetricLODSteps, time), weight);
             cloudsVolumetricBlueNoise.Lerp(ref parameters.cloudsVolumetricBlueNoise, cloudsVolumetricBlueNoise.GetValue(parameters.cloudsVolumetricBlueNoise, time), weight);
             cloudsVolumetricWindStrength.Lerp(ref parameters.cloudsVolumetricWindStrength, cloudsVolumetricWindStrength.GetValue(parameters.cloudsVolumetricWindStrength, time), weight);
             cloudsVolumetricHighlightBrightness.Lerp(ref parameters.cloudsVolumetricHighlightBrightness, cloudsVolumetricHighlightBrightness.GetValue(parameters.cloudsVolumetricHighlightBrightness, time), weight);
-            cloudsVolumetricHighlightStepSize.Lerp(ref parameters.cloudsVolumetricHighlightStepSize, cloudsVolumetricHighlightStepSize.GetValue(parameters.cloudsVolumetricHighlightStepSize, time), weight);
             cloudsCumulonimbusMainTexture.Lerp(ref parameters.cloudsCumulonimbusMainTexture, cloudsCumulonimbusMainTexture.GetValue(parameters.cloudsCumulonimbusMainTexture, time), weight);
             cloudsCumulonimbusRamp.Lerp(ref parameters.cloudsCumulonimbusRamp, cloudsCumulonimbusRamp.GetValue(parameters.cloudsCumulonimbusRamp, time), weight);
             cloudsCumulusMainTexture.Lerp(ref parameters.cloudsCumulusMainTexture, cloudsCumulusMainTexture.GetValue(parameters.cloudsCumulusMainTexture, time), weight);
@@ -2000,7 +1971,6 @@ namespace DistantLands.Cozy
             sunshaftsScreenspaceColor.Lerp(ref parameters.sunshaftsScreenspaceColor, sunshaftsScreenspaceColor.GetValue(parameters.sunshaftsScreenspaceColor, time), weight);
             sunshaftsScreenspaceIntensity.Lerp(ref parameters.sunshaftsScreenspaceIntensity, sunshaftsScreenspaceIntensity.GetValue(parameters.sunshaftsScreenspaceIntensity, time), weight);
             sunshaftsScreenspaceLength.Lerp(ref parameters.sunshaftsScreenspaceLength, sunshaftsScreenspaceLength.GetValue(parameters.sunshaftsScreenspaceLength, time), weight);
-            sunshaftsScreenspaceSteps.Lerp(ref parameters.sunshaftsScreenspaceSteps, sunshaftsScreenspaceSteps.GetValue(parameters.sunshaftsScreenspaceSteps, time), weight);
             sunshaftsScreenspaceCloudMaskAmount.Lerp(ref parameters.sunshaftsScreenspaceCloudMaskAmount, sunshaftsScreenspaceCloudMaskAmount.GetValue(parameters.sunshaftsScreenspaceCloudMaskAmount, time), weight);
 
         }

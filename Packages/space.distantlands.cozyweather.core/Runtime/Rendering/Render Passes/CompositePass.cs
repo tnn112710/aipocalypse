@@ -18,6 +18,7 @@ namespace DistantLands.Cozy
         private static readonly int _CloudTexID = Shader.PropertyToID("_CloudTex");
         private static readonly int _VolumetricCloudTexID = Shader.PropertyToID("_VolumetricCloudTex");
         private static readonly int _VolumetricCloudDepthTexID = Shader.PropertyToID("_VolumetricCloudDepthTex");
+        private static readonly int _CozyCompositeCloudSizeID = Shader.PropertyToID("_CozyCompositeCloudSize");
         private static readonly int _SunshaftsTexID = Shader.PropertyToID("_SunshaftsTex");
         private static readonly int _FogTexID = Shader.PropertyToID("_FogTex");
         private static readonly int _BeforeCloudsTexID = Shader.PropertyToID("_BeforeCloudsTex");
@@ -87,6 +88,9 @@ namespace DistantLands.Cozy
                 passData.skyTexture = skyTex;
                 passData.cloudTexture = cloudTex;
                 passData.volumetricCloudTexture = volumetricCloudTex;
+                var cloudDesc = renderGraph.GetTextureDesc(volumetricCloudTex);
+                bool dynamicScale = cloudDesc.useDynamicScale || cameraData.cameraTargetDescriptor.useDynamicScale;
+                passData.volumetricCloudSize = new Vector4(cloudDesc.width, cloudDesc.height, dynamicScale ? 0f : 1f, 0f);
                 passData.sunshaftsTexture = sunshaftsTex;
                 passData.volumetricCloudDepthTexture = volumetricCloudDepthTex;
                 passData.fogTexture = fogTex;
@@ -106,6 +110,7 @@ namespace DistantLands.Cozy
                     data.material.SetTexture(_CloudTexID, data.cloudTexture);
                     data.material.SetTexture(_VolumetricCloudTexID, data.volumetricCloudTexture);
                     data.material.SetTexture(_VolumetricCloudDepthTexID, data.volumetricCloudDepthTexture);
+                    data.material.SetVector(_CozyCompositeCloudSizeID, data.volumetricCloudSize);
                     data.material.SetTexture(_SunshaftsTexID, data.sunshaftsTexture);
                     data.material.SetTexture(_FogTexID, data.fogTexture);
                     data.material.SetTexture(_BeforeCloudsTexID, data.beforeCloudsTexture);
@@ -126,6 +131,7 @@ namespace DistantLands.Cozy
             public TextureHandle cloudTexture;
             public TextureHandle volumetricCloudTexture;
             public TextureHandle volumetricCloudDepthTexture;
+            public Vector4 volumetricCloudSize;
             public TextureHandle sunshaftsTexture;
             public TextureHandle fogTexture;
             public TextureHandle beforeCloudsTexture;

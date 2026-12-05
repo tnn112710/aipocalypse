@@ -5,6 +5,9 @@
 using UnityEngine;
 using System;
 using UnityEngine.SceneManagement;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 #if UNITY_6000_5_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
@@ -104,7 +107,6 @@ namespace DistantLands.Cozy
         #endregion
 
         #region Providers
-        private IMaterialProvider materialProvider;
         public IMaterialProvider MaterialProvider
         {
             get
@@ -118,7 +120,7 @@ namespace DistantLands.Cozy
                 return materialProvider;
             }
         }
-        private IFXProvider fXProvider;
+        private IMaterialProvider materialProvider;
         public IFXProvider FXProvider
         {
             get
@@ -129,6 +131,7 @@ namespace DistantLands.Cozy
                 return fXProvider;
             }
         }
+        private IFXProvider fXProvider;
         public IVFXProvider VFXProvider
         {
             get
@@ -209,6 +212,12 @@ namespace DistantLands.Cozy
 
             SceneManager.sceneLoaded += UpdateOnSceneLoaded;
             SceneManager.sceneUnloaded += UpdateOnSceneUnLoaded;
+#if UNITY_EDITOR
+            EditorApplication.update += UpdateEditorFXPreview;
+            AssemblyReloadEvents.beforeAssemblyReload += CleanupEditorFX;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            lastEditorFXTime = EditorApplication.timeSinceStartup;
+#endif
 
             CozyShaderIDs.Initialize();
             CozyIntegrations.Initialize();
@@ -228,6 +237,11 @@ namespace DistantLands.Cozy
 
             SceneManager.sceneLoaded -= UpdateOnSceneLoaded;
             SceneManager.sceneUnloaded -= UpdateOnSceneUnLoaded;
+#if UNITY_EDITOR
+            EditorApplication.update -= UpdateEditorFXPreview;
+            AssemblyReloadEvents.beforeAssemblyReload -= CleanupEditorFX;
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+#endif
 
             CozyIntegrations.Deinitialize();
 
@@ -265,12 +279,59 @@ namespace DistantLands.Cozy
             fXProvider?.PassFXVariables();
             RaiseSendToGPU();
 
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying && !CozyPreferences.PreviewFXInEditor) return;
 
             vfXProvider?.Center();
             vfXBlockingProvider?.UpdateVFXBlocking();
 
         }
+
+#if UNITY_EDITOR
+        private double lastEditorFXTime;
+        private bool editorFXPreviewActive;
+
+        private void UpdateEditorFXPreview()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            float delta = Mathf.Min((float)(now - lastEditorFXTime), 0.1f);
+            lastEditorFXTime = now;
+
+            if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+
+            if (!CozyPreferences.PreviewFXInEditor)
+            {
+                if (editorFXPreviewActive || vfXProvider?.FXParent)
+                    CleanupEditorFX();
+                return;
+            }
+
+            editorFXPreviewActive = true;
+            vfXProvider?.Center();
+            Transform root = vfXProvider?.FXParent;
+            if (root)
+            {
+                foreach (var particles in root.GetComponentsInChildren<ParticleSystem>())
+                    particles.Simulate(delta, false, false, false);
+                foreach (var effect in root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>())
+                    effect.Simulate(delta, 1);
+            }
+            EditorApplication.QueuePlayerLoopUpdate();
+            SceneView.RepaintAll();
+        }
+
+        private void CleanupEditorFX()
+        {
+            vfXProvider?.Deinitialize();
+            editorFXPreviewActive = false;
+        }
+
+        private void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.ExitingEditMode || state == PlayModeStateChange.ExitingPlayMode)
+                CleanupEditorFX();
+        }
+#endif
 
         void UpdateOnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -310,5 +371,18 @@ namespace DistantLands.Cozy
 
         public static bool Active => Instance != null && Instance.isActiveAndEnabled;
         #endregion
+
+        #region World Shift
+
+        private event Action<Vector3> onWorldShift;
+
+        public static event Action<Vector3> OnWorldShift
+        {
+            add { if (Instance != null) Instance.onWorldShift += value; }
+            remove { if (Instance != null) Instance.onWorldShift -= value; }
+        }
+
+        #endregion
+
     }
 }

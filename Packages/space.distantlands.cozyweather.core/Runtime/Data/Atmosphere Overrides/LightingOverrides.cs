@@ -58,10 +58,10 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                lightColor = model.lightingSunLightColor;
-                lightIntensity = model.lightingSunLightIntensity;
-                shadowType = model.lightingSunShadowType;
-                shadowIntensity = model.lightingSunShadowIntensity;
+                lightColor = model.lightingSunLightColor.Copy();
+                lightIntensity = model.lightingSunLightIntensity.Copy();
+                shadowType = model.lightingSunShadowType.Copy();
+                shadowIntensity = model.lightingSunShadowIntensity.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -75,13 +75,13 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (lightColor.overrideValue)
-                model.lightingSunLightColor = lightColor;
+                model.lightingSunLightColor = lightColor.Copy();
             if (lightIntensity.overrideValue)
-                model.lightingSunLightIntensity = lightIntensity;
+                model.lightingSunLightIntensity = lightIntensity.Copy();
             if (shadowType.overrideValue)
-                model.lightingSunShadowType = shadowType;
+                model.lightingSunShadowType = shadowType.Copy();
             if (shadowIntensity.overrideValue)
-                model.lightingSunShadowIntensity = shadowIntensity;
+                model.lightingSunShadowIntensity = shadowIntensity.Copy();
         }
     }
 
@@ -97,7 +97,7 @@ namespace DistantLands.Cozy
         /// <summary>
         /// Sets the resolution of the cloud shadow cookie
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the resolution of the cloud shadow cookie")]
         [AtmosphereProperty(VarType.Float, "Resolution")]
         public AtmosphereProperty<FloatValue> resolution;
@@ -111,7 +111,7 @@ namespace DistantLands.Cozy
         /// <summary>
         /// Sets the number of steps used when raymarching the cloud shadow
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the number of steps used when raymarching the cloud shadow")]
         [AtmosphereProperty(VarType.Float, "Steps")]
         public AtmosphereProperty<FloatValue> steps;
@@ -132,9 +132,7 @@ namespace DistantLands.Cozy
 
         public override void ApplyToWeatherSphere(AtmosphereParameters parameters, float time) {
             if (!active) return;
-            resolution.SetValue(ref parameters.lightingSunCloudShadowsResolution, time);
             size.SetValue(ref parameters.lightingSunCloudShadowsSize, time);
-            steps.SetValue(ref parameters.lightingSunCloudShadowsSteps, time);
             blurRadius.SetValue(ref parameters.lightingSunCloudShadowsBlurRadius, time);
             intensity.SetValue(ref parameters.lightingSunCloudShadowsIntensity, time);
         }
@@ -143,34 +141,26 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                resolution = model.lightingSunCloudShadowsResolution;
-                size = model.lightingSunCloudShadowsSize;
-                steps = model.lightingSunCloudShadowsSteps;
-                blurRadius = model.lightingSunCloudShadowsBlurRadius;
-                intensity = model.lightingSunCloudShadowsIntensity;
+                size = model.lightingSunCloudShadowsSize.Copy();
+                blurRadius = model.lightingSunCloudShadowsBlurRadius.Copy();
+                intensity = model.lightingSunCloudShadowsIntensity.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
             if (!active || weight == 0) return;
-            parameters.lightingSunCloudShadowsResolution.Lerp(resolution.GetValue(parameters.lightingSunCloudShadowsResolution, time), weight);
             parameters.lightingSunCloudShadowsSize.Lerp(size.GetValue(parameters.lightingSunCloudShadowsSize, time), weight);
-            parameters.lightingSunCloudShadowsSteps.Lerp(steps.GetValue(parameters.lightingSunCloudShadowsSteps, time), weight);
             parameters.lightingSunCloudShadowsBlurRadius.Lerp(blurRadius.GetValue(parameters.lightingSunCloudShadowsBlurRadius, time), weight);
             parameters.lightingSunCloudShadowsIntensity.Lerp(intensity.GetValue(parameters.lightingSunCloudShadowsIntensity, time), weight);
         }
 
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
-            if (resolution.overrideValue)
-                model.lightingSunCloudShadowsResolution = resolution;
             if (size.overrideValue)
-                model.lightingSunCloudShadowsSize = size;
-            if (steps.overrideValue)
-                model.lightingSunCloudShadowsSteps = steps;
+                model.lightingSunCloudShadowsSize = size.Copy();
             if (blurRadius.overrideValue)
-                model.lightingSunCloudShadowsBlurRadius = blurRadius;
+                model.lightingSunCloudShadowsBlurRadius = blurRadius.Copy();
             if (intensity.overrideValue)
-                model.lightingSunCloudShadowsIntensity = intensity;
+                model.lightingSunCloudShadowsIntensity = intensity.Copy();
         }
     }
 
@@ -216,9 +206,9 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                reference = model.lightingSunLensFlareReference;
-                intensity = model.lightingSunLensFlareIntensity;
-                scale = model.lightingSunLensFlareScale;
+                reference = model.lightingSunLensFlareReference.Copy();
+                intensity = model.lightingSunLensFlareIntensity.Copy();
+                scale = model.lightingSunLensFlareScale.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -231,11 +221,11 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (reference.overrideValue)
-                model.lightingSunLensFlareReference = reference;
+                model.lightingSunLensFlareReference = reference.Copy();
             if (intensity.overrideValue)
-                model.lightingSunLensFlareIntensity = intensity;
+                model.lightingSunLensFlareIntensity = intensity.Copy();
             if (scale.overrideValue)
-                model.lightingSunLensFlareScale = scale;
+                model.lightingSunLensFlareScale = scale.Copy();
         }
     }
 
@@ -289,10 +279,10 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                lightColor = model.lightingMoonLightColor;
-                lightIntensity = model.lightingMoonLightIntensity;
-                shadowType = model.lightingMoonShadowType;
-                shadowIntensity = model.lightingMoonShadowIntensity;
+                lightColor = model.lightingMoonLightColor.Copy();
+                lightIntensity = model.lightingMoonLightIntensity.Copy();
+                shadowType = model.lightingMoonShadowType.Copy();
+                shadowIntensity = model.lightingMoonShadowIntensity.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -306,13 +296,13 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (lightColor.overrideValue)
-                model.lightingMoonLightColor = lightColor;
+                model.lightingMoonLightColor = lightColor.Copy();
             if (lightIntensity.overrideValue)
-                model.lightingMoonLightIntensity = lightIntensity;
+                model.lightingMoonLightIntensity = lightIntensity.Copy();
             if (shadowType.overrideValue)
-                model.lightingMoonShadowType = shadowType;
+                model.lightingMoonShadowType = shadowType.Copy();
             if (shadowIntensity.overrideValue)
-                model.lightingMoonShadowIntensity = shadowIntensity;
+                model.lightingMoonShadowIntensity = shadowIntensity.Copy();
         }
     }
 
@@ -358,9 +348,9 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                reference = model.lightingMoonLensFlareReference;
-                intensity = model.lightingMoonLensFlareIntensity;
-                scale = model.lightingMoonLensFlareScale;
+                reference = model.lightingMoonLensFlareReference.Copy();
+                intensity = model.lightingMoonLensFlareIntensity.Copy();
+                scale = model.lightingMoonLensFlareScale.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -373,11 +363,11 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (reference.overrideValue)
-                model.lightingMoonLensFlareReference = reference;
+                model.lightingMoonLensFlareReference = reference.Copy();
             if (intensity.overrideValue)
-                model.lightingMoonLensFlareIntensity = intensity;
+                model.lightingMoonLensFlareIntensity = intensity.Copy();
             if (scale.overrideValue)
-                model.lightingMoonLensFlareScale = scale;
+                model.lightingMoonLensFlareScale = scale.Copy();
         }
     }
 
@@ -439,11 +429,11 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                ambientMode = model.lightingAmbientAmbientMode;
-                zenithColor = model.lightingAmbientZenithColor;
-                horizonColor = model.lightingAmbientHorizonColor;
-                groundColor = model.lightingAmbientGroundColor;
-                intensity = model.lightingAmbientIntensity;
+                ambientMode = model.lightingAmbientAmbientMode.Copy();
+                zenithColor = model.lightingAmbientZenithColor.Copy();
+                horizonColor = model.lightingAmbientHorizonColor.Copy();
+                groundColor = model.lightingAmbientGroundColor.Copy();
+                intensity = model.lightingAmbientIntensity.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -458,15 +448,15 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (ambientMode.overrideValue)
-                model.lightingAmbientAmbientMode = ambientMode;
+                model.lightingAmbientAmbientMode = ambientMode.Copy();
             if (zenithColor.overrideValue)
-                model.lightingAmbientZenithColor = zenithColor;
+                model.lightingAmbientZenithColor = zenithColor.Copy();
             if (horizonColor.overrideValue)
-                model.lightingAmbientHorizonColor = horizonColor;
+                model.lightingAmbientHorizonColor = horizonColor.Copy();
             if (groundColor.overrideValue)
-                model.lightingAmbientGroundColor = groundColor;
+                model.lightingAmbientGroundColor = groundColor.Copy();
             if (intensity.overrideValue)
-                model.lightingAmbientIntensity = intensity;
+                model.lightingAmbientIntensity = intensity.Copy();
         }
     }
 

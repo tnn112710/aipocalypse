@@ -39,6 +39,13 @@ namespace DistantLands.Cozy
         [AtmosphereProperty(VarType.Float, "Height")]
         public AtmosphereProperty<FloatValue> height;
         /// <summary>
+        /// Blend between a small noise and a large noise to combine similar shapes
+        /// </summary>
+        [CozySearchable]
+        [Tooltip("Blend between a small noise and a large noise to combine similar shapes")]
+        [AtmosphereProperty(VarType.Float, "Cohesion", minFloat = 0, maxFloat = 1)]
+        public AtmosphereProperty<FloatValue> cohesion;
+        /// <summary>
         /// Darkens the cloud layer in thick clouds
         /// </summary>
         [CozySearchable]
@@ -64,15 +71,15 @@ namespace DistantLands.Cozy
         /// </summary>
         [CozySearchable]
         [Tooltip("Sets the primary scale for volumetric cloud placement mask.")]
-        [AtmosphereProperty(VarType.Float, "PlacementScale1")]
-        public AtmosphereProperty<FloatValue> placementScale1;
+        [AtmosphereProperty(VarType.Vector3, "PlacementScale1")]
+        public AtmosphereProperty<Vector3Value> placementScale1;
         /// <summary>
         /// Sets the secondary scale for volumetric cloud placement mask.
         /// </summary>
         [CozySearchable]
         [Tooltip("Sets the secondary scale for volumetric cloud placement mask.")]
-        [AtmosphereProperty(VarType.Float, "PlacementScale2")]
-        public AtmosphereProperty<FloatValue> placementScale2;
+        [AtmosphereProperty(VarType.Vector3, "PlacementScale2")]
+        public AtmosphereProperty<Vector3Value> placementScale2;
         /// <summary>
         /// Sets the density of the volumetric layer
         /// </summary>
@@ -111,28 +118,28 @@ namespace DistantLands.Cozy
         /// <summary>
         /// Sets the raymarching sample step distance inside the clouds.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the raymarching sample step distance inside the clouds.")]
         [AtmosphereProperty(VarType.Float, "StepSize")]
         public AtmosphereProperty<FloatValue> stepSize;
         /// <summary>
         /// Sets the total number of raymarching sample iterations.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the total number of raymarching sample iterations.")]
         [AtmosphereProperty(VarType.Float, "Steps")]
         public AtmosphereProperty<FloatValue> steps;
         /// <summary>
         /// Controls the distance-based level of detail reduction factor.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Controls the distance-based level of detail reduction factor.")]
         [AtmosphereProperty(VarType.Float, "LODCoefficient")]
         public AtmosphereProperty<FloatValue> lODCoefficient;
         /// <summary>
         /// Sets the reduced raymarching step count applied at distance.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the reduced raymarching step count applied at distance.")]
         [AtmosphereProperty(VarType.Float, "LODSteps")]
         public AtmosphereProperty<FloatValue> lODSteps;
@@ -160,7 +167,7 @@ namespace DistantLands.Cozy
         /// <summary>
         /// Sets the raymarching step size for computing light highlights.
         /// </summary>
-        [CozySearchable]
+        [HideInInspector]
         [Tooltip("Sets the raymarching step size for computing light highlights.")]
         [AtmosphereProperty(VarType.Float, "HighlightStepSize")]
         public AtmosphereProperty<FloatValue> highlightStepSize;
@@ -170,6 +177,7 @@ namespace DistantLands.Cozy
             mainTexture.SetValue(ref parameters.cloudsVolumetricMainTexture, time);
             noiseTexture.SetValue(ref parameters.cloudsVolumetricNoiseTexture, time);
             height.SetValue(ref parameters.cloudsVolumetricHeight, time);
+            cohesion.SetValue(ref parameters.cloudsVolumetricCohesion, time);
             darkeningIntensity.SetValue(ref parameters.cloudsVolumetricDarkeningIntensity, time);
             litColor.SetValue(ref parameters.cloudsVolumetricLitColor, time);
             shadeColor.SetValue(ref parameters.cloudsVolumetricShadeColor, time);
@@ -180,41 +188,32 @@ namespace DistantLands.Cozy
             noiseAmount.SetValue(ref parameters.cloudsVolumetricNoiseAmount, time);
             placementHeight.SetValue(ref parameters.cloudsVolumetricPlacementHeight, time);
             ramp.SetValue(ref parameters.cloudsVolumetricRamp, time);
-            stepSize.SetValue(ref parameters.cloudsVolumetricStepSize, time);
-            steps.SetValue(ref parameters.cloudsVolumetricSteps, time);
-            lODCoefficient.SetValue(ref parameters.cloudsVolumetricLODCoefficient, time);
-            lODSteps.SetValue(ref parameters.cloudsVolumetricLODSteps, time);
             blueNoise.SetValue(ref parameters.cloudsVolumetricBlueNoise, time);
             windStrength.SetValue(ref parameters.cloudsVolumetricWindStrength, time);
             highlightBrightness.SetValue(ref parameters.cloudsVolumetricHighlightBrightness, time);
-            highlightStepSize.SetValue(ref parameters.cloudsVolumetricHighlightStepSize, time);
         }
 
         public override void ResetToDefaults() {
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsVolumetricMainTexture;
-                noiseTexture = model.cloudsVolumetricNoiseTexture;
-                height = model.cloudsVolumetricHeight;
-                darkeningIntensity = model.cloudsVolumetricDarkeningIntensity;
-                litColor = model.cloudsVolumetricLitColor;
-                shadeColor = model.cloudsVolumetricShadeColor;
-                placementScale1 = model.cloudsVolumetricPlacementScale1;
-                placementScale2 = model.cloudsVolumetricPlacementScale2;
-                density = model.cloudsVolumetricDensity;
-                noiseScale = model.cloudsVolumetricNoiseScale;
-                noiseAmount = model.cloudsVolumetricNoiseAmount;
-                placementHeight = model.cloudsVolumetricPlacementHeight;
-                ramp = model.cloudsVolumetricRamp;
-                stepSize = model.cloudsVolumetricStepSize;
-                steps = model.cloudsVolumetricSteps;
-                lODCoefficient = model.cloudsVolumetricLODCoefficient;
-                lODSteps = model.cloudsVolumetricLODSteps;
-                blueNoise = model.cloudsVolumetricBlueNoise;
-                windStrength = model.cloudsVolumetricWindStrength;
-                highlightBrightness = model.cloudsVolumetricHighlightBrightness;
-                highlightStepSize = model.cloudsVolumetricHighlightStepSize;
+                mainTexture = model.cloudsVolumetricMainTexture.Copy();
+                noiseTexture = model.cloudsVolumetricNoiseTexture.Copy();
+                height = model.cloudsVolumetricHeight.Copy();
+                cohesion = model.cloudsVolumetricCohesion.Copy();
+                darkeningIntensity = model.cloudsVolumetricDarkeningIntensity.Copy();
+                litColor = model.cloudsVolumetricLitColor.Copy();
+                shadeColor = model.cloudsVolumetricShadeColor.Copy();
+                placementScale1 = model.cloudsVolumetricPlacementScale1.Copy();
+                placementScale2 = model.cloudsVolumetricPlacementScale2.Copy();
+                density = model.cloudsVolumetricDensity.Copy();
+                noiseScale = model.cloudsVolumetricNoiseScale.Copy();
+                noiseAmount = model.cloudsVolumetricNoiseAmount.Copy();
+                placementHeight = model.cloudsVolumetricPlacementHeight.Copy();
+                ramp = model.cloudsVolumetricRamp.Copy();
+                blueNoise = model.cloudsVolumetricBlueNoise.Copy();
+                windStrength = model.cloudsVolumetricWindStrength.Copy();
+                highlightBrightness = model.cloudsVolumetricHighlightBrightness.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -222,6 +221,7 @@ namespace DistantLands.Cozy
             parameters.cloudsVolumetricMainTexture.Lerp(mainTexture.GetValue(parameters.cloudsVolumetricMainTexture, time), weight);
             parameters.cloudsVolumetricNoiseTexture.Lerp(noiseTexture.GetValue(parameters.cloudsVolumetricNoiseTexture, time), weight);
             parameters.cloudsVolumetricHeight.Lerp(height.GetValue(parameters.cloudsVolumetricHeight, time), weight);
+            parameters.cloudsVolumetricCohesion.Lerp(cohesion.GetValue(parameters.cloudsVolumetricCohesion, time), weight);
             parameters.cloudsVolumetricDarkeningIntensity.Lerp(darkeningIntensity.GetValue(parameters.cloudsVolumetricDarkeningIntensity, time), weight);
             parameters.cloudsVolumetricLitColor.Lerp(litColor.GetValue(parameters.cloudsVolumetricLitColor, time), weight);
             parameters.cloudsVolumetricShadeColor.Lerp(shadeColor.GetValue(parameters.cloudsVolumetricShadeColor, time), weight);
@@ -232,60 +232,47 @@ namespace DistantLands.Cozy
             parameters.cloudsVolumetricNoiseAmount.Lerp(noiseAmount.GetValue(parameters.cloudsVolumetricNoiseAmount, time), weight);
             parameters.cloudsVolumetricPlacementHeight.Lerp(placementHeight.GetValue(parameters.cloudsVolumetricPlacementHeight, time), weight);
             parameters.cloudsVolumetricRamp.Lerp(ramp.GetValue(parameters.cloudsVolumetricRamp, time), weight);
-            parameters.cloudsVolumetricStepSize.Lerp(stepSize.GetValue(parameters.cloudsVolumetricStepSize, time), weight);
-            parameters.cloudsVolumetricSteps.Lerp(steps.GetValue(parameters.cloudsVolumetricSteps, time), weight);
-            parameters.cloudsVolumetricLODCoefficient.Lerp(lODCoefficient.GetValue(parameters.cloudsVolumetricLODCoefficient, time), weight);
-            parameters.cloudsVolumetricLODSteps.Lerp(lODSteps.GetValue(parameters.cloudsVolumetricLODSteps, time), weight);
             parameters.cloudsVolumetricBlueNoise.Lerp(blueNoise.GetValue(parameters.cloudsVolumetricBlueNoise, time), weight);
             parameters.cloudsVolumetricWindStrength.Lerp(windStrength.GetValue(parameters.cloudsVolumetricWindStrength, time), weight);
             parameters.cloudsVolumetricHighlightBrightness.Lerp(highlightBrightness.GetValue(parameters.cloudsVolumetricHighlightBrightness, time), weight);
-            parameters.cloudsVolumetricHighlightStepSize.Lerp(highlightStepSize.GetValue(parameters.cloudsVolumetricHighlightStepSize, time), weight);
         }
 
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsVolumetricMainTexture = mainTexture;
+                model.cloudsVolumetricMainTexture = mainTexture.Copy();
             if (noiseTexture.overrideValue)
-                model.cloudsVolumetricNoiseTexture = noiseTexture;
+                model.cloudsVolumetricNoiseTexture = noiseTexture.Copy();
             if (height.overrideValue)
-                model.cloudsVolumetricHeight = height;
+                model.cloudsVolumetricHeight = height.Copy();
+            if (cohesion.overrideValue)
+                model.cloudsVolumetricCohesion = cohesion.Copy();
             if (darkeningIntensity.overrideValue)
-                model.cloudsVolumetricDarkeningIntensity = darkeningIntensity;
+                model.cloudsVolumetricDarkeningIntensity = darkeningIntensity.Copy();
             if (litColor.overrideValue)
-                model.cloudsVolumetricLitColor = litColor;
+                model.cloudsVolumetricLitColor = litColor.Copy();
             if (shadeColor.overrideValue)
-                model.cloudsVolumetricShadeColor = shadeColor;
+                model.cloudsVolumetricShadeColor = shadeColor.Copy();
             if (placementScale1.overrideValue)
-                model.cloudsVolumetricPlacementScale1 = placementScale1;
+                model.cloudsVolumetricPlacementScale1 = placementScale1.Copy();
             if (placementScale2.overrideValue)
-                model.cloudsVolumetricPlacementScale2 = placementScale2;
+                model.cloudsVolumetricPlacementScale2 = placementScale2.Copy();
             if (density.overrideValue)
-                model.cloudsVolumetricDensity = density;
+                model.cloudsVolumetricDensity = density.Copy();
             if (noiseScale.overrideValue)
-                model.cloudsVolumetricNoiseScale = noiseScale;
+                model.cloudsVolumetricNoiseScale = noiseScale.Copy();
             if (noiseAmount.overrideValue)
-                model.cloudsVolumetricNoiseAmount = noiseAmount;
+                model.cloudsVolumetricNoiseAmount = noiseAmount.Copy();
             if (placementHeight.overrideValue)
-                model.cloudsVolumetricPlacementHeight = placementHeight;
+                model.cloudsVolumetricPlacementHeight = placementHeight.Copy();
             if (ramp.overrideValue)
-                model.cloudsVolumetricRamp = ramp;
-            if (stepSize.overrideValue)
-                model.cloudsVolumetricStepSize = stepSize;
-            if (steps.overrideValue)
-                model.cloudsVolumetricSteps = steps;
-            if (lODCoefficient.overrideValue)
-                model.cloudsVolumetricLODCoefficient = lODCoefficient;
-            if (lODSteps.overrideValue)
-                model.cloudsVolumetricLODSteps = lODSteps;
+                model.cloudsVolumetricRamp = ramp.Copy();
             if (blueNoise.overrideValue)
-                model.cloudsVolumetricBlueNoise = blueNoise;
+                model.cloudsVolumetricBlueNoise = blueNoise.Copy();
             if (windStrength.overrideValue)
-                model.cloudsVolumetricWindStrength = windStrength;
+                model.cloudsVolumetricWindStrength = windStrength.Copy();
             if (highlightBrightness.overrideValue)
-                model.cloudsVolumetricHighlightBrightness = highlightBrightness;
-            if (highlightStepSize.overrideValue)
-                model.cloudsVolumetricHighlightStepSize = highlightStepSize;
+                model.cloudsVolumetricHighlightBrightness = highlightBrightness.Copy();
         }
     }
 
@@ -323,8 +310,8 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsCumulonimbusMainTexture;
-                ramp = model.cloudsCumulonimbusRamp;
+                mainTexture = model.cloudsCumulonimbusMainTexture.Copy();
+                ramp = model.cloudsCumulonimbusRamp.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -336,9 +323,9 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsCumulonimbusMainTexture = mainTexture;
+                model.cloudsCumulonimbusMainTexture = mainTexture.Copy();
             if (ramp.overrideValue)
-                model.cloudsCumulonimbusRamp = ramp;
+                model.cloudsCumulonimbusRamp = ramp.Copy();
         }
     }
 
@@ -432,15 +419,15 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsCumulusMainTexture;
-                erosionTexture = model.cloudsCumulusErosionTexture;
-                height = model.cloudsCumulusHeight;
-                litColor = model.cloudsCumulusLitColor;
-                shadeColor = model.cloudsCumulusShadeColor;
-                thickness = model.cloudsCumulusThickness;
-                density = model.cloudsCumulusDensity;
-                windStrength = model.cloudsCumulusWindStrength;
-                cohesion = model.cloudsCumulusCohesion;
+                mainTexture = model.cloudsCumulusMainTexture.Copy();
+                erosionTexture = model.cloudsCumulusErosionTexture.Copy();
+                height = model.cloudsCumulusHeight.Copy();
+                litColor = model.cloudsCumulusLitColor.Copy();
+                shadeColor = model.cloudsCumulusShadeColor.Copy();
+                thickness = model.cloudsCumulusThickness.Copy();
+                density = model.cloudsCumulusDensity.Copy();
+                windStrength = model.cloudsCumulusWindStrength.Copy();
+                cohesion = model.cloudsCumulusCohesion.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -459,23 +446,23 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsCumulusMainTexture = mainTexture;
+                model.cloudsCumulusMainTexture = mainTexture.Copy();
             if (erosionTexture.overrideValue)
-                model.cloudsCumulusErosionTexture = erosionTexture;
+                model.cloudsCumulusErosionTexture = erosionTexture.Copy();
             if (height.overrideValue)
-                model.cloudsCumulusHeight = height;
+                model.cloudsCumulusHeight = height.Copy();
             if (litColor.overrideValue)
-                model.cloudsCumulusLitColor = litColor;
+                model.cloudsCumulusLitColor = litColor.Copy();
             if (shadeColor.overrideValue)
-                model.cloudsCumulusShadeColor = shadeColor;
+                model.cloudsCumulusShadeColor = shadeColor.Copy();
             if (thickness.overrideValue)
-                model.cloudsCumulusThickness = thickness;
+                model.cloudsCumulusThickness = thickness.Copy();
             if (density.overrideValue)
-                model.cloudsCumulusDensity = density;
+                model.cloudsCumulusDensity = density.Copy();
             if (windStrength.overrideValue)
-                model.cloudsCumulusWindStrength = windStrength;
+                model.cloudsCumulusWindStrength = windStrength.Copy();
             if (cohesion.overrideValue)
-                model.cloudsCumulusCohesion = cohesion;
+                model.cloudsCumulusCohesion = cohesion.Copy();
         }
     }
 
@@ -553,13 +540,13 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsAltocumulusMainTexture;
-                height = model.cloudsAltocumulusHeight;
-                textureScale = model.cloudsAltocumulusTextureScale;
-                color = model.cloudsAltocumulusColor;
-                density = model.cloudsAltocumulusDensity;
-                ramp = model.cloudsAltocumulusRamp;
-                windStrength = model.cloudsAltocumulusWindStrength;
+                mainTexture = model.cloudsAltocumulusMainTexture.Copy();
+                height = model.cloudsAltocumulusHeight.Copy();
+                textureScale = model.cloudsAltocumulusTextureScale.Copy();
+                color = model.cloudsAltocumulusColor.Copy();
+                density = model.cloudsAltocumulusDensity.Copy();
+                ramp = model.cloudsAltocumulusRamp.Copy();
+                windStrength = model.cloudsAltocumulusWindStrength.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -576,19 +563,19 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsAltocumulusMainTexture = mainTexture;
+                model.cloudsAltocumulusMainTexture = mainTexture.Copy();
             if (height.overrideValue)
-                model.cloudsAltocumulusHeight = height;
+                model.cloudsAltocumulusHeight = height.Copy();
             if (textureScale.overrideValue)
-                model.cloudsAltocumulusTextureScale = textureScale;
+                model.cloudsAltocumulusTextureScale = textureScale.Copy();
             if (color.overrideValue)
-                model.cloudsAltocumulusColor = color;
+                model.cloudsAltocumulusColor = color.Copy();
             if (density.overrideValue)
-                model.cloudsAltocumulusDensity = density;
+                model.cloudsAltocumulusDensity = density.Copy();
             if (ramp.overrideValue)
-                model.cloudsAltocumulusRamp = ramp;
+                model.cloudsAltocumulusRamp = ramp.Copy();
             if (windStrength.overrideValue)
-                model.cloudsAltocumulusWindStrength = windStrength;
+                model.cloudsAltocumulusWindStrength = windStrength.Copy();
         }
     }
 
@@ -666,13 +653,13 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsCirrusMainTexture;
-                height = model.cloudsCirrusHeight;
-                textureScale = model.cloudsCirrusTextureScale;
-                color = model.cloudsCirrusColor;
-                density = model.cloudsCirrusDensity;
-                windStrength = model.cloudsCirrusWindStrength;
-                wispFactor = model.cloudsCirrusWispFactor;
+                mainTexture = model.cloudsCirrusMainTexture.Copy();
+                height = model.cloudsCirrusHeight.Copy();
+                textureScale = model.cloudsCirrusTextureScale.Copy();
+                color = model.cloudsCirrusColor.Copy();
+                density = model.cloudsCirrusDensity.Copy();
+                windStrength = model.cloudsCirrusWindStrength.Copy();
+                wispFactor = model.cloudsCirrusWispFactor.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -689,19 +676,19 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsCirrusMainTexture = mainTexture;
+                model.cloudsCirrusMainTexture = mainTexture.Copy();
             if (height.overrideValue)
-                model.cloudsCirrusHeight = height;
+                model.cloudsCirrusHeight = height.Copy();
             if (textureScale.overrideValue)
-                model.cloudsCirrusTextureScale = textureScale;
+                model.cloudsCirrusTextureScale = textureScale.Copy();
             if (color.overrideValue)
-                model.cloudsCirrusColor = color;
+                model.cloudsCirrusColor = color.Copy();
             if (density.overrideValue)
-                model.cloudsCirrusDensity = density;
+                model.cloudsCirrusDensity = density.Copy();
             if (windStrength.overrideValue)
-                model.cloudsCirrusWindStrength = windStrength;
+                model.cloudsCirrusWindStrength = windStrength.Copy();
             if (wispFactor.overrideValue)
-                model.cloudsCirrusWispFactor = wispFactor;
+                model.cloudsCirrusWispFactor = wispFactor.Copy();
         }
     }
 
@@ -771,12 +758,12 @@ namespace DistantLands.Cozy
         }
 
         public override void CopyModel(AtmosphereModel model) {
-                mainTexture = model.cloudsContrailsMainTexture;
-                height = model.cloudsContrailsHeight;
-                textureScale = model.cloudsContrailsTextureScale;
-                color = model.cloudsContrailsColor;
-                density = model.cloudsContrailsDensity;
-                windStrength = model.cloudsContrailsWindStrength;
+                mainTexture = model.cloudsContrailsMainTexture.Copy();
+                height = model.cloudsContrailsHeight.Copy();
+                textureScale = model.cloudsContrailsTextureScale.Copy();
+                color = model.cloudsContrailsColor.Copy();
+                density = model.cloudsContrailsDensity.Copy();
+                windStrength = model.cloudsContrailsWindStrength.Copy();
         }
 
         public override void ApplyAsBiome(AtmosphereParameters parameters, float time, float weight) {
@@ -792,17 +779,17 @@ namespace DistantLands.Cozy
         public override void ApplyToModel(AtmosphereModel model) {
              if (!FeatureEnabledGlobally || !active) return;
             if (mainTexture.overrideValue)
-                model.cloudsContrailsMainTexture = mainTexture;
+                model.cloudsContrailsMainTexture = mainTexture.Copy();
             if (height.overrideValue)
-                model.cloudsContrailsHeight = height;
+                model.cloudsContrailsHeight = height.Copy();
             if (textureScale.overrideValue)
-                model.cloudsContrailsTextureScale = textureScale;
+                model.cloudsContrailsTextureScale = textureScale.Copy();
             if (color.overrideValue)
-                model.cloudsContrailsColor = color;
+                model.cloudsContrailsColor = color.Copy();
             if (density.overrideValue)
-                model.cloudsContrailsDensity = density;
+                model.cloudsContrailsDensity = density.Copy();
             if (windStrength.overrideValue)
-                model.cloudsContrailsWindStrength = windStrength;
+                model.cloudsContrailsWindStrength = windStrength.Copy();
         }
     }
 

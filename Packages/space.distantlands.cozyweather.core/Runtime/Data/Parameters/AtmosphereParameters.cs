@@ -812,6 +812,11 @@ namespace DistantLands.Cozy
         [Tooltip("Sets the height of the cumulus layer")]
         public FloatValue cloudsVolumetricHeight;
         /// <summary>
+        /// Blend between a small noise and a large noise to combine similar shapes
+        /// </summary>
+        [Tooltip("Blend between a small noise and a large noise to combine similar shapes")]
+        public FloatValue cloudsVolumetricCohesion;
+        /// <summary>
         /// Darkens the cloud layer in thick clouds
         /// </summary>
         [Tooltip("Darkens the cloud layer in thick clouds")]
@@ -830,12 +835,12 @@ namespace DistantLands.Cozy
         /// Sets the primary scale for volumetric cloud placement mask.
         /// </summary>
         [Tooltip("Sets the primary scale for volumetric cloud placement mask.")]
-        public FloatValue cloudsVolumetricPlacementScale1;
+        public Vector3Value cloudsVolumetricPlacementScale1;
         /// <summary>
         /// Sets the secondary scale for volumetric cloud placement mask.
         /// </summary>
         [Tooltip("Sets the secondary scale for volumetric cloud placement mask.")]
-        public FloatValue cloudsVolumetricPlacementScale2;
+        public Vector3Value cloudsVolumetricPlacementScale2;
         /// <summary>
         /// Sets the density of the volumetric layer
         /// </summary>
@@ -1245,11 +1250,12 @@ namespace DistantLands.Cozy
             cloudsVolumetricMainTexture.value = null;
             cloudsVolumetricNoiseTexture.value = null;
             cloudsVolumetricHeight.value = 0f;
+            cloudsVolumetricCohesion.value = 0f;
             cloudsVolumetricDarkeningIntensity.value = 0f;
             cloudsVolumetricLitColor.value = new Color(0f, 0f, 0f, 0f);
             cloudsVolumetricShadeColor.value = new Color(0f, 0f, 0f, 0f);
-            cloudsVolumetricPlacementScale1.value = 0f;
-            cloudsVolumetricPlacementScale2.value = 0f;
+            cloudsVolumetricPlacementScale1.value = new Vector3(0f, 0f, 0f);
+            cloudsVolumetricPlacementScale2.value = new Vector3(0f, 0f, 0f);
             cloudsVolumetricDensity.value = 0f;
             cloudsVolumetricNoiseScale.value = 0f;
             cloudsVolumetricNoiseAmount.value = 0f;
@@ -1446,6 +1452,7 @@ namespace DistantLands.Cozy
             cloudsVolumetricMainTexture.value = parameters.cloudsVolumetricMainTexture.value;
             cloudsVolumetricNoiseTexture.value = parameters.cloudsVolumetricNoiseTexture.value;
             cloudsVolumetricHeight.value = parameters.cloudsVolumetricHeight.value;
+            cloudsVolumetricCohesion.value = parameters.cloudsVolumetricCohesion.value;
             cloudsVolumetricDarkeningIntensity.value = parameters.cloudsVolumetricDarkeningIntensity.value;
             cloudsVolumetricLitColor.value = parameters.cloudsVolumetricLitColor.value;
             cloudsVolumetricShadeColor.value = parameters.cloudsVolumetricShadeColor.value;
@@ -1511,9 +1518,7 @@ namespace DistantLands.Cozy
              lightingSunLightIntensity.Lerp(parameters.lightingSunLightIntensity, weight);
              lightingSunShadowType.Lerp(parameters.lightingSunShadowType, weight);
              lightingSunShadowIntensity.Lerp(parameters.lightingSunShadowIntensity, weight);
-             lightingSunCloudShadowsResolution.Lerp(parameters.lightingSunCloudShadowsResolution, weight);
              lightingSunCloudShadowsSize.Lerp(parameters.lightingSunCloudShadowsSize, weight);
-             lightingSunCloudShadowsSteps.Lerp(parameters.lightingSunCloudShadowsSteps, weight);
              lightingSunCloudShadowsBlurRadius.Lerp(parameters.lightingSunCloudShadowsBlurRadius, weight);
              lightingSunCloudShadowsIntensity.Lerp(parameters.lightingSunCloudShadowsIntensity, weight);
              lightingSunLensFlareReference.Lerp(parameters.lightingSunLensFlareReference, weight);
@@ -1646,6 +1651,7 @@ namespace DistantLands.Cozy
              cloudsVolumetricMainTexture.Lerp(parameters.cloudsVolumetricMainTexture, weight);
              cloudsVolumetricNoiseTexture.Lerp(parameters.cloudsVolumetricNoiseTexture, weight);
              cloudsVolumetricHeight.Lerp(parameters.cloudsVolumetricHeight, weight);
+             cloudsVolumetricCohesion.Lerp(parameters.cloudsVolumetricCohesion, weight);
              cloudsVolumetricDarkeningIntensity.Lerp(parameters.cloudsVolumetricDarkeningIntensity, weight);
              cloudsVolumetricLitColor.Lerp(parameters.cloudsVolumetricLitColor, weight);
              cloudsVolumetricShadeColor.Lerp(parameters.cloudsVolumetricShadeColor, weight);
@@ -1656,14 +1662,9 @@ namespace DistantLands.Cozy
              cloudsVolumetricNoiseAmount.Lerp(parameters.cloudsVolumetricNoiseAmount, weight);
              cloudsVolumetricPlacementHeight.Lerp(parameters.cloudsVolumetricPlacementHeight, weight);
              cloudsVolumetricRamp.Lerp(parameters.cloudsVolumetricRamp, weight);
-             cloudsVolumetricStepSize.Lerp(parameters.cloudsVolumetricStepSize, weight);
-             cloudsVolumetricSteps.Lerp(parameters.cloudsVolumetricSteps, weight);
-             cloudsVolumetricLODCoefficient.Lerp(parameters.cloudsVolumetricLODCoefficient, weight);
-             cloudsVolumetricLODSteps.Lerp(parameters.cloudsVolumetricLODSteps, weight);
              cloudsVolumetricBlueNoise.Lerp(parameters.cloudsVolumetricBlueNoise, weight);
              cloudsVolumetricWindStrength.Lerp(parameters.cloudsVolumetricWindStrength, weight);
              cloudsVolumetricHighlightBrightness.Lerp(parameters.cloudsVolumetricHighlightBrightness, weight);
-             cloudsVolumetricHighlightStepSize.Lerp(parameters.cloudsVolumetricHighlightStepSize, weight);
              cloudsCumulonimbusMainTexture.Lerp(parameters.cloudsCumulonimbusMainTexture, weight);
              cloudsCumulonimbusRamp.Lerp(parameters.cloudsCumulonimbusRamp, weight);
              cloudsCumulusMainTexture.Lerp(parameters.cloudsCumulusMainTexture, weight);
@@ -1698,7 +1699,6 @@ namespace DistantLands.Cozy
              sunshaftsScreenspaceColor.Lerp(parameters.sunshaftsScreenspaceColor, weight);
              sunshaftsScreenspaceIntensity.Lerp(parameters.sunshaftsScreenspaceIntensity, weight);
              sunshaftsScreenspaceLength.Lerp(parameters.sunshaftsScreenspaceLength, weight);
-             sunshaftsScreenspaceSteps.Lerp(parameters.sunshaftsScreenspaceSteps, weight);
              sunshaftsScreenspaceCloudMaskAmount.Lerp(parameters.sunshaftsScreenspaceCloudMaskAmount, weight);
 
         }

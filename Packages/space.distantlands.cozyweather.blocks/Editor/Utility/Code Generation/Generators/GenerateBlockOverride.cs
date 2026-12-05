@@ -59,11 +59,14 @@ namespace DistantLands.Cozy.EditorScripts.Generation
                             propertiesBuilder.AppendLine("        /// <summary>");
                             propertiesBuilder.AppendLine($"        /// {property.Tooltip}");
                             propertiesBuilder.AppendLine("        /// </summary>");
-                            propertiesBuilder.AppendLine("        [CozySearchable]");
+                            bool quality = property.VariableUsage.HasFlag(VariableUsage.Quality);
+                            propertiesBuilder.AppendLine(quality ? "        [HideInInspector]" : "        [CozySearchable]");
                             propertiesBuilder.AppendLine($"        [Tooltip(\"{property.Tooltip}\")]");
                             string attr = property.AdditionalAttributeProperties == "" ? "" : $", {property.AdditionalAttributeProperties}";
                             propertiesBuilder.AppendLine($"        [BlockProperty(VarType.{property.TypeValueString}, \"{property.Name}\"{attr})]");
                             propertiesBuilder.AppendLine($"        public Block{propType} {varName} = new Block{propType}(default);");
+
+                            if (quality) continue;
 
                             captureOutput.AppendLine($"            {varName} = new Block{propType}(parameters.{paramRefName});");
                             functionOutput.AppendLine($"            if (!{varName}.disabled)");

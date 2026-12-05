@@ -1,9 +1,10 @@
-//  Distant Lands 2026
+﻿//  Distant Lands 2026
 //  COZY: Stylized Weather 4
 //  All code included in this file is protected under the Unity Asset Store Eula
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
@@ -162,7 +163,7 @@ namespace DistantLands.Cozy.EditorScripts
                 return new(StatusType.Pass, "Renderer feature is active on all configured URP default renderers");
             }, "Fix", () =>
             {
-                if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+                if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset)
                 {
                     Debug.LogError("Auto-Fix Failed: The active render pipeline is not set to URP.");
                     return;
@@ -227,8 +228,163 @@ namespace DistantLands.Cozy.EditorScripts
                 }
                 AssetDatabase.SaveAssets();
             }),
+            new SetupCheck("Create COZY Settings", () =>
+            {
+                if (!CozyPreferences.Exists)
+                {
+                    string[] guids = AssetDatabase.FindAssets("t:CozyPreferences");
+                    if (guids.Length > 0)
+                    {
+                        string existingPath = AssetDatabase.GUIDToAssetPath(guids[0]);
+                        string assetName = System.IO.Path.GetFileNameWithoutExtension(existingPath);
+                        bool inCorrectFolder = existingPath.Contains("/Resources/COZY 4/");
+                        bool hasCorrectName = assetName == "COZY Settings";
+
+                        if (!inCorrectFolder && !hasCorrectName)
+                            return new(StatusType.Fail, $"COZY Settings found at '{existingPath}', but it is named '{assetName}' and is not in a Resources/COZY 4 folder.");
+
+                        if (!inCorrectFolder)
+                            return new(StatusType.Fail, "COZY Settings found in project, but it is in the wrong folder. Ensure that your COZY settings asset is in a Resources/COZY 4 folder.");
+
+                        if (!hasCorrectName)
+                            return new(StatusType.Fail, $"COZY Settings found in Resources/COZY 4, but it is named '{assetName}' instead of 'COZY Settings'.");
+                    }
+
+                    return new(StatusType.Fail, "No COZY Settings found in project.");
+                }
+
+                return new(StatusType.Pass, "COZY Settings created.");
+            }, "Fix", () =>
+            {
+                const string targetFolder = "Assets/Resources/COZY 4";
+                const string targetAssetName = "COZY Settings";
+                string targetPath = $"{targetFolder}/{targetAssetName}.asset";
+
+                EnsureFolderExists(targetFolder);
+
+                string[] existingGuids = AssetDatabase.FindAssets("t:CozyPreferences");
+                string movablePath = null;
+                foreach (string guid in existingGuids)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (path.StartsWith("Assets/") && Path.GetFileNameWithoutExtension(path) != "COZY Default Settings")
+                    {
+                        movablePath = path;
+                        break;
+                    }
+                }
+
+                if (movablePath != null)
+                {
+                    if (movablePath != targetPath)
+                    {
+                        string moveError = AssetDatabase.MoveAsset(movablePath, targetPath);
+                        if (!string.IsNullOrEmpty(moveError))
+                        {
+                            Debug.LogError($"Failed to move/rename COZY Settings to '{targetPath}': {moveError}");
+                            return;
+                        }
+                    }
+                }
+                else
+                {
+                    CozyPreferences defaults = Resources.Load<CozyPreferences>("COZY Default Settings");
+                    if (defaults == null)
+                    {
+                        Debug.LogError("Failed to load 'COZY Default Settings' from Resources.");
+                        return;
+                    }
+
+                    CozyPreferences preferences = Instantiate(defaults);
+                    preferences.name = targetAssetName;
+                    AssetDatabase.CreateAsset(preferences, targetPath);
+
+                    string defaultsPath = AssetDatabase.GetAssetPath(defaults);
+                    if (!string.IsNullOrEmpty(defaultsPath))
+                    {
+                        UnityEngine.Object[] allSubAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(defaultsPath);
+                        foreach (UnityEngine.Object subAsset in allSubAssets)
+                        {
+                            if (subAsset == null || subAsset == defaults)
+                                continue;
+
+                            UnityEngine.Object subAssetCopy = Instantiate(subAsset);
+                            subAssetCopy.name = subAsset.name;
+                            AssetDatabase.AddObjectToAsset(subAssetCopy, preferences);
+                        }
+                    }
+
+                    EditorUtility.SetDirty(preferences);
+                    AssetDatabase.SaveAssets();
+                    AssetDatabase.Refresh();
+
+                }
+
+                CozyPreferences.ResetInstance();
+                if (CozyWeather.Instance)
+                    CozyWeather.Instance.ResetQuality();
+            }),
+            new SetupCheck("Setup COZY Integrations", () =>
+            {
+                if (!Resources.Load<CozyIntegrations>("COZY 4/COZY Integrations"))
+                {
+                    string[] guids = AssetDatabase.FindAssets("t:CozyIntegrations");
+                    if (guids.Length > 0)
+                    {
+                        string existingPath = AssetDatabase.GUIDToAssetPath(guids[0]);
+                        string assetName = Path.GetFileNameWithoutExtension(existingPath);
+                        bool inCorrectFolder = existingPath.Contains("/Resources/COZY 4/");
+                        bool hasCorrectName = assetName == "COZY Integrations";
+
+                        if (!inCorrectFolder)
+                            return new(StatusType.Fail, "COZY Integrations found in project, but it is in the wrong folder. Ensure that your COZY settings asset is in a Resources/COZY 4 folder.");
+
+                        if (!hasCorrectName)
+                            return new(StatusType.Fail, $"COZY Integrations found in Resources/COZY 4, but it is named '{assetName}' instead of                             'COZY Integrations'.");
+                    }
+
+                    return new(StatusType.Fail, "No COZY Integrations found in project.");
+                }
+
+                return new(StatusType.Pass, "COZY Integrations created.");
+            }, "Fix", () =>
+            {
+                const string targetFolder = "Assets/Resources/COZY 4";
+                const string targetAssetName = "COZY Integrations";
+                string targetPath = $"{targetFolder}/{targetAssetName}.asset";
+
+                EnsureFolderExists(targetFolder);
+
+                string[] existingGuids = AssetDatabase.FindAssets("t:CozyIntegrations");
+                string existingIntegrationsPath = existingGuids.Length > 0 ? AssetDatabase.GUIDToAssetPath(existingGuids[0]) : null;
+                if (existingIntegrationsPath != null && existingIntegrationsPath.StartsWith("Assets/"))
+                {
+                    string existingPath = existingIntegrationsPath;
+                    if (existingPath != targetPath)
+                    {
+                        string moveError = AssetDatabase.MoveAsset(existingPath, targetPath);
+                        if (!string.IsNullOrEmpty(moveError))
+                        {
+                            Debug.LogError($"Failed to move/rename COZY Integrations to '{targetPath}': {moveError}");
+                            return;
+                        }
+                    }
+                }
+                else
+                {
+                    CozyIntegrations preferences = CreateInstance<CozyIntegrations>();
+                    AssetDatabase.CreateAsset(preferences, targetPath);
+                }
+
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                CozyIntegrations.ResetInstance();
+                IntegrationValidator.ValidateProjectIntegrations();
+            }),
             new SetupCheck("FX Blocking Renderer", () =>
             {
+                if (!CozyPreferences.Exists)
+                    return new(StatusType.Info, "Cannot check FX Blocking until settings is created.");
                 if (!CozyPreferences.RenderFXBlocking)
                     return new(StatusType.Pass, "FX blocking is disabled");
 
@@ -238,33 +394,79 @@ namespace DistantLands.Cozy.EditorScripts
 
                 var renderers = GetRendererDataList(urpAsset);
                 int index = CozyPreferences.FXBlockingRendererIndex;
-                if (renderers == null || index < 0 || index >= renderers.Length || renderers[index] == null)
-                    return new(StatusType.Warning, "Select a valid lightweight renderer for the FX blocking camera");
-                if (index == GetDefaultRendererIndex(urpAsset) || renderers[index].rendererFeatures.Any(feature => feature != null && feature.isActive))
-                    return new(StatusType.Warning, "FX blocking uses the main renderer or a renderer with active features. Create a lightweight renderer to avoid unnecessary rendering.");
-                return new(StatusType.Pass, $"FX blocking uses {renderers[index].name}");
-            }, "Create Renderer", () =>
+                int defaultIndex = GetDefaultRendererIndex(urpAsset);
+                ScriptableRendererData defaultData = renderers != null && defaultIndex >= 0 && defaultIndex < renderers.Length ? renderers[defaultIndex] : null;
+
+                if (renderers != null && index >= 0 && index < renderers.Length && IsSuitableFXBlockingRenderer(renderers[index], defaultData))
+                    return new(StatusType.Pass, $"FX blocking uses {renderers[index].name}");
+
+                // Not configured correctly. Tell the user what the fix will do.
+                if (FindSuitableRendererSlot(urpAsset) >= 0)
+                    return new(StatusType.Warning, "FX blocking is not assigned to a lightweight renderer. A suitable renderer already exists in the URP asset and will be assigned.");
+                if (FindSuitableRendererAsset(urpAsset) != null)
+                    return new(StatusType.Warning, "FX blocking is not assigned to a lightweight renderer. A suitable renderer exists in the project and will be added to the URP asset.");
+                return new(StatusType.Warning, "FX blocking needs a lightweight renderer (no active features). One will be created.");
+            }, "Fix Renderer", () =>
             {
                 var urpAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 if (urpAsset == null)
                 {
-                    Debug.LogError("[COZY Setup] Cannot create an FX blocking renderer without an active URP asset.");
+                    Debug.LogError("[COZY Setup] Cannot configure an FX blocking renderer without an active URP asset.");
+                    return;
+                }
+                if (!AssetDatabase.IsOpenForEdit(CozyPreferences.Instance))
+                {
+                    Debug.LogError("[COZY Setup] The COZY settings must be editable to configure the FX blocking renderer.");
                     return;
                 }
 
-                var renderers = GetRendererDataList(urpAsset);
-                int defaultIndex = GetDefaultRendererIndex(urpAsset);
-                if (renderers == null || defaultIndex < 0 || defaultIndex >= renderers.Length || !(renderers[defaultIndex] is UniversalRendererData source))
+                // 1) A slot in the URP asset already holds a suitable renderer: just point at it.
+                int existingSlot = FindSuitableRendererSlot(urpAsset);
+                if (existingSlot >= 0)
                 {
-                    Debug.LogError("[COZY Setup] Cannot create an FX blocking renderer: the default Universal Renderer data is missing.");
-                    return;
-                }
-                if (!AssetDatabase.IsOpenForEdit(urpAsset) || !AssetDatabase.IsOpenForEdit(CozyPreferences.Instance))
-                {
-                    Debug.LogError("[COZY Setup] The URP asset and COZY settings must be editable to configure the FX blocking renderer.");
+                    CozyPreferences.FXBlockingRendererIndex = existingSlot;
+                    EditorUtility.SetDirty(CozyPreferences.Instance);
+                    AssetDatabase.SaveAssets();
                     return;
                 }
 
+                // From here on the URP asset itself is modified.
+                if (!AssetDatabase.IsOpenForEdit(urpAsset))
+                {
+                    Debug.LogError("[COZY Setup] The URP asset must be editable to configure the FX blocking renderer.");
+                    return;
+                }
+
+                // 2) Reuse a suitable renderer asset from the project, otherwise 3) create one.
+                var renderer = FindSuitableRendererAsset(urpAsset);
+                if (renderer == null)
+                {
+                    var renderers = GetRendererDataList(urpAsset);
+                    int defaultIndex = GetDefaultRendererIndex(urpAsset);
+                    if (renderers == null || defaultIndex < 0 || defaultIndex >= renderers.Length || !(renderers[defaultIndex] is UniversalRendererData source))
+                    {
+                        Debug.LogError("[COZY Setup] Cannot create an FX blocking renderer: the default Universal Renderer data is missing.");
+                        return;
+                    }
+
+                    renderer = Instantiate(source);
+                    renderer.name = "COZY FX Blocking Renderer";
+                    var rendererSettings = new SerializedObject(renderer);
+                    var features = rendererSettings.FindProperty("m_RendererFeatures");
+                    var featureMap = rendererSettings.FindProperty("m_RendererFeatureMap");
+                    if (features == null || featureMap == null)
+                    {
+                        DestroyImmediate(renderer);
+                        Debug.LogError("[COZY Setup] Cannot clear renderer features from the FX blocking renderer.");
+                        return;
+                    }
+                    features.ClearArray();
+                    featureMap.ClearArray();
+                    rendererSettings.ApplyModifiedPropertiesWithoutUndo();
+                    AssetDatabase.CreateAsset(renderer, AssetDatabase.GenerateUniqueAssetPath("Assets/COZY FX Blocking Renderer.asset"));
+                }
+
+                // Put the renderer into an empty slot if the URP asset has one, otherwise append a new slot.
                 var pipelineSettings = new SerializedObject(urpAsset);
                 var rendererList = pipelineSettings.FindProperty("m_RendererDataList");
                 if (rendererList == null || !rendererList.isArray)
@@ -273,27 +475,24 @@ namespace DistantLands.Cozy.EditorScripts
                     return;
                 }
 
-                var renderer = Instantiate(source);
-                renderer.name = "COZY FX Blocking Renderer";
-                var rendererSettings = new SerializedObject(renderer);
-                var features = rendererSettings.FindProperty("m_RendererFeatures");
-                var featureMap = rendererSettings.FindProperty("m_RendererFeatureMap");
-                if (features == null || featureMap == null)
+                int slot = -1;
+                for (int i = 0; i < rendererList.arraySize; i++)
                 {
-                    DestroyImmediate(renderer);
-                    Debug.LogError("[COZY Setup] Cannot clear renderer features from the FX blocking renderer.");
-                    return;
+                    if (rendererList.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                    {
+                        slot = i;
+                        break;
+                    }
                 }
-                features.ClearArray();
-                featureMap.ClearArray();
-                rendererSettings.ApplyModifiedPropertiesWithoutUndo();
-                AssetDatabase.CreateAsset(renderer, AssetDatabase.GenerateUniqueAssetPath("Assets/COZY FX Blocking Renderer.asset"));
+                if (slot < 0)
+                {
+                    slot = rendererList.arraySize;
+                    rendererList.arraySize++;
+                }
 
-                int index = rendererList.arraySize;
-                rendererList.arraySize++;
-                rendererList.GetArrayElementAtIndex(index).objectReferenceValue = renderer;
+                rendererList.GetArrayElementAtIndex(slot).objectReferenceValue = renderer;
                 pipelineSettings.ApplyModifiedProperties();
-                CozyPreferences.FXBlockingRendererIndex = index;
+                CozyPreferences.FXBlockingRendererIndex = slot;
                 EditorUtility.SetDirty(CozyPreferences.Instance);
                 EditorUtility.SetDirty(urpAsset);
                 AssetDatabase.SaveAssets();
@@ -804,6 +1003,24 @@ namespace DistantLands.Cozy.EditorScripts
             rootVisualElement.schedule.Execute(CreateGUI).ExecuteLater(50);
         }
 
+        private static void EnsureFolderExists(string assetPath)
+        {
+            if (AssetDatabase.IsValidFolder(assetPath))
+                return;
+
+            string[] parts = assetPath.Split('/');
+            string currentPath = parts[0];
+
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string nextPath = $"{currentPath}/{parts[i]}";
+                if (!AssetDatabase.IsValidFolder(nextPath))
+                    AssetDatabase.CreateFolder(currentPath, parts[i]);
+
+                currentPath = nextPath;
+            }
+        }
+
         private static void RunAllFixes()
         {
             var checks = GetSetupChecks();
@@ -882,6 +1099,53 @@ namespace DistantLands.Cozy.EditorScripts
 
             return true;
         }
+
+        // A renderer is "suitable" for FX blocking if it is a Universal Renderer, is not the
+        // main/default renderer, and has no active renderer features.
+        static bool IsSuitableFXBlockingRenderer(ScriptableRendererData data, ScriptableRendererData defaultData)
+        {
+            if (data == null || !(data is UniversalRendererData)) return false;
+            if (ReferenceEquals(data, defaultData)) return false;
+            return !data.rendererFeatures.Any(feature => feature != null && feature.isActive);
+        }
+
+        // Finds a slot in the URP asset's renderer list that already holds a suitable renderer.
+        static int FindSuitableRendererSlot(UniversalRenderPipelineAsset urpAsset)
+        {
+            var renderers = GetRendererDataList(urpAsset);
+            if (renderers == null) return -1;
+
+            int defaultIndex = GetDefaultRendererIndex(urpAsset);
+            ScriptableRendererData defaultData = defaultIndex >= 0 && defaultIndex < renderers.Length ? renderers[defaultIndex] : null;
+
+            int fallback = -1;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (i == defaultIndex || !IsSuitableFXBlockingRenderer(renderers[i], defaultData)) continue;
+                if (renderers[i].name.Contains("FX Blocking")) return i; // best match
+                if (fallback < 0) fallback = i;
+            }
+            return fallback;
+        }
+
+        static ScriptableRendererData FindSuitableRendererAsset(UniversalRenderPipelineAsset urpAsset)
+        {
+            var renderers = GetRendererDataList(urpAsset);
+            int defaultIndex = GetDefaultRendererIndex(urpAsset);
+            ScriptableRendererData defaultData = renderers != null && defaultIndex >= 0 && defaultIndex < renderers.Length ? renderers[defaultIndex] : null;
+
+            ScriptableRendererData fallback = null;
+            foreach (var guid in AssetDatabase.FindAssets("t:UniversalRendererData"))
+            {
+                var candidate = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!IsSuitableFXBlockingRenderer(candidate, defaultData)) continue;
+                if (renderers != null && renderers.Contains(candidate)) continue;
+                if (candidate.name.Contains("FX Blocking")) return candidate;
+                fallback ??= candidate;
+            }
+            return fallback;
+        }
+
 
         private static int GetDefaultRendererIndex(UniversalRenderPipelineAsset asset)
         {

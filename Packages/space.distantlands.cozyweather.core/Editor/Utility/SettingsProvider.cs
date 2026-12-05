@@ -24,8 +24,25 @@ namespace DistantLands.Cozy.EditorScripts
             return field;
         }
 
+        // Shows a setup prompt instead of the settings UI when the backing asset has not been created yet.
+        private static bool ShowMissingAssetNotice(VisualElement rootElement, bool assetExists, string assetName)
+        {
+            if (assetExists) return false;
+
+            var container = new VisualElement();
+            container.style.paddingLeft = container.style.paddingTop = 12;
+            container.Add(new Label($"The '{assetName}' asset has not been created in this project yet."));
+            var button = new Button(() => EditorApplication.ExecuteMenuItem("Tools/COZY: Weather 4/Project Setup")) { text = "Open Project Setup" };
+            button.style.alignSelf = Align.FlexStart;
+            container.Add(button);
+            rootElement.Add(container);
+            return true;
+        }
+
         public static System.Action<string, VisualElement> RuntimePreferencesProvider(string searchContext, VisualElement rootElement)
         {
+            if (ShowMissingAssetNotice(rootElement, CozyPreferences.Exists, "COZY Settings"))
+                return null;
             var settings = CozyPreferences.GetSerializedSettings();
 
             VisualTreeAsset asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -198,6 +215,7 @@ namespace DistantLands.Cozy.EditorScripts
                 label = "Editor",
                 activateHandler = (searchContext, rootElement) =>
                 {
+                    if (ShowMissingAssetNotice(rootElement, CozyPreferences.Exists, "COZY Settings")) return;
                     var settings = CozyPreferences.GetSerializedSettings();
 
                     VisualTreeAsset asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -213,6 +231,7 @@ namespace DistantLands.Cozy.EditorScripts
                     scroll.Add(display);
 
                     scroll.Add(NewPropertyField(settings, "updateInEditMode"));
+                    scroll.Add(NewPropertyField(settings, "previewFXInEditor"));
                     scroll.Add(NewPropertyField(settings, "dontDestroyWeatherOnLoad"));
                     scroll.Add(NewPropertyField(settings, "fog"));
                     scroll.Add(NewPropertyField(settings, "followCamera"));
@@ -307,6 +326,7 @@ namespace DistantLands.Cozy.EditorScripts
                 label = "Features",
                 activateHandler = (searchContext, rootElement) =>
                 {
+                    if (ShowMissingAssetNotice(rootElement, CozyPreferences.Exists, "COZY Settings")) return;
                     var settings = CozyPreferences.GetSerializedSettings();
 
                     VisualTreeAsset asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -316,12 +336,12 @@ namespace DistantLands.Cozy.EditorScripts
                     rootElement.Bind(settings);
 
                     TabView tabView = rootElement.Q<TabView>();
+                    bool rebuildingTabs = false;
 
                     RegenerateStyleSelector();
-                    tabView.selectedTabIndex = System.Array.IndexOf(CozyPreferences.Styles, CozyPreferences.CurrentStyle);
                     tabView.activeTabChanged += (oldTab, newTab) =>
                     {
-                        if (newTab == null)
+                        if (rebuildingTabs || newTab == null)
                             return;
 
                         CozyPreferences.SelectStyle(tabView.selectedTabIndex);
@@ -333,6 +353,7 @@ namespace DistantLands.Cozy.EditorScripts
 
                     void RegenerateStyleSelector()
                     {
+                        rebuildingTabs = true;
                         tabView.Clear();
 
                         for (int i = 0; i < CozyPreferences.Styles.Length; i++)
@@ -351,10 +372,12 @@ namespace DistantLands.Cozy.EditorScripts
 
                             Button button = new Button();
                             button.text = "Delete";
+                            button.SetEnabled(CozyPreferences.Styles.Length > 1);
                             button.RegisterCallback<ClickEvent>(evt =>
                             {
                                 var parent = CozyPreferences.Instance;
                                 settings.Update();
+                                int selectedIndex = System.Array.IndexOf(CozyPreferences.Styles, CozyPreferences.CurrentStyle);
 
                                 // Get the object to remove
                                 var elementProp = settings.FindProperty("styles").GetArrayElementAtIndex(index);
@@ -362,6 +385,9 @@ namespace DistantLands.Cozy.EditorScripts
 
                                 // Remove from the serialized array first
                                 settings.FindProperty("styles").DeleteArrayElementAtIndex(index);
+                                if (index < selectedIndex)
+                                    selectedIndex--;
+                                settings.FindProperty("styleSelection").intValue = Mathf.Clamp(selectedIndex, 0, settings.FindProperty("styles").arraySize - 1);
                                 settings.ApplyModifiedProperties();
 
                                 // If it was a sub-asset, delete it from the parent asset
@@ -374,11 +400,16 @@ namespace DistantLands.Cozy.EditorScripts
 
                                 EditorUtility.SetDirty(parent);
                                 RegenerateStyleSelector();
+                                if (CozyWeather.Instance != null)
+                                    CozyWeather.Instance.ResetQuality();
                             });
                             tab.Add(button);
 
                             tabView.Add(tab);
                         }
+                        if (CozyPreferences.Styles.Length > 0)
+                            tabView.selectedTabIndex = System.Array.IndexOf(CozyPreferences.Styles, CozyPreferences.CurrentStyle);
+                        rebuildingTabs = false;
                     }
 
                     VisualElement button = rootElement.Query<VisualElement>("addButton");
@@ -418,6 +449,7 @@ namespace DistantLands.Cozy.EditorScripts
 
                 activateHandler = (searchContext, rootElement) =>
                 {
+                    if (ShowMissingAssetNotice(rootElement, CozyIntegrations.Exists, "COZY Integrations")) return;
                     var settings = CozyIntegrations.GetSerializedSettings();
 
                     VisualTreeAsset asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(

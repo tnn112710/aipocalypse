@@ -4,6 +4,7 @@
 
 using UnityEngine;
 using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine.UIElements;
 
 namespace DistantLands.Cozy.EditorScripts
@@ -70,7 +71,7 @@ namespace DistantLands.Cozy.EditorScripts
             DrawLayerHeader(serializedObject.FindProperty("useFog"), "Fog", ("Gradient", "Set the gradient color of the stylized fog.", PerformanceOverhead.Lightweight), ("SunLightFlare", "Adds a flare around the sun.", PerformanceOverhead.Lightweight), ("MoonLightFlare", "Adds a flare around the moon.", PerformanceOverhead.Lightweight), ("Volumetric", "Adds volumetric raymarching to the fog.", PerformanceOverhead.Heavy), ("TwoTone", "Splits the fog into two colors based on the sun direction.", PerformanceOverhead.Lightweight), ("Height", "Adds height fog to your world.", PerformanceOverhead.Normal), ("Base", "Control the base variables of the fog.", PerformanceOverhead.Lightweight));
             #endregion
             #region Clouds
-            DrawLayerHeader(serializedObject.FindProperty("useClouds"), "Clouds", ("Volumetric", "Adds volumetric support to the clouds", PerformanceOverhead.Heavy), ("VolumetricHighlights", "Adds raymarched lighting to the clouds. Requires volumetric clouds", PerformanceOverhead.Heavy), ("VolumetricSelfShadowing", "Adds raymarched self-shadowing to the clouds. Requires volumetric clouds", PerformanceOverhead.Heavy), ("Cumulonimbus", "Massive dark storm clouds that form on the horizon. Requires volumetric clouds", PerformanceOverhead.Heavy), ("Cumulus", "Draws a 2D cloud layer based on the properties of cumulus clouds", PerformanceOverhead.Normal), ("Altocumulus", "Draws a 2D cloud layer based on the properties of altocumulus clouds", PerformanceOverhead.Lightweight), ("Cirrus", "Draws a 2D cloud layer based on the properties of cirrus clouds", PerformanceOverhead.Lightweight), ("Contrails", "Add 2D contrails to your skybox", PerformanceOverhead.Lightweight));
+            DrawLayerHeader(serializedObject.FindProperty("useClouds"), "Clouds", ("Volumetric", "Adds volumetric support to the clouds", PerformanceOverhead.Heavy), ("VolumetricHighlights", "Adds raymarched lighting to the clouds. Requires volumetric clouds", PerformanceOverhead.Heavy), ("VolumetricSelfShadowing", "Adds raymarched self-shadowing to the clouds. Requires volumetric clouds", PerformanceOverhead.Heavy), ("Volumetric3DPlacement", "Uses a more expensive 3D noise for cloud sampling for better shapes. Requires volumetric clouds", PerformanceOverhead.Normal), ("VolumetricPointLights", "Adds point lighting to the clouds. Use the Cloud Light component.", PerformanceOverhead.Heavy), ("VolumetricVolumes", "Adds individual volumes to the clouds. Use the Cloud Volume component.", PerformanceOverhead.Heavy), ("Cumulonimbus", "Massive dark storm clouds that form on the horizon. Requires volumetric clouds", PerformanceOverhead.Normal), ("Cumulus", "Draws a 2D cloud layer based on the properties of cumulus clouds", PerformanceOverhead.Normal), ("Altocumulus", "Draws a 2D cloud layer based on the properties of altocumulus clouds", PerformanceOverhead.Lightweight), ("Cirrus", "Draws a 2D cloud layer based on the properties of cirrus clouds", PerformanceOverhead.Lightweight), ("Contrails", "Add 2D contrails to your skybox", PerformanceOverhead.Lightweight));
             #endregion
             #region Sunshafts
             DrawLayerHeader(serializedObject.FindProperty("useSunshafts"), "Sunshafts", ("Screenspace", "Adds a sunshafts post effect to your world.", PerformanceOverhead.Normal));
@@ -86,9 +87,9 @@ namespace DistantLands.Cozy.EditorScripts
             if (CozyWeather.Instance != null)
                 CozyWeather.Instance.ResetQuality();
 
-            if (CozyWeather.Instance.GetModule(out CozyAtmosphereModule module))
+            if (CozyWeather.Instance != null && CozyWeather.Instance.GetModule(out CozyAtmosphereModule module))
                 module.UpdateModel();
-                
+
             CozyWeatherEditor.RedrawAllUI();
         }
 
@@ -149,6 +150,7 @@ namespace DistantLands.Cozy.EditorScripts
         public VisualElement FeatureToggle(string resourceName, SerializedProperty property, string featureName, string featureDescription, PerformanceOverhead overhead)
         {
 
+            VisualElement feature = new();
             VisualElement container = new();
             container.AddToClassList("styleToggle");
             container.AddToClassList(overhead.ToString());
@@ -157,20 +159,6 @@ namespace DistantLands.Cozy.EditorScripts
             {
                 container.AddToClassList("active");
             }
-
-            container.RegisterCallback<ClickEvent>(evt =>
-            {
-                property.boolValue = !property.boolValue;
-                if (property.boolValue)
-                {
-                    container.AddToClassList("active");
-                }
-                else
-                    container.RemoveFromClassList("active");
-                serializedObject.ApplyModifiedProperties();
-                serializedObject.Update();
-                PushToInstance();
-            });
 
             VisualElement checkmark = new VisualElement();
             checkmark.name = "checkmark";
@@ -201,7 +189,51 @@ namespace DistantLands.Cozy.EditorScripts
             container.Add(icon);
             container.Add(textContainer);
 
-            return container;
+            feature.Add(container);
+            VisualElement foldout = new VisualElement();
+            SerializedProperty quality = serializedObject.FindProperty($"quality{resourceName}");
+            if (quality != null)
+            {
+                foldout.AddToClassList("section-bg");
+                foldout.style.display = property.boolValue ? DisplayStyle.Flex : DisplayStyle.None;
+                foldout.style.marginLeft = 20;
+                SerializedProperty child = quality.Copy();
+                SerializedProperty end = child.GetEndProperty();
+                if (child.NextVisible(true))
+                {
+                    while (!SerializedProperty.EqualContents(child, end))
+                    {
+                        PropertyField field = new PropertyField(child.Copy());
+                        field.BindProperty(child);
+                        foldout.Add(field);
+                        if (!child.NextVisible(false)) break;
+                    }
+                }
+                foldout.RegisterCallback<SerializedPropertyChangeEvent>(evt => EditorApplication.QueuePlayerLoopUpdate());
+                feature.Add(foldout);
+            }
+
+
+            container.RegisterCallback<ClickEvent>(evt =>
+            {
+                property.boolValue = !property.boolValue;
+                if (property.boolValue)
+                {
+                    container.AddToClassList("active");
+                }
+                else
+                {
+                    container.RemoveFromClassList("active");
+                }
+
+                foldout.style.display = property.boolValue ? DisplayStyle.Flex : DisplayStyle.None;
+                serializedObject.ApplyModifiedProperties();
+                serializedObject.Update();
+                PushToInstance();
+            });
+
+
+            return feature;
 
         }
 

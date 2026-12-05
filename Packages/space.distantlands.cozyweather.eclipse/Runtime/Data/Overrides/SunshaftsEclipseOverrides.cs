@@ -19,6 +19,7 @@ namespace DistantLands.Cozy.Eclipse
         [Tooltip("Blurs the sunshafts to sets the length")]
         [EclipseProperty(VarType.Float, "Length", minFloat = 0, maxFloat = 1)]
         public EclipseFloatValue length = new EclipseFloatValue(default);
+        [HideInInspector]
         [Tooltip("Set the step count")]
         [EclipseProperty(VarType.Float, "Steps")]
         public EclipseFloatValue steps = new EclipseFloatValue(default);
@@ -30,7 +31,6 @@ namespace DistantLands.Cozy.Eclipse
             color = new EclipseColorValue(parameters.sunshaftsScreenspaceColor);
             intensity = new EclipseFloatValue(parameters.sunshaftsScreenspaceIntensity);
             length = new EclipseFloatValue(parameters.sunshaftsScreenspaceLength);
-            steps = new EclipseFloatValue(parameters.sunshaftsScreenspaceSteps);
             cloudMaskAmount = new EclipseFloatValue(parameters.sunshaftsScreenspaceCloudMaskAmount);
             return true;
         }
@@ -43,8 +43,6 @@ namespace DistantLands.Cozy.Eclipse
                 parameters.sunshaftsScreenspaceIntensity.Lerp(intensity.value, weight);
             if (!length.disabled)
                 parameters.sunshaftsScreenspaceLength.Lerp(length.value, weight);
-            if (!steps.disabled)
-                parameters.sunshaftsScreenspaceSteps.Lerp(steps.value, weight);
             if (!cloudMaskAmount.disabled)
                 parameters.sunshaftsScreenspaceCloudMaskAmount.Lerp(cloudMaskAmount.value, weight);
         }

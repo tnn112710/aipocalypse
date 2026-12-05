@@ -7,6 +7,9 @@ using System;
 using UnityEngine.Rendering;
 using System.Collections.Generic;
 using UnityEngine.Rendering.Universal;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace DistantLands.Cozy
 {
@@ -83,7 +86,7 @@ namespace DistantLands.Cozy
         /// Compensates cloud sampling for the displacement applied to world objects and the camera.
         /// Call once after moving them; only X and Z are supported.
         /// </summary>
-        public void ShiftWorld(Vector3 deltaXZ)
+        private void ShiftWorld(Vector3 deltaXZ)
         {
             cloudWorldOffset.x -= deltaXZ.x;
             cloudWorldOffset.z -= deltaXZ.z;
@@ -103,7 +106,7 @@ namespace DistantLands.Cozy
         [AtmosphereOverridesList]
         public List<AtmosphereOverride> overrides = new List<AtmosphereOverride>();
 
-        [SerializeField]
+        [NonSerialized]
         private AtmosphereModel model;
         public AtmosphereModel ResolvedModel => model;
         public ComputeShader shadowShader;
@@ -138,6 +141,8 @@ namespace DistantLands.Cozy
         {
             base.InitializeModule();
             UpdateModel();
+            CozyMaterialProvider.KeywordsChanged -= UpdateModel;
+            CozyMaterialProvider.KeywordsChanged += UpdateModel;
 
             if (IsBiomeModule) return;
             parameters = new AtmosphereParameters();
@@ -147,7 +152,23 @@ namespace DistantLands.Cozy
             SetupReferences();
 
             FlareOcclusion.TargetCamera = WeatherSphere.CozyCamera;
+#if UNITY_EDITOR
+            SceneView.duringSceneGui -= UpdateFlareOcclusionFromSceneView;
+            SceneView.duringSceneGui += UpdateFlareOcclusionFromSceneView;
+#endif
+
+            CozyWeather.OnWorldShift += ShiftWorld;
         }
+
+#if UNITY_EDITOR
+        private void UpdateFlareOcclusionFromSceneView(SceneView sceneView)
+        {
+            if (!Application.isPlaying && Event.current.type == EventType.Repaint &&
+                CozyPreferences.HandleSceneLighting && CozyPreferences.CurrentStyle.UseLightingLensFlareOcclusion &&
+                (EditorWindow.focusedWindow == sceneView || FlareOcclusion.TargetCamera == sceneView.camera))
+                EditorApplication.QueuePlayerLoopUpdate();
+        }
+#endif
 
         private void OnValidate()
         {
@@ -223,6 +244,7 @@ namespace DistantLands.Cozy
             ExecuteRunBeforeBiomes();
             ApplyBiomes();
             ExecuteRunAfterBiomes();
+            CozyPreferences.CurrentStyle.ApplyQuality(parameters);
 
             if (shaderVariablesNeedReset)
             {
@@ -285,7 +307,7 @@ namespace DistantLands.Cozy
                     Shader.SetGlobalTexture(CozyShaderIDs.skyStarsCubemap, parameters.skyStarsCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyStarsCubemap.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.skyStarsIntensity, parameters.skyStarsIntensity.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.skyStarsRotationOffset, parameters.skyStarsRotationOffset.value);
-
+                    
                     Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleAmount, parameters.skyStarsTwinkleAmount.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleSpeed, parameters.skyStarsTwinkleSpeed.value);
                     Shader.SetGlobalTexture(CozyShaderIDs.skyStarsTwinkleNoise, parameters.skyStarsTwinkleNoise == null ? CozyUtilities.BlackCubemap : parameters.skyStarsTwinkleNoise.value);
@@ -356,9 +378,9 @@ namespace DistantLands.Cozy
                 // MoonDisk
                 if (CozyPreferences.CurrentStyle.UseSkyMoonDisk)
                 {
-
-
-
+                    
+                    
+                    
                     Shader.SetGlobalColor(CozyShaderIDs.skyMoonDiskColor, parameters.skyMoonDiskColor.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskSize, parameters.skyMoonDiskSize.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskRotation, parameters.skyMoonDiskRotation.value);
@@ -468,11 +490,12 @@ namespace DistantLands.Cozy
                     Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricMainTexture, parameters.cloudsVolumetricMainTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricMainTexture.value);
                     Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricNoiseTexture, parameters.cloudsVolumetricNoiseTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricNoiseTexture.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHeight, parameters.cloudsVolumetricHeight.value);
+                    Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricCohesion, parameters.cloudsVolumetricCohesion.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDarkeningIntensity, parameters.cloudsVolumetricDarkeningIntensity.value);
                     Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricLitColor, parameters.cloudsVolumetricLitColor.value);
                     Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricShadeColor, parameters.cloudsVolumetricShadeColor.value);
-                    Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementScale1, parameters.cloudsVolumetricPlacementScale1.value);
-                    Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementScale2, parameters.cloudsVolumetricPlacementScale2.value);
+                    Shader.SetGlobalVector(CozyShaderIDs.cloudsVolumetricPlacementScale1, parameters.cloudsVolumetricPlacementScale1.value);
+                    Shader.SetGlobalVector(CozyShaderIDs.cloudsVolumetricPlacementScale2, parameters.cloudsVolumetricPlacementScale2.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDensity, parameters.cloudsVolumetricDensity.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseScale, parameters.cloudsVolumetricNoiseScale.value);
                     Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseAmount, parameters.cloudsVolumetricNoiseAmount.value);
@@ -563,7 +586,7 @@ namespace DistantLands.Cozy
             }
             #endregion
 
-            // END GENERATED VARIABLE RESET
+// END GENERATED VARIABLE RESET
         }
 
         private void PassShaderVariables()
@@ -574,15 +597,15 @@ namespace DistantLands.Cozy
             #region Lighting
             if (currentStyle.UseLighting)
             {
-                // SunCloudShadows
-                if (currentStyle.UseLightingSunCloudShadows)
-                {
-                    if (parameters.lightingSunCloudShadowsResolution.value != lastFrameParameters.lightingSunCloudShadowsResolution.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsResolution, parameters.lightingSunCloudShadowsResolution.value);
-                    if (parameters.lightingSunCloudShadowsSize.value != lastFrameParameters.lightingSunCloudShadowsSize.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsSize, parameters.lightingSunCloudShadowsSize.value);
-                    if (parameters.lightingSunCloudShadowsSteps.value != lastFrameParameters.lightingSunCloudShadowsSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsSteps, parameters.lightingSunCloudShadowsSteps.value);
-                    if (parameters.lightingSunCloudShadowsBlurRadius.value != lastFrameParameters.lightingSunCloudShadowsBlurRadius.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsBlurRadius, parameters.lightingSunCloudShadowsBlurRadius.value);
-                    if (parameters.lightingSunCloudShadowsIntensity.value != lastFrameParameters.lightingSunCloudShadowsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsIntensity, parameters.lightingSunCloudShadowsIntensity.value);
-                }
+            // SunCloudShadows
+            if (currentStyle.UseLightingSunCloudShadows)
+            {
+            if (parameters.lightingSunCloudShadowsResolution.value != lastFrameParameters.lightingSunCloudShadowsResolution.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsResolution, parameters.lightingSunCloudShadowsResolution.value);
+            if (parameters.lightingSunCloudShadowsSize.value != lastFrameParameters.lightingSunCloudShadowsSize.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsSize, parameters.lightingSunCloudShadowsSize.value);
+            if (parameters.lightingSunCloudShadowsSteps.value != lastFrameParameters.lightingSunCloudShadowsSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsSteps, parameters.lightingSunCloudShadowsSteps.value);
+            if (parameters.lightingSunCloudShadowsBlurRadius.value != lastFrameParameters.lightingSunCloudShadowsBlurRadius.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsBlurRadius, parameters.lightingSunCloudShadowsBlurRadius.value);
+            if (parameters.lightingSunCloudShadowsIntensity.value != lastFrameParameters.lightingSunCloudShadowsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.lightingSunCloudShadowsIntensity, parameters.lightingSunCloudShadowsIntensity.value);
+            }
 
             }
             #endregion
@@ -590,115 +613,115 @@ namespace DistantLands.Cozy
             #region Sky
             if (currentStyle.UseSky)
             {
-                // Gradient
-                if (currentStyle.UseSkyGradient)
-                {
-                    if (parameters.skyGradientZenithColor.value != lastFrameParameters.skyGradientZenithColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientZenithColor, parameters.skyGradientZenithColor.value);
-                    if (parameters.skyGradientHorizonColor.value != lastFrameParameters.skyGradientHorizonColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientHorizonColor, parameters.skyGradientHorizonColor.value);
-                    if (parameters.skyGradientGroundColor.value != lastFrameParameters.skyGradientGroundColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientGroundColor, parameters.skyGradientGroundColor.value);
-                    if (parameters.skyGradientZenithExponent.value != lastFrameParameters.skyGradientZenithExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientZenithExponent, parameters.skyGradientZenithExponent.value);
-                    if (parameters.skyGradientGroundExponent.value != lastFrameParameters.skyGradientGroundExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientGroundExponent, parameters.skyGradientGroundExponent.value);
-                    if (parameters.skyGradientOffset.value != lastFrameParameters.skyGradientOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientOffset, parameters.skyGradientOffset.value);
-                }
+            // Gradient
+            if (currentStyle.UseSkyGradient)
+            {
+            if (parameters.skyGradientZenithColor.value != lastFrameParameters.skyGradientZenithColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientZenithColor, parameters.skyGradientZenithColor.value);
+            if (parameters.skyGradientHorizonColor.value != lastFrameParameters.skyGradientHorizonColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientHorizonColor, parameters.skyGradientHorizonColor.value);
+            if (parameters.skyGradientGroundColor.value != lastFrameParameters.skyGradientGroundColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGradientGroundColor, parameters.skyGradientGroundColor.value);
+            if (parameters.skyGradientZenithExponent.value != lastFrameParameters.skyGradientZenithExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientZenithExponent, parameters.skyGradientZenithExponent.value);
+            if (parameters.skyGradientGroundExponent.value != lastFrameParameters.skyGradientGroundExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientGroundExponent, parameters.skyGradientGroundExponent.value);
+            if (parameters.skyGradientOffset.value != lastFrameParameters.skyGradientOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGradientOffset, parameters.skyGradientOffset.value);
+            }
 
-                // TwoTone
-                if (currentStyle.UseSkyTwoTone)
-                {
-                    if (parameters.skyTwoToneSunSideColor.value != lastFrameParameters.skyTwoToneSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyTwoToneSunSideColor, parameters.skyTwoToneSunSideColor.value);
-                    if (parameters.skyTwoToneAntiSunSideColor.value != lastFrameParameters.skyTwoToneAntiSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyTwoToneAntiSunSideColor, parameters.skyTwoToneAntiSunSideColor.value);
-                    if (parameters.skyTwoToneOffset.value != lastFrameParameters.skyTwoToneOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyTwoToneOffset, parameters.skyTwoToneOffset.value);
-                    if (parameters.skyTwoToneExponent.value != lastFrameParameters.skyTwoToneExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyTwoToneExponent, parameters.skyTwoToneExponent.value);
-                }
+            // TwoTone
+            if (currentStyle.UseSkyTwoTone)
+            {
+            if (parameters.skyTwoToneSunSideColor.value != lastFrameParameters.skyTwoToneSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyTwoToneSunSideColor, parameters.skyTwoToneSunSideColor.value);
+            if (parameters.skyTwoToneAntiSunSideColor.value != lastFrameParameters.skyTwoToneAntiSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyTwoToneAntiSunSideColor, parameters.skyTwoToneAntiSunSideColor.value);
+            if (parameters.skyTwoToneOffset.value != lastFrameParameters.skyTwoToneOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyTwoToneOffset, parameters.skyTwoToneOffset.value);
+            if (parameters.skyTwoToneExponent.value != lastFrameParameters.skyTwoToneExponent.value) Shader.SetGlobalFloat(CozyShaderIDs.skyTwoToneExponent, parameters.skyTwoToneExponent.value);
+            }
 
-                // Stars
-                if (currentStyle.UseSkyStars)
-                {
-                    if (parameters.skyStarsColor.value != lastFrameParameters.skyStarsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyStarsColor, parameters.skyStarsColor.value);
-                    if (parameters.skyStarsCubemap.value != lastFrameParameters.skyStarsCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyStarsCubemap, parameters.skyStarsCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyStarsCubemap.value);
-                    if (parameters.skyStarsIntensity.value != lastFrameParameters.skyStarsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsIntensity, parameters.skyStarsIntensity.value);
-                    if (parameters.skyStarsRotationOffset.value != lastFrameParameters.skyStarsRotationOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsRotationOffset, parameters.skyStarsRotationOffset.value);
-                    if (parameters.skyStarsTwinkleAmount.value != lastFrameParameters.skyStarsTwinkleAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleAmount, parameters.skyStarsTwinkleAmount.value);
-                    if (parameters.skyStarsTwinkleSpeed.value != lastFrameParameters.skyStarsTwinkleSpeed.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleSpeed, parameters.skyStarsTwinkleSpeed.value);
-                    if (parameters.skyStarsTwinkleNoise.value != lastFrameParameters.skyStarsTwinkleNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.skyStarsTwinkleNoise, parameters.skyStarsTwinkleNoise == null ? CozyUtilities.BlackCubemap : parameters.skyStarsTwinkleNoise.value);
-                }
+            // Stars
+            if (currentStyle.UseSkyStars)
+            {
+            if (parameters.skyStarsColor.value != lastFrameParameters.skyStarsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyStarsColor, parameters.skyStarsColor.value);
+            if (parameters.skyStarsCubemap.value != lastFrameParameters.skyStarsCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyStarsCubemap, parameters.skyStarsCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyStarsCubemap.value);
+            if (parameters.skyStarsIntensity.value != lastFrameParameters.skyStarsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsIntensity, parameters.skyStarsIntensity.value);
+            if (parameters.skyStarsRotationOffset.value != lastFrameParameters.skyStarsRotationOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsRotationOffset, parameters.skyStarsRotationOffset.value);
+            if (parameters.skyStarsTwinkleAmount.value != lastFrameParameters.skyStarsTwinkleAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleAmount, parameters.skyStarsTwinkleAmount.value);
+            if (parameters.skyStarsTwinkleSpeed.value != lastFrameParameters.skyStarsTwinkleSpeed.value) Shader.SetGlobalFloat(CozyShaderIDs.skyStarsTwinkleSpeed, parameters.skyStarsTwinkleSpeed.value);
+            if (parameters.skyStarsTwinkleNoise.value != lastFrameParameters.skyStarsTwinkleNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.skyStarsTwinkleNoise, parameters.skyStarsTwinkleNoise == null ? CozyUtilities.BlackCubemap : parameters.skyStarsTwinkleNoise.value);
+            }
 
-                // Constellations
-                if (currentStyle.UseSkyConstellations)
-                {
-                    if (parameters.skyConstellationsColor.value != lastFrameParameters.skyConstellationsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyConstellationsColor, parameters.skyConstellationsColor.value);
-                    if (parameters.skyConstellationsCubemap.value != lastFrameParameters.skyConstellationsCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyConstellationsCubemap, parameters.skyConstellationsCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyConstellationsCubemap.value);
-                    if (parameters.skyConstellationsIntensity.value != lastFrameParameters.skyConstellationsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsIntensity, parameters.skyConstellationsIntensity.value);
-                    if (parameters.skyConstellationsShimmerAmount.value != lastFrameParameters.skyConstellationsShimmerAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsShimmerAmount, parameters.skyConstellationsShimmerAmount.value);
-                    if (parameters.skyConstellationsShimmerSpeed.value != lastFrameParameters.skyConstellationsShimmerSpeed.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsShimmerSpeed, parameters.skyConstellationsShimmerSpeed.value);
-                }
+            // Constellations
+            if (currentStyle.UseSkyConstellations)
+            {
+            if (parameters.skyConstellationsColor.value != lastFrameParameters.skyConstellationsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyConstellationsColor, parameters.skyConstellationsColor.value);
+            if (parameters.skyConstellationsCubemap.value != lastFrameParameters.skyConstellationsCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyConstellationsCubemap, parameters.skyConstellationsCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyConstellationsCubemap.value);
+            if (parameters.skyConstellationsIntensity.value != lastFrameParameters.skyConstellationsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsIntensity, parameters.skyConstellationsIntensity.value);
+            if (parameters.skyConstellationsShimmerAmount.value != lastFrameParameters.skyConstellationsShimmerAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsShimmerAmount, parameters.skyConstellationsShimmerAmount.value);
+            if (parameters.skyConstellationsShimmerSpeed.value != lastFrameParameters.skyConstellationsShimmerSpeed.value) Shader.SetGlobalFloat(CozyShaderIDs.skyConstellationsShimmerSpeed, parameters.skyConstellationsShimmerSpeed.value);
+            }
 
-                // Galaxy
-                if (currentStyle.UseSkyGalaxy)
-                {
-                    if (parameters.skyGalaxyPrimaryColor.value != lastFrameParameters.skyGalaxyPrimaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxyPrimaryColor, parameters.skyGalaxyPrimaryColor.value);
-                    if (parameters.skyGalaxySecondaryColor.value != lastFrameParameters.skyGalaxySecondaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxySecondaryColor, parameters.skyGalaxySecondaryColor.value);
-                    if (parameters.skyGalaxyTertiaryColor.value != lastFrameParameters.skyGalaxyTertiaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxyTertiaryColor, parameters.skyGalaxyTertiaryColor.value);
-                    if (parameters.skyGalaxyIntensity.value != lastFrameParameters.skyGalaxyIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGalaxyIntensity, parameters.skyGalaxyIntensity.value);
-                    if (parameters.skyGalaxyCubemap.value != lastFrameParameters.skyGalaxyCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyGalaxyCubemap, parameters.skyGalaxyCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyGalaxyCubemap.value);
-                }
+            // Galaxy
+            if (currentStyle.UseSkyGalaxy)
+            {
+            if (parameters.skyGalaxyPrimaryColor.value != lastFrameParameters.skyGalaxyPrimaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxyPrimaryColor, parameters.skyGalaxyPrimaryColor.value);
+            if (parameters.skyGalaxySecondaryColor.value != lastFrameParameters.skyGalaxySecondaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxySecondaryColor, parameters.skyGalaxySecondaryColor.value);
+            if (parameters.skyGalaxyTertiaryColor.value != lastFrameParameters.skyGalaxyTertiaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyGalaxyTertiaryColor, parameters.skyGalaxyTertiaryColor.value);
+            if (parameters.skyGalaxyIntensity.value != lastFrameParameters.skyGalaxyIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyGalaxyIntensity, parameters.skyGalaxyIntensity.value);
+            if (parameters.skyGalaxyCubemap.value != lastFrameParameters.skyGalaxyCubemap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyGalaxyCubemap, parameters.skyGalaxyCubemap == null ? CozyUtilities.BlackCubemap : parameters.skyGalaxyCubemap.value);
+            }
 
-                // Rainbow
-                if (currentStyle.UseSkyRainbow)
-                {
-                    if (parameters.skyRainbowPlacement.value != lastFrameParameters.skyRainbowPlacement.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowPlacement, parameters.skyRainbowPlacement.value);
-                    if (parameters.skyRainbowTexture.value != lastFrameParameters.skyRainbowTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyRainbowTexture, parameters.skyRainbowTexture == null ? Texture2D.blackTexture : parameters.skyRainbowTexture.value);
-                    if (parameters.skyRainbowWidth.value != lastFrameParameters.skyRainbowWidth.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowWidth, parameters.skyRainbowWidth.value);
-                    if (parameters.skyRainbowIntensity.value != lastFrameParameters.skyRainbowIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowIntensity, parameters.skyRainbowIntensity.value);
-                }
+            // Rainbow
+            if (currentStyle.UseSkyRainbow)
+            {
+            if (parameters.skyRainbowPlacement.value != lastFrameParameters.skyRainbowPlacement.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowPlacement, parameters.skyRainbowPlacement.value);
+            if (parameters.skyRainbowTexture.value != lastFrameParameters.skyRainbowTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyRainbowTexture, parameters.skyRainbowTexture == null ? Texture2D.blackTexture : parameters.skyRainbowTexture.value);
+            if (parameters.skyRainbowWidth.value != lastFrameParameters.skyRainbowWidth.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowWidth, parameters.skyRainbowWidth.value);
+            if (parameters.skyRainbowIntensity.value != lastFrameParameters.skyRainbowIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyRainbowIntensity, parameters.skyRainbowIntensity.value);
+            }
 
-                // LightColumns
-                if (currentStyle.UseSkyLightColumns)
-                {
-                    if (parameters.skyLightColumnsColor.value != lastFrameParameters.skyLightColumnsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyLightColumnsColor, parameters.skyLightColumnsColor.value);
-                    if (parameters.skyLightColumnsTexture.value != lastFrameParameters.skyLightColumnsTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyLightColumnsTexture, parameters.skyLightColumnsTexture == null ? Texture2D.blackTexture : parameters.skyLightColumnsTexture.value);
-                    if (parameters.skyLightColumnsIntensity.value != lastFrameParameters.skyLightColumnsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsIntensity, parameters.skyLightColumnsIntensity.value);
-                    if (parameters.skyLightColumnsHeight.value != lastFrameParameters.skyLightColumnsHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsHeight, parameters.skyLightColumnsHeight.value);
-                    if (parameters.skyLightColumnsPosition.value != lastFrameParameters.skyLightColumnsPosition.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsPosition, parameters.skyLightColumnsPosition.value);
-                }
+            // LightColumns
+            if (currentStyle.UseSkyLightColumns)
+            {
+            if (parameters.skyLightColumnsColor.value != lastFrameParameters.skyLightColumnsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyLightColumnsColor, parameters.skyLightColumnsColor.value);
+            if (parameters.skyLightColumnsTexture.value != lastFrameParameters.skyLightColumnsTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyLightColumnsTexture, parameters.skyLightColumnsTexture == null ? Texture2D.blackTexture : parameters.skyLightColumnsTexture.value);
+            if (parameters.skyLightColumnsIntensity.value != lastFrameParameters.skyLightColumnsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsIntensity, parameters.skyLightColumnsIntensity.value);
+            if (parameters.skyLightColumnsHeight.value != lastFrameParameters.skyLightColumnsHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsHeight, parameters.skyLightColumnsHeight.value);
+            if (parameters.skyLightColumnsPosition.value != lastFrameParameters.skyLightColumnsPosition.value) Shader.SetGlobalFloat(CozyShaderIDs.skyLightColumnsPosition, parameters.skyLightColumnsPosition.value);
+            }
 
-                // ShootingStars
-                if (currentStyle.UseSkyShootingStars)
-                {
-                    if (parameters.skyShootingStarsColor.value != lastFrameParameters.skyShootingStarsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyShootingStarsColor, parameters.skyShootingStarsColor.value);
-                    if (parameters.skyShootingStarsSecondaryColor.value != lastFrameParameters.skyShootingStarsSecondaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyShootingStarsSecondaryColor, parameters.skyShootingStarsSecondaryColor.value);
-                    if (parameters.skyShootingStarsIntensity.value != lastFrameParameters.skyShootingStarsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsIntensity, parameters.skyShootingStarsIntensity.value);
-                    if (parameters.skyShootingStarsLifetime.value != lastFrameParameters.skyShootingStarsLifetime.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsLifetime, parameters.skyShootingStarsLifetime.value);
-                    if (parameters.skyShootingStarsParticleCount.value != lastFrameParameters.skyShootingStarsParticleCount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsParticleCount, parameters.skyShootingStarsParticleCount.value);
-                    if (parameters.skyShootingStarsWidth.value != lastFrameParameters.skyShootingStarsWidth.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsWidth, parameters.skyShootingStarsWidth.value);
-                    if (parameters.skyShootingStarsTravelDistance.value != lastFrameParameters.skyShootingStarsTravelDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsTravelDistance, parameters.skyShootingStarsTravelDistance.value);
-                    if (parameters.skyShootingStarsDelay.value != lastFrameParameters.skyShootingStarsDelay.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsDelay, parameters.skyShootingStarsDelay.value);
-                }
+            // ShootingStars
+            if (currentStyle.UseSkyShootingStars)
+            {
+            if (parameters.skyShootingStarsColor.value != lastFrameParameters.skyShootingStarsColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyShootingStarsColor, parameters.skyShootingStarsColor.value);
+            if (parameters.skyShootingStarsSecondaryColor.value != lastFrameParameters.skyShootingStarsSecondaryColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyShootingStarsSecondaryColor, parameters.skyShootingStarsSecondaryColor.value);
+            if (parameters.skyShootingStarsIntensity.value != lastFrameParameters.skyShootingStarsIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsIntensity, parameters.skyShootingStarsIntensity.value);
+            if (parameters.skyShootingStarsLifetime.value != lastFrameParameters.skyShootingStarsLifetime.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsLifetime, parameters.skyShootingStarsLifetime.value);
+            if (parameters.skyShootingStarsParticleCount.value != lastFrameParameters.skyShootingStarsParticleCount.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsParticleCount, parameters.skyShootingStarsParticleCount.value);
+            if (parameters.skyShootingStarsWidth.value != lastFrameParameters.skyShootingStarsWidth.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsWidth, parameters.skyShootingStarsWidth.value);
+            if (parameters.skyShootingStarsTravelDistance.value != lastFrameParameters.skyShootingStarsTravelDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsTravelDistance, parameters.skyShootingStarsTravelDistance.value);
+            if (parameters.skyShootingStarsDelay.value != lastFrameParameters.skyShootingStarsDelay.value) Shader.SetGlobalFloat(CozyShaderIDs.skyShootingStarsDelay, parameters.skyShootingStarsDelay.value);
+            }
 
-                // SunDisk
-                if (currentStyle.UseSkySunDisk)
-                {
-                    if (parameters.skySunDiskHaloColor.value != lastFrameParameters.skySunDiskHaloColor.value) Shader.SetGlobalColor(CozyShaderIDs.skySunDiskHaloColor, parameters.skySunDiskHaloColor.value);
-                    if (parameters.skySunDiskHaloFalloff.value != lastFrameParameters.skySunDiskHaloFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.skySunDiskHaloFalloff, parameters.skySunDiskHaloFalloff.value);
-                    if (parameters.skySunDiskColor.value != lastFrameParameters.skySunDiskColor.value) Shader.SetGlobalColor(CozyShaderIDs.skySunDiskColor, parameters.skySunDiskColor.value);
-                    if (parameters.skySunDiskSize.value != lastFrameParameters.skySunDiskSize.value) Shader.SetGlobalFloat(CozyShaderIDs.skySunDiskSize, parameters.skySunDiskSize.value);
-                    if (parameters.skySunDiskTexture.value != lastFrameParameters.skySunDiskTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skySunDiskTexture, parameters.skySunDiskTexture == null ? Texture2D.blackTexture : parameters.skySunDiskTexture.value);
-                }
+            // SunDisk
+            if (currentStyle.UseSkySunDisk)
+            {
+            if (parameters.skySunDiskHaloColor.value != lastFrameParameters.skySunDiskHaloColor.value) Shader.SetGlobalColor(CozyShaderIDs.skySunDiskHaloColor, parameters.skySunDiskHaloColor.value);
+            if (parameters.skySunDiskHaloFalloff.value != lastFrameParameters.skySunDiskHaloFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.skySunDiskHaloFalloff, parameters.skySunDiskHaloFalloff.value);
+            if (parameters.skySunDiskColor.value != lastFrameParameters.skySunDiskColor.value) Shader.SetGlobalColor(CozyShaderIDs.skySunDiskColor, parameters.skySunDiskColor.value);
+            if (parameters.skySunDiskSize.value != lastFrameParameters.skySunDiskSize.value) Shader.SetGlobalFloat(CozyShaderIDs.skySunDiskSize, parameters.skySunDiskSize.value);
+            if (parameters.skySunDiskTexture.value != lastFrameParameters.skySunDiskTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skySunDiskTexture, parameters.skySunDiskTexture == null ? Texture2D.blackTexture : parameters.skySunDiskTexture.value);
+            }
 
-                // MoonDisk
-                if (currentStyle.UseSkyMoonDisk)
-                {
-                    if (parameters.skyMoonDiskColor.value != lastFrameParameters.skyMoonDiskColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyMoonDiskColor, parameters.skyMoonDiskColor.value);
-                    if (parameters.skyMoonDiskSize.value != lastFrameParameters.skyMoonDiskSize.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskSize, parameters.skyMoonDiskSize.value);
-                    if (parameters.skyMoonDiskRotation.value != lastFrameParameters.skyMoonDiskRotation.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskRotation, parameters.skyMoonDiskRotation.value);
-                    if (parameters.skyMoonDiskTexture.value != lastFrameParameters.skyMoonDiskTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyMoonDiskTexture, parameters.skyMoonDiskTexture == null ? Texture2D.blackTexture : parameters.skyMoonDiskTexture.value);
-                    if (parameters.skyMoonDiskNormalMap.value != lastFrameParameters.skyMoonDiskNormalMap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyMoonDiskNormalMap, parameters.skyMoonDiskNormalMap == null ? Texture2D.blackTexture : parameters.skyMoonDiskNormalMap.value);
-                    if (parameters.skyMoonDiskNormalStrength.value != lastFrameParameters.skyMoonDiskNormalStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskNormalStrength, parameters.skyMoonDiskNormalStrength.value);
-                    if (parameters.skyMoonDiskDeclination.value != lastFrameParameters.skyMoonDiskDeclination.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclination, parameters.skyMoonDiskDeclination.value);
-                    if (parameters.skyMoonDiskDeclinationPeriod.value != lastFrameParameters.skyMoonDiskDeclinationPeriod.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclinationPeriod, parameters.skyMoonDiskDeclinationPeriod.value);
-                    if (parameters.skyMoonDiskDeclinationOffset.value != lastFrameParameters.skyMoonDiskDeclinationOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclinationOffset, parameters.skyMoonDiskDeclinationOffset.value);
-                    if (parameters.skyMoonDiskOrbitPeriod.value != lastFrameParameters.skyMoonDiskOrbitPeriod.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskOrbitPeriod, parameters.skyMoonDiskOrbitPeriod.value);
-                    if (parameters.skyMoonDiskOrbitOffset.value != lastFrameParameters.skyMoonDiskOrbitOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskOrbitOffset, parameters.skyMoonDiskOrbitOffset.value);
-                }
+            // MoonDisk
+            if (currentStyle.UseSkyMoonDisk)
+            {
+            if (parameters.skyMoonDiskColor.value != lastFrameParameters.skyMoonDiskColor.value) Shader.SetGlobalColor(CozyShaderIDs.skyMoonDiskColor, parameters.skyMoonDiskColor.value);
+            if (parameters.skyMoonDiskSize.value != lastFrameParameters.skyMoonDiskSize.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskSize, parameters.skyMoonDiskSize.value);
+            if (parameters.skyMoonDiskRotation.value != lastFrameParameters.skyMoonDiskRotation.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskRotation, parameters.skyMoonDiskRotation.value);
+            if (parameters.skyMoonDiskTexture.value != lastFrameParameters.skyMoonDiskTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.skyMoonDiskTexture, parameters.skyMoonDiskTexture == null ? Texture2D.blackTexture : parameters.skyMoonDiskTexture.value);
+            if (parameters.skyMoonDiskNormalMap.value != lastFrameParameters.skyMoonDiskNormalMap.value) Shader.SetGlobalTexture(CozyShaderIDs.skyMoonDiskNormalMap, parameters.skyMoonDiskNormalMap == null ? Texture2D.blackTexture : parameters.skyMoonDiskNormalMap.value);
+            if (parameters.skyMoonDiskNormalStrength.value != lastFrameParameters.skyMoonDiskNormalStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskNormalStrength, parameters.skyMoonDiskNormalStrength.value);
+            if (parameters.skyMoonDiskDeclination.value != lastFrameParameters.skyMoonDiskDeclination.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclination, parameters.skyMoonDiskDeclination.value);
+            if (parameters.skyMoonDiskDeclinationPeriod.value != lastFrameParameters.skyMoonDiskDeclinationPeriod.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclinationPeriod, parameters.skyMoonDiskDeclinationPeriod.value);
+            if (parameters.skyMoonDiskDeclinationOffset.value != lastFrameParameters.skyMoonDiskDeclinationOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskDeclinationOffset, parameters.skyMoonDiskDeclinationOffset.value);
+            if (parameters.skyMoonDiskOrbitPeriod.value != lastFrameParameters.skyMoonDiskOrbitPeriod.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskOrbitPeriod, parameters.skyMoonDiskOrbitPeriod.value);
+            if (parameters.skyMoonDiskOrbitOffset.value != lastFrameParameters.skyMoonDiskOrbitOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.skyMoonDiskOrbitOffset, parameters.skyMoonDiskOrbitOffset.value);
+            }
 
             }
             #endregion
@@ -706,83 +729,83 @@ namespace DistantLands.Cozy
             #region Fog
             if (currentStyle.UseFog)
             {
-                // Gradient
-                if (currentStyle.UseFogGradient)
-                {
-                    if (parameters.fogGradientColor1.value != lastFrameParameters.fogGradientColor1.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor1, parameters.fogGradientColor1.value);
-                    if (parameters.fogGradientColor2.value != lastFrameParameters.fogGradientColor2.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor2, parameters.fogGradientColor2.value);
-                    if (parameters.fogGradientColor3.value != lastFrameParameters.fogGradientColor3.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor3, parameters.fogGradientColor3.value);
-                    if (parameters.fogGradientColor4.value != lastFrameParameters.fogGradientColor4.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor4, parameters.fogGradientColor4.value);
-                    if (parameters.fogGradientColor5.value != lastFrameParameters.fogGradientColor5.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor5, parameters.fogGradientColor5.value);
-                    if (parameters.fogGradientDensity1.value != lastFrameParameters.fogGradientDensity1.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity1, parameters.fogGradientDensity1.value);
-                    if (parameters.fogGradientDensity2.value != lastFrameParameters.fogGradientDensity2.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity2, parameters.fogGradientDensity2.value);
-                    if (parameters.fogGradientDensity3.value != lastFrameParameters.fogGradientDensity3.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity3, parameters.fogGradientDensity3.value);
-                    if (parameters.fogGradientDensity4.value != lastFrameParameters.fogGradientDensity4.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity4, parameters.fogGradientDensity4.value);
-                    if (parameters.fogGradientDensity5.value != lastFrameParameters.fogGradientDensity5.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity5, parameters.fogGradientDensity5.value);
-                    if (parameters.fogGradientStart1.value != lastFrameParameters.fogGradientStart1.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart1, parameters.fogGradientStart1.value);
-                    if (parameters.fogGradientStart2.value != lastFrameParameters.fogGradientStart2.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart2, parameters.fogGradientStart2.value);
-                    if (parameters.fogGradientStart3.value != lastFrameParameters.fogGradientStart3.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart3, parameters.fogGradientStart3.value);
-                    if (parameters.fogGradientStart4.value != lastFrameParameters.fogGradientStart4.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart4, parameters.fogGradientStart4.value);
-                    if (parameters.fogGradientStart5.value != lastFrameParameters.fogGradientStart5.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart5, parameters.fogGradientStart5.value);
-                }
+            // Gradient
+            if (currentStyle.UseFogGradient)
+            {
+            if (parameters.fogGradientColor1.value != lastFrameParameters.fogGradientColor1.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor1, parameters.fogGradientColor1.value);
+            if (parameters.fogGradientColor2.value != lastFrameParameters.fogGradientColor2.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor2, parameters.fogGradientColor2.value);
+            if (parameters.fogGradientColor3.value != lastFrameParameters.fogGradientColor3.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor3, parameters.fogGradientColor3.value);
+            if (parameters.fogGradientColor4.value != lastFrameParameters.fogGradientColor4.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor4, parameters.fogGradientColor4.value);
+            if (parameters.fogGradientColor5.value != lastFrameParameters.fogGradientColor5.value) Shader.SetGlobalColor(CozyShaderIDs.fogGradientColor5, parameters.fogGradientColor5.value);
+            if (parameters.fogGradientDensity1.value != lastFrameParameters.fogGradientDensity1.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity1, parameters.fogGradientDensity1.value);
+            if (parameters.fogGradientDensity2.value != lastFrameParameters.fogGradientDensity2.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity2, parameters.fogGradientDensity2.value);
+            if (parameters.fogGradientDensity3.value != lastFrameParameters.fogGradientDensity3.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity3, parameters.fogGradientDensity3.value);
+            if (parameters.fogGradientDensity4.value != lastFrameParameters.fogGradientDensity4.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity4, parameters.fogGradientDensity4.value);
+            if (parameters.fogGradientDensity5.value != lastFrameParameters.fogGradientDensity5.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientDensity5, parameters.fogGradientDensity5.value);
+            if (parameters.fogGradientStart1.value != lastFrameParameters.fogGradientStart1.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart1, parameters.fogGradientStart1.value);
+            if (parameters.fogGradientStart2.value != lastFrameParameters.fogGradientStart2.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart2, parameters.fogGradientStart2.value);
+            if (parameters.fogGradientStart3.value != lastFrameParameters.fogGradientStart3.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart3, parameters.fogGradientStart3.value);
+            if (parameters.fogGradientStart4.value != lastFrameParameters.fogGradientStart4.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart4, parameters.fogGradientStart4.value);
+            if (parameters.fogGradientStart5.value != lastFrameParameters.fogGradientStart5.value) Shader.SetGlobalFloat(CozyShaderIDs.fogGradientStart5, parameters.fogGradientStart5.value);
+            }
 
-                // SunLightFlare
-                if (currentStyle.UseFogSunLightFlare)
-                {
-                    if (parameters.fogSunLightFlareColor.value != lastFrameParameters.fogSunLightFlareColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogSunLightFlareColor, parameters.fogSunLightFlareColor.value);
-                    if (parameters.fogSunLightFlareSquish.value != lastFrameParameters.fogSunLightFlareSquish.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareSquish, parameters.fogSunLightFlareSquish.value);
-                    if (parameters.fogSunLightFlareIntensity.value != lastFrameParameters.fogSunLightFlareIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareIntensity, parameters.fogSunLightFlareIntensity.value);
-                    if (parameters.fogSunLightFlareFalloff.value != lastFrameParameters.fogSunLightFlareFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareFalloff, parameters.fogSunLightFlareFalloff.value);
-                    if (parameters.fogSunLightFlareMinDistance.value != lastFrameParameters.fogSunLightFlareMinDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareMinDistance, parameters.fogSunLightFlareMinDistance.value);
-                    if (parameters.fogSunLightFlareMaxDistance.value != lastFrameParameters.fogSunLightFlareMaxDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareMaxDistance, parameters.fogSunLightFlareMaxDistance.value);
-                }
+            // SunLightFlare
+            if (currentStyle.UseFogSunLightFlare)
+            {
+            if (parameters.fogSunLightFlareColor.value != lastFrameParameters.fogSunLightFlareColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogSunLightFlareColor, parameters.fogSunLightFlareColor.value);
+            if (parameters.fogSunLightFlareSquish.value != lastFrameParameters.fogSunLightFlareSquish.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareSquish, parameters.fogSunLightFlareSquish.value);
+            if (parameters.fogSunLightFlareIntensity.value != lastFrameParameters.fogSunLightFlareIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareIntensity, parameters.fogSunLightFlareIntensity.value);
+            if (parameters.fogSunLightFlareFalloff.value != lastFrameParameters.fogSunLightFlareFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareFalloff, parameters.fogSunLightFlareFalloff.value);
+            if (parameters.fogSunLightFlareMinDistance.value != lastFrameParameters.fogSunLightFlareMinDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareMinDistance, parameters.fogSunLightFlareMinDistance.value);
+            if (parameters.fogSunLightFlareMaxDistance.value != lastFrameParameters.fogSunLightFlareMaxDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogSunLightFlareMaxDistance, parameters.fogSunLightFlareMaxDistance.value);
+            }
 
-                // MoonLightFlare
-                if (currentStyle.UseFogMoonLightFlare)
-                {
-                    if (parameters.fogMoonLightFlareColor.value != lastFrameParameters.fogMoonLightFlareColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogMoonLightFlareColor, parameters.fogMoonLightFlareColor.value);
-                    if (parameters.fogMoonLightFlareSquish.value != lastFrameParameters.fogMoonLightFlareSquish.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareSquish, parameters.fogMoonLightFlareSquish.value);
-                    if (parameters.fogMoonLightFlareIntensity.value != lastFrameParameters.fogMoonLightFlareIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareIntensity, parameters.fogMoonLightFlareIntensity.value);
-                    if (parameters.fogMoonLightFlareFalloff.value != lastFrameParameters.fogMoonLightFlareFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareFalloff, parameters.fogMoonLightFlareFalloff.value);
-                    if (parameters.fogMoonLightFlareMinDistance.value != lastFrameParameters.fogMoonLightFlareMinDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareMinDistance, parameters.fogMoonLightFlareMinDistance.value);
-                    if (parameters.fogMoonLightFlareMaxDistance.value != lastFrameParameters.fogMoonLightFlareMaxDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareMaxDistance, parameters.fogMoonLightFlareMaxDistance.value);
-                }
+            // MoonLightFlare
+            if (currentStyle.UseFogMoonLightFlare)
+            {
+            if (parameters.fogMoonLightFlareColor.value != lastFrameParameters.fogMoonLightFlareColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogMoonLightFlareColor, parameters.fogMoonLightFlareColor.value);
+            if (parameters.fogMoonLightFlareSquish.value != lastFrameParameters.fogMoonLightFlareSquish.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareSquish, parameters.fogMoonLightFlareSquish.value);
+            if (parameters.fogMoonLightFlareIntensity.value != lastFrameParameters.fogMoonLightFlareIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareIntensity, parameters.fogMoonLightFlareIntensity.value);
+            if (parameters.fogMoonLightFlareFalloff.value != lastFrameParameters.fogMoonLightFlareFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareFalloff, parameters.fogMoonLightFlareFalloff.value);
+            if (parameters.fogMoonLightFlareMinDistance.value != lastFrameParameters.fogMoonLightFlareMinDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareMinDistance, parameters.fogMoonLightFlareMinDistance.value);
+            if (parameters.fogMoonLightFlareMaxDistance.value != lastFrameParameters.fogMoonLightFlareMaxDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogMoonLightFlareMaxDistance, parameters.fogMoonLightFlareMaxDistance.value);
+            }
 
-                // TwoTone
-                if (currentStyle.UseFogTwoTone)
-                {
-                    if (parameters.fogTwoToneSunSideColor.value != lastFrameParameters.fogTwoToneSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogTwoToneSunSideColor, parameters.fogTwoToneSunSideColor.value);
-                    if (parameters.fogTwoToneAntiSunSideColor.value != lastFrameParameters.fogTwoToneAntiSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogTwoToneAntiSunSideColor, parameters.fogTwoToneAntiSunSideColor.value);
-                    if (parameters.fogTwoToneSunSideDensity.value != lastFrameParameters.fogTwoToneSunSideDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneSunSideDensity, parameters.fogTwoToneSunSideDensity.value);
-                    if (parameters.fogTwoToneAntiSunSideDensity.value != lastFrameParameters.fogTwoToneAntiSunSideDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneAntiSunSideDensity, parameters.fogTwoToneAntiSunSideDensity.value);
-                    if (parameters.fogTwoToneSmoothness.value != lastFrameParameters.fogTwoToneSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneSmoothness, parameters.fogTwoToneSmoothness.value);
-                    if (parameters.fogTwoToneOffset.value != lastFrameParameters.fogTwoToneOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneOffset, parameters.fogTwoToneOffset.value);
-                }
+            // TwoTone
+            if (currentStyle.UseFogTwoTone)
+            {
+            if (parameters.fogTwoToneSunSideColor.value != lastFrameParameters.fogTwoToneSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogTwoToneSunSideColor, parameters.fogTwoToneSunSideColor.value);
+            if (parameters.fogTwoToneAntiSunSideColor.value != lastFrameParameters.fogTwoToneAntiSunSideColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogTwoToneAntiSunSideColor, parameters.fogTwoToneAntiSunSideColor.value);
+            if (parameters.fogTwoToneSunSideDensity.value != lastFrameParameters.fogTwoToneSunSideDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneSunSideDensity, parameters.fogTwoToneSunSideDensity.value);
+            if (parameters.fogTwoToneAntiSunSideDensity.value != lastFrameParameters.fogTwoToneAntiSunSideDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneAntiSunSideDensity, parameters.fogTwoToneAntiSunSideDensity.value);
+            if (parameters.fogTwoToneSmoothness.value != lastFrameParameters.fogTwoToneSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneSmoothness, parameters.fogTwoToneSmoothness.value);
+            if (parameters.fogTwoToneOffset.value != lastFrameParameters.fogTwoToneOffset.value) Shader.SetGlobalFloat(CozyShaderIDs.fogTwoToneOffset, parameters.fogTwoToneOffset.value);
+            }
 
-                // Height
-                if (currentStyle.UseFogHeight)
-                {
-                    if (parameters.fogHeightColor.value != lastFrameParameters.fogHeightColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogHeightColor, parameters.fogHeightColor.value);
-                    if (parameters.fogHeightFalloff.value != lastFrameParameters.fogHeightFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightFalloff, parameters.fogHeightFalloff.value);
-                    if (parameters.fogHeightSmoothness.value != lastFrameParameters.fogHeightSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightSmoothness, parameters.fogHeightSmoothness.value);
-                    if (parameters.fogHeightBaseHeight.value != lastFrameParameters.fogHeightBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightBaseHeight, parameters.fogHeightBaseHeight.value);
-                    if (parameters.fogHeightDensity.value != lastFrameParameters.fogHeightDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightDensity, parameters.fogHeightDensity.value);
-                    if (parameters.fogHeightVariationNoise.value != lastFrameParameters.fogHeightVariationNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.fogHeightVariationNoise, parameters.fogHeightVariationNoise == null ? Texture2D.blackTexture : parameters.fogHeightVariationNoise.value);
-                    if (parameters.fogHeightVariationAmount.value != lastFrameParameters.fogHeightVariationAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightVariationAmount, parameters.fogHeightVariationAmount.value);
-                    if (parameters.fogHeightVariationTextureScale.value != lastFrameParameters.fogHeightVariationTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.fogHeightVariationTextureScale, parameters.fogHeightVariationTextureScale.value);
-                    if (parameters.fogHeightVariationTextureFlow.value != lastFrameParameters.fogHeightVariationTextureFlow.value) Shader.SetGlobalVector(CozyShaderIDs.fogHeightVariationTextureFlow, parameters.fogHeightVariationTextureFlow.value);
-                }
+            // Height
+            if (currentStyle.UseFogHeight)
+            {
+            if (parameters.fogHeightColor.value != lastFrameParameters.fogHeightColor.value) Shader.SetGlobalColor(CozyShaderIDs.fogHeightColor, parameters.fogHeightColor.value);
+            if (parameters.fogHeightFalloff.value != lastFrameParameters.fogHeightFalloff.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightFalloff, parameters.fogHeightFalloff.value);
+            if (parameters.fogHeightSmoothness.value != lastFrameParameters.fogHeightSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightSmoothness, parameters.fogHeightSmoothness.value);
+            if (parameters.fogHeightBaseHeight.value != lastFrameParameters.fogHeightBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightBaseHeight, parameters.fogHeightBaseHeight.value);
+            if (parameters.fogHeightDensity.value != lastFrameParameters.fogHeightDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightDensity, parameters.fogHeightDensity.value);
+            if (parameters.fogHeightVariationNoise.value != lastFrameParameters.fogHeightVariationNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.fogHeightVariationNoise, parameters.fogHeightVariationNoise == null ? Texture2D.blackTexture : parameters.fogHeightVariationNoise.value);
+            if (parameters.fogHeightVariationAmount.value != lastFrameParameters.fogHeightVariationAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.fogHeightVariationAmount, parameters.fogHeightVariationAmount.value);
+            if (parameters.fogHeightVariationTextureScale.value != lastFrameParameters.fogHeightVariationTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.fogHeightVariationTextureScale, parameters.fogHeightVariationTextureScale.value);
+            if (parameters.fogHeightVariationTextureFlow.value != lastFrameParameters.fogHeightVariationTextureFlow.value) Shader.SetGlobalVector(CozyShaderIDs.fogHeightVariationTextureFlow, parameters.fogHeightVariationTextureFlow.value);
+            }
 
-                // Base
-                if (currentStyle.UseFogBase)
-                {
-                    if (parameters.fogBaseDensityMultiplier.value != lastFrameParameters.fogBaseDensityMultiplier.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseDensityMultiplier, parameters.fogBaseDensityMultiplier.value);
-                    if (parameters.fogBaseHeight.value != lastFrameParameters.fogBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseHeight, parameters.fogBaseHeight.value);
-                    if (parameters.fogBaseSmoothness.value != lastFrameParameters.fogBaseSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseSmoothness, parameters.fogBaseSmoothness.value);
-                    if (parameters.fogBaseBaseHeight.value != lastFrameParameters.fogBaseBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseBaseHeight, parameters.fogBaseBaseHeight.value);
-                    if (parameters.fogBaseBaseSmoothness.value != lastFrameParameters.fogBaseBaseSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseBaseSmoothness, parameters.fogBaseBaseSmoothness.value);
-                    if (parameters.fogBaseTransitionDistance.value != lastFrameParameters.fogBaseTransitionDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseTransitionDistance, parameters.fogBaseTransitionDistance.value);
-                }
+            // Base
+            if (currentStyle.UseFogBase)
+            {
+            if (parameters.fogBaseDensityMultiplier.value != lastFrameParameters.fogBaseDensityMultiplier.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseDensityMultiplier, parameters.fogBaseDensityMultiplier.value);
+            if (parameters.fogBaseHeight.value != lastFrameParameters.fogBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseHeight, parameters.fogBaseHeight.value);
+            if (parameters.fogBaseSmoothness.value != lastFrameParameters.fogBaseSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseSmoothness, parameters.fogBaseSmoothness.value);
+            if (parameters.fogBaseBaseHeight.value != lastFrameParameters.fogBaseBaseHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseBaseHeight, parameters.fogBaseBaseHeight.value);
+            if (parameters.fogBaseBaseSmoothness.value != lastFrameParameters.fogBaseBaseSmoothness.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseBaseSmoothness, parameters.fogBaseBaseSmoothness.value);
+            if (parameters.fogBaseTransitionDistance.value != lastFrameParameters.fogBaseTransitionDistance.value) Shader.SetGlobalFloat(CozyShaderIDs.fogBaseTransitionDistance, parameters.fogBaseTransitionDistance.value);
+            }
 
             }
             #endregion
@@ -790,87 +813,88 @@ namespace DistantLands.Cozy
             #region Clouds
             if (currentStyle.UseClouds)
             {
-                // Volumetric
-                if (currentStyle.UseCloudsVolumetric)
-                {
-                    if (parameters.cloudsVolumetricMainTexture.value != lastFrameParameters.cloudsVolumetricMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricMainTexture, parameters.cloudsVolumetricMainTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricMainTexture.value);
-                    if (parameters.cloudsVolumetricNoiseTexture.value != lastFrameParameters.cloudsVolumetricNoiseTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricNoiseTexture, parameters.cloudsVolumetricNoiseTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricNoiseTexture.value);
-                    if (parameters.cloudsVolumetricHeight.value != lastFrameParameters.cloudsVolumetricHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHeight, parameters.cloudsVolumetricHeight.value);
-                    if (parameters.cloudsVolumetricDarkeningIntensity.value != lastFrameParameters.cloudsVolumetricDarkeningIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDarkeningIntensity, parameters.cloudsVolumetricDarkeningIntensity.value);
-                    if (parameters.cloudsVolumetricLitColor.value != lastFrameParameters.cloudsVolumetricLitColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricLitColor, parameters.cloudsVolumetricLitColor.value);
-                    if (parameters.cloudsVolumetricShadeColor.value != lastFrameParameters.cloudsVolumetricShadeColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricShadeColor, parameters.cloudsVolumetricShadeColor.value);
-                    if (parameters.cloudsVolumetricPlacementScale1.value != lastFrameParameters.cloudsVolumetricPlacementScale1.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementScale1, parameters.cloudsVolumetricPlacementScale1.value);
-                    if (parameters.cloudsVolumetricPlacementScale2.value != lastFrameParameters.cloudsVolumetricPlacementScale2.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementScale2, parameters.cloudsVolumetricPlacementScale2.value);
-                    if (parameters.cloudsVolumetricDensity.value != lastFrameParameters.cloudsVolumetricDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDensity, parameters.cloudsVolumetricDensity.value);
-                    if (parameters.cloudsVolumetricNoiseScale.value != lastFrameParameters.cloudsVolumetricNoiseScale.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseScale, parameters.cloudsVolumetricNoiseScale.value);
-                    if (parameters.cloudsVolumetricNoiseAmount.value != lastFrameParameters.cloudsVolumetricNoiseAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseAmount, parameters.cloudsVolumetricNoiseAmount.value);
-                    if (parameters.cloudsVolumetricPlacementHeight.value != lastFrameParameters.cloudsVolumetricPlacementHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementHeight, parameters.cloudsVolumetricPlacementHeight.value);
-                    if (parameters.cloudsVolumetricRamp.value != lastFrameParameters.cloudsVolumetricRamp.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricRamp, parameters.cloudsVolumetricRamp == null ? Texture2D.blackTexture : parameters.cloudsVolumetricRamp.value);
-                    if (parameters.cloudsVolumetricStepSize.value != lastFrameParameters.cloudsVolumetricStepSize.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricStepSize, parameters.cloudsVolumetricStepSize.value);
-                    if (parameters.cloudsVolumetricSteps.value != lastFrameParameters.cloudsVolumetricSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricSteps, parameters.cloudsVolumetricSteps.value);
-                    if (parameters.cloudsVolumetricLODCoefficient.value != lastFrameParameters.cloudsVolumetricLODCoefficient.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricLODCoefficient, parameters.cloudsVolumetricLODCoefficient.value);
-                    if (parameters.cloudsVolumetricLODSteps.value != lastFrameParameters.cloudsVolumetricLODSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricLODSteps, parameters.cloudsVolumetricLODSteps.value);
-                    if (parameters.cloudsVolumetricBlueNoise.value != lastFrameParameters.cloudsVolumetricBlueNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricBlueNoise, parameters.cloudsVolumetricBlueNoise == null ? Texture2D.blackTexture : parameters.cloudsVolumetricBlueNoise.value);
-                    if (parameters.cloudsVolumetricWindStrength.value != lastFrameParameters.cloudsVolumetricWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricWindStrength, parameters.cloudsVolumetricWindStrength.value);
-                    if (parameters.cloudsVolumetricHighlightBrightness.value != lastFrameParameters.cloudsVolumetricHighlightBrightness.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHighlightBrightness, parameters.cloudsVolumetricHighlightBrightness.value);
-                    if (parameters.cloudsVolumetricHighlightStepSize.value != lastFrameParameters.cloudsVolumetricHighlightStepSize.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHighlightStepSize, parameters.cloudsVolumetricHighlightStepSize.value);
-                }
+            // Volumetric
+            if (currentStyle.UseCloudsVolumetric)
+            {
+            if (parameters.cloudsVolumetricMainTexture.value != lastFrameParameters.cloudsVolumetricMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricMainTexture, parameters.cloudsVolumetricMainTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricMainTexture.value);
+            if (parameters.cloudsVolumetricNoiseTexture.value != lastFrameParameters.cloudsVolumetricNoiseTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricNoiseTexture, parameters.cloudsVolumetricNoiseTexture == null ? Texture2D.blackTexture : parameters.cloudsVolumetricNoiseTexture.value);
+            if (parameters.cloudsVolumetricHeight.value != lastFrameParameters.cloudsVolumetricHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHeight, parameters.cloudsVolumetricHeight.value);
+            if (parameters.cloudsVolumetricCohesion.value != lastFrameParameters.cloudsVolumetricCohesion.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricCohesion, parameters.cloudsVolumetricCohesion.value);
+            if (parameters.cloudsVolumetricDarkeningIntensity.value != lastFrameParameters.cloudsVolumetricDarkeningIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDarkeningIntensity, parameters.cloudsVolumetricDarkeningIntensity.value);
+            if (parameters.cloudsVolumetricLitColor.value != lastFrameParameters.cloudsVolumetricLitColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricLitColor, parameters.cloudsVolumetricLitColor.value);
+            if (parameters.cloudsVolumetricShadeColor.value != lastFrameParameters.cloudsVolumetricShadeColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsVolumetricShadeColor, parameters.cloudsVolumetricShadeColor.value);
+            if (parameters.cloudsVolumetricPlacementScale1.value != lastFrameParameters.cloudsVolumetricPlacementScale1.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsVolumetricPlacementScale1, parameters.cloudsVolumetricPlacementScale1.value);
+            if (parameters.cloudsVolumetricPlacementScale2.value != lastFrameParameters.cloudsVolumetricPlacementScale2.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsVolumetricPlacementScale2, parameters.cloudsVolumetricPlacementScale2.value);
+            if (parameters.cloudsVolumetricDensity.value != lastFrameParameters.cloudsVolumetricDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricDensity, parameters.cloudsVolumetricDensity.value);
+            if (parameters.cloudsVolumetricNoiseScale.value != lastFrameParameters.cloudsVolumetricNoiseScale.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseScale, parameters.cloudsVolumetricNoiseScale.value);
+            if (parameters.cloudsVolumetricNoiseAmount.value != lastFrameParameters.cloudsVolumetricNoiseAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricNoiseAmount, parameters.cloudsVolumetricNoiseAmount.value);
+            if (parameters.cloudsVolumetricPlacementHeight.value != lastFrameParameters.cloudsVolumetricPlacementHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricPlacementHeight, parameters.cloudsVolumetricPlacementHeight.value);
+            if (parameters.cloudsVolumetricRamp.value != lastFrameParameters.cloudsVolumetricRamp.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricRamp, parameters.cloudsVolumetricRamp == null ? Texture2D.blackTexture : parameters.cloudsVolumetricRamp.value);
+            if (parameters.cloudsVolumetricStepSize.value != lastFrameParameters.cloudsVolumetricStepSize.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricStepSize, parameters.cloudsVolumetricStepSize.value);
+            if (parameters.cloudsVolumetricSteps.value != lastFrameParameters.cloudsVolumetricSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricSteps, parameters.cloudsVolumetricSteps.value);
+            if (parameters.cloudsVolumetricLODCoefficient.value != lastFrameParameters.cloudsVolumetricLODCoefficient.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricLODCoefficient, parameters.cloudsVolumetricLODCoefficient.value);
+            if (parameters.cloudsVolumetricLODSteps.value != lastFrameParameters.cloudsVolumetricLODSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricLODSteps, parameters.cloudsVolumetricLODSteps.value);
+            if (parameters.cloudsVolumetricBlueNoise.value != lastFrameParameters.cloudsVolumetricBlueNoise.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsVolumetricBlueNoise, parameters.cloudsVolumetricBlueNoise == null ? Texture2D.blackTexture : parameters.cloudsVolumetricBlueNoise.value);
+            if (parameters.cloudsVolumetricWindStrength.value != lastFrameParameters.cloudsVolumetricWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricWindStrength, parameters.cloudsVolumetricWindStrength.value);
+            if (parameters.cloudsVolumetricHighlightBrightness.value != lastFrameParameters.cloudsVolumetricHighlightBrightness.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHighlightBrightness, parameters.cloudsVolumetricHighlightBrightness.value);
+            if (parameters.cloudsVolumetricHighlightStepSize.value != lastFrameParameters.cloudsVolumetricHighlightStepSize.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsVolumetricHighlightStepSize, parameters.cloudsVolumetricHighlightStepSize.value);
+            }
 
-                // Cumulonimbus
-                if (currentStyle.UseCloudsCumulonimbus)
-                {
-                    if (parameters.cloudsCumulonimbusMainTexture.value != lastFrameParameters.cloudsCumulonimbusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulonimbusMainTexture, parameters.cloudsCumulonimbusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulonimbusMainTexture.value);
-                    if (parameters.cloudsCumulonimbusRamp.value != lastFrameParameters.cloudsCumulonimbusRamp.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulonimbusRamp, parameters.cloudsCumulonimbusRamp == null ? Texture2D.blackTexture : parameters.cloudsCumulonimbusRamp.value);
-                }
+            // Cumulonimbus
+            if (currentStyle.UseCloudsCumulonimbus)
+            {
+            if (parameters.cloudsCumulonimbusMainTexture.value != lastFrameParameters.cloudsCumulonimbusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulonimbusMainTexture, parameters.cloudsCumulonimbusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulonimbusMainTexture.value);
+            if (parameters.cloudsCumulonimbusRamp.value != lastFrameParameters.cloudsCumulonimbusRamp.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulonimbusRamp, parameters.cloudsCumulonimbusRamp == null ? Texture2D.blackTexture : parameters.cloudsCumulonimbusRamp.value);
+            }
 
-                // Cumulus
-                if (currentStyle.UseCloudsCumulus)
-                {
-                    if (parameters.cloudsCumulusMainTexture.value != lastFrameParameters.cloudsCumulusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulusMainTexture, parameters.cloudsCumulusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulusMainTexture.value);
-                    if (parameters.cloudsCumulusErosionTexture.value != lastFrameParameters.cloudsCumulusErosionTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulusErosionTexture, parameters.cloudsCumulusErosionTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulusErosionTexture.value);
-                    if (parameters.cloudsCumulusHeight.value != lastFrameParameters.cloudsCumulusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusHeight, parameters.cloudsCumulusHeight.value);
-                    if (parameters.cloudsCumulusLitColor.value != lastFrameParameters.cloudsCumulusLitColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCumulusLitColor, parameters.cloudsCumulusLitColor.value);
-                    if (parameters.cloudsCumulusShadeColor.value != lastFrameParameters.cloudsCumulusShadeColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCumulusShadeColor, parameters.cloudsCumulusShadeColor.value);
-                    if (parameters.cloudsCumulusThickness.value != lastFrameParameters.cloudsCumulusThickness.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusThickness, parameters.cloudsCumulusThickness.value);
-                    if (parameters.cloudsCumulusDensity.value != lastFrameParameters.cloudsCumulusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusDensity, parameters.cloudsCumulusDensity.value);
-                    if (parameters.cloudsCumulusWindStrength.value != lastFrameParameters.cloudsCumulusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusWindStrength, parameters.cloudsCumulusWindStrength.value);
-                    if (parameters.cloudsCumulusCohesion.value != lastFrameParameters.cloudsCumulusCohesion.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusCohesion, parameters.cloudsCumulusCohesion.value);
-                }
+            // Cumulus
+            if (currentStyle.UseCloudsCumulus)
+            {
+            if (parameters.cloudsCumulusMainTexture.value != lastFrameParameters.cloudsCumulusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulusMainTexture, parameters.cloudsCumulusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulusMainTexture.value);
+            if (parameters.cloudsCumulusErosionTexture.value != lastFrameParameters.cloudsCumulusErosionTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCumulusErosionTexture, parameters.cloudsCumulusErosionTexture == null ? Texture2D.blackTexture : parameters.cloudsCumulusErosionTexture.value);
+            if (parameters.cloudsCumulusHeight.value != lastFrameParameters.cloudsCumulusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusHeight, parameters.cloudsCumulusHeight.value);
+            if (parameters.cloudsCumulusLitColor.value != lastFrameParameters.cloudsCumulusLitColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCumulusLitColor, parameters.cloudsCumulusLitColor.value);
+            if (parameters.cloudsCumulusShadeColor.value != lastFrameParameters.cloudsCumulusShadeColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCumulusShadeColor, parameters.cloudsCumulusShadeColor.value);
+            if (parameters.cloudsCumulusThickness.value != lastFrameParameters.cloudsCumulusThickness.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusThickness, parameters.cloudsCumulusThickness.value);
+            if (parameters.cloudsCumulusDensity.value != lastFrameParameters.cloudsCumulusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusDensity, parameters.cloudsCumulusDensity.value);
+            if (parameters.cloudsCumulusWindStrength.value != lastFrameParameters.cloudsCumulusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusWindStrength, parameters.cloudsCumulusWindStrength.value);
+            if (parameters.cloudsCumulusCohesion.value != lastFrameParameters.cloudsCumulusCohesion.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCumulusCohesion, parameters.cloudsCumulusCohesion.value);
+            }
 
-                // Altocumulus
-                if (currentStyle.UseCloudsAltocumulus)
-                {
-                    if (parameters.cloudsAltocumulusMainTexture.value != lastFrameParameters.cloudsAltocumulusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsAltocumulusMainTexture, parameters.cloudsAltocumulusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsAltocumulusMainTexture.value);
-                    if (parameters.cloudsAltocumulusHeight.value != lastFrameParameters.cloudsAltocumulusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusHeight, parameters.cloudsAltocumulusHeight.value);
-                    if (parameters.cloudsAltocumulusTextureScale.value != lastFrameParameters.cloudsAltocumulusTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsAltocumulusTextureScale, parameters.cloudsAltocumulusTextureScale.value);
-                    if (parameters.cloudsAltocumulusColor.value != lastFrameParameters.cloudsAltocumulusColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsAltocumulusColor, parameters.cloudsAltocumulusColor.value);
-                    if (parameters.cloudsAltocumulusDensity.value != lastFrameParameters.cloudsAltocumulusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusDensity, parameters.cloudsAltocumulusDensity.value);
-                    if (parameters.cloudsAltocumulusRamp.value != lastFrameParameters.cloudsAltocumulusRamp.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusRamp, parameters.cloudsAltocumulusRamp.value);
-                    if (parameters.cloudsAltocumulusWindStrength.value != lastFrameParameters.cloudsAltocumulusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusWindStrength, parameters.cloudsAltocumulusWindStrength.value);
-                }
+            // Altocumulus
+            if (currentStyle.UseCloudsAltocumulus)
+            {
+            if (parameters.cloudsAltocumulusMainTexture.value != lastFrameParameters.cloudsAltocumulusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsAltocumulusMainTexture, parameters.cloudsAltocumulusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsAltocumulusMainTexture.value);
+            if (parameters.cloudsAltocumulusHeight.value != lastFrameParameters.cloudsAltocumulusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusHeight, parameters.cloudsAltocumulusHeight.value);
+            if (parameters.cloudsAltocumulusTextureScale.value != lastFrameParameters.cloudsAltocumulusTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsAltocumulusTextureScale, parameters.cloudsAltocumulusTextureScale.value);
+            if (parameters.cloudsAltocumulusColor.value != lastFrameParameters.cloudsAltocumulusColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsAltocumulusColor, parameters.cloudsAltocumulusColor.value);
+            if (parameters.cloudsAltocumulusDensity.value != lastFrameParameters.cloudsAltocumulusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusDensity, parameters.cloudsAltocumulusDensity.value);
+            if (parameters.cloudsAltocumulusRamp.value != lastFrameParameters.cloudsAltocumulusRamp.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusRamp, parameters.cloudsAltocumulusRamp.value);
+            if (parameters.cloudsAltocumulusWindStrength.value != lastFrameParameters.cloudsAltocumulusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsAltocumulusWindStrength, parameters.cloudsAltocumulusWindStrength.value);
+            }
 
-                // Cirrus
-                if (currentStyle.UseCloudsCirrus)
-                {
-                    if (parameters.cloudsCirrusMainTexture.value != lastFrameParameters.cloudsCirrusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCirrusMainTexture, parameters.cloudsCirrusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCirrusMainTexture.value);
-                    if (parameters.cloudsCirrusHeight.value != lastFrameParameters.cloudsCirrusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusHeight, parameters.cloudsCirrusHeight.value);
-                    if (parameters.cloudsCirrusTextureScale.value != lastFrameParameters.cloudsCirrusTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsCirrusTextureScale, parameters.cloudsCirrusTextureScale.value);
-                    if (parameters.cloudsCirrusColor.value != lastFrameParameters.cloudsCirrusColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCirrusColor, parameters.cloudsCirrusColor.value);
-                    if (parameters.cloudsCirrusDensity.value != lastFrameParameters.cloudsCirrusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusDensity, parameters.cloudsCirrusDensity.value);
-                    if (parameters.cloudsCirrusWindStrength.value != lastFrameParameters.cloudsCirrusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusWindStrength, parameters.cloudsCirrusWindStrength.value);
-                    if (parameters.cloudsCirrusWispFactor.value != lastFrameParameters.cloudsCirrusWispFactor.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusWispFactor, parameters.cloudsCirrusWispFactor.value);
-                }
+            // Cirrus
+            if (currentStyle.UseCloudsCirrus)
+            {
+            if (parameters.cloudsCirrusMainTexture.value != lastFrameParameters.cloudsCirrusMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsCirrusMainTexture, parameters.cloudsCirrusMainTexture == null ? Texture2D.blackTexture : parameters.cloudsCirrusMainTexture.value);
+            if (parameters.cloudsCirrusHeight.value != lastFrameParameters.cloudsCirrusHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusHeight, parameters.cloudsCirrusHeight.value);
+            if (parameters.cloudsCirrusTextureScale.value != lastFrameParameters.cloudsCirrusTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsCirrusTextureScale, parameters.cloudsCirrusTextureScale.value);
+            if (parameters.cloudsCirrusColor.value != lastFrameParameters.cloudsCirrusColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsCirrusColor, parameters.cloudsCirrusColor.value);
+            if (parameters.cloudsCirrusDensity.value != lastFrameParameters.cloudsCirrusDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusDensity, parameters.cloudsCirrusDensity.value);
+            if (parameters.cloudsCirrusWindStrength.value != lastFrameParameters.cloudsCirrusWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusWindStrength, parameters.cloudsCirrusWindStrength.value);
+            if (parameters.cloudsCirrusWispFactor.value != lastFrameParameters.cloudsCirrusWispFactor.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsCirrusWispFactor, parameters.cloudsCirrusWispFactor.value);
+            }
 
-                // Contrails
-                if (currentStyle.UseCloudsContrails)
-                {
-                    if (parameters.cloudsContrailsMainTexture.value != lastFrameParameters.cloudsContrailsMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsContrailsMainTexture, parameters.cloudsContrailsMainTexture == null ? Texture2D.blackTexture : parameters.cloudsContrailsMainTexture.value);
-                    if (parameters.cloudsContrailsHeight.value != lastFrameParameters.cloudsContrailsHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsHeight, parameters.cloudsContrailsHeight.value);
-                    if (parameters.cloudsContrailsTextureScale.value != lastFrameParameters.cloudsContrailsTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsContrailsTextureScale, parameters.cloudsContrailsTextureScale.value);
-                    if (parameters.cloudsContrailsColor.value != lastFrameParameters.cloudsContrailsColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsContrailsColor, parameters.cloudsContrailsColor.value);
-                    if (parameters.cloudsContrailsDensity.value != lastFrameParameters.cloudsContrailsDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsDensity, parameters.cloudsContrailsDensity.value);
-                    if (parameters.cloudsContrailsWindStrength.value != lastFrameParameters.cloudsContrailsWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsWindStrength, parameters.cloudsContrailsWindStrength.value);
-                }
+            // Contrails
+            if (currentStyle.UseCloudsContrails)
+            {
+            if (parameters.cloudsContrailsMainTexture.value != lastFrameParameters.cloudsContrailsMainTexture.value) Shader.SetGlobalTexture(CozyShaderIDs.cloudsContrailsMainTexture, parameters.cloudsContrailsMainTexture == null ? Texture2D.blackTexture : parameters.cloudsContrailsMainTexture.value);
+            if (parameters.cloudsContrailsHeight.value != lastFrameParameters.cloudsContrailsHeight.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsHeight, parameters.cloudsContrailsHeight.value);
+            if (parameters.cloudsContrailsTextureScale.value != lastFrameParameters.cloudsContrailsTextureScale.value) Shader.SetGlobalVector(CozyShaderIDs.cloudsContrailsTextureScale, parameters.cloudsContrailsTextureScale.value);
+            if (parameters.cloudsContrailsColor.value != lastFrameParameters.cloudsContrailsColor.value) Shader.SetGlobalColor(CozyShaderIDs.cloudsContrailsColor, parameters.cloudsContrailsColor.value);
+            if (parameters.cloudsContrailsDensity.value != lastFrameParameters.cloudsContrailsDensity.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsDensity, parameters.cloudsContrailsDensity.value);
+            if (parameters.cloudsContrailsWindStrength.value != lastFrameParameters.cloudsContrailsWindStrength.value) Shader.SetGlobalFloat(CozyShaderIDs.cloudsContrailsWindStrength, parameters.cloudsContrailsWindStrength.value);
+            }
 
             }
             #endregion
@@ -878,20 +902,20 @@ namespace DistantLands.Cozy
             #region Sunshafts
             if (currentStyle.UseSunshafts)
             {
-                // Screenspace
-                if (currentStyle.UseSunshaftsScreenspace)
-                {
-                    if (parameters.sunshaftsScreenspaceColor.value != lastFrameParameters.sunshaftsScreenspaceColor.value) Shader.SetGlobalColor(CozyShaderIDs.sunshaftsScreenspaceColor, parameters.sunshaftsScreenspaceColor.value);
-                    if (parameters.sunshaftsScreenspaceIntensity.value != lastFrameParameters.sunshaftsScreenspaceIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceIntensity, parameters.sunshaftsScreenspaceIntensity.value);
-                    if (parameters.sunshaftsScreenspaceLength.value != lastFrameParameters.sunshaftsScreenspaceLength.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceLength, parameters.sunshaftsScreenspaceLength.value);
-                    if (parameters.sunshaftsScreenspaceSteps.value != lastFrameParameters.sunshaftsScreenspaceSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceSteps, parameters.sunshaftsScreenspaceSteps.value);
-                    if (parameters.sunshaftsScreenspaceCloudMaskAmount.value != lastFrameParameters.sunshaftsScreenspaceCloudMaskAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceCloudMaskAmount, parameters.sunshaftsScreenspaceCloudMaskAmount.value);
-                }
+            // Screenspace
+            if (currentStyle.UseSunshaftsScreenspace)
+            {
+            if (parameters.sunshaftsScreenspaceColor.value != lastFrameParameters.sunshaftsScreenspaceColor.value) Shader.SetGlobalColor(CozyShaderIDs.sunshaftsScreenspaceColor, parameters.sunshaftsScreenspaceColor.value);
+            if (parameters.sunshaftsScreenspaceIntensity.value != lastFrameParameters.sunshaftsScreenspaceIntensity.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceIntensity, parameters.sunshaftsScreenspaceIntensity.value);
+            if (parameters.sunshaftsScreenspaceLength.value != lastFrameParameters.sunshaftsScreenspaceLength.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceLength, parameters.sunshaftsScreenspaceLength.value);
+            if (parameters.sunshaftsScreenspaceSteps.value != lastFrameParameters.sunshaftsScreenspaceSteps.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceSteps, parameters.sunshaftsScreenspaceSteps.value);
+            if (parameters.sunshaftsScreenspaceCloudMaskAmount.value != lastFrameParameters.sunshaftsScreenspaceCloudMaskAmount.value) Shader.SetGlobalFloat(CozyShaderIDs.sunshaftsScreenspaceCloudMaskAmount, parameters.sunshaftsScreenspaceCloudMaskAmount.value);
+            }
 
             }
             #endregion
 
-            // END GENERATED VARIABLE UPDATE
+// END GENERATED VARIABLE UPDATE
 
             float t = WeatherSphere.Time != null ? WeatherSphere.Time.ModifiedTime : 0.5f;
 
@@ -1058,6 +1082,22 @@ namespace DistantLands.Cozy
             if (cozyCamera)
                 cameraPosition = cozyCamera.transform.position;
 
+            Camera flareCamera = cozyCamera;
+#if UNITY_EDITOR
+            if (EditorWindow.focusedWindow is SceneView sceneView && sceneView.camera)
+                flareCamera = sceneView.camera;
+#endif
+            FlareOcclusion.TargetCamera = flareCamera;
+            bool updateFlareOcclusion = Time.frameCount % framesBetweenLensFlareOcclusionRendering == 0;
+            float flareOcclusionLerp = 0.9f * Time.deltaTime;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                updateFlareOcclusion = true;
+                flareOcclusionLerp = 1f;
+            }
+#endif
+
             if (currentStyle.UseLightingAmbient)
             {
                 RenderSettings.ambientMode = parameters.lightingAmbientAmbientMode.value == AmbientLightingType.Gradient ? AmbientMode.Trilight : AmbientMode.Flat;
@@ -1123,15 +1163,22 @@ namespace DistantLands.Cozy
                     if (sunLensFlare.lensFlareData != parameters.lightingSunLensFlareReference)
                         sunLensFlare.lensFlareData = parameters.lightingSunLensFlareReference;
 
-                    if (Time.frameCount % framesBetweenLensFlareOcclusionRendering == 0)
+                    if (currentStyle.UseLightingLensFlareOcclusion)
                     {
-                        if (cozyCamera != null)
+                        if (updateFlareOcclusion)
                         {
-                            Vector3 screenPoint = cozyCamera.WorldToScreenPoint(cameraPosition - sunDirection * 10000);
+                            if (flareCamera != null)
+                            {
+                                Vector3 screenPoint = GetFlareScreenPoint(flareCamera, sunDirection);
 
-                            if (screenPoint.z > 0)
-                                sunFlareOcclusion = Mathf.Lerp(sunFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, sunFlareEntityID), 0.9f * Time.deltaTime);
+                                if (screenPoint.z > 0)
+                                    sunFlareOcclusion = Mathf.Lerp(sunFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, sunFlareEntityID), flareOcclusionLerp);
+                            }
                         }
+                    }
+                    else
+                    {
+                        sunFlareOcclusion = 1;
                     }
 
                     sunLensFlare.intensity = parameters.lightingSunLightIntensity * parameters.lightingSunLensFlareIntensity * sunFlareOcclusion;
@@ -1174,15 +1221,22 @@ namespace DistantLands.Cozy
                     moonFlareTransform.rotation = Quaternion.LookRotation(moonDirection);
 
 
-                    if (Time.frameCount % framesBetweenLensFlareOcclusionRendering == 0)
+                    if (currentStyle.UseLightingLensFlareOcclusion)
                     {
-                        if (cozyCamera != null)
+                        if (updateFlareOcclusion)
                         {
-                            Vector3 screenPoint = cozyCamera.WorldToScreenPoint(cameraPosition - moonDirection * 10000);
+                            if (flareCamera != null)
+                            {
+                                Vector3 screenPoint = GetFlareScreenPoint(flareCamera, moonDirection);
 
-                            if (screenPoint.z > 0)
-                                moonFlareOcclusion = Mathf.Lerp(moonFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, moonFlareEntityID), 0.9f * Time.deltaTime);
+                                if (screenPoint.z > 0)
+                                    moonFlareOcclusion = Mathf.Lerp(moonFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, moonFlareEntityID), flareOcclusionLerp);
+                            }
                         }
+                    }
+                    else
+                    {
+                        moonFlareOcclusion = 1;
                     }
 
                     moonLensFlare.intensity = parameters.lightingMoonLightIntensity * parameters.lightingMoonLensFlareIntensity * moonPhasePercentage * moonFlareOcclusion;
@@ -1198,6 +1252,16 @@ namespace DistantLands.Cozy
             }
 
             SceneLightingUpdated?.Invoke(sunOn, moonOn);
+        }
+
+        private static Vector3 GetFlareScreenPoint(Camera camera, Vector3 direction)
+        {
+#if UNITY_EDITOR
+            // Match URP's directional lens flare projection in the Scene view.
+            if (camera.cameraType == CameraType.SceneView)
+                return camera.WorldToScreenPoint(-direction * camera.farClipPlane);
+#endif
+            return camera.WorldToScreenPoint(camera.transform.position - direction * 10000);
         }
 
         public static float GetLightStrength(Light light)
@@ -1289,8 +1353,15 @@ namespace DistantLands.Cozy
 
         public override void DeinitializeModule()
         {
+            CozyMaterialProvider.KeywordsChanged -= UpdateModel;
+#if UNITY_EDITOR
+            SceneView.duringSceneGui -= UpdateFlareOcclusionFromSceneView;
+#endif
             base.DeinitializeModule();
             ReleaseTextures();
+
+            if (IsBiomeModule) return;
+            CozyWeather.OnWorldShift -= ShiftWorld;
         }
     }
 
