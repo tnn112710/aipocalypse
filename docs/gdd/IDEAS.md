@@ -292,16 +292,45 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 ### Map ideas for the map redesign (Phase 1, postponed)
 
-- **Map size (user, 2026-12-05):** about 1.5 × 2.5 km, a rectangle longer north to south, home in the south, so the map can grow north later (in [CORE.md](CORE.md#world--companions)). I had estimated 1.5 × 1.5 km playable as enough for nine or ten regions (about 2.0–2.25 km²; nothing measured in a blockout)
+- **Map size (user, 2026-12-05; set to 2 × 3 km on 2026-12-06):** first about 1.5 × 2.5 km, a rectangle longer north to south, home in the south, so the map can grow north later (in [CORE.md](CORE.md#world--companions)). I had estimated 1.5 × 1.5 km playable as enough for nine or ten regions (about 2.0–2.25 km²; nothing measured in a blockout)
   - Suggested, not decided:
     - 1.5 × 2.5 km playable inside a 2 × 3 km terrain of six 1 km tiles, with boundary mountains in the 250 m band around it; today's 1 km terrain stays as the south-west tile and new tiles come one Early Access update at a time
     - Two lanes north instead of one corridor, so a trip does not always cross the same first regions: a cold lane climbing in the west (Dark Forest, misty Highlands, Frozen Peaks, Glacier Zone) and a warm lowland lane in the east (Great Lake, Swamp, the third forest, a Savanna, Desert), with the Lava Mountains at the far north
     - The north edge is a pass that can open later, not a solid range
     - A day trip on foot reaches about 800 m of path from home (walk 3 m/s, sprint 6 m/s, about 9 minutes of daylight) and the north end is about 2.3 km away, so the far regions need the home portal
   - **Sizes (user, 2026-12-05, on the first positions proposal):** forests are 500 × 500 to 750 × 750 m; the Mushroom Forest and the Dark Forest about twice the size first drawn; the third forest a little smaller; the Great Lake about 400 × 1,000 m; regions close to the same size from south to north; no slot kept for a tenth region; impassable cliffs and mountains all round, as today; the map may grow to 3 km or more north to south and to 2 km wide
-  - **Region positions, version 2, proposed 2026-12-05 (not decided):** the schematic is [world-map-regions-proposal.html](../concepts/world-map-regions-proposal.html), at 2 × 3 km. The south keeps today's arrangement, laid out again at the new sizes: home in the south-west, the Mushroom Forest north of the river, the Great Lake running north to south beside them with the island in its middle, and the third forest on the lake's far shore, seen from home and reached last. The Dark Forest sits behind the Mushroom Forest at the lake's north end and starts both lanes: the cold lane up the west (misty Highlands, Frozen Peaks, Glacier Zone) and the warm lane up the east (Swamp on the east shore, a rocky valley of canyons, the Desert, foothills). A central mountain range with passes divides the lanes, the Lava Mountains and the Glacier Zone close the north, and one closed pass in the north range is where the map grows later. Suggested with it: a boat home from the jungle shore, and a meltwater river from the north into the lake
-    - What follows from these sizes: on foot a day reaches only the Mushroom Forest (the Dark Forest's centre is about 1.2 km from home, the far north about 2.8 km), so the day has to be longer than today's 9 minutes of light, or the ways back and the portal come early
-  - Open (???): the final size (2 × 3 km in the proposal); where each region sits; the tile size; the length of the day
+  - **Decided on the second proposal (user, 2026-12-06):** the map is 2 × 3 km, with a slightly smaller playable area inside the border cliffs; the Frozen Peaks and the Glacier Zone are one region; rocky zones replace the foothills; boss altars are shown on the map; ice next to fire reads as wrong; neighbours and the order of regions must make sense as nature and as progression
+  - Four layouts (A–D) were proposed earlier on 2026-12-06; the user asked for a rework, below
+  - **Third round (user, 2026-12-06), on the four layouts:**
+    - The Great Lake wider and bigger, cutting the home meadow off from the regions on the east side
+    - From home, the only way on is the Mushroom Forest
+    - The Highlands and the Frozen Peaks keep their places (west and north-west)
+    - The Lava Mountains in the north-east corner, separated from the Frozen Peaks by rocky mountains
+    - No rocky canyons: a region of hills, stones and rocky paths instead (working name Rocky Hills)
+    - Maybe another region of hills, meadows and grass fields, next to the Swamp and the Fantasy Jungle (working name Green Hills); with the Rocky Hills that makes ten regions
+    - More rivers, streams, small lakes and ponds; maybe a second, medium lake
+    - Clear borders and entrances for each region: rivers or streams, footpaths, or similar
+    - A boss altar in the Mushroom Forest too
+    - Small neutral areas, pretty like the home meadow, where the roads fork to neighbouring regions; the portals go there, 3–4 in all, not one per region
+  - **Six layouts, proposed 2026-12-06 (the user picks; none decided):** [world-map-regions-proposal.html](../concepts/world-map-regions-proposal.html), built by `docs/concepts/source/world_map_options.py` from `world_map_layouts.py`. All have ten regions, home in the south-west closed in by the lake and the mountains, a stream or cliff line on every border with a bridge, gate or pass where the footpath crosses, 3–4 crossroads glades with a portal, and ponds in most regions
+    - **1, The Horseshoe:** one road round the lake; the Jungle across the water from home is reached last on the east shore
+    - **2, Twin Lakes:** Mirror Lake and the Green Hills in the middle; the Swamp is the far shore
+    - **3, The Hidden Valley:** a lake arm runs east; the Jungle fills a closed valley with one land entrance, the Narrows
+    - **4, The Great River:** a river from the glacier to the lake splits west from east, crossed on bridges
+    - **5, The Crossroads:** one large central meadow where four regions meet; two ways out of the Mushroom Forest
+    - **6, Jungle under the Volcano (my pick):** the Desert across the lake from home, the Jungle on the volcano's warm slopes, Lotus Lake where Swamp, Green Hills and Jungle meet
+    - Suggested, not decided: the Green Hills and Rocky Hills bosses, like the Mushroom Forest's and the Jungle's, are open
+  - **Fourth round (user, 2026-12-06): layout 1, The Horseshoe, with changes painted on it.** The redrawn map is in the same page, next to the sketch (kept in `docs/concepts/source/sketch_2026-12-06/`, with the layers cut from it)
+    - Portal zones much smaller, at six marked forks; they need not be neutral areas, they blend into the regions as a fork to several regions
+    - More streams, rivers, ponds and lakes, in the shape and size painted
+    - A mountain range covering the Fantasy Jungle on the lake side
+    - Uneven border mountains, not a perfect rectangle
+    - Oases in the Desert
+    - A bigger Great Lake with a big island, where the castle or tower of the final boss should stand (like Sauron's tower)
+    - Suggested, not decided: portal 1 sits on the Dark Forest side of the stream, so the miniboss still guards the only way out of the Mushroom Forest; the boat lands at the Jungle Gate (portal 2), since the ridge closes the old landing; the Jungle keeps its bridge from the Green Hills as a second entrance
+    - **Chosen (user, 2026-12-06):** the redrawn map, 1R, is the layout to build from later; it is saved in [world-map-layout-1R.md](../concepts/world-map-layout-1R.md) and today's map does not change yet
+    - Open (???): the final boss tower on the island against the off-map final zone in CORE.md; six portals against the 3–4 of the third round; the Jungle is now about 470 m wide, under the 500 m asked for forests
+  - Open (???): which layout; the tile size; the length of the day
 - **Region variation (user, 2026-12-05):** highlands, mountains and rocky valleys from the BK packs, to vary the regions
   - Suggested, not decided:
     - They are landforms, not regions: no creatures, boss or main rule of their own. Use them as variants inside a region and as the land between regions, which the bigger map has room for (about 2 km² of regions on 3.75 km²)

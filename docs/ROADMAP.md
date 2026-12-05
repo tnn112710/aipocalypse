@@ -19,7 +19,7 @@ Plan prepared 2026-12-01 from the user's answers of that day; the rules themselv
 
 ### Step 0: Write the decisions into the GDD (2–4 h): waits for the user's go-ahead
 
-- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; nine regions since the third fantasy forest was added, its boss undecided; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
+- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; eight regions: the third fantasy forest was added on 2026-12-05, its boss undecided, and the Glacier Zone was merged into the Frozen Peaks on 2026-12-06; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
 - [ ] FARM_AND_ECONOMY.md: forest food, the trading robot's daily buy limit, the meadow robot's workbench
 - [ ] This file: the slice days rewritten without nightly raids
 - [ ] `official/IDENTITY.md` says "home defense" while raids are off: the user's call
@@ -151,7 +151,7 @@ Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-
 
 **Open decisions (user):**
 
-- **Map size**, for when Phase 1 comes back: longer north to south, home in the south, room to grow north, ringed by impassable cliffs; about 1.5 × 2.5 km at first and free to grow to 2 × 3 km or more, with forests of 500–750 m and a 400 × 1,000 m Great Lake (user, 2026-12-05; 2 × 2 km was assumed before, and Phase 1's hours were estimated for that size with three regions). A 2 × 3 km positions proposal waits for the user: [world-map-regions-proposal.html](concepts/world-map-regions-proposal.html). The layout and a travel-time check come next: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
+- **Map size**, for when Phase 1 comes back: 2 × 3 km, longer north to south, home in the south, room to grow north, ringed by impassable cliffs so the playable area is a little smaller; forests of 500–750 m and a 400 × 1,000 m Great Lake (user, 2026-12-06; 2 × 2 km was assumed before, and Phase 1's hours were estimated for that size with three regions). The layout is chosen (user, 2026-12-06): layout 1R, saved for the later map build in [world-map-layout-1R.md](concepts/world-map-layout-1R.md); today's map does not change yet. The page it came from: [world-map-regions-proposal.html](concepts/world-map-regions-proposal.html). The layout and a travel-time check come next: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
 - **The farm animal:** decided 2026-11-12: cows and sheep first (built, below); chickens or goats later if wanted.
 - **Crops:** in the slice, or stretch only.
 - **Blood Moon on night 5** (decided user, 2026-11-29). This is a slice-only cadence; the full game has it every 10 days.
