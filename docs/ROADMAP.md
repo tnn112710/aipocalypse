@@ -19,7 +19,7 @@ Plan prepared 2026-12-01 from the user's answers of that day; the rules themselv
 
 ### Step 0: Write the decisions into the GDD (2–4 h): waits for the user's go-ahead
 
-- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; eight regions, seven Boss Rings; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
+- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; nine regions since the third fantasy forest was added, its boss undecided; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
 - [ ] FARM_AND_ECONOMY.md: forest food, the trading robot's daily buy limit, the meadow robot's workbench
 - [ ] This file: the slice days rewritten without nightly raids
 - [ ] `official/IDENTITY.md` says "home defense" while raids are off: the user's call
@@ -100,6 +100,7 @@ Recorded in [IDEAS.md → Forests, ruins, a cave, the island and the misty plate
 - Ruins and a cave come first; where they sit is open. The cave is the first interior (holes in the terrain, paths underground, shutting out the sky and weather)
 - An island in the middle of the Great Lake, hard to reach in the early and mid game; how it is reached is open
 - The Highlands as a misty plateau
+- A third fantasy forest, a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (not owned yet: $35 on sale from $50, above the $30 pack limit); where it sits, its creatures and its boss are open
 - An abandoned, creepy castle: left for later
 
 ### After: Dark Forest
