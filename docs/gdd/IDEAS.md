@@ -342,6 +342,11 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - **7. The oases are the Desert's route:** the Desert's rule is thirst, and the player crosses from oasis to oasis; one is dry, one is guarded, one hides something
   - **8. Camps at the forks:** a campfire lit at a portal fork lets the player sleep out, with worse rest than at home, so the far regions are a two-day trip and not a race against dusk
   - Concern: portals 1 and 4 both join the Dark Forest and the Swamp, 500 m apart; the broken bridge in 5 gives portal 1 its own job
+- **Heights, water depth and waterfalls on layout 1R (user asked 2026-12-06; draft, none decided).** Pictures, tables and the access check: [world-map-layout-1R-heights.md](../concepts/world-map-layout-1R-heights.md)
+  - User: the map must not be flat (hills, small mounts, rolling hills, low points, ridges); every region must stay reachable; water depths (Great Lake 15–20 m, ponds 7–12 m, rivers 4–8 m, streams 1–2 m and passable); waterfalls from the border or high mountains into ponds
+  - Drafted: three height bands (lowlands under 60 m, Rocky Hills and Desert in the middle, Highlands, Lava Mountains and Frozen Peaks up to 254 m), roads as graded ramps, ten waterfalls
+  - Suggested, not decided: streams up to 1.2 m and not 2 m (the player's head would be under); river depth follows river width (3–5 m for the painted widths); no underwater bed steeper than 30°; keep five or six waterfalls; snow starts at one height (about 130 m) so the Frozen Peaks read from far away; put the cave behind a waterfall; pick exit portal sites by height (one on a hilltop, one in a hollow) so the one-minute defence plays differently
+  - Open (user): the player walks on the bed in deep water, so the tower island can be reached under the lake; deep water needs a rule
 - **Portal rules (user, 2026-12-06): one-way or two-way?** The user's concern: with two-way portals the player can leave any danger at once, ferry loot home and skip the dusk, and the extraction feeling is lost.
   - **Decided (user, 2026-12-06): entrance portals and exit portals.** Moved to [CORE.md](CORE.md#day-dusk-and-exploration) → Portals and to the roadmap on 2026-12-06: this is what gets built
     - Entrance portals stand at the zone forks, as on layout 1R; there is no going back through them

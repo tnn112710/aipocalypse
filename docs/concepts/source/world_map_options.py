@@ -347,6 +347,7 @@ def build(opt):
         graph[a].append((b, length))
         graph[b].append((a, length))
         paths.append(dense)
+        opt.setdefault("_paths", {})[(a, b)] = dense
         allowed = {a, b}
         for g in glades:
             if g["id"] in (a, b):
@@ -628,6 +629,8 @@ def build(opt):
     opt.update(_stats=stats, _playable=playable, _keys=keys, _ents=ents, _altars=altars, _hub=hub, _walk=walk,
                _home_touch=home_touch, _adj={(nodes[a], nodes[b]): v for (a, b), v in adj.items()})
     opt["_rid_at"] = lambda x, z: (lambda r: nodes[r] if r >= 0 else None)(int(rid[cell(x, z)]))
+    # read by world_map_heights.py
+    opt["_layers"] = dict(kind=kind, water=wm, great=great & wm, flow=flow, path=pm, isl=isl & great)
     return img
 
 

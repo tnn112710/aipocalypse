@@ -63,3 +63,4 @@ Entrance portals: small spots at forks in the road, blended into the regions, wi
 - The Jungle is about 470 m wide, under the 500 m asked for forests.
 - Whether portal 1 should also open to the Mushroom Forest, which would let the player walk round the miniboss.
 - Bosses of the Mushroom Forest, Jungle, Green Hills and Rocky Hills.
+- Heights, water depth and waterfalls: a draft is in [world-map-layout-1R-heights.md](world-map-layout-1R-heights.md), not decided.
