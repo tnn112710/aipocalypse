@@ -68,6 +68,15 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - **Growing by region:** one rifle patrol in the Deep Forest; pairs and the spider droid in later regions; in the AI Lord's regions they are the residents, with the zombies
   - **Models:** Synty Sidekick Sci-Fi Robots with the Kevin Iglesias rifle clips, both owned; the goblin archers' ranged code already fires straight shots
   - **Tone:** this is the first unhidden machine in the wild, and [GDD.md](GDD.md) keeps the open reveal for the late game. Rare, silent and never explained, it stays a mystery
+  - Added 2026-12-05, suggested:
+    - **The grave:** a kill by a patrol leaves the grave where the patrol walks. It moves on after a kill and never guards or scans a grave
+    - **Name and look:** "terminator" stays a working word. With the title and the siren opening, a chrome skeleton with red eyes would lean on the film a third time: a plain in-game name and its own look
+    - **Look by region:** an old, mossy machine like the ruins in the Dark Forest, cleaner and more modern in later regions, so the reveal still grows
+    - **Its gaze is visible:** the red laser sweeps where it looks while it searches, so the player reads it without a HUD; in the misty Highlands only the laser shows through the fog
+    - **First sight:** a broken, overgrown one in the Mushroom Forest's ruins, before any live one
+    - **A reason to fight it:** destroyed before it scans, the creatures it came for stay away longer than one dawn
+    - **Small rules:** its rifle is built into the arm, so nobody expects to pick it up; Loki whines and stays back instead of attacking
+    - Answer suggested for the open question below: day and night
   - Open: on 2026-11-29 robots patrolled the regions at night only. Does that still hold, or do the rare corpse patrols replace it? (???)
   - Ref: Zelda: Breath of the Wild — Guardian Stalkers chase a target until they lose track of it, with a beeping laser lock before every shot; a new player mostly goes around them
 
@@ -175,7 +184,7 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 - **Direction (user):** exploring the regions comes first, like Escape from Duckov and Valheim; the nightly raids and the forecast board are switched off for now ([ROADMAP.md](../ROADMAP.md) → Decided). Many regions (Mushroom Forest, Deep Forest, swamp, highlands, volcano mountains, desert…), each with its own enemies, growing harder and more curious
 - **Every region has (user):** things to collect, eat and loot, materials; day enemies and night enemies; surprises; easter eggs and secrets; elites, a miniboss and a region boss. Some enemies cross regions (goblins, predators), some belong to one region, some come both day and night
-- Everything below is the user's answers from the question round (2026-12-01) unless marked as a suggestion. It differs from [CORE.md](CORE.md) in places (the region list and order, a region without a boss, guarded and hazard gates instead of all regions open, pursuit to the farm); CORE is not changed yet
+- Everything below is the user's answers from the question round (2026-12-01) unless marked as a suggestion. It differs from [CORE.md](CORE.md) in places (a region without a boss, guarded and hazard gates instead of all regions open, pursuit to the farm); CORE has only the region names so far (2026-12-05)
 
 #### Order and layout
 
@@ -258,6 +267,22 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - No elements for the player in the two forests (no fire tool yet); they start in the Swamp. Enemies there use spore poison, web and hex
 - All seven Lil_Pupinduy packs for the two forests get bought ($60.50) so they can be tested in the forest
 - Every biome's own creatures include some that shoot projectiles, from the ground and from the air (the robots' guns are a separate thing). In the two forests the ground shooters are the Spitbloom, the web-spitting elite spider, the goblin spearmen and archers, the Shaman and the Troll; for the air, the elite Bloodfly hovers and spits a slow glob, and the Deep Forest gets a glowing Lanternfly that shoots from range (the Bloodfly's body and code)
+
+#### Forests, ruins, a cave, the island and the misty plateau (user, 2026-12-05)
+
+- **Two forests (user):** the open forest (the Mushroom Forest) and, behind it, one dark forest. A separate dense forest was considered the same day and dropped: it is merged into the dark forest
+- **Ruins and a cave come first (user);** the abandoned, creepy castle is left for later
+- **An island in the middle of the Great Lake (user):** hard to reach in the early and mid game
+- **The Highlands are a misty plateau (user):** the plateau and the fog are one region, the Highlands, not a new one
+- Suggested, not decided:
+  - The dark forest is the Deep Forest above under a new name, with light as its one rule: the player's lantern against the dark, and the goblins' lit camps as the bright places in it
+  - Ruins and the cave are places inside regions, not regions: ruins as places of interest in both forests; one small cave near the crossing, where the Night Stalkers go at dawn, so carrying a light is learned in a small space first
+  - The island: a landmark seen from the lakeside viewpoint; reached with the swim upgrade already planned for the river, with lake creatures as the danger on the way; ruins on it at first, and the spot kept for the castle
+  - How the Highlands' mist plays: fog rolls in and out, so sight switches between far and a few metres; creatures are heard before they are seen; enemy sight shrinks in the fog as the player's does
+    - Ref: Grounded — the Haze is a fog-filled corner of the yard
+  - A third fantasy region from BK's Pure Nature 2: Fantasy Jungle (user's question, 2026-12-05; released that day, $35 on sale from $50, not owned): glowing trees, palms, fungi and roots. Suggested: not a third full forest for now; the lake island as a small glowing jungle seen from the shore at night, and its fungi, mycelium and roots for the cave and the Mushroom Forest's dusk glow. As a full region it would sit far from home and take the place of one of the eight
+  - Ref: 7 Days to Die 2.0 — each biome after the first has one hazard (smoke, heat, cold, radiation), its own gear against it and a consumable that buys time; the same shape as "one main rule each"
+- Open (???): are ruins and the cave places inside regions (assumed in [CORE.md](CORE.md#day-dusk-and-exploration)) and where do they sit; the forests' final names; how the island is reached and what is on it; whether the cave holds night caps by day; the asset picks (ruins are in the installed TriForge forest pack; the owned cave pack is from 2019 and not imported)
 
 #### Postponed
 

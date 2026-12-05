@@ -19,7 +19,7 @@ Plan prepared 2026-12-01 from the user's answers of that day; the rules themselv
 
 ### Step 0: Write the decisions into the GDD (2–4 h): waits for the user's go-ahead
 
-- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Deep Forest; eight regions, seven Boss Rings), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
+- [ ] CORE.md: the region list and order (today's forest becomes the Mushroom Forest and the Dark Forest; eight regions, seven Boss Rings; the region names were written in on 2026-12-05), the Mushroom Forest without a boss, a guarded crossing and hazards instead of "all regions open", pursuit to the farm, the grave on the home side
 - [ ] FARM_AND_ECONOMY.md: forest food, the trading robot's daily buy limit, the meadow robot's workbench
 - [ ] This file: the slice days rewritten without nightly raids
 - [ ] `official/IDENTITY.md` says "home defense" while raids are off: the user's call
@@ -93,9 +93,18 @@ Estimate redone 2026-12-01 for the ten creatures proposed in the Forest Bestiary
 - [ ] The risky kinds' odds first, then the Hunger numbers (five brown mushrooms a day), the trip length, the lost day as the brake on practising at home, the miniboss by day 3–5
 - [ ] One outside playtest of the whole trip
 
-### After: Deep Forest
+### Added 2026-12-05 (user): not planned or estimated yet
 
-Decided, planned in detail once the Mushroom Forest trip works: goblin camps with a horn lookout and a camp chest, two or three lone trolls, bigger spiders at night while the goblins stay in their lit camps, a dim forest that drains Sanity (answered by the glow-cap lantern), mushrooms there too, and the first region boss, summoned with offerings at an altar.
+Recorded in [IDEAS.md → Forests, ruins, a cave, the island and the misty plateau](gdd/IDEAS.md#forests-ruins-a-cave-the-island-and-the-misty-plateau-user-2026-12-05). None of it is in the steps or the hours above.
+
+- Ruins and a cave come first; where they sit is open. The cave is the first interior (holes in the terrain, paths underground, shutting out the sky and weather)
+- An island in the middle of the Great Lake, hard to reach in the early and mid game; how it is reached is open
+- The Highlands as a misty plateau
+- An abandoned, creepy castle: left for later
+
+### After: Dark Forest
+
+The Deep Forest of the 2026-12-01 answers, renamed on 2026-12-05 (user). Decided, planned in detail once the Mushroom Forest trip works: goblin camps with a horn lookout and a camp chest, two or three lone trolls, bigger spiders at night while the goblins stay in their lit camps, a dim forest that drains Sanity (answered by the glow-cap lantern), mushrooms there too, and the first region boss, summoned with offerings at an altar.
 
 ### Needs a word from the user before its step starts
 
