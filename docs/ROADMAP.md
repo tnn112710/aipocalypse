@@ -13,7 +13,7 @@ Plan prepared 2026-12-01 from the user's answers of that day; the rules themselv
 3. A normal trip takes 5–6 real minutes, and a new player beats the miniboss around day 3–5.
 4. 60 fps at 1080p on an RTX 3060 holds at night with the forest's creatures out.
 
-**Estimates:** rough, made before the detailed plans; hours as in the slice below (45 h weeks). About **305–490 h**, or **7–11 weeks**: mid-January to mid-February 2027. Step 5 is half of it and the least certain, since the creatures aren't chosen yet.
+**Estimates:** rough, made before the detailed plans; hours as in the slice below (45 h weeks). About **475–740 h**, or **11–16 weeks**: mid-February to late March 2027. Step 5 is more than half of it; its number was redone on 2026-12-01 against the proposed creature roster (it was 120–190 h, and the total 305–490 h) and waits for the user's check.
 
 **Order (user):** mushrooms and eating, then the grave, then creatures. The other steps sit where something needs them. Each step gets its own detailed plan before it is built.
 
@@ -70,7 +70,9 @@ Builds on: searched crates and loot tables (`LootContainer`, `LootTable`), Bolt 
 - [ ] The dusk clock: scenery caps and ordinary mushrooms glow warm from late afternoon
 - [ ] Home seen from the forest: smoke by day, a lit lantern on the house at dusk
 
-### Step 5: Creatures (120–190 h): looks and behaviour are decided first
+### Step 5: Creatures (290–440 h): looks and behaviour are decided first
+
+Estimate redone 2026-12-01 for the ten creatures proposed in the Forest Bestiary ([docs/research/enemy-ecosystem/](research/enemy-ecosystem/README.md)), which the user chose to keep in full: shared pieces 175–270 h (the guardian's fight 40–60, hearing and pursuit 25–40, flying 20–30, the dart, charge and tunnel moves 20–30, clouds and puddles 16–24, the rest 55–85), the ten creatures' own content 100–150 h, sounds 15–25 h. Rough until each creature has its detailed plan.
 
 - [ ] Two prey animals, one small and one big: meat and hide; raw meat risky, roasted meat the best plain meal
 - [ ] Three day types (two defensive, one aggressive) and two night types (aggressive); elites rare by day and common at night; killed ones back every dawn; drops are their own parts and a few Tokens

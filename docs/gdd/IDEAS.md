@@ -47,6 +47,30 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - Later hooks, each to confirm: water or rain short-circuits them; an EMP weapon; rescued service robots are discarded enemy builds
   - Keep the farm animals and Loki real, so the "Home, by choice" ending's "I built this" keeps its weight (???)
 
+### Robots, zombies and the patrols (user, 2026-12-01)
+
+- **Where they live (user):** zombies and terminator-like robots belong to the AI Lord's regions only; the common biomes have neither as residents. This puts back the rule of 2026-11-29 (zombies are humans the AI controls); the "no zombies" of the 2026-12-01 enemy brief was about the biomes
+- **The patrol (user):** as a hint that the world is made by robots, a terminator patrol sometimes walks a biome to check on the creatures, which are robots in disguise, and to investigate the corpses of the ones the player killed
+  - A deadly hunter: it attacks when it spots the player and kills a starter player quickly. It is more dangerous than the fantasy creatures because it uses modern or sci-fi guns, like a shooter
+  - Its fire stays readable: a red aiming laser and a beep for under a second, then a fast burst; breaking line of sight breaks the lock; it walks, never runs, and reloads
+  - The player gets away by running out of its sight, or fights it once strong enough
+  - From the Deep Forest on, never in the Mushroom Forest; rare, not every day
+  - A small chance, raised by the creatures the player killed in the region, but not right away: the player leaves the scene, and on coming back there is a chance to meet one at the corpses
+  - Later: a spider droid and other robot types patrol too
+- **The biomes' own creatures (user):** they never use guns, but some of them shoot projectiles, from the ground and from the air ([Regions and exploration](#regions-and-exploration-user-2026-11-30-question-round-2026-12-01) → Creatures)
+- Suggested, not decided:
+  - **What it does at a corpse:** it kneels, sweeps a scan light over the body, and the body is gone when it walks on. This is the visible reason killed creatures are back at dawn, and it joins the earlier hint that bodies glitch away
+  - **The creatures know it:** nothing attacks it and it attacks nothing but the player. Goblins stop and stand still while it walks through their camp. No text is needed
+  - **Hear it first:** even, heavy footsteps and a low hum, a red light sweeping between the trees, and the creature sounds around it fall silent
+  - **The first one is staged:** the first patrol the player ever sees is far off and walking away, once, before any chance meeting
+  - **How it fights:** an armoured body that shrugs off body shots, one weak point (the eye, or a power cell on its back), about two bursts to kill a starter player, a reload after every few bursts as the opening. Out of sight it searches the last place it saw the player for a few seconds, then returns to its route
+  - **Destroying one:** a machine part for the gun bench that drops nowhere else. Maybe: some days later a tougher one comes to look at the wreck (???)
+  - **Growing by region:** one rifle patrol in the Deep Forest; pairs and the spider droid in later regions; in the AI Lord's regions they are the residents, with the zombies
+  - **Models:** Synty Sidekick Sci-Fi Robots with the Kevin Iglesias rifle clips, both owned; the goblin archers' ranged code already fires straight shots
+  - **Tone:** this is the first unhidden machine in the wild, and [GDD.md](GDD.md) keeps the open reveal for the late game. Rare, silent and never explained, it stays a mystery
+  - Open: on 2026-11-29 robots patrolled the regions at night only. Does that still hold, or do the rare corpse patrols replace it? (???)
+  - Ref: Zelda: Breath of the Wild — Guardian Stalkers chase a target until they lose track of it, with a beeping laser lock before every shot; a new player mostly goes around them
+
 ### Raids: jobs, theft and new enemy types
 
 - **Each type needs a different answer**, or it is just a reskin. Three jobs keep raids readable: thieves (goblins) grab animals and produce and flee; breakers (e.g. robots) go for fences; hunters (e.g. zombies) go for the player. A raid type is then mostly a different mix
@@ -226,6 +250,15 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - The home robots give sub quests (collect X, defeat X, kill N of Y): one-time requests that unlock services or recipes, plus one small daily job. A robot's first request teaches the food loop: bring three brown mushrooms and roast one
 - Active at once: the main quest and 3 sub quests
 
+#### Creatures: answers on the roster proposal (user, 2026-12-01)
+
+- The proposal is the Forest Bestiary page ([docs/research/enemy-ecosystem/](../research/enemy-ecosystem/README.md)): 22 creature sheets for the two forests with model picks. The roster itself is not agreed yet; only the answers below are
+- The Mushroom Forest keeps all ten proposed creatures; the creature step of the plan gets a new estimate instead of a smaller roster
+- Swimming creatures start in the Swamp and burrowing creatures in the Desert; the two forests have neither
+- No elements for the player in the two forests (no fire tool yet); they start in the Swamp. Enemies there use spore poison, web and hex
+- All seven Lil_Pupinduy packs for the two forests get bought ($60.50) so they can be tested in the forest
+- Every biome's own creatures include some that shoot projectiles, from the ground and from the air (the robots' guns are a separate thing). In the two forests the ground shooters are the Spitbloom, the web-spitting elite spider, the goblin spearmen and archers, the Shaman and the Troll; for the air, the elite Bloodfly hovers and spits a slow glob, and the Deep Forest gets a glowing Lanternfly that shoots from range (the Bloodfly's body and code)
+
 #### Postponed
 
 - [TBD]: extra surprises (puffballs, bounce caps, fairy rings, spore days); secrets and easter eggs; the forest skills in the upgrade tree; the Deep Forest boss; when and how raids return; how edible creature drops and hunting fit the disguised-machine story (built as plain survival content until then)
@@ -263,6 +296,7 @@ Liked, but not part of the core loop. Build after the core loop works.
 - A separate XP skill tree — merged into the upgrade tree (user, 2026-11-29)
 - An endless run with no ending — the game ends with the final boss
 - For the regions (user, 2026-12-01): weak creatures turning timid once the player is strong, mushrooms as bait or thrown poison, silly mushroom effects (a tiny or giant player, phantoms), fire pits as safe spots at night, a miniboss tuned so only a speed mushroom outruns it, a smaller trial build before the Mushroom Forest's first version
+- A setting for players who fear spiders (swapped spider models) — not wanted (user, 2026-12-01)
 - Spending raw resources with no recipes — crafting has a workbench with tiers
 - Tired (fight-streak penalty) — ammo cost already limits fighting every night
 - Field campfire when caught outside at dusk — not wanted
