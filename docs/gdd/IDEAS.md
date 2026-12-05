@@ -306,6 +306,14 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - Each landform changes a fight: a ridge gives high ground and long shots, a rocky valley is a corridor with cover and ambushes, a plateau is reached by a climb or a pass
     - BK packs: Mountains (installed) for ridges and passes between the lanes, in place of invisible walls; Asian Mountains (installed, unused) for a valley of rock pillars; Mesa Desert (owned) for canyons; Highlands ($50) for curved plateaus; the first Pure Nature (owned, not imported) has ruins and modular rocks
   - Open (???): variants inside regions, or regions of their own
+- **World review (suggested 2026-12-05, the user asked for concerns with workload set aside; none decided):**
+  - **Home needs a job while raids are off:** every region sends something visible home (an animal or crop, a station, a trophy), so the farm grows with the map and is not only a shop between trips
+  - **Finding the way with no minimap:** one tall landmark per region seen from far, the Lava Mountains' glow at the far north as the compass, and water that leads home (rivers run south to the Great Lake). Today's outlet river runs north, so this is a layout choice
+  - **Loops, not one long corridor:** each region's miniboss or boss opens a way back for good (as the Mushroom Forest's side crossing does): a raft down the river, a zipline, a cave under a ridge. Portal pads are found on foot in each region before they work, so the first walk is kept
+  - **A region's rule changes the gunfight, not only a meter:** fog makes fights by ear, the dark makes light a choice. Frozen Peaks: steep ground, wind, and gunshots that bring snow down. Glacier Zone: flat ice, cracks, whiteout, things under the ice
+  - **The world remembers:** each region has a state before and after its boss (calmer, a shortcut, a new thing to find), and each region shows one thing the player cannot reach yet, so early regions are worth coming back to
+  - **Forest order:** the third forest sits later in the warm lane, so the first three regions are not three forests in a row
+  - **Play one trip before drawing nine regions:** region sizes, the 5–6 minute trip and the 800 m day reach are untested numbers. A grey walk of the whole 1.5 × 2.5 km at real speeds comes before any art
 - Gates opened by getting stronger, not invisible walls: a fallen log until the axe upgrade, a ladder for ledges; 1–2 such items at most. Ref: Stardew Valley — the large log before the Secret Woods
 - Shortcuts home (ziplines from far lookouts) instead of a smaller map; travel upgrades later (bike, zipline, hauling). Ref: Dome Keeper — lifts remove hauling later in a run
 - Landmarks seen from home (the waterfall, a lookout tower, one giant tree): every far zone has a silhouette to point at. Ref: Grounded — the big oak works as a compass
