@@ -270,7 +270,7 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 #### Forests, ruins, a cave, the island and the misty plateau (user, 2026-12-05)
 
-- **Three forests (user):** the open forest (the Mushroom Forest), behind it one dark forest, and a third fantasy forest: a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (released 2026-12-05, $35 on sale from $50, not owned yet). A separate dense forest was considered the same day and dropped: it is merged into the dark forest
+- **Three forests (user):** the open forest (the Mushroom Forest), behind it one dark forest, and a third fantasy forest: a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (bought and imported 2026-12-05). A separate dense forest was considered the same day and dropped: it is merged into the dark forest
 - **Ruins and a cave come first (user);** the abandoned, creepy castle is left for later
 - **An island in the middle of the Great Lake (user):** hard to reach in the early and mid game
 - **The Highlands are a misty plateau (user):** the plateau and the fog are one region, the Highlands, not a new one
@@ -298,7 +298,10 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - Two lanes north instead of one corridor, so a trip does not always cross the same first regions: a cold lane climbing in the west (Dark Forest, misty Highlands, Frozen Peaks, Glacier Zone) and a warm lowland lane in the east (Great Lake, Swamp, the third forest, a Savanna, Desert), with the Lava Mountains at the far north
     - The north edge is a pass that can open later, not a solid range
     - A day trip on foot reaches about 800 m of path from home (walk 3 m/s, sprint 6 m/s, about 9 minutes of daylight) and the north end is about 2.3 km away, so the far regions need the home portal
-  - Open (???): is 1.5 × 2.5 km the playable area or the whole terrain; where each region sits; the tile size
+  - **Sizes (user, 2026-12-05, on the first positions proposal):** forests are 500 × 500 to 750 × 750 m; the Mushroom Forest and the Dark Forest about twice the size first drawn; the third forest a little smaller; the Great Lake about 400 × 1,000 m; regions close to the same size from south to north; no slot kept for a tenth region; impassable cliffs and mountains all round, as today; the map may grow to 3 km or more north to south and to 2 km wide
+  - **Region positions, version 2, proposed 2026-12-05 (not decided):** the schematic is [world-map-regions-proposal.html](../concepts/world-map-regions-proposal.html), at 2 × 3 km. The south keeps today's arrangement, laid out again at the new sizes: home in the south-west, the Mushroom Forest north of the river, the Great Lake running north to south beside them with the island in its middle, and the third forest on the lake's far shore, seen from home and reached last. The Dark Forest sits behind the Mushroom Forest at the lake's north end and starts both lanes: the cold lane up the west (misty Highlands, Frozen Peaks, Glacier Zone) and the warm lane up the east (Swamp on the east shore, a rocky valley of canyons, the Desert, foothills). A central mountain range with passes divides the lanes, the Lava Mountains and the Glacier Zone close the north, and one closed pass in the north range is where the map grows later. Suggested with it: a boat home from the jungle shore, and a meltwater river from the north into the lake
+    - What follows from these sizes: on foot a day reaches only the Mushroom Forest (the Dark Forest's centre is about 1.2 km from home, the far north about 2.8 km), so the day has to be longer than today's 9 minutes of light, or the ways back and the portal come early
+  - Open (???): the final size (2 × 3 km in the proposal); where each region sits; the tile size; the length of the day
 - **Region variation (user, 2026-12-05):** highlands, mountains and rocky valleys from the BK packs, to vary the regions
   - Suggested, not decided:
     - They are landforms, not regions: no creatures, boss or main rule of their own. Use them as variants inside a region and as the land between regions, which the bigger map has room for (about 2 km² of regions on 3.75 km²)

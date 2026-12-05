@@ -100,7 +100,7 @@ Recorded in [IDEAS.md → Forests, ruins, a cave, the island and the misty plate
 - Ruins and a cave come first; where they sit is open. The cave is the first interior (holes in the terrain, paths underground, shutting out the sky and weather)
 - An island in the middle of the Great Lake, hard to reach in the early and mid game; how it is reached is open
 - The Highlands as a misty plateau
-- A third fantasy forest, a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (not owned yet: $35 on sale from $50, above the $30 pack limit); where it sits, its creatures and its boss are open
+- A third fantasy forest, a glowing jungle built from BK's Pure Nature 2: Fantasy Jungle (imported 2026-12-05); where it sits, its creatures and its boss are open
 - An abandoned, creepy castle: left for later
 
 ### After: Dark Forest
@@ -151,7 +151,7 @@ Goal (user, 2026-11-09; re-scoped 2026-11-29): stop prototyping and build a **5-
 
 **Open decisions (user):**
 
-- **Map size**, for when Phase 1 comes back: about 1.5 × 2.5 km, longer north to south, home in the south, room to grow north (user, 2026-12-05; 2 × 2 km was assumed before, and Phase 1's hours were estimated for that size with three regions). The layout and a travel-time check come next: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
+- **Map size**, for when Phase 1 comes back: longer north to south, home in the south, room to grow north, ringed by impassable cliffs; about 1.5 × 2.5 km at first and free to grow to 2 × 3 km or more, with forests of 500–750 m and a 400 × 1,000 m Great Lake (user, 2026-12-05; 2 × 2 km was assumed before, and Phase 1's hours were estimated for that size with three regions). A 2 × 3 km positions proposal waits for the user: [world-map-regions-proposal.html](concepts/world-map-regions-proposal.html). The layout and a travel-time check come next: a game hour is 45 s, so daylight is about 10 min. Until then the slice uses `WorldMap` (700 × 700 m playable).
 - **The farm animal:** decided 2026-11-12: cows and sheep first (built, below); chickens or goats later if wanted.
 - **Crops:** in the slice, or stretch only.
 - **Blood Moon on night 5** (decided user, 2026-11-29). This is a slice-only cadence; the full game has it every 10 days.

@@ -42,6 +42,7 @@ Shader "BK/Sky"
             "Queue" = "Background"
             "RenderType" = "Background"
             "PreviewType" = "Skybox"
+            "RenderPipeline" = "UniversalPipeline"
         }
 
         Cull Off
