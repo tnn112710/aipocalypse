@@ -4,7 +4,7 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 
 - **Importing** follows the usual rule (AGENTS.md → "Ask the user first"): ask, the user imports through the Package Manager (My Assets) into `Assets/_StoreAssets/<Kind>/<Pack>`, then add the ASSETS.md or PLUGINS.md row with a tag.
 - **Fit is not checked here:** many packs are older, Built-in-only, 2D or off-style. Check the store page for URP and Unity 6 support and the style brief before suggesting one.
-- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (88 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
+- **In project** names the folder or ASSETS / PLUGINS row a pack matched by name (87 packs). It is a name match: check the row before relying on it. Wrong matches are fixed in `AgentScripts/AssetStore/match-overrides.json`.
 - **Refresh** (after buying, or when asked): see `AgentScripts/AssetStore/README.md`.
 
 ## Contents
@@ -761,7 +761,7 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 | [Cutscene Engine](https://assetstore.unity.com/packages/tools/game-toolkits/cutscene-engine-327883) | Olivecrow | Nov 16, 2026 |  |
 | [Developer Essentials \| Everything a developer needs \| 2026](https://assetstore.unity.com/packages/tools/game-toolkits/developer-essentials-everything-a-developer-needs-2026-277794) | Guardingpearsoftware | Jul 27, 2026 |  |
 | [Easy Mesh Combiner MT - Scene Mesh Merge, Atlasing Support & More](https://assetstore.unity.com/packages/tools/game-toolkits/easy-mesh-combiner-mt-scene-mesh-merge-atlasing-support-more-138805) | Mt Assets | Oct 29, 2024 |  |
-| [Fishing for Animal Controller](https://assetstore.unity.com/packages/tools/game-toolkits/fishing-for-animal-controller-336542) | Sunfish Creations | Nov 2, 2026 | Fishing for Animal Controller (Sunfish Creations) |
+| [Fishing for Animal Controller](https://assetstore.unity.com/packages/tools/game-toolkits/fishing-for-animal-controller-336542) | Sunfish Creations | Nov 2, 2026 |  |
 | [Skill Tree / Talent Tree Builder – Simple Talent Tree UI](https://assetstore.unity.com/packages/tools/game-toolkits/skill-tree-talent-tree-builder-simple-talent-tree-ui-266469) | Soloitguy Projects | Jul 24, 2026 |  |
 | [Ultimate LOD System MT - Automatic LOD Generator, Mesh Simplifier & More](https://assetstore.unity.com/packages/tools/game-toolkits/ultimate-lod-system-mt-automatic-lod-generator-mesh-simplifier-m-170425) | Mt Assets | Oct 16, 2024 |  |
 | [VariaBULLET2D Projectile & Bullet Hell System](https://assetstore.unity.com/packages/tools/game-toolkits/variabullet2d-projectile-bullet-hell-system-152528) | Neondagger | Feb 8, 2022 |  |
