@@ -385,7 +385,17 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - Ref: Halo: Combat Evolved (2002 playtests) — fewer than a third of new players linked the Grunts' panic to the Elite's death until every Grunt ran and shouted; "if it isn't totally obvious, it's too subtle"
   - Ref: Doom Eternal — weak points that remove an attack were praised; the Marauder, with one allowed answer, was the most criticised enemy
   - More references, checked: `docs/research/enemy-ecosystem/world/references.md`
-  - Open (???): two installed boss models are human-shaped (Vampire Boss, Spider Queen); the goblin look (Sidekick as built, or Lil_Pupinduy's Goblin Warrior and King); whether a bat's screech and archers on platforms cover "fire from the air" in the forests; frogs, goats, birds and bees have no source yet
+- **Mushroom Forest roster (user, 2026-12-07)**, replacing the page's Mushroom Forest line above:
+  - No flying enemies in the region. Out: the Spitbloom, the Dusk Bats and the Rattlebox. The Rattlebox (mimic chest) is never used, which drops the mimic from "still fixed" above
+  - Prey: deer (Blink Stylized Deer; the installed Malbers deer stands in until it is bought) and the boar (Lil_Pupinduy Wild Boar)
+  - Day: the Mushroom and the Toadstool (Lil_Pupinduy), and the Cordyceps Ants (Lil_Pupinduy)
+  - Day boss: the Giant Mushroom (Lil_Pupinduy)
+  - Night: the spider minions (Lil_Pupinduy). Night boss: a big Desk Dragons spider, not the Lil_Pupinduy Spider Queen, whose woman's upper body breaks "no humans"
+  - The Dark Forest keeps its night spiders: the Desk Dragons Web Stalkers, bigger and faster hunters, as the grown-up form of the Mushroom Forest's minions
+  - Suggested, not decided: the Mushroom and the Toadstool get different jobs (the Mushroom pops out of the ground and has a spore attack; the Toadstool is the slow melee one); the ants stay calm until a nest is disturbed, in groups of 4–6; the wolves move to the Dark Forest as The Howler's pack
+- **N-hance (user, 2026-12-07):** its store packs are out (too expensive): the Hydra, crab, ram, monkey, yeti, scorpion, arctic animals, molten golem and rabbit. The N-hance models already installed (dragons, whelps, Crystal Elemental, Desert Serpent) stay usable. None of the three main publishers sells a crab, scorpion, hydra or yeti, so those slots are open again
+- **Build order (user, 2026-12-07):** build and test the creatures on their own first (their behaviour, without links to the environment), then arrange them into regions later
+  - Open (???): two installed boss models are human-shaped (Vampire Boss, Spider Queen; the Spider Queen is answered below); the goblin look (Sidekick as built, or Lil_Pupinduy's Goblin Warrior and King); whether a bat's screech and archers on platforms cover "fire from the air" in the forests; frogs, goats, birds and bees have no source yet
 
 #### Forests, ruins, a cave, the island and the misty plateau (user, 2026-12-05)
 
