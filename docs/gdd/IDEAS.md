@@ -77,7 +77,71 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - **A reason to fight it:** destroyed before it scans, the creatures it came for stay away longer than one dawn
     - **Small rules:** its rifle is built into the arm, so nobody expects to pick it up; Loki whines and stays back instead of attacking
     - Answer suggested for the open question below: day and night
+  - Added 2026-12-06, suggested (the user asked what I think of mixing fantasy creatures with terminator robots):
+    - **Two families, two answers:** creatures are fought in the open (aim, kite, melee); machines are fought from cover (break the lock, hit the weak point). Machines stay shooters and armoured bodies and never copy a creature's job
+    - **The share grows with the map:** on layout 1R, only a wreck in the Mushroom Forest, one rare patrol in the other lowlands, pairs and the spider droid on the middle step, a standing post in the high north, machines only on the tower island
+    - **Bridge creatures:** in the high regions some creatures are plainly part machine (the owned N-hance MechaGolem is one), so the two families read as one world
+    - **Mixed fights come late:** a machine that repairs or drives the creatures round it, so the player has to choose a target. Early on a patrol never joins a creature fight
+    - **At most three machine types before the island** (rifle walker, spider droid, one more), so each region's creature budget holds
+    - Open (???): are machines residents anywhere but the island, now that the tower stands there?
+  - Added 2026-12-06, suggested: more ways for machines to appear (the user asked; the corpse patrol above stays the core):
+    - **Wrecks:** dead machines as scenery in every region (a hand out of the swamp, a mech half buried in a dune). Some hold a machine part. Late regions only: one that wakes when looted
+    - **They arrive by portal:** a patrol steps out of a red column of light, seen from far away, so the player knows one has come and where. The portals are theirs
+    - **One heat number per region:** creatures killed raise it. It sets the chance of a corpse patrol, and above a line a machine joins the last seconds of the exit portal fight
+    - **Night roads:** after dusk machines walk the footpaths with a red light, so the safe road of the day is the place to leave at night. This keeps the 2026-11-29 night rule beside the rare day patrol
+    - **Guard posts:** a machine stands over something worth having (a caged service robot, a cache, the cave door). It does not chase past a short leash: sneak, lure it away, or fight
+    - **Carrier:** a slow, big mech hauls crates along a road between two portals, with escorts in later regions. The fight is the player's choice; it pays ammunition and machine parts
+    - **Bosses:** a creature boss whose skin breaks to the machine under it, and one open mech boss in the high north
+    - **After a boss dies:** machines come for the body, and the region is watched for a few days
+    - **Never at home:** no machine crosses the river until the story says so, so the meadow stays cozy
+  - Added 2026-12-06, suggested: making machines feel natural in the regions (the user asked for the best options). The player should be able to tell, without text, why it looks like it belongs, where it came from and what it is doing
+    - **Look, old constructs:** in the low regions machines look like a fantasy world's constructs (stone and bronze, moss, one glowing eye), cleaner on the middle step, plain steel in the high north and on the island. The laser, beep and burst stay; early on the shot comes from the eye or arm instead of a rifle
+    - **Origin, sleeping statues:** old figures stand at ruins, forks and exit sites in every region. Most are dead husks, a few wake, walk their round and go back to their plinth. I rank this above the red portal arrival, which stays for reinforcements at exits
+    - **Job, keepers:** every sighting shows work the player can read: taking bodies away, putting a wrecked goblin camp back at dawn. They come because the player changed something, and the player is in their way, not their target
+    - **Place:** roads, portals and ruins are theirs; the wild between belongs to the creatures
+    - **Order of meeting:** traces first (an empty plinth, heavy prints on the road, a scan mark where a body lay), then one seen far off, then a meeting
+    - Not suggested: machines sent to hunt the player. It explains them at once, but it spends the reveal and makes home feel unsafe
+    - Open (???): the user's patrol is "terminator" with modern guns. Is an old-construct look right for the first ones, with the terminator look kept for the high north and the island?
+    - Ref: Zelda: Breath of the Wild — Decayed Guardians lie in the ground looking dead, and some light up and aim when Link comes near; most are husks to search. Borrow the doubt about every husk
+    - Ref: Horizon Zero Dawn — Scrappers are drawn to wrecked machines to salvage them, and the wreck is gone if they get there first. Borrow machines that have a job the player can watch
   - Open: on 2026-11-29 robots patrolled the regions at night only. Does that still hold, or do the rare corpse patrols replace it? (???)
+- **Night is the machines' time (user, 2026-12-06):** robots, spider drones and mechs patrol the regions at night; some creatures are still about at night. By day robots are seen only on the boss island or in special regions. Decided (user, 2026-12-06): robots appear at night and are deadly, now in [CORE.md](CORE.md#night--special-events). This answers the open line above for the night
+  - **By day (user, 2026-12-06, open):** the user asks on what occasions the player meets robots by day, and thinks of killing too many creatures, maybe with a bar meter. Options suggested, not decided:
+    - **Kill meter per region (the user's idea), in three steps:** noticed (the statues' eyes light, the wild goes quiet), sent (one robot walks to the last bodies: the corpse patrol of 2026-12-01), hunted (it follows the player until they leave the region or destroy it, and a robot joins the exit fight). Kills fill it by creature size, shots do not. The night shift takes the bodies, so it is empty again at dawn
+    - **Tuning aim:** an ordinary outing ends at the first step; only a farming run reaches the second. Otherwise the meter punishes shooting, which is the star of the game
+    - **How it is shown:** in the world first (statue eyes, the wild's sounds); the bar on the HUD is an upgrade (pillar 5, HUD earned back)
+    - **Touching their things:** looting a husk, opening a robot cache or breaking a pylon wakes the nearest statue, day or night. The player chooses it and knows where it will come from
+    - **Eclipse:** the day goes dark, so the robots walk by day. One rule covers it: they walk when it is dark
+    - **A boss dies:** robots come for the body by day, and the region is watched until the next dawn
+    - **Dark places:** the cave, the castle and the inside of ruins, at any hour
+    - Not suggested: random day patrols with no cause; they break the day and night rule
+  - **The check team (user, 2026-12-06):** like Naughtiness in Don't Starve: when the player kills creatures too fast, a group of robots may appear to check. If the player kills the whole group, next time the AI Lord may send a bigger group. Now in [CORE.md](CORE.md#player-combat--progression) (user, 2026-12-06)
+    - Suggested, not decided:
+      - **Fast, not many:** the meter fills with kills and drains with time, so a steady outing never fills it and a killing spree does
+      - **Forced fights do not count:** kills in the exit portal defence and in a boss fight add nothing; swarm creatures add little
+      - **They come to check, not to hunt:** they walk to the bodies, scan and leave. A player who hides or leaves is not chased; a player they see is attacked
+      - **A ladder with a top:** one robot, then a pair, then three with a spider drone, then a mech with escorts; no bigger than that
+      - **A way down:** when a team finishes its check and goes home, the next one is a step smaller. Killing them all raises it, letting them work lowers it
+      - **Two numbers:** the kill meter is per region and short; the team size is the AI Lord's memory, one for the whole world
+      - **Loot grows slower than danger:** a team costs more ammunition than it gives, and pays in robot parts found nowhere else, so it is worth a few fights and not a farm
+      - **Seen coming:** the warning step first (statue eyes, the wild goes quiet), then the team steps out of a red column of light
+      - Open (???): is the team size the same number as the raids' Threat level ([RAIDS.md](RAIDS.md))?
+  - **Robot loot (user, 2026-12-06):** killing robots gives a chance of better loot and of weapons and equipment. So the check team is also a prize, not only a punishment. Now in [CORE.md](CORE.md#player-combat--progression)
+    - Suggested, not decided:
+      - **Better by one step:** a robot can drop gear one tier above the region it is met in, not the best in the game, so the regions' order still matters
+      - **Mostly parts, rarely a whole gun:** gun parts and attachments often, a whole gun or a piece of equipment rarely. This drops the earlier suggestion that the rifle is built into the arm
+      - **Bigger team, better chance:** each step of the ladder raises the chance; the mech at the top always drops one good item
+      - **Against farming:** one check team per region per day, and robots stay costly in ammunition
+      - **The same table at night:** the night robots drop from it too, which is the reason to stay out after dark
+    - Ref: Don't Starve — killing harmless creatures adds hidden "naughtiness", and past a random threshold (31–50) Krampus arrives. Borrow kills weighted by creature and a threshold that is not exactly known; avoid a fully hidden counter, which players only learn from a wiki
+  - Suggested, not decided:
+    - **The corpse patrol moves to the night shift:** bodies are taken at night and gone by dawn, so there is one rule: day is creatures, night is machines
+    - **Statues by day:** the sleeping statues above are what the player sees by day. At night the plinth is empty; at dawn the machine walks back. The player can scout the night's routes by day, and "last until dawn" is a clear goal when caught out
+    - **Dusk and dawn overlap:** the first ones wake at dusk, so a player leaving late sees one far off without being hunted yet
+    - **A reason to stay out:** something only the night gives (the carrier, a night-only resource), or most players never meet them
+    - **Special regions by day:** the places where it is always dark: the cave, the castle, the inside of ruins; and the island
+    - **With night creatures:** the wild goes quiet when a machine is near; a machine and a night pack are not put in one fight in the low regions
+    - **Look:** at night the outline and the red light carry it, so the terminator look clashes less than by day and the old-construct look matters less
   - Ref: Zelda: Breath of the Wild — Guardian Stalkers chase a target until they lose track of it, with a beeping laser lock before every shot; a new player mostly goes around them
 
 ### Raids: jobs, theft and new enemy types

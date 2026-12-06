@@ -19,7 +19,7 @@ Runtime helpers: `_Core/EnvironmentSystem/BKFoliageGlobals` (BK plant globals; w
 
 ## 2. Packs
 
-### Raygeas (`Assets/_StoreAssets/Env/Raygeas/`): the main style
+### Raygeas (`Assets/_StoreAssets/Env/Raygeas/`): Could (fallback; the current world map's look)
 
 For every Raygeas pack:
 - Wind comes only from the drivers in the scene: Komorebi `Wind_Controller.prefab`, HIGHLANDS `Wind Settings.prefab`, a `Raygeas.WindSettings` component for Grasslands/Lakefell. Keep them aligned (yaw = sun yaw + 90).
@@ -37,7 +37,7 @@ For every Raygeas pack:
 | AZURE Nature | `AZURE Nature/Assets/` | `AN_*` firs, birches, broadleafs, cliffs, rocks (+ coverage variants), reeds, water lilies; 24 seasonal layers; own URP shaders | Not used yet |
 | Stylized Terrain Textures | `Stylized Terrain Textures/Terrain Layers/` | 50 layers (grass, mud, rock, sand, snow, ice; autumn/dark/desert/winter sets) | Not used yet |
 
-### BK Pure Nature (`Assets/_StoreAssets/Env/BK/`): support style
+### BK Pure Nature (`Assets/_StoreAssets/Env/BK/`): Should (the default pick for nature)
 
 Six packs: AsianValley, FantasyForest, Jungle, Meadows, Mountains, Swamp (+ `Pure_Common` shaders and scripts). BK plants read globals `GrassRenderDist`, `MicroPower/Speed/Frequency`: without `BKFoliageGlobals` they fade beyond ~50 m. Don't place `Prefabs/Environment Manager` (it owns sun, fog and clouds; `EnvironmentDirector` does that here). BK plants have no LODGroup, so they work as detail prefabs directly. `Mountains/Mountain1/2` meshes are ~0.03 m at scale 1 (scale 20,000–45,000).
 
@@ -66,7 +66,7 @@ SICS Toon Fantasy Nature / Enchanted Meadow / Farm Pack / ToonScapes Spring Isle
 
 ## 3. The user's standing preferences (2026-10-18 → 23)
 
-- **Raygeas is the main style**, BK is support (lawn, flowers, stones, reeds, far range). Ask before bringing in another style. Per-pack ranking is in `docs/technicals/ASSETS.md` (2026-10-25: ANGRY MESH is Avoid, its near-boundary use to be replaced; SICS and PolyartStudio are Maybe).
+- **BK is the default (Should), Raygeas the fallback (Could)** (user, 2026-12-06; before that Raygeas was the main style and BK the support: lawn, flowers, stones, reeds, far range). Ask before bringing in another style. Per-pack ranking is in `docs/technicals/ASSETS.md` (2026-10-25: ANGRY MESH is Avoid, its near-boundary use to be replaced; SICS and PolyartStudio are Maybe).
 - Komorebi **nature only** (pines, bushes, ferns, rocks, water, waterfall); no cultural props. Sakura only at the home pond.
 - **Boundary**: mountains and rocks as models; the terrain is never raised for them; invisible walls on the playable edge only; not climbable; a different asset family per side.
 - **Water**: Stylized Water 3; waterfall and pond as beautiful as the Komorebi demo; rivers crossable (no walls along banks, deepest point ~3 m, gentle banks; drowning comes later); calm flow.

@@ -95,7 +95,7 @@ MORNING: spin the forecast board, open the daily box, trade and deposit, release
 | Ordinary raid night | Driven by the 3 forecast periods (Evening 20–22, Midnight 22–00, Late night 00–02); waves inside scheduled periods are fought until cleared; empty periods allow naps. Goblins plus at most 1–2 provoked enemy types ([RAIDS.md](RAIDS.md)) | Balance values |
 | Blood Moon | Full-night miniboss event on every 10th day except eclipse days. Every registered enemy type comes, plus weaker versions of beaten region bosses; difficulty rises gradually from one Blood Moon to the next | Who the miniboss is, warnings, phases, rewards and how the night resolves |
 | Eclipse | Full-day event on every 30th day, replacing that day's Blood Moon: more enemies and one giant boss; weaker versions of beaten region bosses also come | Which enemy types and how much power; details with the enemy-system revision |
-| Outer zone after dark | Extremely dangerous enemies (buffed enemies, night enemies, predators), darkness draining sanity and attacks by mystical entities | Light protection, entity behavior, dog benefits and escape options |
+| Outer zone after dark | Extremely dangerous enemies (buffed enemies, night enemies, predators), darkness draining sanity and attacks by mystical entities. Enemy robots (rifle robots, spider drones, mechs) appear in the regions at night and are deadly; some creatures are still about (user, 2026-12-06) | Light protection, entity behavior, dog benefits and escape options; on what occasions robots are met by day ([IDEAS.md](IDEAS.md#robots-zombies-and-the-patrols-user-2026-12-01)) |
 
 ### Major-event calendar
 
@@ -164,6 +164,10 @@ See [FARM_AND_ECONOMY.md](FARM_AND_ECONOMY.md) for confirmed decisions, presenta
 - **Guns** will get rarity and attachments later.
 - **Fight rewards:** enemy loot, plus a better daily box after a defended raid or a won major event.
 - **Enemies:** behavior archetypes with different appearances; their objectives include stealing and attacking. Refined with the enemy-system revision. All of them are androids made by the AI Lord and disguised as creatures; some spark when killed ([STORY.md](STORY.md#agreed-premise)).
+- **Enemy robots (user, 2026-12-06):** undisguised robots (rifle robots, spider drones, mechs) appear in the regions at night and are deadly. By day they are seen on the boss island and in special regions; which regions is open.
+  - **Check team:** when the player kills creatures too fast, a group of robots may appear to check, by day too (like Naughtiness in Don't Starve). If the player kills the whole group, the AI Lord may send a bigger group next time.
+  - **Loot:** killing robots gives a chance of better loot and of weapons and equipment.
+  - Open: how the kill meter fills and is shown, the group sizes, the drops, and other daytime occasions; suggestions are in [IDEAS.md](IDEAS.md#robots-zombies-and-the-patrols-user-2026-12-01).
 
 ### HUD earned back
 
