@@ -16,9 +16,9 @@ namespace GPUInstancerPro
     [InitializeOnLoad]
     public static class GPUIDefines
     {
-        public static readonly uint GPUI_PRO_BUILD_NO = 60;
+        public static readonly uint GPUI_PRO_BUILD_NO = 61;
         public static Version DEMO_UPDATE_VERSION = Version.Parse("0.12.7"); // The package version where the demo scenes were last updated and needs to be reimported.
-        public static Version REGENERATE_SHADERS_VERSION = Version.Parse("0.12.12"); // The package version where the automatic shader converter has been modified and the shaders will be regenerated.
+        public static Version REGENERATE_SHADERS_VERSION = Version.Parse("0.12.22"); // The package version where the automatic shader converter has been modified and the shaders will be regenerated.
         public static readonly string PACKAGE_NAME = "com.gurbu.gpui-pro";
         private static readonly string[] AUTO_PACKAGE_IMPORTER_GUIDS = { "aefcba3f5637c0a419117e2bbe53b7df" };
         public static readonly string INITIAL_PACKAGE_PATH = "Packages/com.gurbu.gpui-pro/Editor/InitialPackage.unitypackage";

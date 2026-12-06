@@ -1085,7 +1085,7 @@ namespace GPUInstancerPro
         {
             return !line.Contains("#pragma instancing_options")
                     && !line.Contains("#pragma multi_compile_instancing")
-                    && !line.Contains("DOTS_INSTANCING_ON")
+                    && !Regex.IsMatch(line, @"^\s*#\s*define\s+DOTS_INSTANCING_ON\b")
                     && !line.Contains("GPUInstancerSetup.hlsl")
                     && !line.Contains("GPUInstancerSetupNoPragma.hlsl")
                     && !line.Contains("GPUICrowdSetup.hlsl")
