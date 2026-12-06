@@ -333,6 +333,16 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - One main rule each; the next region's hazard needs an answer made from the previous region; difficulty is fixed per region; a region boss is summoned with offerings at an altar
 - Suggested, not decided: enemy slots per region — 1–2 prey, 2–3 day enemies, 1 surprise creature, 1–2 night enemies, 1–2 visitors from other regions, 1 miniboss, 1 boss; elites as modifiers, not new models. About 8–10 types, 4–6 of them new models
   - Ref: Valheim — the Meadows has three weak creatures (Neck, Boar, Greyling); a starred creature is the same model with 2× or 3× health
+- Added 2026-12-06, suggested (the user asked how many enemy types per region, with some crossing regions). The line above was written for a few regions; with ten it means 80–100 types, so it changes:
+  - **Two numbers per region:** the player meets 7–9 types, of which 3–4 are new (2–3 signature creatures and the boss). The two forests keep their bigger rosters as the foundation
+  - **Where the rest come from:** the night robots (three types, world-wide from the Dark Forest on, so a region needs one night creature of its own, not two); one or two families with a home region (goblins, spiders, a predator) that show up elsewhere in small numbers; one visitor from the neighbouring region near the border; prey on shared models; the miniboss as a giant or elite of a regular creature
+  - **A variant must change the answer:** a regional variant gets one new behaviour or weakness. A variant that is only tougher counts as an elite, not as a type
+  - **Signatures carry the region's main rule** (a swimmer in the Swamp, a burrower in the Desert); these are never shared
+  - **Share inside a band:** lowlands, middle step and high north each get their own families, so the north does not reuse the forest's creatures
+  - **Whole game:** about 50 types (everything own: about 85; two new per region: about 40). By the plan's own figure of 10–15 h a creature, a later region costs 30–60 h of creatures in place of 80–150 h, bosses not counted
+  - Ref: Valheim — a biome has about four or five notable creatures of its own, and a few (Skeleton, Draugr) spawn in several biomes
+  - Ref: Zelda: Breath of the Wild — the colour tiers of Bokoblins and Moblins (more health and damage only) are a common complaint; the fire, ice and electric Lizalfos differ in behaviour and weakness, the better model for a regional variant
+  - Open (???): which families cross regions, and how far
 
 #### Quests
 
