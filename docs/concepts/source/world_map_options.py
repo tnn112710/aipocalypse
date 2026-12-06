@@ -62,6 +62,7 @@ HOW = {"stream": "bridge over the stream", "river": "bridge over the river", "cl
        "pass": "pass through the mountains", "glade": "open path"}
 
 
+STREAM_PX = 4  # a painted stream: 4 px = 8 m. A painted river keeps its painted width (about 20 m)
 THIN = 3  # widest a drawn stream or river gets, in pixels (the user sets real widths later)
 
 
@@ -151,8 +152,8 @@ def snap(rid, guess, join):
     return float(cx[k]), float(cz[k])
 
 
-def thin_streams(water):
-    """Painted water with its streams cut down to a thin centre line (about 6 m); ponds keep their shape."""
+def thin_streams(water, wide=3, parts=False):
+    """Painted water with its streams cut down to a centre line `wide` pixels across; ponds keep their shape."""
     im = Image.fromarray(water.astype(np.uint8) * 255)
     ponds = grow(np.asarray(im.filter(ImageFilter.MinFilter(13))) > 127, 15) & water
     depth, cur = np.zeros((H, W), dtype=np.int16), im
@@ -161,7 +162,8 @@ def thin_streams(water):
         cur = cur.filter(ImageFilter.MinFilter(3))
     top = np.asarray(Image.fromarray(depth.astype(np.uint8)).filter(ImageFilter.MaxFilter(3)), dtype=np.int16)
     spine = water & (depth >= top)
-    return ponds | (grow(spine, 3) & water)
+    lines = grow(spine, wide) & water
+    return (ponds, lines & ~ponds) if parts else ponds | lines
 
 
 def build(opt):
@@ -224,6 +226,14 @@ def build(opt):
             rid[sk["meadow"]] = ni["home"]
             sk["pond"] = np.asarray(Image.open(os.path.join(folder, "pond.png")).convert("L")) > 127
             sk["water"] = thin_streams(sk["water"])
+        if os.path.exists(os.path.join(folder, "river.png")):  # third sketch: the rivers and streams as painted
+            river = np.asarray(Image.open(os.path.join(folder, "river.png")).convert("L")) > 127
+            stream = np.asarray(Image.open(os.path.join(folder, "stream.png")).convert("L")) > 127
+            ponds, old = thin_streams(np.asarray(Image.open(os.path.join(folder, "water.png")).convert("L")) > 127, parts=True)
+            new = thin_streams(stream, STREAM_PX) | river
+            # an older thin line running beside a repainted one is the same stream: drop it
+            sk["water"] = ponds | (old & ~grow(new, 41)) | new
+            sk["river"], sk["pond"], sk["new"] = river, sk["pond"] | new, new
         for pts, wid in opt.get("dry", []):
             sk["water"] &= line_dist(X, Z, pts) > wid / 2
         great = (great | sk["lake"]) & ~sk["erase"]
@@ -596,6 +606,11 @@ def build(opt):
     for dense in brooks:
         dr.line([to_px(*p) for p in dense], fill=255, width=3, joint="curve")
     flow = ((np.asarray(riv) > 128) | grow(line["stream"], 3) | grow(line["river"], 5)) & land
+    if "river" in sk:  # the painted network replaces the lines drawn along borders next to it
+        flow &= ~grow(sk["new"], 41)
+        rv = sk["river"] & wm
+        rgb[rv] = np.array((46, 104, 188), dtype=np.float32) * (0.96 + 0.08 * n_mid[rv, None])
+        rgb[e2 & rv] *= .86
     if sk:
         flow &= ~sk["erase"]
     tint(grow(flow, 3) & land & ~flow, (52, 96, 132), .55)

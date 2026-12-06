@@ -275,8 +275,8 @@ TITLE = "Region positions, round four: layout 1 redrawn from your sketch"
 SUB = ("Proposal of 2026-12-06, nothing decided. Layout 1 with your painted changes, next to your sketch and to layout 1 as it was. "
        "The lake, island, streams, ponds and mountains are traced from your paint, not redrawn by hand. "
        "Click a map to open it with its entrances, portals and sizes.")
-SKETCH = "sketch_2026-12-06c/user_sketch.png"
-SKETCH_NOTE = "Your second sketch, painted on the terrain picture of 1R, for checking the redrawn map against it."
+SKETCH = "sketch_2026-12-06c/user_sketch_rivers.png"
+SKETCH_NOTE = "Your third sketch, with the rivers and streams painted on the terrain picture of 1R, for checking the redrawn map against it."
 FIXED_TITLE = "What changed from layout 1"
 FIXED = [
     "Portals: six on your marks 1–6, each a small spot at a fork in the road, blended into the regions round it; the separate neutral meadows are gone. A seventh stands on the island.",
@@ -290,6 +290,7 @@ FIXED = [
     "Second sketch: more border mountains (south of home and the lake, the west edge, the mass between the Frozen Peaks and the Lava Mountains, the east edge and the Jungle's north-east corner), a smaller home meadow in the yellow shape, and a wider, shorter island moved north.",
     "Second sketch: eleven ponds and lakes enlarged and set against the border rock, each with a waterfall (the white marks, numbered 1–11 as you numbered them).",
     "Second sketch, my fixes: the Snowline portal moved 70 m west because the new mountains cover its spot, and it no longer opens to the Rocky Hills; every stream and river is drawn thin, for you to widen later.",
+    "Third sketch: rivers (dark blue, drawn about 20 m wide) and streams (light blue, about 8 m) are the ones you painted; a twelfth waterfall drops into the pond at the south end of the home meadow. Every river crossing on a road is a bridge.",
     "Water you painted over is removed: the pond in the Mushroom Forest, the Swamp pond and its brook, the brook on the west edge of the Dark Forest, and a strip of lake along home's shore, which becomes meadow.",
 ]
 
@@ -306,15 +307,14 @@ REVISED = dict(
     lake=[((1000, 240), (1000, 1080), 255)], island=(1000, 760, 60), lake_label=(1010, 1250), tower=(1020, 1100),
     # layout 1's own ponds and brooks, kept where the sketch left them (the generator placed them at random)
     ponds=[(201, 1527, 26), (705, 2087, 34), (241, 2087, 24), (609, 2759, 30), (1689, 1359, 34), (1769, 1031, 24), (1761, 367, 30), (1297, 2295, 26)],
-    rivers=[([(705, 2087), (745, 2094), (769, 2127)], 3), ([(1689, 1359), (1598, 1409), (1497, 1383)], 3), ([(1769, 1031), (1779, 984), (1753, 943)], 3),
-            # second sketch: the streams of the home meadow (no stream across the Swamp: user, 2026-12-06)
-            ([(503, 646), (520, 560), (560, 470)], 4), ([(570, 455), (630, 400), (700, 335)], 4)],
+    rivers=[([(705, 2087), (745, 2094), (769, 2127)], 3), ([(1689, 1359), (1598, 1409), (1497, 1383)], 3), ([(1769, 1031), (1779, 984), (1753, 943)], 3)],
     # painted water taken out again: the stream behind the house, from pond 1 to the meadow pond (user, 2026-12-06)
     dry=[([(215, 520), (300, 480), (409, 455), (515, 462)], 60)],
     # ponds under the border rock, numbered as on the second sketch
-    waterfalls=[(155, 560), (254, 1173), (195, 1529), (215, 2111), (705, 2087), (1276, 2283), (1697, 1368), (1770, 1033), (1860, 701), (1419, 481), (1825, 290)],
+    waterfalls=[(155, 560), (254, 1173), (195, 1529), (215, 2111), (705, 2087), (1276, 2283), (1697, 1368), (1770, 1033), (1860, 701), (1419, 481), (1825, 290), (690, 330)],
     ranges=[dict(pts=[(1085, 2420), (1100, 3000)], hw=120)],
-    bounds={("hl", "rh"): "stream"},
+    # third sketch: these borders are rivers (dark blue), crossed by a bridge
+    bounds={("hl", "rh"): "river", ("home", "mf"): "river", ("mf", "df"): "river", ("df", "sw"): "river", ("sw", "gr"): "river", ("gr", "jg"): "river"},
     glades=[dict(id="p1", name="1 · Lake Corner", at=(724, 1209), exact=True, join=("mf", "df", "sw"),
                  note="where the Mushroom Forest, the Dark Forest and the lake meet. Drawn on the Dark Forest side, so the miniboss still guards the only way out of the Mushroom Forest; a path leads east over the river to the Swamp."),
             dict(id="p2", name="2 · Jungle Gate", at=(1348, 830), exact=True, join=("gr", "jg"),
@@ -329,7 +329,7 @@ REVISED = dict(
                  note="Rocky Hills, Desert and the Lava Mountains."),
             dict(id="p7", name="7 · Tower Island", at=(1020, 790), exact=True, join=(),
                  note="at the south end of the island, the only way onto it; the tower is a walk of about 310 m up the island. Suggested: it opens when every region boss is beaten.")],
-    links=[("home", "mf"), ("mf", "df"), ("df", "p1"), ("p1", "sw", [(790, 1280), (905, 1400)]), ("df", "p4"), ("p4", "hl"), ("p4", "sw"), ("p4", "rh"),
+    links=[("home", "mf", [(455, 665)]), ("mf", "df"), ("df", "p1"), ("p1", "sw", [(790, 1280), (905, 1400)]), ("df", "p4"), ("p4", "hl"), ("p4", "sw"), ("p4", "rh"),
            ("hl", "fr"), ("hl", "p3"), ("p3", "fr"), ("sw", "p5"), ("p5", "gr"), ("p5", "de"),
            ("gr", "jg"), ("gr", "p2"), ("p2", "jg"), ("rh", "p6"), ("p6", "de"), ("p6", "lv")],
     tiers=dict(mf=1, df=2, sw=3, hl=3, gr=4, rh=4, jg=5, fr=5, de=5, lv=6),
