@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ec08cab2309854dbb50aee9da1ed56, type: 3}
+  m_Name: Boxfish
+  m_EditorClassIdentifier: 
+  fishName: Boxfish
+  icon: {fileID: 21300000, guid: 90691c8d5ee64d7498204206e3139181, type: 3}
+  rarity: 1
+  fishPrefab: {fileID: 5514213732686176808, guid: 784c029d7e41f66428155c6e0ec8093a, type: 3}
+  weightKgRange: {x: 0.3, y: 1.2}
+  nibbleCountRange: {x: 1, y: 3}
+  nibbleIntervalRange: {x: 1.5, y: 3.5}
+  simpleStrikeWindowSeconds: 3.5
+  reelingStrikeWindowSeconds: 7
+  tugOfWarStrikeWindowSeconds: 20
+  finChaseStrikeWindowSeconds: 3.5
+  fleeRangeAngle: {x: 50, y: 130}
+  fleeSpeed: 1.2
+  struggleDurationRange: {x: 1.5, y: 2.5}
+  tiredDurationRange: {x: 2.5, y: 3.5}
+  finChaseErratic: 0.15
+  finChaseCatchZoneSize: 0.4
+  hangAnchorLocalPosition: {x: -0.00056926074, y: 0.10153715, z: 0.21460703}
+  heldScale: {x: 1, y: 1, z: 1}
+  heldRotationEuler: {x: 327.34134, y: 304.92746, z: 345.59683}
+  holdStiffness: 150
+  flopIntensity: 0.5

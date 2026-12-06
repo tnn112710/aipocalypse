@@ -1,0 +1,34 @@
+{
+    "name": "SunfishCreations.Common.BuiltIn.Editor",
+    "rootNamespace": "",
+    "references": [
+        "SunfishCreations.Common",
+        "SunfishCreations.Common.Editor",
+        "SunfishCreations.Common.BuiltIn"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "!SUNFISH_URP",
+        "!SUNFISH_HDRP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "SUNFISH_URP"
+        },
+        {
+            "name": "com.unity.render-pipelines.high-definition",
+            "expression": "",
+            "define": "SUNFISH_HDRP"
+        }
+    ],
+    "noEngineReferences": false
+}

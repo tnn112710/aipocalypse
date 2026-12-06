@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sunfish Lake Water
+  m_Shader: {fileID: 4800000, guid: 3ec99e70061275b44a20d40cad3fc4a3, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _WATER_CAUSTICS
+  - _WATER_REFRACTION
+  - _WATER_RIPPLES
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _FoamTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 9d2fd52d911c4ab4992c52b2f902f161, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SurfacePatternTexture:
+        m_Texture: {fileID: 2800000, guid: cac3439956a82774e8b82e54fe1ed0d3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CausticsEnabled: 1
+    - _CausticsMaxDepth: 1.5
+    - _CausticsSharpness: 0.18
+    - _CausticsSpeed: 0.8
+    - _CausticsTileSize: 1.4
+    - _CrestFoamSoftness: 0.15
+    - _CrestFoamStrength: 0
+    - _CrestFoamThreshold: 0.75
+    - _Cull: 0
+    - _DepthDistance: 3
+    - _EdgeFadeDistance: 0.05
+    - _EnvironmentReflection: 0.55
+    - _FoamBandCount: 3
+    - _FoamBandDistance: 1.2
+    - _FoamBandSpeed: 0.35
+    - _FoamBandStrength: 0
+    - _FoamBreakup: 0.7
+    - _FoamDistance: 0.08
+    - _FoamNoiseScale: 2.5
+    - _FoamSoftness: 0.25
+    - _FresnelPower: 4
+    - _FresnelStrength: 0.65
+    - _GlintThreshold: 0.6
+    - _GlintTileSize: 0.12
+    - _Glossiness: 0.95
+    - _HorizonEndDistance: 180
+    - _HorizonStartDistance: 30
+    - _NormalFadeEnd: 60
+    - _NormalFadeStart: 15
+    - _NormalStrength: 0.25
+    - _NormalTileSizeA: 6
+    - _NormalTileSizeB: 2.5
+    - _ReflectionRoughness: 0.08
+    - _RefractionEnabled: 1
+    - _RefractionStrength: 0.04
+    - _RippleFoamStrength: 0.5
+    - _RippleNormalStrength: 0.6
+    - _RippleWavelength: 0.18
+    - _RipplesEnabled: 1
+    - _ScatterStrength: 0.25
+    - _ShadowStrength: 0.6
+    - _ShallowDistance: 0.6
+    - _SurfacePatternCutoff: 0.55
+    - _SurfacePatternSoftness: 0.3
+    - _SurfacePatternTileSizeA: 8
+    - _SurfacePatternTileSizeB: 5
+    - _Wave1Amplitude: 0.015
+    - _Wave1Direction: 20
+    - _Wave1Speed: 0.5
+    - _Wave1Wavelength: 3.5
+    - _Wave2Amplitude: 0.01
+    - _Wave2Direction: 75
+    - _Wave2Speed: 0.4
+    - _Wave2Wavelength: 2.2
+    - _Wave3Amplitude: 0.006
+    - _Wave3Direction: 125
+    - _Wave3Speed: 0.3
+    - _Wave3Wavelength: 1.3
+    - _WaveSteepness: 0.12
+    m_Colors:
+    - _CausticsColor: {r: 0.9, g: 1, b: 0.85, a: 0.22}
+    - _DeepColor: {r: 0.06, g: 0.3, b: 0.3, a: 0.97}
+    - _FoamColor: {r: 0.96, g: 0.95, b: 0.88, a: 0.45}
+    - _FoamScrollSpeed: {r: 0.02, g: 0.012, b: 0, a: 0}
+    - _GlintColor: {r: 4, g: 3.2, b: 2.2, a: 1}
+    - _HorizonColor: {r: 0.82, g: 0.8, b: 0.7, a: 0.35}
+    - _NormalScrollA: {r: 0.04, g: 0.02, b: 0, a: 0}
+    - _NormalScrollB: {r: -0.02, g: 0.035, b: 0, a: 0}
+    - _ReflectionColor: {r: 0.62, g: 0.78, b: 0.74, a: 1}
+    - _ScatterColor: {r: 0.45, g: 0.8, b: 0.5, a: 1}
+    - _ShallowColor: {r: 0.2, g: 0.55, b: 0.45, a: 0.6}
+    - _ShoreColor: {r: 0.55, g: 0.62, b: 0.42, a: 0.1}
+    - _SpecularColor: {r: 1, g: 0.9, b: 0.75, a: 1}
+    - _SurfacePatternColor: {r: 0.95, g: 0.95, b: 0.85, a: 0.12}
+    - _SurfacePatternScrollA: {r: 0.03, g: 0.015, b: 0, a: 0}
+    - _SurfacePatternScrollB: {r: -0.02, g: 0.03, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

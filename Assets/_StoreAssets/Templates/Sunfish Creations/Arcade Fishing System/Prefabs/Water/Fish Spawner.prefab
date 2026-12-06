@@ -1,0 +1,139 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7816013767720074748
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1092931079895772317}
+  - component: {fileID: 6991586408281927818}
+  m_Layer: 4
+  m_Name: Fish Spawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1092931079895772317
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7816013767720074748}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3421071584297865022}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6991586408281927818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7816013767720074748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11c3115be8d022a40b2853ac80f4f989, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fishTypes:
+  - {fileID: 11400000, guid: 80aaaa82b9dcd9a4d888b49faa77da9b, type: 2}
+  - {fileID: 11400000, guid: 3b64970813294edfa28bc1eeac06903b, type: 2}
+  - {fileID: 11400000, guid: 0de14cdf78aeb3244b31e7aabff098ca, type: 2}
+  - {fileID: 11400000, guid: 26536461341410b4597a08b64a314f2c, type: 2}
+  - {fileID: 11400000, guid: 33651712137da6e4c919d4023021b321, type: 2}
+  commonWeight: 60
+  uncommonWeight: 30
+  rareWeight: 10
+  spawnAreas:
+  - area: {fileID: 8316252856642736477}
+    maxFish: 4
+  maxTotalFish: 8
+  initialFishCount: 0
+  spawnIntervalRange: {x: 40, y: 60}
+  spawnChance: 0.8
+  spawnsPerTick: {x: 1, y: 2}
+  spawnOnLakeBed: 1
+  spawnFadeDuration: 2
+--- !u!1001 &1580701481050764821
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1092931079895772317}
+    m_Modifications:
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.4855685
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.05780097
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -13.583929
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523070227297401524, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+      propertyPath: m_Name
+      value: Fish Wander Area
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+--- !u!4 &3421071584297865022 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4221511010239330603, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+  m_PrefabInstance: {fileID: 1580701481050764821}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8316252856642736477 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7387737881750693704, guid: 30ce030bf5f4e9341af5ddf7ed0d6086, type: 3}
+  m_PrefabInstance: {fileID: 1580701481050764821}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 122912a5714055f459facf0b451b5b1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

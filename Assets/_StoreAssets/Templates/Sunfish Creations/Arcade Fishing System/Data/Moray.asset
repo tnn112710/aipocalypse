@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ec08cab2309854dbb50aee9da1ed56, type: 3}
+  m_Name: Moray
+  m_EditorClassIdentifier: 
+  fishName: Moray
+  icon: {fileID: 21300000, guid: e5325fff6162fe343b0609eae36f90a2, type: 3}
+  rarity: 2
+  fishPrefab: {fileID: 2184956165147390242, guid: 8ab1960259c9740409be7c9e5bf7c5df, type: 3}
+  weightKgRange: {x: 2, y: 8}
+  nibbleCountRange: {x: 1, y: 3}
+  nibbleIntervalRange: {x: 1.5, y: 3.5}
+  simpleStrikeWindowSeconds: 2.5
+  reelingStrikeWindowSeconds: 5
+  tugOfWarStrikeWindowSeconds: 22
+  finChaseStrikeWindowSeconds: 2.5
+  fleeRangeAngle: {x: 30, y: 150}
+  fleeSpeed: 2.5
+  struggleDurationRange: {x: 1, y: 2}
+  tiredDurationRange: {x: 2.5, y: 2.5}
+  finChaseErratic: 0.4
+  finChaseCatchZoneSize: 0.34
+  hangAnchorLocalPosition: {x: 0, y: 0.11, z: 0.76}
+  heldScale: {x: 1, y: 1, z: 1}
+  heldRotationEuler: {x: 327.34134, y: 304.92746, z: 345.59683}
+  holdStiffness: 150
+  caughtMotion: 1
+  flopIntensity: 1
