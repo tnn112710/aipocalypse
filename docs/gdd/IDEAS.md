@@ -133,6 +133,23 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
       - **Bigger team, better chance:** each step of the ladder raises the chance; the mech at the top always drops one good item
       - **Against farming:** one check team per region per day, and robots stay costly in ammunition
       - **The same table at night:** the night robots drop from it too, which is the reason to stay out after dark
+  - Added 2026-12-06, suggested: improvements to the robot rules (the user asked):
+    - **Jobs, not numbers:** each step of the ladder adds a job. The rifle robot pins the player from range, the spider drone runs round cover and flushes the player out, the mech breaks cover. A bigger team is then a different fight, not a longer one
+    - **The player picks the ground:** a team always walks to the last bodies, so where the player kills decides where the fight is (a hilltop, a gully). Keep this predictable
+    - **Light at night:** robots see light and hear shots. Darkness already drains sanity, so the lantern is a real choice: lit and seen, or dark and losing sanity
+    - **Exits at night:** exit portals stay open, but after dusk the one-minute defence brings robots instead of creatures. Dusk is then a soft deadline, not a wall
+    - **The first one teaches:** the first time the meter fills in a save, one robot comes, scans and leaves unless shot at
+    - **Creatures stay out of it:** they stand still while a team is near, so a robot fight is only robots. Loki growls before the warning step
+    - **Smallest test first:** one rifle robot at night in the Dark Forest and a check team of one. Watch whether players read the laser, and whether the meter changes how they shoot. The ladder waits for that
+    - Settled (user, 2026-12-06): robots are seen from the Dark Forest on and never explained; what is saved for late is who sends them. Now in [GDD.md](GDD.md), CORE.md and STORY.md
+    - **Three sentences (second round, the user asked again):** the player should be able to say the whole system as "Robots walk at night. Kill too fast and they come to check. Kill them all and more come, with better loot." A rule that needs a fourth sentence waits
+    - **Suggested to park, of my own suggestions above:** the carrier, the guard posts, the crew that comes for a boss's body, the husk that wakes when looted, the robot in the exit fight by day. Keep: sleeping statues, the night patrol, the check team, the loot, the weak point
+    - **Road or wild at night:** robots keep to the roads (seen from far, shot from range), night creatures keep to the wild (close, from ambush). The player chooses the danger
+    - **Quiet kills count less:** a gun kill fills the meter fully, a melee or trap kill half. The player gets a way to manage the meter, and melee gets a use beyond the fallback
+    - **Hits that read:** armour gives a ping and sparks and takes no damage; the weak point gives a different sound and a flash; plates fall off as it weakens. With scarce ammunition the player must know at once whether a bullet counted
+    - **Their guns sound different from the player's,** so in the dark the player knows who is shooting
+    - Open (???): where do the zombies go now? On 2026-12-01 they lived in the AI Lord's regions with the robots. Only the island, or the night too?
+    - To settle (???): [RAIDS.md](RAIDS.md) lets an enemy type raid the home once the player has fought it. Do killed robots bring robot raids too? Suggested: no, at least until raids return
     - Ref: Don't Starve — killing harmless creatures adds hidden "naughtiness", and past a random threshold (31–50) Krampus arrives. Borrow kills weighted by creature and a threshold that is not exactly known; avoid a fully hidden counter, which players only learn from a wiki
   - Suggested, not decided:
     - **The corpse patrol moves to the night shift:** bodies are taken at night and gone by dawn, so there is one rule: day is creatures, night is machines

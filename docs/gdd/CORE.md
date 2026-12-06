@@ -21,7 +21,7 @@ A game dev burned out by AI wakes up in the peaceful meadow he dreamed of — wh
 - The MC works in games and is burned out by being forced to use AI for productivity. Emergency sirens sound outside while he is at his PC; light from the computer swallows him, and he wakes on a farm in a remote meadow, unaware it is an AI sandbox.
 - A cute guide **drone** welcomes him and explains the world — it is secretly the eyes of the **AI Lord** who built this sandbox.
 - The drone withholds the world's true nature and won't let him leave; the way out runs through the region bosses to the ultimate AI boss. **Tokens** are the world's currency. Story detail, reveal order and endings live in [STORY.md](STORY.md).
-- **Mostly grounded survival-cozy throughout:** warm and cozy around home, risky beyond the river, frightening after dark. Corporate and AI jokes stay very restrained; suspicion builds through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness), saving the overt AI reveal for the late game / final zone.
+- **Mostly grounded survival-cozy throughout:** warm and cozy around home, risky beyond the river, frightening after dark. Corporate and AI jokes stay very restrained; suspicion builds through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness), saving the overt AI reveal for the late game / final zone. Enemy robots are seen from the Dark Forest on but never explained; what is saved for late is who sends them (user, 2026-12-06).
 - Cute service robots provide the home services (look and personality: Bolt and Pip, [ROBOTS.md](../technicals/ROBOTS.md)); the roster is open.
 
 ## Places

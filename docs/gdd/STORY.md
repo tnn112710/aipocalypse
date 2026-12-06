@@ -46,7 +46,7 @@ Whether there is one AI Lord or several, and how they relate to the sandbox's cr
 
 - **At home:** cozy, funny and increasingly personal. Farming, animals and expressive robots make the meadow feel lived in.
 - **Beyond the river and after dark:** danger gives preparation and the return home meaning. Story framing preserves the required raid defense and major events in CORE.
-- **Grounded tone & slow-burn reveal:** keep the game mostly grounded survival-cozy throughout, with corporate/AI jokes very restrained. Build suspicion through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness) and save the overt AI reveal for the late game / final zone, preserving the emotional sincerity of Ending 2.
+- **Grounded tone & slow-burn reveal:** keep the game mostly grounded survival-cozy throughout, with corporate/AI jokes very restrained. Build suspicion through quiet environmental clues (sparks on kills, mossy ruins, friendly robots, the drone's evasively cheerful politeness) and save the overt AI reveal for the late game / final zone, preserving the emotional sincerity of Ending 2. Enemy robots are seen from the Dark Forest on but never explained; what is saved for late is who sends them (user, 2026-12-06).
 - **Beginning:** being stuck is unwanted and leaving is the immediate motivation.
 - **Middle:** income, equipment, home improvements and beaten bosses make the way out reachable. The player also accumulates things and relationships worth protecting.
 - **Final choice:** another chance and belonging are the emotional meanings of the two endings. The farm and relationships can matter even after their artificial origin is known.
