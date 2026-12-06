@@ -275,23 +275,26 @@ TITLE = "Region positions, round four: layout 1 redrawn from your sketch"
 SUB = ("Proposal of 2026-12-06, nothing decided. Layout 1 with your painted changes, next to your sketch and to layout 1 as it was. "
        "The lake, island, streams, ponds and mountains are traced from your paint, not redrawn by hand. "
        "Click a map to open it with its entrances, portals and sizes.")
-SKETCH = "sketch_2026-12-06/user_sketch.png"
-SKETCH_NOTE = "The picture you sent, for checking the redrawn map against it."
+SKETCH = "sketch_2026-12-06c/user_sketch.png"
+SKETCH_NOTE = "Your second sketch, painted on the terrain picture of 1R, for checking the redrawn map against it."
 FIXED_TITLE = "What changed from layout 1"
 FIXED = [
     "Portals: six on your marks 1–6, each a small spot at a fork in the road, blended into the regions round it; the separate neutral meadows are gone. A seventh stands on the island.",
     "No boat: the dock at home and the landing on the Green Hills shore are removed. The island is reached by its portal only.",
     "Great Lake: bigger on its north and east shores, as painted. The ridge and the southern mountains cover its south-east corner, so it measures about {lake} inside them.",
-    "A long island, about {island}, with the final boss tower at its north end, on your star. The small island with ruins is gone.",
+    "An island, about {island} (reshaped and moved north on the second sketch), with the final boss tower at its north end. The small island with ruins is gone.",
     "A mountain ridge covers the Jungle on the lake side, from the Jungle Gate down to the southern border.",
     "Border mountains follow your strokes: uneven, with a spur at the Dark Forest and a wider mass between the Frozen Peaks and the Lava Mountains.",
     "Streams, rivers, ponds and lakes keep the shape and size you painted: the Highlands lake and river, the river from the Forest Gate to the Great Lake, the Dark Forest stream, the networks in the Mushroom Forest, Green Hills and Jungle, the river on the Jungle's north border, the ponds near home.",
     "Six oases in the Desert, where you painted them.",
+    "Second sketch: more border mountains (south of home and the lake, the west edge, the mass between the Frozen Peaks and the Lava Mountains, the east edge and the Jungle's north-east corner), a smaller home meadow in the yellow shape, and a wider, shorter island moved north.",
+    "Second sketch: eleven ponds and lakes enlarged and set against the border rock, each with a waterfall (the white marks, numbered 1–11 as you numbered them).",
+    "Second sketch, my fixes: the Snowline portal moved 70 m west because the new mountains cover its spot, and it no longer opens to the Rocky Hills; every stream and river is drawn thin, for you to widen later.",
     "Water you painted over is removed: the pond in the Mushroom Forest, the Swamp pond and its brook, the brook on the west edge of the Dark Forest, and a strip of lake along home's shore, which becomes meadow.",
 ]
 
 REVISED = dict(
-    id="1R", name="The Horseshoe, redrawn", seed=510, portal_points=True, sketch="sketch_2026-12-06",
+    id="1R", name="The Horseshoe, redrawn", seed=510, portal_points=True, sketch="sketch_2026-12-06c",
     idea="Layout 1 with your sketch applied: a bigger Great Lake with a long island and the final boss tower, the Jungle covered by a ridge, six small portals at the forks, your streams and ponds, oases, and uneven border mountains.",
     across="Fantasy Jungle, behind a ridge", centre="Swamp at the lake head",
     seeds=WEST + COLD + [("sw", 1000, 1560, 0), ("sw", 1160, 1620, 0),
@@ -300,31 +303,37 @@ REVISED = dict(
                          ("de", 1560, 1750, 0), ("de", 1720, 1950, 0),
                          ("gr", 1560, 1060, 0), ("gr", 1680, 1300, 0),
                          ("jg", 1560, 440, 0), ("jg", 1600, 660, 0)],
-    lake=[((1000, 240), (1000, 1080), 255)], island=(1000, 760, 60), lake_label=(1010, 1200), tower=(1018, 943),
+    lake=[((1000, 240), (1000, 1080), 255)], island=(1000, 760, 60), lake_label=(1010, 1250), tower=(1020, 1100),
     # layout 1's own ponds and brooks, kept where the sketch left them (the generator placed them at random)
     ponds=[(201, 1527, 26), (705, 2087, 34), (241, 2087, 24), (609, 2759, 30), (1689, 1359, 34), (1769, 1031, 24), (1761, 367, 30), (1297, 2295, 26)],
-    rivers=[([(705, 2087), (745, 2094), (769, 2127)], 3), ([(1689, 1359), (1598, 1409), (1497, 1383)], 3), ([(1769, 1031), (1779, 984), (1753, 943)], 3)],
+    rivers=[([(705, 2087), (745, 2094), (769, 2127)], 3), ([(1689, 1359), (1598, 1409), (1497, 1383)], 3), ([(1769, 1031), (1779, 984), (1753, 943)], 3),
+            # second sketch: the streams of the home meadow (no stream across the Swamp: user, 2026-12-06)
+            ([(503, 646), (520, 560), (560, 470)], 4), ([(570, 455), (630, 400), (700, 335)], 4)],
+    # painted water taken out again: the stream behind the house, from pond 1 to the meadow pond (user, 2026-12-06)
+    dry=[([(215, 520), (300, 480), (409, 455), (515, 462)], 60)],
+    # ponds under the border rock, numbered as on the second sketch
+    waterfalls=[(155, 560), (254, 1173), (195, 1529), (215, 2111), (705, 2087), (1276, 2283), (1697, 1368), (1770, 1033), (1860, 701), (1419, 481), (1825, 290)],
     ranges=[dict(pts=[(1085, 2420), (1100, 3000)], hw=120)],
     bounds={("hl", "rh"): "stream"},
     glades=[dict(id="p1", name="1 · Lake Corner", at=(724, 1209), exact=True, join=("mf", "df", "sw"),
                  note="where the Mushroom Forest, the Dark Forest and the lake meet. Drawn on the Dark Forest side, so the miniboss still guards the only way out of the Mushroom Forest; a path leads east over the river to the Swamp."),
             dict(id="p2", name="2 · Jungle Gate", at=(1348, 830), exact=True, join=("gr", "jg"),
                  note="on the lake shore at the north tip of the ridge: Green Hills and Jungle."),
-            dict(id="p3", name="3 · Snowline", at=(804, 2289), exact=True, join=("hl", "fr", "rh"),
-                 note="Highlands, Frozen Peaks and Rocky Hills."),
+            dict(id="p3", name="3 · Snowline", at=(735, 2265), exact=True, join=("hl", "fr"),
+                 note="Highlands and Frozen Peaks. The mountains painted on the second sketch cover its old spot and close the way to the Rocky Hills, so it moved 70 m west."),
             dict(id="p4", name="4 · Forest Gate", at=(801, 1719), exact=True, join=("df", "hl", "sw", "rh"),
                  note="Dark Forest, Highlands, Swamp and Rocky Hills."),
             dict(id="p5", name="5 · Lakehead", at=(1505, 1447), exact=True, join=("sw", "gr", "de"),
                  note="Swamp, Green Hills and Desert."),
             dict(id="p6", name="6 · Ash Gate", at=(1473, 2119), exact=True, join=("rh", "de", "lv"),
                  note="Rocky Hills, Desert and the Lava Mountains."),
-            dict(id="p7", name="7 · Tower Island", at=(1030, 610), exact=True, join=(),
-                 note="at the south end of the island, the only way onto it; the tower is a walk of about 330 m up the island. Suggested: it opens when every region boss is beaten.")],
+            dict(id="p7", name="7 · Tower Island", at=(1020, 790), exact=True, join=(),
+                 note="at the south end of the island, the only way onto it; the tower is a walk of about 310 m up the island. Suggested: it opens when every region boss is beaten.")],
     links=[("home", "mf"), ("mf", "df"), ("df", "p1"), ("p1", "sw", [(790, 1280), (905, 1400)]), ("df", "p4"), ("p4", "hl"), ("p4", "sw"), ("p4", "rh"),
-           ("hl", "fr"), ("hl", "p3"), ("p3", "fr"), ("p3", "rh"), ("sw", "p5"), ("p5", "gr"), ("p5", "de"),
+           ("hl", "fr"), ("hl", "p3"), ("p3", "fr"), ("sw", "p5"), ("p5", "gr"), ("p5", "de"),
            ("gr", "jg"), ("gr", "p2"), ("p2", "jg"), ("rh", "p6"), ("p6", "de"), ("p6", "lv")],
     tiers=dict(mf=1, df=2, sw=3, hl=3, gr=4, rh=4, jg=5, fr=5, de=5, lv=6),
-    icons=dict(home=(380, 360), cave=[(560, 2180)], ruins=[(560, 800), (1100, 1700)], closed=[(1500, 2900)]),
+    icons=dict(home=(455, 507), cave=[(560, 2180)], ruins=[(560, 800), (1100, 1700)], closed=[(1500, 2900)]),
     boats=[], mini=("mf", "df"),
     natural=["Meltwater runs from the Highlands lake down the border with the Rocky Hills, through the Forest Gate, into the Great Lake.",
              "A second river leaves the western Highlands, crosses the Dark Forest and joins the first above the lake.",

@@ -1,5 +1,7 @@
 # Layout 1R: heights, water depth, waterfalls
 
+**Out of date (2026-12-06):** the layout was redrawn from the user's second sketch (more border mountains, eleven ponds with waterfalls, a smaller home meadow, a new island, thin streams). The pictures and numbers below show the map before that.
+
 Date: 2026-12-06. Status: draft, nothing here is decided. It adds a third dimension to [layout 1R](world-map-layout-1R.md); the regions, water shapes, roads and portals are the ones of that layout, unchanged. Asked for by the user: ups and downs instead of a flat map, every region still reachable, water depths, waterfalls from the mountains into ponds.
 
 All heights are metres above the Great Lake. Coordinates are metres, x east and z north.

@@ -62,6 +62,9 @@ HOW = {"stream": "bridge over the stream", "river": "bridge over the river", "cl
        "pass": "pass through the mountains", "glade": "open path"}
 
 
+THIN = 3  # widest a drawn stream or river gets, in pixels (the user sets real widths later)
+
+
 def noise(cell, seed):
     rng = np.random.default_rng(seed)
     small = rng.random((int(H_M / cell) + 3, int(W_M / cell) + 3)).astype(np.float32)
@@ -148,6 +151,19 @@ def snap(rid, guess, join):
     return float(cx[k]), float(cz[k])
 
 
+def thin_streams(water):
+    """Painted water with its streams cut down to a thin centre line (about 6 m); ponds keep their shape."""
+    im = Image.fromarray(water.astype(np.uint8) * 255)
+    ponds = grow(np.asarray(im.filter(ImageFilter.MinFilter(13))) > 127, 15) & water
+    depth, cur = np.zeros((H, W), dtype=np.int16), im
+    for _ in range(8):
+        depth += np.asarray(cur) > 127
+        cur = cur.filter(ImageFilter.MinFilter(3))
+    top = np.asarray(Image.fromarray(depth.astype(np.uint8)).filter(ImageFilter.MaxFilter(3)), dtype=np.int16)
+    spine = water & (depth >= top)
+    return ponds | (grow(spine, 3) & water)
+
+
 def build(opt):
     s = opt["seed"]
     dx = (fbm(300, s + 1, 2) - .5) * 2 * 115 + (fbm(80, s + 2, 2) - .5) * 2 * 30
@@ -203,6 +219,13 @@ def build(opt):
         folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), opt["sketch"])
         for name in ("mountain", "water", "lake", "island", "erase", "oasis"):
             sk[name] = np.asarray(Image.open(os.path.join(folder, name + ".png")).convert("L")) > 127
+        if os.path.exists(os.path.join(folder, "meadow.png")):  # painted home meadow: that land is home, whatever the seeds say
+            sk["meadow"] = np.asarray(Image.open(os.path.join(folder, "meadow.png")).convert("L")) > 127
+            rid[sk["meadow"]] = ni["home"]
+            sk["pond"] = np.asarray(Image.open(os.path.join(folder, "pond.png")).convert("L")) > 127
+            sk["water"] = thin_streams(sk["water"])
+        for pts, wid in opt.get("dry", []):
+            sk["water"] &= line_dist(X, Z, pts) > wid / 2
         great = (great | sk["lake"]) & ~sk["erase"]
         depth = np.maximum(depth, np.where(sk["water"] | sk["lake"], 25.0, -1e9))
         depth[sk["erase"]] = -1e9
@@ -216,6 +239,11 @@ def build(opt):
     border = edge < np.maximum(reach, 45)
     if sk:
         border |= sk["mountain"]
+        if "meadow" in sk:  # second sketch: painted water cuts into the border rock (ponds under a waterfall)
+            border &= ~sk["pond"] | (edge < 45)
+            # land specks left between paint strokes become rock: keep only land joined to a body at least 24 m wide
+            core = np.asarray(Image.fromarray((~border).astype(np.uint8) * 255).filter(ImageFilter.MinFilter(13))) > 127
+            border |= ~grow(core, 21)
     range_m &= ~water
     rid[range_m | water | border] = -1
 
@@ -564,14 +592,31 @@ def build(opt):
     riv = Image.new("L", (W, H), 0)
     dr = ImageDraw.Draw(riv)
     for pts, wid in opt.get("rivers", []):
-        dr.line([to_px(*p) for p in catmull(pts)], fill=255, width=wid, joint="curve")
+        dr.line([to_px(*p) for p in catmull(pts)], fill=255, width=min(wid, THIN), joint="curve")
     for dense in brooks:
         dr.line([to_px(*p) for p in dense], fill=255, width=3, joint="curve")
-    flow = ((np.asarray(riv) > 128) | grow(line["stream"], 5) | grow(line["river"], 9)) & land
+    flow = ((np.asarray(riv) > 128) | grow(line["stream"], 3) | grow(line["river"], 5)) & land
     if sk:
         flow &= ~sk["erase"]
     tint(grow(flow, 3) & land & ~flow, (52, 96, 132), .55)
     tint(flow, (104, 170, 218), .96)
+
+    # waterfalls: a white streak down the border rock into the pond below it
+    falls = []
+    for (fx, fz) in opt.get("waterfalls", []):
+        bm = mask("border") & (np.hypot(X - fx, Z - fz) < 160)
+        if not bm.any():
+            print(f"   !! waterfall ({fx}, {fz}): no border rock within 160 m")
+            continue
+        k = int(np.hypot(X[bm] - fx, Z[bm] - fz).argmin())
+        bx, bz = float(X[bm][k]), float(Z[bm][k])
+        n = max(1.0, math.hypot(bx - fx, bz - fz))
+        tx, tz = bx + (bx - fx) / n * 44, bz + (bz - fz) / n * 44
+        fall = (seg_dist(X, Z, (bx, bz), (tx, tz)) < 5) & ~wm
+        tint(grow(fall, 3) & ~fall & ~wm, (60, 92, 120), .6)
+        tint(fall, (236, 246, 252), .95)
+        falls.append(dict(x=bx, z=bz, pond=(fx, fz), gap=round(n)))
+    opt["_falls"] = falls
 
     cl = grow(line["cliff"], 7) & land & ~flow
     tint(cl, (116, 108, 98), .9)
