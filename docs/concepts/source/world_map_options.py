@@ -578,8 +578,9 @@ def build(opt):
     tint(grow(line["cliff"], 3) & cl, (72, 66, 60), .85)
 
     pm &= ~mask("border") & ~mask("range") & ~wm
-    tint(grow(pm, 3) & ~pm & ~wm, (70, 54, 34), .6)
-    tint(pm, (240, 220, 168), .95)
+    if not os.environ.get("NO_PATHS"):  # NO_PATHS=1: leave the footpaths off the picture (the terrain-only map)
+        tint(grow(pm, 3) & ~pm & ~wm, (70, 54, 34), .6)
+        tint(pm, (240, 220, 168), .95)
 
     img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 

@@ -4,7 +4,7 @@ Date: 2026-12-06. Status: decided (user). The new map will be built from this la
 
 ![Layout 1R: ten regions round the Great Lake, home in the south-west](world-map-layout-1R.jpg)
 
-Without labels: [world-map-layout-1R-terrain.jpg](world-map-layout-1R-terrain.jpg). With entrances, pros and cons, next to the user's sketch: [world-map-regions-proposal.html](world-map-regions-proposal.html) (open `#1R`).
+Without labels or footpaths: [world-map-layout-1R-terrain.jpg](world-map-layout-1R-terrain.jpg). With entrances, pros and cons, next to the user's sketch: [world-map-regions-proposal.html](world-map-regions-proposal.html) (open `#1R`).
 
 ## What it is
 
@@ -54,7 +54,7 @@ Entrance portals: small spots at forks in the road, blended into the regions, wi
 
 - `source/world_map_layouts.py` → `REVISED`: the data of this layout (region seeds, portals, links, tiers).
 - `source/sketch_2026-12-06/`: the user's sketch and the layers cut from it (mountain, water, lake, island, erase, oasis; 1000 × 1500 px, 2 m per pixel), made by `source/make_sketch_masks.py`.
-- Rebuild the page: `python -X utf8 docs/concepts/source/world_map_options.py docs/concepts/world-map-regions-proposal.html` (needs numpy and Pillow).
+- Rebuild the page: `python -X utf8 docs/concepts/source/world_map_options.py docs/concepts/world-map-regions-proposal.html` (needs numpy and Pillow). The terrain picture is the preview of 1R with `NO_PATHS=1` set (add a preview folder and `1R` to the command; it writes `map_1R.jpg`).
 
 ## Open
 
