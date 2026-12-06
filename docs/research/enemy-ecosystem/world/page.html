@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World Bestiary</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field guide. One sticky bar, then sections; each creature is a row that folds out into its full sheet. */
+:root {
+  --bg: #f2f4ee; --surface: #ffffff; --sunk: #e8ece3; --ink: #1a231c; --muted: #58675b; --line: #d3dacc;
+  --moss: #2c6a43; --cap: #b53d2c; --night: #26607c; --amber: #96600a; --own: #2c6a43; --on-accent: #ffffff;
+  --shy: #7d8a80; --calm: #2c6a43; --terr: #b07a12; --hunt: #b53d2c; --rel: #6d2a63;
+  --display: "Saira Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1511; --surface: #17201a; --sunk: #1e2a22; --ink: #e4eae2; --muted: #9baba0; --line: #2a372e;
+  --moss: #74c690; --cap: #e7755f; --night: #79bfdd; --amber: #e0a94a; --own: #74c690; --on-accent: #0f1511;
+  --shy: #8f9c92; --calm: #74c690; --terr: #e0a94a; --hunt: #e7755f; --rel: #c98abf; color-scheme: dark } }
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+img { max-width: 100% }
+[hidden] { display: none !important }
+.wrap { max-width: 1340px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { font-family: var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 700 }
+h2 { font-size: 1.9rem; font-weight: 700; padding-top: 2.6rem; margin-bottom: .5rem }
+h3 { font-size: 1.35rem; font-weight: 700 }
+h4 { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin-bottom: .4rem }
+p { margin: 0 0 .5rem; max-width: 72ch }
+a { color: var(--night) }
+button { font: inherit; color: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--night); outline-offset: 2px }
+.sub { color: var(--muted); max-width: 72ch }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface) }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line) }
+.bar .wrap { display: flex; gap: .4rem 1rem; align-items: center; flex-wrap: wrap; padding-block: .5rem }
+.bar nav { display: flex; gap: .2rem .9rem; flex-wrap: wrap; flex: 1; min-width: 0 }
+.bar nav a { font-family: var(--display); text-transform: uppercase; font-weight: 600; font-size: 1rem; color: var(--ink); text-decoration: none; letter-spacing: .03em }
+.bar nav a:hover { color: var(--cap) }
+.count { font: 600 .78rem var(--mono); color: var(--muted) }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .3rem .7rem; font-size: .85rem; font-weight: 600 }
+.btn.go { background: var(--moss); color: var(--on-accent); border-color: var(--moss) }
+
+header.top { padding-block: 2rem 1rem }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 1.2rem }
+.facts div { background: var(--surface); padding: .8rem 1rem }
+.facts b { display: block; font: 700 1.7rem/1 var(--display); letter-spacing: .01em }
+.facts span { color: var(--muted); font-size: .88rem }
+
+/* world overview */
+.world { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .7rem; margin-top: .8rem }
+.rcard { background: var(--surface); border: 1px solid var(--line); padding: .8rem; text-decoration: none; color: var(--ink); display: grid; gap: .45rem; align-content: start; min-width: 0 }
+.rcard:hover { border-color: var(--moss) }
+.rhead { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap }
+.tier { font: 600 .68rem var(--mono); text-transform: uppercase; border: 1px solid var(--line); border-radius: 3px; padding: .05rem .35rem; color: var(--muted) }
+.rrule { font-size: .88rem; color: var(--muted) }
+.rrule b { color: var(--ink) }
+.rthumbs { display: flex; flex-wrap: wrap; gap: 3px }
+.rthumbs img, .rthumbs .noimg { width: 46px; height: 46px; object-fit: cover; background: var(--sunk) }
+.rthumbs .big { outline: 2px solid var(--cap); outline-offset: -2px }
+.tbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--sunk) }
+.tbar i { display: block; height: 100% }
+.t-shy { background: var(--shy) } .t-calm { background: var(--calm) } .t-terr { background: var(--terr) } .t-hunt { background: var(--hunt) } .t-rel { background: var(--rel) }
+.tlegend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .82rem; color: var(--muted); margin-top: .5rem }
+.tlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px }
+
+/* temper ladder */
+.ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: .8rem }
+.ladder div { background: var(--surface); padding: .7rem .8rem; border-top: 5px solid var(--line); min-width: 0 }
+.ladder b { display: block; font: 700 1.15rem var(--display); text-transform: uppercase; letter-spacing: .03em }
+.ladder span { display: block; font-size: .86rem; color: var(--muted) }
+.ladder em { display: block; font-style: normal; font-size: .8rem; margin-top: .3rem }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .7rem; margin-top: .8rem }
+.card { background: var(--surface); border: 1px solid var(--line); padding: .8rem .9rem; min-width: 0 }
+.card h4 { color: var(--ink) } .card p { font-size: .9rem; color: var(--muted); margin: 0 }
+.card .ref { font-size: .78rem; margin-top: .4rem; color: var(--muted) } .card .ref a { color: var(--night) }
+
+.region { background: var(--surface); border: 1px solid var(--line); padding: 1.1rem; margin-top: 1rem }
+.region .lead { color: var(--muted) }
+.rmeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .5rem 1.2rem; margin: .6rem 0 .2rem; font-size: .9rem }
+.rmeta div { border-left: 3px solid var(--line); padding-left: .6rem; min-width: 0 }
+.rmeta b { display: block; font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted) }
+.strip { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0 1rem }
+.sgroup { border-top: 3px solid var(--moss); padding-top: .35rem; min-width: 0 }
+.sgroup.night { border-color: var(--night) } .sgroup.prey { border-color: var(--line) } .sgroup.surprise, .sgroup.visitor { border-color: var(--amber) } .sgroup.boss, .sgroup.miniboss { border-color: var(--cap) }
+.slabel { font: 600 .9rem var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted) }
+.scells { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem }
+.mini { width: 104px; text-decoration: none; color: var(--ink); font-size: .78rem; font-weight: 600; line-height: 1.2 }
+.mini img, .mini .noimg { width: 104px; height: 88px; object-fit: cover; display: block; background: var(--sunk); margin-bottom: .2rem }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem }
+.two > div { min-width: 0 }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem }
+ul.plain li { border-left: 3px solid var(--line); padding-left: .6rem }
+ul.plain b { display: block } ul.plain span { color: var(--muted); font-size: .9rem; display: block }
+ul.plain em { font-style: normal; font: 600 .72rem var(--mono); color: var(--muted); text-transform: uppercase }
+
+.type { background: var(--surface); border: 1px solid var(--line); margin-top: -1px }
+.type.is-cut { opacity: .5 }
+.trow { display: grid; grid-template-columns: 112px minmax(150px, 1.1fr) minmax(220px, 2.4fr) minmax(140px, 1fr) minmax(150px, 1.1fr) 168px; gap: .9rem; padding: .8rem; align-items: start }
+.trow > div { min-width: 0 }
+.tpic img, .tpic .noimg { width: 112px; height: 112px; object-fit: cover; background: var(--sunk); display: block }
+.klass { color: var(--cap); font-weight: 600; font-size: .9rem; margin: .1rem 0 .35rem }
+.chips { display: flex; flex-wrap: wrap; gap: .25rem }
+.chip { font: 600 .68rem var(--mono); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--line); padding: .1rem .35rem; color: var(--muted); border-radius: 3px }
+.chip.day { color: var(--moss); border-color: var(--moss) } .chip.night { color: var(--night); border-color: var(--night) }
+.chip.boss { color: var(--on-accent); background: var(--cap); border-color: var(--cap) } .chip.odd, .chip.el { color: var(--amber); border-color: var(--amber) }
+.chip.c-shy { color: var(--on-accent); background: var(--shy); border-color: var(--shy) } .chip.c-calm { color: var(--on-accent); background: var(--calm); border-color: var(--calm) }
+.chip.c-terr { color: var(--on-accent); background: var(--terr); border-color: var(--terr) } .chip.c-hunt { color: var(--on-accent); background: var(--hunt); border-color: var(--hunt) }
+.chip.c-rel { color: var(--on-accent); background: var(--rel); border-color: var(--rel) }
+.tdoes p { font-size: .93rem } .tdoes .ans { color: var(--muted) } .tdoes .ans b { color: var(--moss); font: 600 .72rem var(--mono); text-transform: uppercase; margin-right: .3rem }
+.tstats { font-variant-numeric: tabular-nums }
+.num { font: 600 1.25rem var(--mono) } .num span { font: 400 .75rem var(--body); color: var(--muted) }
+.stk, .sz { font: 400 .74rem var(--mono); color: var(--muted) }
+.pips { display: flex; gap: 3px; margin-top: .35rem } .pips i { width: 14px; height: 6px; background: var(--line) } .pips i.on { background: var(--cap) }
+.mname { font-weight: 600; font-size: .92rem } .tmodel { font-size: .85rem; color: var(--muted) } .tmodel .mname { color: var(--ink) } .more { font: 400 .74rem var(--mono) }
+.tag { font: 600 .68rem var(--mono); padding: .05rem .35rem; border-radius: 3px; white-space: nowrap }
+.tag.own { color: var(--on-accent); background: var(--own) } .tag.buy { color: var(--ink); background: var(--sunk); border: 1px solid var(--line) } .tag.flag { color: var(--amber); border: 1px solid var(--amber) }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.seg button { flex: 1; background: var(--surface); border: 0; border-left: 1px solid var(--line); padding: .3rem 0; font-size: .8rem; font-weight: 600 }
+.seg button:first-child { border-left: 0 }
+.seg button[aria-pressed="true"][data-v="keep"] { background: var(--moss); color: var(--on-accent) }
+.seg button[aria-pressed="true"][data-v="change"] { background: var(--amber); color: var(--on-accent) }
+.seg button[aria-pressed="true"][data-v="cut"] { background: var(--cap); color: var(--on-accent) }
+.open { margin-top: .4rem; width: 100%; border: 1px solid var(--line); background: var(--sunk); border-radius: 6px; padding: .3rem; font-size: .8rem; font-weight: 600 }
+.tdetail { border-top: 1px solid var(--line); padding: 1rem .8rem; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.4rem; background: var(--sunk) }
+dl { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .45rem .8rem; align-content: start; font-size: .9rem }
+dt { font: 600 .72rem var(--mono); text-transform: uppercase; color: var(--muted); padding-top: .15rem } dd { margin: 0; min-width: 0 }
+.phase { margin-bottom: .35rem } .phase b { font: 600 .78rem var(--mono); margin-right: .4rem; color: var(--cap) }
+.mood { margin-bottom: .25rem } .mood b { font: 600 .72rem var(--mono); text-transform: uppercase; margin-right: .4rem }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .86rem } th, td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top }
+thead th { font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted) } td.r { text-align: right; font-family: var(--mono) } td.c, th.c { text-align: center }
+.atk td:nth-child(3), .atk td:nth-child(4) { font-family: var(--mono); white-space: nowrap }
+.models { display: grid; gap: .6rem; align-content: start }
+.model { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: .7rem; background: var(--surface); border: 1px solid var(--line); padding: .5rem }
+.model.is-used { border-color: var(--moss); box-shadow: inset 3px 0 0 var(--moss) }
+.model img, .model .noimg { width: 150px; height: 128px; object-fit: cover; background: var(--sunk) }
+.noimg { display: grid; place-items: center; color: var(--muted); font: 400 .7rem var(--mono); text-align: center }
+.mrank { font: 600 .68rem var(--mono); text-transform: uppercase; color: var(--moss) } .mbody p { font-size: .84rem; margin: .2rem 0 0; color: var(--muted) } .mbody p.mclips { color: var(--ink) }
+.mact { display: flex; gap: .8rem; align-items: center; margin-top: .4rem; font-size: .82rem } .use { border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: .15rem .5rem; font-size: .78rem; font-weight: 600 }
+.model.is-used .use { background: var(--moss); color: var(--on-accent); border-color: var(--moss) }
+.sheet { grid-column: 1 / -1 } .sheet img { display: block; width: 100%; border: 1px solid var(--line) } .sheet figcaption { padding: .3rem 0 0; font-size: .8rem }
+
+.shots { display: grid; gap: 1rem; margin-top: .8rem } figure { margin: 0; background: var(--surface); border: 1px solid var(--line) } figure img { display: block; width: 100% }
+figcaption { padding: .5rem .8rem; font-size: .88rem; color: var(--muted) }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.4rem; margin-top: .6rem } .cols > div { min-width: 0 }
+.panel { background: var(--surface); border: 1px solid var(--line); padding: 1rem; min-width: 0 }
+.szS, .szM, .szL { font: 600 .8rem var(--mono) } .szL { color: var(--cap) } .szM { color: var(--amber) } .szS { color: var(--moss) }
+ol.order { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem } ol.order span { color: var(--muted); display: block; font-size: .88rem }
+.lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .5rem }
+.lcell { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .5rem; align-items: center; font-size: .82rem }
+.lcell img, .lcell .noimg { width: 72px; height: 60px; object-fit: cover; background: var(--sunk) } .lcell span { display: block; color: var(--muted) } .lcell .lm { font: 400 .7rem var(--mono) }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .7rem; margin-top: .8rem }
+.bcard { background: var(--surface); border: 1px solid var(--line); display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .7rem; padding: .6rem; text-decoration: none; color: var(--ink) }
+.bcard img, .bcard .noimg { width: 110px; height: 110px; object-fit: cover; background: var(--sunk) }
+.bcard small { display: block; color: var(--muted); font-size: .8rem } .bcard ol { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .82rem; color: var(--muted) }
+.fam td.c b { color: var(--moss) } .fam td.c i { font-style: normal; color: var(--amber) } .fam td small { color: var(--muted); display: block }
+details.fold { background: var(--surface); border: 1px solid var(--line); margin-top: .6rem } details.fold > summary { padding: .6rem .9rem; font: 600 1.05rem var(--display); text-transform: uppercase; letter-spacing: .03em; cursor: pointer }
+details.fold > div { padding: 0 .9rem .9rem }
+tfoot th, tfoot td { font-weight: 600; border-bottom: 0 }
+.q { background: var(--surface); border: 1px solid var(--line); padding: .9rem; margin-top: .6rem }
+.q h4 { color: var(--ink) }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .5rem }
+.opts button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .5rem .7rem } .opts button span { display: block; color: var(--muted); font-size: .84rem }
+.opts button[aria-pressed="true"] { border-color: var(--moss); box-shadow: inset 3px 0 0 var(--moss); background: var(--sunk) }
+.qpics { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .6rem } .qpics img { width: 132px; height: 112px; object-fit: cover; background: var(--sunk) }
+#out { width: 100%; min-height: 9rem; font: .8rem var(--mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding: .6rem; margin-top: .6rem }
+footer { color: var(--muted); font-size: .85rem; padding-block: 2rem 3rem }
+@media (max-width: 1080px) { .trow { grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.6fr) } .tpic img, .tpic .noimg { width: 96px; height: 96px } .tdetail { grid-template-columns: minmax(0, 1fr) } .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 640px) { .trow { grid-template-columns: 80px minmax(0, 1fr) } .tpic img, .tpic .noimg { width: 80px; height: 80px } .tdoes, .tstats, .tmodel, .tpick { grid-column: 1 / -1 } dl { grid-template-columns: minmax(0, 1fr) } .model { grid-template-columns: 104px minmax(0, 1fr) } .model img, .model .noimg { width: 104px; height: 88px } .ladder { grid-template-columns: minmax(0, 1fr) } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+[id] { scroll-margin-top: 4.5rem }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <nav aria-label="Sections"><a href="#world">World</a><a href="#rules">Rules</a><a href="#mf">Mushroom Forest</a><a href="#df">Dark Forest</a><a href="#later">Eight more regions</a><a href="#bosses">Bosses</a><a href="#families">Families</a><a href="#light">In the game</a><a href="#models">Models</a><a href="#ai">Shared AI</a><a href="#refs">Other games</a><a href="#decide">Decide</a></nav>
+  <span class="count" id="count"></span>
+  <button type="button" class="btn go" id="copy">Copy my picks</button>
+</div></div>
+
+<div class="wrap">
+<header class="top">
+  <h1>World Bestiary</h1>
+  <p class="sub">{{INTRO}}</p>
+  <div class="facts">{{FACTS}}</div>
+</header>
+
+<section id="world">
+  <h2>The world at a glance</h2>
+  <p class="sub">Ten regions in the order of layout 1R. The bar on each card shows how its creatures treat you by day: the further out, the fewer leave you alone. Framed pictures are the miniboss and the boss.</p>
+  <div class="tlegend">{{TLEGEND}}</div>
+  <div class="world">{{WORLD}}</div>
+</section>
+
+<section id="rules">
+  <h2>Rules the whole roster follows</h2>
+  <p class="sub">Your new rule first: how harmful a creature is. Every creature has one of five tempers, and you can read which one before it attacks.</p>
+  <div class="ladder">{{LADDER}}</div>
+  <div class="cards">{{RULES}}</div>
+</section>
+
+<section id="mf">
+  <h2>Mushroom Forest</h2>
+  {{MF_PANEL}}
+  {{MF}}
+  {{MF_EXTRA}}
+</section>
+
+<section id="df">
+  <h2>Dark Forest</h2>
+  {{DF_PANEL}}
+  {{DF}}
+  {{DF_EXTRA}}
+</section>
+
+<section id="later">
+  <h2>Eight more regions</h2>
+  <p class="sub">A full roster for each, in less depth than the two forests: enough to see that the plan holds for the whole map and what each region would need. Nothing here has to be decided now; Keep, Change and Cut work the same way.</p>
+  {{LATER}}
+</section>
+
+<section id="bosses">
+  <h2>Bosses and minibosses</h2>
+  <p class="sub">{{BOSS_LEAD}}</p>
+  <div class="bgrid">{{BOSSES}}</div>
+</section>
+
+<section id="families">
+  <h2>Families that cross regions</h2>
+  <p class="sub">A family has one home region and visits others in small numbers. A visitor that only hits harder is an elite, not a new creature: each variant below changes what you do about it.</p>
+  <div class="panel"><div class="scroll"><table class="fam"><thead><tr><th>Family</th>{{FAM_HEAD}}</tr></thead><tbody>{{FAMILIES}}</tbody></table></div>
+  <p class="sub" style="margin-top:.6rem"><b style="color:var(--moss)">●</b> home region &nbsp; <span style="color:var(--amber)">○</span> visitor or variant</p></div>
+</section>
+
+<section id="light">
+  <h2>In the game's light</h2>
+  <p class="sub">{{LIGHT_LEAD}}</p>
+  <div class="shots">{{LIGHT}}</div>
+  <div class="cols">{{LIGHT_NOTES}}</div>
+</section>
+
+<section id="models">
+  <h2>Models and what to buy</h2>
+  <div class="cols">{{PUBLISHERS}}</div>
+  <div class="cols">
+    <div class="panel"><h4>Buy list</h4><div class="scroll"><table><thead><tr><th>Pack</th><th>From</th><th>Plays</th><th>When</th><th class="r">Price</th></tr></thead><tbody>{{BUY}}</tbody><tfoot>{{BUY_FOOT}}</tfoot></table></div>
+      <p class="sub" style="margin-top:.6rem">{{BUY_NOTE}}</p></div>
+    <div class="panel"><h4>Looked at and ruled out</h4><ul class="plain">{{RULED}}</ul></div>
+  </div>
+</section>
+
+<section id="ai">
+  <h2>Shared AI: few pieces, many creatures</h2>
+  <p class="sub">{{AI_LEAD}}</p>
+  <div class="cols">
+    <div class="panel" style="grid-column: 1 / -1"><div class="scroll"><table><thead><tr><th>Piece</th><th>What it adds</th><th>Today</th><th>Size</th><th class="r">Creatures using it</th></tr></thead><tbody>{{AI}}</tbody></table></div>
+      <p class="sub" style="margin-top:.6rem">{{BUILT}}</p></div>
+    <div class="panel"><h4>How one creature is put together</h4><ul class="plain">{{AI_LAYERS}}</ul></div>
+    <div class="panel"><h4>Order I would build in</h4><ol class="order">{{ORDER}}</ol></div>
+  </div>
+</section>
+
+<section id="refs">
+  <h2>Other games, checked</h2>
+  <p class="sub">{{REFS_LEAD}}</p>
+  {{REFS}}
+</section>
+
+<section id="decide">
+  <h2>Decide</h2>
+  <p class="sub">Pick an option in each box. My pick is the first one. Your choices stay in this browser; Copy my picks puts them on the clipboard as text to paste back to me.</p>
+  <div class="panel" style="margin-top:.6rem"><h4>Already answered on 6 December</h4><ul class="plain">{{ANSWERED}}</ul></div>
+  {{QUESTIONS}}
+  <textarea id="out" readonly aria-label="Your picks as text"></textarea>
+</section>
+
+<footer>{{FOOTER}}</footer>
+</div>
+
+<script>
+const IMG = {{IMG}};
+const NAMES = {{NAMES}};
+const QS = {{QS}};
+document.querySelectorAll('img[data-k]').forEach(i => { if (IMG[i.dataset.k]) i.src = IMG[i.dataset.k]; });
+
+const KEY = 'world-bestiary-picks';
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { picks = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) {} render(); };
+
+function render() {
+  let k = 0, c = 0, x = 0;
+  document.querySelectorAll('.seg').forEach(seg => {
+    const v = picks['e.' + seg.dataset.type];
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    seg.closest('.type').classList.toggle('is-cut', v === 'cut');
+    if (v === 'keep') k++; else if (v === 'change') c++; else if (v === 'cut') x++;
+  });
+  document.querySelectorAll('.model').forEach(m => {
+    const used = (picks['m.' + m.dataset.type] || 0) === Number(m.dataset.i);
+    m.classList.toggle('is-used', used);
+    m.querySelector('.use').textContent = used ? 'Using this one' : 'Use this one';
+  });
+  document.querySelectorAll('[data-pickname]').forEach(el => { const t = el.dataset.pickname; el.textContent = NAMES[t].models[picks['m.' + t] || 0]; });
+  document.querySelectorAll('.q').forEach(q => {
+    const v = picks[q.dataset.q];
+    q.querySelectorAll('.opts button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === v)));
+  });
+  const total = Object.keys(NAMES).length;
+  document.getElementById('count').textContent = k + ' keep · ' + c + ' change · ' + x + ' cut · ' + (total - k - c - x) + ' left';
+  document.getElementById('out').value = text();
+}
+
+function text() {
+  const lines = ['World Bestiary picks'];
+  for (const id in NAMES) {
+    const v = picks['e.' + id], m = picks['m.' + id] || 0;
+    if (v || m) lines.push(NAMES[id].region + ' / ' + NAMES[id].name + ': ' + (v || 'no verdict') + (m ? ', model: ' + NAMES[id].models[m] : ''));
+  }
+  for (const q in QS) if (picks[q] !== undefined) lines.push(QS[q].title + ': ' + QS[q].opts[picks[q]]);
+  return lines.length > 1 ? lines.join('\n') : 'Nothing picked yet.';
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.parentElement.classList.contains('seg')) {
+    const key = 'e.' + b.parentElement.dataset.type;
+    if (picks[key] === b.dataset.v) delete picks[key]; else picks[key] = b.dataset.v;
+    save();
+  } else if (b.classList.contains('use')) {
+    picks['m.' + b.dataset.type] = Number(b.dataset.i); save();
+  } else if (b.classList.contains('open')) {
+    const d = document.getElementById(b.getAttribute('aria-controls'));
+    d.hidden = !d.hidden; b.setAttribute('aria-expanded', String(!d.hidden)); b.textContent = d.hidden ? 'Details' : 'Close';
+  } else if (b.closest('.q')) {
+    const q = b.closest('.q').dataset.q, i = Number(b.dataset.i);
+    if (picks[q] === i) delete picks[q]; else picks[q] = i;
+    save();
+  } else if (b.id === 'copy') {
+    const out = document.getElementById('out'), t = text();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy my picks', 1600); };
+    const fallback = () => { out.scrollIntoView({ block: 'center' }); out.focus(); out.select(); b.textContent = 'Select and copy below'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }
+});
+function openRow(id) {
+  const d = document.getElementById('d-' + id);
+  if (d && d.hidden) d.parentElement.querySelector('.open').click();
+}
+document.querySelectorAll('a[data-open]').forEach(a => a.addEventListener('click', () => openRow(a.dataset.open)));
+render();
+</script>
+</body>
+</html>

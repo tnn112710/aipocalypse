@@ -343,6 +343,12 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - Ref: Valheim — a biome has about four or five notable creatures of its own, and a few (Skeleton, Draugr) spawn in several biomes
   - Ref: Zelda: Breath of the Wild — the colour tiers of Bokoblins and Moblins (more health and damage only) are a common complaint; the fire, ice and electric Lizalfos differ in behaviour and weakness, the better model for a regional variant
   - Open (???): which families cross regions, and how far
+- Added 2026-12-06 (user): 4–6 creature types per region, counting prey, night and cross-region ones. Suggested reading, not decided:
+  - **Same budget as the line above, counted differently:** 4–6 is the roaming creatures; the miniboss (a giant or elite of one of them), the boss and the night robots sit on top, so the player still meets 7–9 things and 3–4 are new models
+  - **Aim for 5–6:** 1 prey (shared model inside a band), 2–3 day creatures of the region's own, 1 night creature (own, or the night form of a day one), 1 visitor. The own day creatures cover the ground shooter, the air shooter and the region's main rule
+  - **Four is too few:** after prey, a night creature and a visitor, one day creature is left, and day fights repeat
+  - The two forests keep their bigger rosters
+  - Open (???): whether the miniboss and boss count inside the 4–6
 
 #### Quests
 
@@ -358,6 +364,28 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - No elements for the player in the two forests (no fire tool yet); they start in the Swamp. Enemies there use spore poison, web and hex
 - All seven Lil_Pupinduy packs for the two forests get bought ($60.50) so they can be tested in the forest
 - Every biome's own creatures include some that shoot projectiles, from the ground and from the air (the robots' guns are a separate thing). In the two forests the ground shooters are the Spitbloom, the web-spitting elite spider, the goblin spearmen and archers, the Shaman and the Troll; for the air, the elite Bloodfly hovers and spits a slow glob, and the Deep Forest gets a glowing Lanternfly that shoots from range (the Bloodfly's body and code)
+
+#### Creatures: second brief (user, 2026-12-06)
+
+- The creature roster is designed again from zero for all ten regions, the two forests deepest. The Forest Bestiary rosters above are replaced; that page stays as a record
+- Per region: 4–6 roaming creature types, counting prey, night and cross-region ones. The miniboss and the region boss come on top
+- The two forests get fewer, stronger types with deeper behaviour (several attacks and patterns each), and more beasts and monsters. This replaces "keeps all ten" above
+- Still fixed: mushroom creatures in the Mushroom Forest (the monster mushroom, the rattling mimic chest); goblin camps, a horn lookout, lone trolls and night spiders in the Dark Forest; swimmers from the Swamp on and burrowers from the Desert on; no elements for the player in the two forests
+- The Mushroom Forest has a region boss at its altar and no miniboss at the crossing; the crossing is open. This replaces "No region boss. One miniboss guards the crossing" above
+- Robots, terminators and mechs are designed later
+- How harmful creatures are matters: at the beginning they are less aggressive, more like prey (a boar), and attack only when provoked
+- Models (user, 2026-12-06): Malbers Poly Art animals are out for wild creatures, replaced by Blink's stylized animals (deer, stag); Feyloom and Downrain DC are skipped (Feyloom was a candidate for a few hours, then dropped the same day)
+- Suggested, not decided: the World Bestiary page ([docs/research/enemy-ecosystem/](../research/enemy-ecosystem/README.md), `world-bestiary.html`): 80 rows for the ten regions, each a creature type first and a model second, with nine questions. The picks come back as text from its "Copy my picks" button. Its main lines:
+  - **Five tempers:** Shy, Calm, Territorial, Hunter, Relentless. Each tier moves one step up, night one more. In the Mushroom Forest nothing attacks first by day
+  - **Mushroom Forest:** deer and rabbits, Tusker (boar), Shroomling, Spitbloom (a rooted spitter that hears), Dusk Bats (asleep until a shot), Grey Wolves at night, the Rattlebox chest; boss Old Cap, called with a drop from each creature
+  - **Dark Forest:** deer, the goblin warband with camps and a horn, a Goblin Shaman, lone Trolls, Web Stalkers at night, bats as visitors; miniboss the Goblin Warchief; boss The Howler (a werewolf with a wolf pack, fought round six fire bowls)
+  - **Later bosses:** Hydra (Swamp, where fire starts), Mistwing the griffin (Highlands), the Old Oak (Green Hills), the Mountain's Heart (Rocky Hills), the Rootmother (Jungle), the Frost Drake (Frozen Peaks), the Great Worm (Desert), the Dragon (Lava Mountains)
+  - **Families that cross regions:** goblins, wolves, werewolves, bats, boars, bears, spiders, plants, golems, whelps, kobolds, deer; a visiting variant changes what the player does about it
+  - **18 shared AI pieces** (temper, hearing, move sets, charge and leap, ambush, hazard zones, hit zones and breakable parts, flying, packs and herds, caster kit, camps, food chain, boss kit, later swimming and burrowing)
+  - Ref: Halo: Combat Evolved (2002 playtests) — fewer than a third of new players linked the Grunts' panic to the Elite's death until every Grunt ran and shouted; "if it isn't totally obvious, it's too subtle"
+  - Ref: Doom Eternal — weak points that remove an attack were praised; the Marauder, with one allowed answer, was the most criticised enemy
+  - More references, checked: `docs/research/enemy-ecosystem/world/references.md`
+  - Open (???): two installed boss models are human-shaped (Vampire Boss, Spider Queen); the goblin look (Sidekick as built, or Lil_Pupinduy's Goblin Warrior and King); whether a bat's screech and archers on platforms cover "fire from the air" in the forests; frogs, goats, birds and bees have no source yet
 
 #### Forests, ruins, a cave, the island and the misty plateau (user, 2026-12-05)
 
