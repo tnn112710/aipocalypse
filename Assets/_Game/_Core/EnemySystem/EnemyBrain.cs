@@ -51,12 +51,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         Vector3 _restScale = Vector3.one;
         // Sources of the flinch's and the elite tier's modifiers.
         static readonly object FlinchSource = new();
+        static readonly object HoldSource = new();
         static readonly object EliteSource = new();
 
         // Time.time its appear ends (0: not appearing); requested by the spawner, begun on activation.
         float _appearEnd;
         // Time.time a flinch or a stagger ends (0: none).
         float _flinchEnd;
+        float _holdEnd;
         float _staggerEnd;
         float _resumeAt;
         bool _appearRequested;
@@ -221,6 +223,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _flinchEnd = Mathf.Max(_flinchEnd, Time.time + seconds);
         }
 
+        // A full-body hit clip plays (EnemyAnimator.Hit): it doesn't walk for `seconds`, so its still legs don't glide.
+        public void Hold(float seconds)
+        {
+            if (_holdEnd <= 0f)
+                Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, HoldSource, multiply: 0f));
+            _holdEnd = Mathf.Max(_holdEnd, Time.time + seconds);
+        }
+
         // A staggering hit: stops walking, its swing is cancelled, and the tree doesn't think for `seconds`.
         public void Stagger(float seconds)
         {
@@ -269,6 +279,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 _flinchEnd = 0f;
                 Stats.RemoveModifiers(FlinchSource);
+            }
+            if (_holdEnd > 0f && now >= _holdEnd)
+            {
+                _holdEnd = 0f;
+                Stats.RemoveModifiers(HoldSource);
             }
             if (now < _resumeAt)
                 return;
@@ -508,6 +523,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             LastTarget = null;
             _appearEnd = 0f;
             _flinchEnd = 0f;
+            _holdEnd = 0f;
             _staggerEnd = 0f;
             _awareness.Reset();
             _nextSense = Time.time + Random.value * SenseInterval;

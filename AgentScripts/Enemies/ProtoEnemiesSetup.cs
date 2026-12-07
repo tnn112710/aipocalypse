@@ -48,7 +48,7 @@ public static class ProtoEnemiesSetup
         }, new (string, string, float, string, string)[0]),
         ("MUSHROOM FOREST", new[]
         {
-            Creature("Boar", "Boar", 2f),
+            Creature("Boar", "Boar", 1.4f),
             Creature("Deer (Malbers stand-in)", "Deer", 1f),
             Creature("Toadstool", "Toadstool", 1f),
             Creature("Mushroom", "Mushroom", 1f),

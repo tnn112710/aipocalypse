@@ -157,8 +157,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     _brain.Stagger(weight.StaggerTime);
                 else if (reaction == HitReaction.Flinch)
                     _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
-                if (_brain.Animation != null)
-                    _brain.Animation.Hit(push, heavy);
+                float hold = _brain.Animation != null ? _brain.Animation.Hit(push, heavy) : 0f;
+                if (hold > 0f)
+                    _brain.Hold(hold);
                 _brain.Voice?.Hurt();
             }
             Flash();

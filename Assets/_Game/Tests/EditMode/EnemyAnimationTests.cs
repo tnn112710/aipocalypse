@@ -141,5 +141,64 @@ namespace MB13.Aipocalypse.Tests
             }
             Assert.That(animated, Is.GreaterThan(0), "no animated enemy prefab found");
         }
+
+        [Test]
+        public void FullBodyHit_PlaysThenRestsTwiceAsLong_SoSteadyFireCantPinIt()
+        {
+            float next = 0f;
+            Assert.That(EnemyAnimator.HitPlays(0f, ref next, 0.5f), Is.True);
+            Assert.That(EnemyAnimator.HitPlays(0.4f, ref next, 0.5f), Is.False, "held: the clip isn't restarted");
+            Assert.That(EnemyAnimator.HitPlays(1.4f, ref next, 0.5f), Is.False, "resting: it runs, no clip");
+            Assert.That(EnemyAnimator.HitPlays(1.5f, ref next, 0.5f), Is.True);
+        }
+
+        // The legs show its own walking: a knockback push isn't a run.
+        [Test]
+        public void LegSpeed_PushedBackWhileStanding_IsZero() =>
+            Assert.That(EnemyMover.LegSpeed(new Vector3(0f, 0f, -1.5f), Vector3.zero), Is.Zero);
+
+        [Test]
+        public void LegSpeed_PushedBackWhileCharging_IsTheGroundItGains() =>
+            Assert.That(EnemyMover.LegSpeed(new Vector3(0f, 0f, 3f), new Vector3(0f, 0f, 4.5f)), Is.EqualTo(3f).Within(0.001f));
+
+        [Test]
+        public void LegSpeed_PushedFromBehind_IsNoMoreThanItWalks() =>
+            Assert.That(EnemyMover.LegSpeed(new Vector3(0f, 0f, 5f), new Vector3(0f, 0f, 2f)), Is.EqualTo(2f).Within(0.001f));
+
+        [Test]
+        public void LegSpeed_Walking_IsItsSpeedOverTheGround() =>
+            Assert.That(EnemyMover.LegSpeed(new Vector3(1.2f, -0.5f, 1.6f), new Vector3(1.2f, 0f, 1.6f)), Is.EqualTo(2f).Within(0.001f));
+
+        [Test]
+        public void UpperBodyHit_PlaysOnEveryHit()
+        {
+            float next = 0f;
+            Assert.That(EnemyAnimator.HitPlays(0f, ref next, 0f), Is.True);
+            Assert.That(EnemyAnimator.HitPlays(0.01f, ref next, 0f), Is.True);
+        }
+
+        // A hit clip on the whole body (no mask: the legs play it too) must stand the enemy still while it plays, or it glides.
+        [Test]
+        public void EnemyPrefabs_WithFullBodyHits_StandStillForThem()
+        {
+            int fullBody = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Content/Enemies" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var enemyAnimator = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<EnemyAnimator>();
+                if (enemyAnimator == null || enemyAnimator.Animator.runtimeAnimatorController is not AnimatorController controller)
+                    continue;
+                AnimatorControllerLayer hit = controller.layers.FirstOrDefault(l => l.name == "Hit");
+                float hold = new SerializedObject(enemyAnimator).FindProperty("_hitHold").floatValue;
+                if (hit == null || hit.avatarMask != null)
+                {
+                    Assert.That(hold, Is.Zero, $"{path}: upper-body hits play over the walk");
+                    continue;
+                }
+                fullBody++;
+                Assert.That(hold, Is.InRange(0.1f, 0.5f), $"{path}: full-body hit clips need a short hold");
+            }
+            Assert.That(fullBody, Is.GreaterThan(0), "no enemy with full-body hits found");
+        }
     }
 }

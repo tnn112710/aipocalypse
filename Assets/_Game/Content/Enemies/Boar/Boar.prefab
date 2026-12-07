@@ -35,7 +35,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalScale: {x: 1.4, y: 1.4, z: 1.4}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4748923866780926027}
@@ -82,10 +82,10 @@ MonoBehaviour:
     height: 2
   movement:
     follower:
-      rotationSpeed: 300
+      rotationSpeed: 360
       speed: 5
-      maxRotationSpeed: 300
-      maxOnSpotRotationSpeed: 300
+      maxRotationSpeed: 360
+      maxOnSpotRotationSpeed: 360
       slowdownTime: 0.5
       slowdownTimeWhenTurningOnSpot: 0
       desiredWallDistance: 0.5
@@ -258,6 +258,7 @@ MonoBehaviour:
   _launchPoint: {fileID: 0}
   _heldProjectile: {fileID: 0}
   _celebrations: 0
+  _hitHold: 0.5
 --- !u!114 &5501812190339005806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -638,8 +639,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.25999993
-  m_Center: {x: -0.0881053, y: 0.047301833, z: 8.146834e-12}
+  m_Radius: 0.25999996
+  m_Center: {x: -0.088105194, y: 0.047301907, z: 8.146834e-12}
 --- !u!114 &6943286976194121985
 MonoBehaviour:
   m_ObjectHideFlags: 0

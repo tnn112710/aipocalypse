@@ -1,11 +1,11 @@
-# Boar (Lil Pupinduy Wild Boar, Generic rig) at 2x (user, 2026-12-07). In-place clips; authored speeds measured from the
-# planted feet (AgentScripts/Characters/Creatures/CreatureStride.cs) at scale 1: walk 0.65 m/s, run 2.22 m/s, so 1.3 and
-# 4.44 m/s at its size: the walk plays slower for its 1 m/s walk, the run as authored for its 4.5 m/s charge.
+# Boar (Lil Pupinduy Wild Boar, Generic rig) at 1.4x (user, 2026-12-07). In-place clips; authored speeds measured from the
+# planted feet (AgentScripts/Characters/Creatures/CreatureStride.cs) at scale 1: walk 0.65 m/s, run 2.22 m/s, so 0.91 and
+# 3.11 m/s at its size: both play faster for its 1 m/s walk and 4.5 m/s charge.
 # Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Creatures/Boar.animspec.txt"]'
 controller = Assets/_Game/Content/Enemies/Boar/Boar.controller
 move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Idle.fbx @ 0
-move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Walk.fbx @ 1 x 0.77
-move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Run.fbx @ 4.5 x 1
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Walk.fbx @ 1 x 1.1
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Run.fbx @ 4.5 x 1.45
 fidget = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Wait.fbx
 fidget = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Eating.fbx
 hit.front = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Hit.fbx

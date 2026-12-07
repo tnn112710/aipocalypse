@@ -21,12 +21,12 @@ Worked example, built with this skill: **`Content/Enemies/Goblin/`**, Sidekick g
 | `LocomotionAnimation` | `_Core/EnemySystem/` | Plain C# rules: where to look, lean, when to fidget, from speed and turn rate. EditMode-tested. |
 | `EnemyAnimationManager` | `_Core/EnemySystem/` | `ITickable` registered by `EnemyInstaller`: advances every registered enemy's `EnemyAnimator` each frame on scaled time (pause freezes it). Profiler marker `Aipocalypse.EnemyAnimationManager.Animate`. |
 | `EnemyAnimationSettings` | SO, `Data/Enemies/EnemyAnimationSettings.asset` | Glance interval / range, look and lean into turns, fidget delay / chance, damping. Linked from `EnemyDefinition.Animation`. |
-| `EnemyMover.Velocity`, `EnemyBrain.Animation` | `_Core/EnemySystem/` | The animator reads movement through the mover; the brain finds the optional `EnemyAnimator` on `Start` and initializes it on activation. |
+| `EnemyMover.OwnSpeed`, `EnemyBrain.Animation` | `_Core/EnemySystem/` | The animator reads movement through the mover (`OwnSpeed`: its own walking, not knockback); the brain finds the optional `EnemyAnimator` on `Start` and initializes it on activation. |
 | `EnemyBody`, `EnemyStats` | `_Core/EnemySystem/` | Health from the `MaxHealth` stat, knockback, and calls `EnemyAnimator.Hit` / `Die`; the visual it sinks after death is the `Model`. Rules in aipocalypse-enemy-ai §1–2. |
 | `CharacterKit.cs` | `scripts/` here | `Describe`, `Snapshot`, `ClipInfo`, `BuildLocomotionController`: run with `unity command script run`. |
 | `EnemyAnimationTests` | `Tests/EditMode/` | Rules, plus `AnimatedEnemyPrefabs_AreWiredToTheParameterContract` over every enemy prefab with an `EnemyAnimator`. |
 
-**Creatures** (the Mushroom Forest roster: `Content/Enemies/Boar` … `BroodMother`) follow the contract with Generic rigs: built by `AgentScripts/Characters/Creatures/BuildCreatures.cs` from a table (model, colliders, head bone, stats, melee), controllers from `<Name>.animspec.txt` (no look or lean clips; `hit.mask = full`).
+**Creatures** (the Mushroom Forest roster: `Content/Enemies/Boar` … `BroodMother`) follow the contract with Generic rigs: built by `AgentScripts/Characters/Creatures/BuildCreatures.cs` from a table (model, colliders, head bone, stats, melee), controllers from `<Name>.animspec.txt` (no look or lean clips; `hit.mask = full`, so the builder sets `EnemyAnimator._hitHold`: a hit stands it still for its clip, at most 0.5 s, then no hit clip for twice as long).
 
 **Farm animals** (cow, sheep, chicken, pig) are built outside this contract: a Generic rig with a four-parameter controller (`Speed`, `Eat`, `Sleep`, `Idle` int for spare idles; Stand / Locomotion / Eat / spare idles / Sleep, optional lie-down and wake-up clips) driven by `Animal`, walk and run clips retimed from strides measured by `AgentScripts/Animals/AnimalStrideProbe.cs`, and built by `AgentScripts/Animals/AnimalSetup.cs` ([ANIMALS.md](../../../docs/technicals/ANIMALS.md)).
 

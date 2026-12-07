@@ -31,6 +31,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int AttackTagId = Animator.StringToHash("Attack");
         static readonly int CombatStateId = Animator.StringToHash("Combat");
         static readonly int LocomotionStateId = Animator.StringToHash("Locomotion");
+        static readonly int EmptyStateId = Animator.StringToHash("Empty");
         // HitIndex: where the hit came from, + Heavy for a hard push.
         const int HitFront = 0, HitBack = 1, HitLeft = 2, HitRight = 3, Heavy = 4;
 
@@ -46,8 +47,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         GameObject _heldProjectile;
         [SerializeField, Min(0), Tooltip("Celebration (dance) states in the controller, picked at random by CelebrateIndex 0..n-1")]
         int _celebrations;
+        [SerializeField, Min(0f), Tooltip("Full-body hit clips (no mask: the legs play them too): seconds a hit stands it still, its " +
+            "clip faded out by then, and twice as long without one so steady fire can't pin it (BuildCreatures sets it). 0 = " +
+            "upper-body hits, played over the walk on every hit")]
+        float _hitHold;
 
         EnemyMover _mover;
+        int _hitLayer;
+        float _nextHitAt;
+        float _holdEnd;
         bool _airborne;
         EnemyAnimationSettings _settings;
         LocomotionAnimation _motion;
@@ -71,6 +79,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _mover = GetComponent<EnemyMover>();
             _settings = settings;
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
+            _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
             _lastYaw = transform.eulerAngles.y;
             if (_motion == null)
             {
@@ -80,16 +89,40 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Revive();
         }
 
-        // `push`: the hit's direction of travel (its force, or from the hit point to the body).
-        public void Hit(Vector3 push, bool heavy)
+        // `push`: the hit's direction of travel (its force, or from the hit point to the body). Returns the seconds it must
+        // stand still for the clip (full-body hits), 0 when it may keep walking.
+        public float Hit(Vector3 push, bool heavy)
         {
             if (_motion == null)
-                return;
+                return 0f;
             int from = SideHitFrom(push);
-            if (from < 0)
-                return;
+            if (from < 0 || !HitPlays(Time.time, ref _nextHitAt, _hitHold))
+                return 0f;
             _animator.SetInteger(HitIndexId, from + (heavy ? Heavy : 0));
             _animator.SetTrigger(HitId);
+            if (_hitHold > 0f)
+                _holdEnd = Time.time + _hitHold;
+            return _hitHold;
+        }
+
+        // Whether a hit at `now` plays its clip. With a `hold` (full-body hit clips) one plays, then none until it has been held
+        // and has run twice as long; `nextAt` keeps the time between calls.
+        public static bool HitPlays(float now, ref float nextAt, float hold)
+        {
+            if (hold <= 0f)
+                return true;
+            if (now < nextAt)
+                return false;
+            nextAt = now + 3f * hold;
+            return true;
+        }
+
+        // The hold is over: a longer full-body hit clip fades out so it walks on its own legs.
+        void EndHold()
+        {
+            _holdEnd = 0f;
+            if (_hitLayer > 0 && !_animator.IsInTransition(_hitLayer) && _animator.GetCurrentAnimatorStateInfo(_hitLayer).shortNameHash != EmptyStateId)
+                _animator.CrossFadeInFixedTime(EmptyStateId, 0.2f, _hitLayer);
         }
 
         // Fighting stance (combat idle between swings, no fidgets) while engaged.
@@ -194,6 +227,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     _layerWeights[i] = _animator.GetLayerWeight(i);
             }
             _animator.cullingMode = _culling;
+            _nextHitAt = 0f;
+            _holdEnd = 0f;
             _animator.SetBool(DeadId, false);
             _animator.SetBool(CombatId, false);
             _animator.SetBool(CelebrateId, false);
@@ -205,16 +240,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (_motion == null || deltaTime <= 0f)
                 return;
-            Vector3 velocity = _mover.Velocity;
             float yaw = transform.eulerAngles.y;
             float turnRate = Mathf.DeltaAngle(_lastYaw, yaw) / deltaTime;
             _lastYaw = yaw;
-            _motion.Advance(deltaTime, new Vector2(velocity.x, velocity.z).magnitude, turnRate);
+            _motion.Advance(deltaTime, _mover.OwnSpeed, turnRate);
 
             _animator.SetFloat(SpeedId, _motion.Speed, _settings.SpeedDampTime, deltaTime);
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LeanId, _motion.Lean, _settings.LeanDampTime, deltaTime);
+            if (_holdEnd > 0f && Time.time >= _holdEnd)
+                EndHold();
             if (_airborne != _mover.Airborne)
             {
                 _airborne = _mover.Airborne;

@@ -50,6 +50,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool Settled => TimedOut || (Time.time - _movedAt > 0.3f && Arrived);
         // World velocity (m/s), for animation.
         public Vector3 Velocity => _agent.velocity;
+        // How fast its legs carry it (EnemyAnimator): LegSpeed of its movement and the agent's own wish.
+        public float OwnSpeed => LegSpeed(_agent.velocity, _agent.desiredVelocity);
+
+        // The part of `velocity` along where it wants to go (`desired`), at most its wanted speed, over the ground: a knockback
+        // push or a shove from behind slides it rather than being run.
+        public static float LegSpeed(Vector3 velocity, Vector3 desired)
+        {
+            var want = new Vector2(desired.x, desired.z);
+            float wanted = want.magnitude;
+            if (wanted < 0.0001f)
+                return 0f;
+            float along = Vector2.Dot(new Vector2(velocity.x, velocity.z), want) / wanted;
+            return Mathf.Clamp(along, 0f, wanted);
+        }
         // Its body's radius on the ground (the FollowerEntity's): whether it fits through a gap.
         public float Radius => _agent.radius;
 

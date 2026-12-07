@@ -71,13 +71,13 @@ public static class BuildCreatures
     {
         new()
         {
-            // Twice the pack's size (user, 2026-12-07).
-            Name = "Boar", Vendor = Lil + "Wild Boar Character/Prefabs/Wild Boar 1.prefab", Scale = 2f,
+            // 1.4 times the pack's size, and Heavy: steady fire barely pushes it (user, 2026-12-08).
+            Name = "Boar", Vendor = Lil + "Wild Boar Character/Prefabs/Wild Boar 1.prefab", Scale = 1.4f,
             BodyAxis = 2, BodyCentre = new(0f, 0.72f, -0.2f), BodyRadius = 0.38f, BodyLength = 1.3f,
             HeadBone = "head", HeadOffset = new(0f, 0f, 0.1f), HeadRadius = 0.26f,
-            Health = 120f, Speed = 1f, Damage = 16f, Fidgets = 2, Attacks = 2, AgentRadius = 1f, TurnSpeed = 300f,
-            AppearTime = 0.8f, PigVoice = true, StrideLength = 2f,
-            Range = 2.8f, Reach = 3.8f, Arc = 110f, Duration = 0.9f, HitTime = 0.4f, Cooldown = 0.8f, Approach = 2.5f, Chase = 4.5f, Hold = 4f,
+            Health = 120f, Speed = 1f, Damage = 16f, Reaction = "Heavy", Fidgets = 2, Attacks = 2, AgentRadius = 0.7f, TurnSpeed = 360f,
+            AppearTime = 0.8f, PigVoice = true, StrideLength = 1.4f,
+            Range = 2f, Reach = 2.7f, Arc = 110f, Duration = 0.9f, HitTime = 0.4f, Cooldown = 0.8f, Approach = 2.5f, Chase = 4.5f, Hold = 3.2f,
         },
         new()
         {
@@ -327,6 +327,21 @@ public static class BuildCreatures
         Object.DestroyImmediate(root);
     }
 
+    // Seconds a hit stands it still when the Hit layer plays on the whole body (no mask), else 0: until its clip starts
+    // blending out (CharacterKit's exit at 0.85), at most MaxHitHold (EnemyAnimator fades a longer clip out then).
+    const float MaxHitHold = 0.5f;
+
+    static float HitHold(RuntimeAnimatorController runtime)
+    {
+        if (runtime is not UnityEditor.Animations.AnimatorController controller)
+            return 0f;
+        UnityEditor.Animations.AnimatorControllerLayer hit = controller.layers.FirstOrDefault(l => l.name == "Hit");
+        if (hit == null || hit.avatarMask != null)
+            return 0f;
+        float longest = hit.stateMachine.states.Select(s => s.state.motion as AnimationClip).Where(c => c != null).Select(c => c.length).DefaultIfEmpty(0f).Max();
+        return Mathf.Min(Mathf.Round(longest * 0.85f * 100f) / 100f, MaxHitHold);
+    }
+
     // Everything the builder owns on the entity, applied in place.
     static string Upgrade(Creature c, string path, EnemyDefinition definition, RuntimeAnimatorController controller)
     {
@@ -346,6 +361,7 @@ public static class BuildCreatures
             enemyAnimator.FindProperty("_attacks").intValue = c.Attacks;
             enemyAnimator.FindProperty("_celebrations").intValue = 0;
             enemyAnimator.FindProperty("_sideDeaths").arraySize = 0;
+            enemyAnimator.FindProperty("_hitHold").floatValue = HitHold(controller);
             enemyAnimator.ApplyModifiedPropertiesWithoutUndo();
             var body = new SerializedObject(root.GetComponent<EnemyBody>());
             body.FindProperty("_visual").objectReferenceValue = model;
