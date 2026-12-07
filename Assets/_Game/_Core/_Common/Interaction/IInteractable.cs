@@ -11,6 +11,11 @@ namespace MB13.Aipocalypse.Core.Interaction
         void Interact(GameObject actor);
     }
 
+    // Used from further away: PlayerInteractionTuning.FarReachMultiplier × the normal reach (the Creature Lab's pedestals).
+    public interface IFarInteractable : IInteractable
+    {
+    }
+
     // Shown as "[key] Verb Target", e.g. "[E] Pick up Rifle".
     public readonly struct InteractionPrompt
     {

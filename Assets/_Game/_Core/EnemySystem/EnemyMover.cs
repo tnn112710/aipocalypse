@@ -1,11 +1,15 @@
+using System.Collections;
 using Pathfinding;
 using Pathfinding.ECS;
+using Unity.Mathematics;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
     // An enemy's legs: walks its FollowerEntity to a destination at its MoveSpeed stat. Behaviour tasks decide where; hits
-    // push it (EnemyBody).
+    // push it (EnemyBody). Off-mesh links are one-way drops (off a ledge or a rock, NodeLink2): it walks to the edge and hops
+    // down in a short arc, Airborne meanwhile (its fall clip), instead of A*'s straight glide.
     [RequireComponent(typeof(FollowerEntity))]
     public sealed class EnemyMover : MonoBehaviour
     {
@@ -30,6 +34,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _faceTurnSpeed;
         float _walkTurnSpeed;
         bool _walkTurnRead;
+
+        DropLink _drop;
+
+        // Dropping off a ledge right now (EnemyAnimator: Airborne).
+        public bool Airborne { get; private set; }
 
         // Where it was when it started (wander circles around it), or where its last hunt for an objective ended (Rehome).
         public Vector3 Home { get; private set; }
@@ -64,6 +73,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _avoidsRead = true;
             }
             _agent.enableLocalAvoidance = _avoids;
+            Airborne = false;
+            _drop ??= new DropLink(this);
+            _agent.onTraverseOffMeshLink = _drop;
             if (!_walkTurnRead)
             {
                 _walkTurnSpeed = _agent.movementSettings.follower.maxRotationSpeed;
@@ -105,6 +117,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
 
         // A walkable point within `radius` of `center`, reachable from here and at least `minDistance` away.
+        // The ground it may wander to (SpawnOrders.Territory, set by its brain each life); null = anywhere.
+        public Bounds? Territory { get; set; }
+
         public bool TryFindDestination(Vector3 center, float radius, float minDistance, int attempts, out Vector3 destination)
         {
             destination = default;
@@ -120,6 +135,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if ((nearest.position - center).sqrMagnitude > radius * radius)
                     continue;
                 if ((nearest.position - transform.position).sqrMagnitude < minDistance * minDistance)
+                    continue;
+                if (!SpawnOrders.Contains(Territory, nearest.position))
                     continue;
                 destination = nearest.position;
                 return true;
@@ -218,6 +235,54 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             settings.locked = standing;
             _agent.rvoSettings = settings;
+        }
+
+        // Seconds a drop of `height` metres takes: about a free fall, plus the hop off the edge.
+        public static float DropTime(float height) => Mathf.Clamp(Mathf.Sqrt(2f * Mathf.Max(0f, height) / 9.81f) + 0.2f, 0.35f, 1f);
+
+        // Where a drop from `start` to `end` is at `t` (0..1): straight over the ground, falling faster as it goes, with a
+        // little hop up off the edge first.
+        public static Vector3 DropPoint(Vector3 start, Vector3 end, float t)
+        {
+            t = Mathf.Clamp01(t);
+            Vector3 flat = Vector3.Lerp(start, end, t);
+            flat.y = start.y + (end.y - start.y) * t * t + DropHop * 4f * t * (1f - t);
+            return flat;
+        }
+
+        // Metres it rises off the edge.
+        const float DropHop = 0.35f;
+
+        sealed class DropLink : IOffMeshLinkHandler, IOffMeshLinkStateMachine
+        {
+            readonly EnemyMover _mover;
+
+            public DropLink(EnemyMover mover) => _mover = mover;
+
+            public IOffMeshLinkStateMachine GetOffMeshLinkStateMachine(AgentOffMeshLinkTraversalContext context) => this;
+
+            public IEnumerable OnTraverseOffMeshLink(AgentOffMeshLinkTraversalContext context)
+            {
+                float3 start = context.link.relativeStart, end = context.link.relativeEnd;
+                float3 up = context.movementPlane.ToWorld(float2.zero, 1f);
+                quaternion facing = quaternion.LookRotationSafe(context.movementPlane.ToWorld(context.movementPlane.ToPlane(end - start), 0f), up);
+                while (!context.MoveTowards(start, facing, true, false).reached)
+                    yield return null;
+                context.DisableLocalAvoidance();
+                _mover.Airborne = true;
+                float duration = DropTime(start.y - end.y), elapsed = 0f;
+                while (elapsed < duration)
+                {
+                    elapsed += context.deltaTime;
+                    context.Teleport(DropPoint(start, end, elapsed / duration));
+                    yield return null;
+                }
+                _mover.Airborne = false;
+            }
+
+            public void OnFinishTraversingOffMeshLink(AgentOffMeshLinkTraversalContext context) => _mover.Airborne = false;
+
+            public void OnAbortTraversingOffMeshLink() => _mover.Airborne = false;
         }
     }
 }

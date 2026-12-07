@@ -8,7 +8,6 @@ using MB13.Aipocalypse.Core.Debugging;
 using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
-using Pathfinding;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -16,19 +15,16 @@ using Object = UnityEngine.Object;
 
 // Play-mode probes for the Creature Lab (Proto_Enemies). Enter Play first (unity command editor playmode start), then:
 // unity command script run --file AgentScripts/Enemies/ProbeLab.cs --entry ProbeLab.<Step>
-// A creature fight: ProbeLab.Fight boar, then ProbeLab.Sample 20 1 (async: pass --timeout above the seconds).
+// A creature: ProbeLab.Spawn boar, ProbeLab.Stand x z (into the area), ProbeLab.Sample 20 1 (async: --timeout above the seconds).
 public static class ProbeLab
 {
     static IObjectResolver Container => LifetimeScope.Find<GameLifetimeScope>().Container;
     static Player Player => Object.FindAnyObjectByType<Player>();
 
-    // A path from the arena gate to the player, the kit, and three goblins spawned at the gate.
+    // The kit and three goblins in the fight area (the player stays at the armoury).
     public static string Start()
     {
         var report = new StringBuilder();
-        Transform gate = GameObject.Find("ArenaGate").transform;
-        GraphNode from = AstarPath.active.GetNearest(gate.position).node, to = AstarPath.active.GetNearest(Player.transform.position).node;
-        report.AppendLine($"path gate->player possible: {from != null && to != null && PathUtilities.IsPathPossible(from, to)}");
         var lab = Container.Resolve<CreatureLab>();
         report.AppendLine("kit: " + lab.GiveKit().Message);
         lab.State.Count = 3;
@@ -51,13 +47,21 @@ public static class ProbeLab
         return report.ToString();
     }
 
-    // A pedestal's fight (CreatureLab.Fight) by card name: lab.fight.
-    public static string Fight(string card, int count = 1)
+    // A pedestal's E by card name (lab.spawn), `count` at once.
+    public static string Spawn(string card, int count = 1)
     {
         var lab = Container.Resolve<CreatureLab>();
         lab.State.Count = count;
         EnemySpawnCard found = Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
-        return lab.Fight(found).Message;
+        return lab.Spawn(found).Message;
+    }
+
+    // Puts the player at (x, z) facing +Z (the fight area is ahead), healed.
+    public static string Stand(float x, float z, float yaw = 0f)
+    {
+        Player.Teleport(new Vector3(x, 0.05f, z), yaw);
+        Player.Health.Heal(float.MaxValue);
+        return $"player at {x}, {z}; area {Container.Resolve<CreatureLab>().Area}";
     }
 
     // The fight as it goes, every `every` s with the player standing still: each enemy's distance, speed, base clip,
@@ -77,7 +81,7 @@ public static class ProbeLab
                 Animator a = e.Animation != null ? e.Animation.Animator : null;
                 string clip = a != null && a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
                 string hit = a != null && a.layerCount > 1 && a.GetCurrentAnimatorClipInfoCount(1) > 0 ? "+" + a.GetCurrentAnimatorClipInfo(1)[0].clip.name : "";
-                report.Append($" [{e.name} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} v={e.Mover.Velocity.magnitude:0.0} {clip}{hit} hp={e.Body.Health.Current:0}{(e.Engaged ? " engaged" : "")}{(e.Staggered ? " stag" : "")}]");
+                report.Append($" [{e.name} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} y={e.transform.position.y:0.0} v={e.Mover.Velocity.magnitude:0.0} {clip}{hit} hp={e.Body.Health.Current:0}{(e.Engaged ? " engaged" : "")}{(e.Mover.Airborne ? " AIR" : "")}]");
             }
             report.AppendLine();
             await Task.Delay((int)(every * 1000));
@@ -114,6 +118,64 @@ public static class ProbeLab
         for (int i = 0; i < enemies.Count; i++)
             elite += enemies[i].IsElite ? 1 : 0;
         return $"{elite} elite of {enemies.Count}";
+    }
+
+    // Freezes every enemy and stands the player `distance` m in front of the `index`th, facing it (to judge what's over it).
+    public static string Face(int index, float distance)
+    {
+        var enemies = Container.Resolve<EnemyRegistry>();
+        Container.Resolve<EnemyManager>().Frozen = true;
+        EnemyBrain e = enemies[index];
+        Vector3 at = e.transform.position + e.transform.forward * distance;
+        Vector3 look = e.transform.position - at;
+        Player.Teleport(new Vector3(at.x, 0.05f, at.z), Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg);
+        return $"facing {e.name} (height {e.Body.Height:0.00} m) from {distance} m";
+    }
+
+    // Presses and releases a key on the keyboard (K, L: the lab's keys), as the player would.
+    public static async Task<string> Press(string key)
+    {
+        var parsed = (UnityEngine.InputSystem.Key)Enum.Parse(typeof(UnityEngine.InputSystem.Key), key, true);
+        var keyboard = UnityEngine.InputSystem.Keyboard.current ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        // Keys reach the game only while the Game view has focus, unless input is routed to it (restored after).
+        var settings = UnityEngine.InputSystem.InputSystem.settings;
+        var behaviour = settings.editorInputBehaviorInPlayMode;
+        settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        try
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(parsed));
+            await Task.Delay(150);
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            await Task.Delay(100);
+        }
+        finally
+        {
+            settings.editorInputBehaviorInPlayMode = behaviour;
+        }
+        return $"pressed {parsed}; player at {Player.transform.position}; enemies {Container.Resolve<EnemyRegistry>().Count}";
+    }
+
+    // Puts the `index`th enemy on top of the fight area's ledge (to watch it drop down).
+    public static string PutOnLedge(int index)
+    {
+        Transform ledge = GameObject.Find("Ledge").transform;
+        EnemyBrain e = Container.Resolve<EnemyRegistry>()[index];
+        Vector3 top = ledge.position + Vector3.up * (ledge.localScale.y * 0.5f);
+        e.Mover.Teleport(top);
+        return $"{e.name} on the ledge at {top}";
+    }
+
+    // Stands the player `distance` m from the pedestal `slot` (its name), coming from `bearing` degrees (0 = its front, the
+    // armoury side), looking at it; after a moment reports what E would use.
+    public static async Task<string> Aim(string slot, float distance, float bearing)
+    {
+        Transform pedestal = GameObject.Find(slot).transform;
+        Vector3 from = pedestal.position + Quaternion.Euler(0f, bearing, 0f) * Vector3.back * distance;
+        Vector3 look = pedestal.position - from;
+        Player.Teleport(new Vector3(from.x, 0.05f, from.z), Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg);
+        await Task.Delay(300);
+        object focus = ((IPlayer)Player).Part<PlayerInteractor>()?.Focus;
+        return $"{slot} from {distance} m at {bearing} deg: focus = {(focus is Component c ? c.name : focus?.ToString() ?? "none")}";
     }
 
     public static string Freeze(bool on)

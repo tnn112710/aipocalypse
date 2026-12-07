@@ -1,4 +1,3 @@
-using MB13.Aipocalypse.Core.EnemySystem;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.Debugging
@@ -24,8 +23,6 @@ namespace MB13.Aipocalypse.Core.Debugging
         }
 
         public LabVariant Variant { get; set; }
-        // The last fight's card (lab.again).
-        public EnemySpawnCard Last { get; set; }
         public int AliveCap { get; } = 20;
 
         // How many of Count fit beside `alive` enemies under the cap.

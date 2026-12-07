@@ -183,6 +183,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (RegistryIndex >= 0)
                 Mover.Teleport(transform.position);
             _orders = info.Handle?.Tag is SpawnOrders orders ? orders : default;
+            // A fresh instance has no mover yet: Activate hands it the territory.
+            if (Mover != null)
+                Mover.Territory = _orders.Territory;
             if (Stats != null && _orders.Elite && !IsElite && _definition.Elite != null)
                 MakeElite(_definition.Elite);
             // A pooled instance rolled its chance when enabled, before these orders came.
@@ -391,6 +394,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 sees = _definition.SpotRange <= 0f || (FlatMath.SqrDistance(transform.position, point) <= range * range
                     && EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, player.Transform));
             }
+            // Outside its territory the player is out of its reach: never noticed there, dropped at once on leaving.
+            if (player != null && !_orders.InTerritory(player.Transform.position))
+            {
+                if (_awareness.Alerted)
+                {
+                    _awareness.Reset();
+                    Forgot();
+                }
+                return;
+            }
             int change = _awareness.Sense(sees, now, _definition.LoseSightTime);
             if (change > 0)
                 Noticed(true);
@@ -514,6 +527,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _awareness.Notice(Time.time);
             Stats.Changed += ApplyStat;
             Mover.Initialize(_navigation, _definition, Stats);
+            Mover.Territory = _orders.Territory;
             if (Body != null)
                 Body.Revive(Stats, _definition.Reaction);
             if (Animation != null)

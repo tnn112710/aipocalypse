@@ -35,7 +35,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4748923866780926027}
@@ -78,14 +78,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: AstarPathfindingProject::Pathfinding.FollowerEntity
   version: 1073741839
   shape:
-    radius: 0.55
+    radius: 0.5
     height: 2
   movement:
     follower:
-      rotationSpeed: 360
+      rotationSpeed: 300
       speed: 5
-      maxRotationSpeed: 360
-      maxOnSpotRotationSpeed: 360
+      maxRotationSpeed: 300
+      maxOnSpotRotationSpeed: 300
       slowdownTime: 0.5
       slowdownTimeWhenTurningOnSpot: 0
       desiredWallDistance: 0.5

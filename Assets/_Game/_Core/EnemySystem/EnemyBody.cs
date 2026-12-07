@@ -46,6 +46,29 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool IsDead { get; private set; }
         public Health Health => _health;
         public Transform Visual => _visual;
+
+        // Metres from its feet to the top of its body at its current size (its skinned meshes' bounds, measured once at scale
+        // 1): where things shown over it go (health bars).
+        public float Height
+        {
+            get
+            {
+                if (_height <= 0f)
+                    _height = MeasureHeight();
+                return _height * transform.lossyScale.y;
+            }
+        }
+
+        float _height;
+
+        float MeasureHeight()
+        {
+            float top = 0f;
+            if (_visual != null)
+                foreach (SkinnedMeshRenderer skin in _visual.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    top = Mathf.Max(top, skin.bounds.max.y - transform.position.y);
+            return Mathf.Max(top / Mathf.Max(transform.lossyScale.y, 0.01f), 0.5f);
+        }
         // Dead and lying with loot to search.
         public bool HoldsLoot { get; private set; }
         public LootContainer Loot => _loot;

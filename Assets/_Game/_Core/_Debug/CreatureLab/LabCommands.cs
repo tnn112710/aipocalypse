@@ -3,7 +3,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // Console commands of the Creature Lab (Proto_Enemies; editor and cheat builds): fights, what spawns, the test kit, a reset.
+    // Console commands of the Creature Lab (Proto_Enemies; editor and cheat builds): what spawns in the fight area, the test kit, a reset.
     [CommandGroup("lab")]
     public sealed class LabCommands : ConsoleCommands
     {
@@ -34,13 +34,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             return CommandResult.Ok($"Spawning {parsed}");
         }
 
-        [Command("A fresh fight (as a pedestal's E): the arena cleared, you on the fight spot, it from the gate: lab.fight boar")]
-        CommandResult Fight(string card) => Find(card) is { } found ? _lab.Fight(found) : CommandResult.Fail($"No card '{card}'");
-
-        [Command("The last fight again (revives you)")]
-        CommandResult Again() => _lab.Again();
-
-        [Command("Add a card's creatures at the arena gate, hunting you, without clearing the arena: lab.spawn goblin")]
+        [Command("Put a card's creatures in the fight area (as a pedestal's E does): lab.spawn boar")]
         CommandResult Spawn(string card) => Find(card) is { } found ? _lab.Spawn(found) : CommandResult.Fail($"No card '{card}'");
 
         EnemySpawnCard Find(string card) => _settings.Cards.Find(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
@@ -55,7 +49,13 @@ namespace MB13.Aipocalypse.Core.Debugging
         [Command("Guns, ammo, medkits (and armour) into the inventory")]
         CommandResult Kit() => _lab.GiveKit();
 
-        [Command("Despawn the lab's enemies, full health and stamina, back to the armoury")]
+        [Command("Remove every enemy the lab put in the fight area (K)")]
+        CommandResult Clear() => _lab.Clear();
+
+        [Command("Back to the start, by the armoury and the pedestals (L)")]
+        CommandResult Home() => _lab.Home();
+
+        [Command("Clear the area, full health and stamina, back to the start")]
         CommandResult Reset() => _lab.Reset();
     }
 }

@@ -10,9 +10,9 @@ using UnityEngine.Playables;
 namespace MB13.Aipocalypse.Core.Debugging
 {
     // A Creature Lab pedestal (Proto_Enemies): plays its model's clips one after another through its own PlayableGraph (the
-    // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E starts a fight with it in
-    // the arena (CreatureLab.Fight). Advanced by ShowcaseTicker (no Update).
-    public sealed class CreatureShowcase : MonoBehaviour, IInteractable
+    // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E puts one (LabState.Count) in
+    // the fight area (CreatureLab.Spawn). Advanced by ShowcaseTicker (no Update).
+    public sealed class CreatureShowcase : MonoBehaviour, IFarInteractable
     {
         static readonly LocalizedString FightVerb = Loc.Interaction("verb.fight");
 
@@ -20,6 +20,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         [SerializeField] AnimationClip[] _clips = System.Array.Empty<AnimationClip>();
         [SerializeField, Tooltip("Empty = display only (no prompt)")] EnemySpawnCard _card;
         [SerializeField, Tooltip("Shown on the sign and in the prompt (dev label)")] string _label;
+        [SerializeField, Tooltip("Second line of the nameplate: health, damage, speed (dev label)")] string _details;
         [SerializeField] TMP_Text _sign;
         [SerializeField, Min(0f), Tooltip("Seconds each clip's last frame is held")] float _pause = 0.6f;
         [SerializeField, Tooltip("Degrees a second the model turns")] float _turnSpeed = 6f;
@@ -69,7 +70,7 @@ namespace MB13.Aipocalypse.Core.Debugging
                 _output.SetSourcePlayable(_playing);
                 _index = index;
                 if (_sign != null)
-                    _sign.text = $"{_label}\n<size=70%>{_clips[index].name}</size>";
+                    _sign.text = $"{_label}\n<size=55%>{_details}</size>\n<size=45%><alpha=#99>{_clips[index].name}</size>";
             }
             if (_playing.IsValid())
                 _playing.SetTime(time);
@@ -90,7 +91,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         {
             if (_lab == null || _card == null)
                 return;
-            _lab.Fight(_card);
+            _lab.Spawn(_card);
         }
     }
 }

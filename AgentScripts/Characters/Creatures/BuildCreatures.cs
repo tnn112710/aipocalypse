@@ -34,6 +34,8 @@ public static class BuildCreatures
     const string Lil = "Assets/_StoreAssets/Characters/Lil Pupinduy/Character/";
     const string DeskSpider = "Assets/_StoreAssets/Characters/DeskDragons/Spider_1/";
     const string Audio = "Assets/_Game/Data/Audio/";
+    // User, 2026-12-07: five times the sheets' health (lab fights ended too fast to watch the behaviour).
+    const float HealthScale = 5f;
 
     public sealed class Creature
     {
@@ -69,12 +71,13 @@ public static class BuildCreatures
     {
         new()
         {
-            Name = "Boar", Vendor = Lil + "Wild Boar Character/Prefabs/Wild Boar 1.prefab",
+            // Twice the pack's size (user, 2026-12-07).
+            Name = "Boar", Vendor = Lil + "Wild Boar Character/Prefabs/Wild Boar 1.prefab", Scale = 2f,
             BodyAxis = 2, BodyCentre = new(0f, 0.72f, -0.2f), BodyRadius = 0.38f, BodyLength = 1.3f,
             HeadBone = "head", HeadOffset = new(0f, 0f, 0.1f), HeadRadius = 0.26f,
-            Health = 120f, Speed = 1f, Damage = 16f, Fidgets = 2, Attacks = 2, AgentRadius = 0.55f, TurnSpeed = 360f,
-            AppearTime = 0.8f, PigVoice = true, StrideLength = 1f,
-            Range = 1.7f, Reach = 2.4f, Arc = 100f, Duration = 0.9f, HitTime = 0.4f, Cooldown = 0.8f, Approach = 2.5f, Chase = 4.5f, Hold = 3.5f,
+            Health = 120f, Speed = 1f, Damage = 16f, Fidgets = 2, Attacks = 2, AgentRadius = 1f, TurnSpeed = 300f,
+            AppearTime = 0.8f, PigVoice = true, StrideLength = 2f,
+            Range = 2.8f, Reach = 3.8f, Arc = 110f, Duration = 0.9f, HitTime = 0.4f, Cooldown = 0.8f, Approach = 2.5f, Chase = 4.5f, Hold = 4f,
         },
         new()
         {
@@ -263,7 +266,7 @@ public static class BuildCreatures
         so.ApplyModifiedPropertiesWithoutUndo();
 
         var definition = LoadOrCreate<EnemyDefinition>($"{folder}/{c.Name}.asset");
-        definition.SetBaseStat(EnemyStat.MaxHealth, c.Health);
+        definition.SetBaseStat(EnemyStat.MaxHealth, c.Health * HealthScale);
         definition.SetBaseStat(EnemyStat.MoveSpeed, c.Speed);
         definition.SetBaseStat(EnemyStat.AttackDamage, c.Damage);
         definition.SetTargetWeight(TargetKind.Player, 1f);
@@ -371,7 +374,7 @@ public static class BuildCreatures
             Head(c, root, model);
 
             PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
-            return saved ? $"{path}: {c.Health} hp, {c.Damage} dmg, chase {c.Speed * c.Chase:0.0} m/s" : "failed to save " + path;
+            return saved ? $"{path}: {c.Health * HealthScale} hp, {c.Damage} dmg, chase {c.Speed * c.Chase:0.0} m/s" : "failed to save " + path;
         }
         finally
         {

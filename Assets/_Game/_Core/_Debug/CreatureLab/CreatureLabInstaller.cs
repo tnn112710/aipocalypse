@@ -12,7 +12,7 @@ using VContainer.Unity;
 namespace MB13.Aipocalypse.Core.Debugging
 {
     // Scene system of Proto_Enemies (the Creature Lab): the lab service, its lab.* commands (editor and cheat builds) and the
-    // on-screen help. Needs the scene's EnemyInstaller and SpawnInstaller on the same scope.
+    // on-screen help. Needs the scene's EnemyInstaller, SpawnInstaller and NavigationInstaller on the same scope.
     public sealed class CreatureLabInstaller : SceneInstaller
     {
         [Serializable]
@@ -22,32 +22,37 @@ namespace MB13.Aipocalypse.Core.Debugging
             [Min(1)] public int Count;
         }
 
-        [SerializeField, Tooltip("Where lab spawns arrive, facing the player")] Transform _arenaGate;
+        [SerializeField, Tooltip("The fight area's middle; its open side faces -Z (towards the pedestals)")] Transform _area;
+        [SerializeField, Tooltip("The fight area's width (X) and depth (Z), metres: lab spawns wander and fight only inside it")]
+        Vector2 _areaSize = new(50f, 50f);
         [SerializeField, Tooltip("Where lab.reset puts the player back")] Transform _playerSpawn;
-        [SerializeField, Tooltip("Where a fight puts the player, facing the gate; empty = the player spawn")] Transform _fightSpot;
         [SerializeField, Tooltip("What lab.kit hands out")] List<KitItem> _kit = new();
         [SerializeField, Tooltip("The pedestals in the scene (filled by ProtoEnemiesSetup)")] List<CreatureShowcase> _showcases = new();
         [SerializeField, Tooltip("Font of the lab.debug labels over enemies")] TMP_FontAsset _overlayFont;
 
         public override string Problem =>
-            _arenaGate == null ? "no arena gate assigned" :
+            _area == null ? "no fight area assigned" :
             !TryGetComponent(out EnemyInstaller enemies) || enemies.Problem != null ? "needs a ready EnemyInstaller on this scope" :
             !TryGetComponent(out SpawnInstaller spawns) || spawns.Problem != null ? "needs a ready SpawnInstaller on this scope" :
+            !TryGetComponent(out NavigationSystem.NavigationInstaller navigation) || navigation.Problem != null ? "needs a ready NavigationInstaller on this scope" :
             null;
 
         public override void Install(IContainerBuilder builder)
         {
             builder.Register<LabState>(Lifetime.Singleton);
             builder.RegisterEntryPoint<CreatureLab>()
-                .WithParameter("gate", _arenaGate)
+                .WithParameter("area", _area)
+                .WithParameter("areaSize", _areaSize)
                 .WithParameter("playerSpawn", _playerSpawn)
-                .WithParameter("fightSpot", _fightSpot)
                 .WithParameter<IReadOnlyList<KitItem>>(_kit)
                 .AsSelf();
             builder.RegisterEntryPoint<EnemyDebugOverlay>().WithParameter(_overlayFont).AsSelf();
             builder.RegisterEntryPoint<ShowcaseTicker>().WithParameter<IReadOnlyList<CreatureShowcase>>(_showcases);
             if (Cheats.Enabled)
+            {
                 builder.RegisterEntryPoint<LabCommands>();
+                builder.RegisterEntryPoint<LabHotkeys>();
+            }
         }
     }
 }

@@ -27,6 +27,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int AppearId = Animator.StringToHash("Appear");
         static readonly int CelebrateId = Animator.StringToHash("Celebrate");
         static readonly int CelebrateIndexId = Animator.StringToHash("CelebrateIndex");
+        static readonly int AirborneId = Animator.StringToHash("Airborne");
         static readonly int AttackTagId = Animator.StringToHash("Attack");
         static readonly int CombatStateId = Animator.StringToHash("Combat");
         static readonly int LocomotionStateId = Animator.StringToHash("Locomotion");
@@ -47,6 +48,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         int _celebrations;
 
         EnemyMover _mover;
+        bool _airborne;
         EnemyAnimationSettings _settings;
         LocomotionAnimation _motion;
         float _lastYaw;
@@ -213,6 +215,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LeanId, _motion.Lean, _settings.LeanDampTime, deltaTime);
+            if (_airborne != _mover.Airborne)
+            {
+                _airborne = _mover.Airborne;
+                _animator.SetBool(AirborneId, _airborne);
+            }
             int fidget = _motion.TakeFidget();
             if (fidget >= 0)
             {

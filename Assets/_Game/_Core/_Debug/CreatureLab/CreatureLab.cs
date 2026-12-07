@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.EquipmentSystem;
@@ -5,77 +6,59 @@ using MB13.Aipocalypse.Core.PlayerSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
 using UnityEngine;
 using VContainer.Unity;
+using Random = UnityEngine.Random;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // The Proto_Enemies scene's test service: a fight (a pedestal's E, lab.fight, lab.again) clears the arena, puts the player
-    // on the fight spot facing the gate and spawns the creature there, already hunting the player, as many as LabState
-    // allows, then reports how it went; lab.spawn adds more; hands out the test kit; resets the round.
-    public sealed class CreatureLab : IStartable, ITickable
+    // The Proto_Enemies scene's test service: a pedestal's E (or lab.spawn) puts LabState.Count of a card at a random spot in the
+    // far half of the fight area, away from the player, who stays put. They wander there and hunt the player only while the
+    // player is inside the area (SpawnOrders.Territory, the enemies' normal senses), never chasing out. Also the test kit,
+    // clearing the area (K), back to the start (L) and a reset.
+    public sealed class CreatureLab : IStartable
     {
+        // Metres a spawn keeps from the player, and from the area's walls.
+        const float MinSpawnDistance = 15f;
+        const float WallMargin = 3f;
+        const int SpawnTries = 12;
+
         readonly LabState _state;
         readonly SpawnService _spawns;
         readonly EnemyRegistry _enemies;
         readonly EnemyManager _manager;
         readonly PlayerRegistry _players;
-        readonly Transform _gate;
+        readonly Transform _area;
+        readonly Vector2 _areaSize;
         readonly Transform _playerSpawn;
-        readonly Transform _fightSpot;
         readonly IReadOnlyList<CreatureLabInstaller.KitItem> _kit;
         readonly ScreenLog _log;
+        readonly INavmeshQuery _navmesh;
         readonly List<SpawnHandle> _handles = new();
-        readonly List<Spawnable> _members = new();
-        float _nextReminder;
-        // The fight in progress: what was picked, when it began (0 = none).
-        string _fightName;
-        float _fightStart;
 
-        public CreatureLab(LabState state, SpawnService spawns, EnemyRegistry enemies, EnemyManager manager, PlayerRegistry players, Transform gate,
-            Transform playerSpawn, Transform fightSpot, IReadOnlyList<CreatureLabInstaller.KitItem> kit, ScreenLog log)
+        public CreatureLab(LabState state, SpawnService spawns, EnemyRegistry enemies, EnemyManager manager, PlayerRegistry players, Transform area,
+            Vector2 areaSize, Transform playerSpawn, IReadOnlyList<CreatureLabInstaller.KitItem> kit, ScreenLog log, INavmeshQuery navmesh)
         {
+            _navmesh = navmesh;
             _log = log;
             _state = state;
             _spawns = spawns;
             _enemies = enemies;
             _manager = manager;
             _players = players;
-            _gate = gate;
+            _area = area;
+            _areaSize = areaSize;
             _playerSpawn = playerSpawn;
-            _fightSpot = fightSpot;
             _kit = kit;
         }
 
         public LabState State => _state;
 
+        // The fight area's ground (its open side faces -Z, towards the pedestals).
+        public Bounds Area => new(_area.position, new Vector3(_areaSize.x, 50f, _areaSize.y));
+
         void IStartable.Start() => _log.Show("creature-lab",
-            "Creature Lab: look at a pedestal and press E to fight it in the arena.  ` console: lab.kit, lab.again, lab.fight boar, " +
-            "lab.spawn (adds more), lab.count 3, lab.variant elite, lab.reset, lab.debug, enemy.freeze, cheat.god, time.scale 0.3", 25f);
-
-        // A fresh fight with this card: the arena cleared, the player healed on the fight spot facing the gate, the creature
-        // (LabState.Count of it) coming from the gate.
-        public CommandResult Fight(EnemySpawnCard card)
-        {
-            if (card == null)
-                return CommandResult.Fail("No card");
-            if (_players.Current is not { } player)
-                return CommandResult.Fail("No player in this scene");
-            ClearArena();
-            Restore(player);
-            Transform spot = _fightSpot != null ? _fightSpot : _playerSpawn;
-            if (spot != null)
-                player.Teleport(spot.position, YawTowards(spot.position, _gate.position));
-            _state.Last = card;
-            CommandResult result = Spawn(card);
-            if (result.Succeeded)
-            {
-                _fightName = Label(card);
-                _fightStart = Time.time;
-            }
-            return result;
-        }
-
-        // The last fight again (lab.again).
-        public CommandResult Again() => _state.Last != null ? Fight(_state.Last) : CommandResult.Fail("No fight yet: press E at a pedestal");
+            "Creature Lab: look at a pedestal and press E to put one in the fight area (again for more); step over the red line to fight. " +
+            "K clears the area, L takes you back here.  ` console: lab.kit, lab.count 3, lab.variant elite, lab.reset, lab.debug, " +
+            "enemy.freeze, cheat.god, time.scale 0.3", 25f);
 
         public CommandResult Spawn(EnemySpawnCard card)
         {
@@ -88,16 +71,53 @@ namespace MB13.Aipocalypse.Core.Debugging
             if (allowed == 0)
                 return Report(Label(card), 0, 0, false, _state.AliveCap);
             bool elite = _state.Variant != LabVariant.Normal;
-            Vector3 toPlayer = player.Transform.position - _gate.position;
-            SpawnHandle handle = _spawns.Spawn(SpawnRequest.At(card, _gate.position, allowed).Facing(toPlayer)
-                .WithTag(new SpawnOrders(null, elite, alerted: true, neverElite: !elite)));
+            Vector3 point = GroundSpawnPoint(player.Transform.position);
+            SpawnHandle handle = _spawns.Spawn(SpawnRequest.At(card, point, allowed).Facing(-_area.forward)
+                .WithTag(new SpawnOrders(null, elite, neverElite: !elite, territory: Area)));
             _handles.Add(handle);
             CommandResult result = Report(Label(card), allowed, handle.Count, handle.Cancelled, _state.AliveCap);
             if (result.Succeeded && _state.Variant == LabVariant.Champion)
                 result = CommandResult.Ok(result.Message + " (Champions don't exist yet: spawned as Elite)");
-            if (!result.Succeeded)
-                _log.Print(result.Message, Color.yellow);
+            _log.Print(result.Message, result.Succeeded ? Color.white : Color.yellow);
             return result;
+        }
+
+        // A spawn spot on the area's floor or what it connects to (the ledge, by its ramp): never on a rock or a pillar top,
+        // where a walker would be stranded. Falls back to the last pick when none of the tries is.
+        Vector3 GroundSpawnPoint(Vector3 player)
+        {
+            Vector3 entrance = _area.position - _area.forward * (_areaSize.y * 0.5f - 1f);
+            Vector3 point = _area.position;
+            for (int i = 0; i < SpawnTries; i++)
+            {
+                point = SpawnPoint(_area.position, _areaSize, player, MinSpawnDistance, WallMargin, () => Random.value);
+                if (_navmesh.TrySnap(point, 2f, out Vector3 snapped) && _navmesh.IsReachable(entrance, snapped))
+                    return snapped;
+            }
+            return point;
+        }
+
+        // A spot in the area's far half (away from its open -Z side), at least `minDistance` from the player when a try finds
+        // one, else the farthest try. `roll` gives 0..1.
+        public static Vector3 SpawnPoint(Vector3 centre, Vector2 size, Vector3 player, float minDistance, float margin, Func<float> roll)
+        {
+            Vector3 best = centre;
+            float bestDistance = -1f;
+            for (int i = 0; i < SpawnTries; i++)
+            {
+                float x = Mathf.Lerp(centre.x - size.x * 0.5f + margin, centre.x + size.x * 0.5f - margin, roll());
+                float z = Mathf.Lerp(centre.z, centre.z + size.y * 0.5f - margin, roll());
+                var point = new Vector3(x, centre.y, z);
+                float distance = Vector3.Distance(point, player);
+                if (distance >= minDistance)
+                    return point;
+                if (distance > bestDistance)
+                {
+                    best = point;
+                    bestDistance = distance;
+                }
+            }
+            return best;
         }
 
         // How many count against the cap: the registered enemies, or the lab's own spawns when some are still on their way
@@ -112,56 +132,6 @@ namespace MB13.Aipocalypse.Core.Debugging
             return alive;
         }
 
-        // Lab spawns keep knowing where the player is, wherever the player stands (the arena is 65 m from the pedestals,
-        // beyond what a goblin spots): a reminder every second instead of losing them after LoseSightTime. Also ends the
-        // fight when one side is down.
-        void ITickable.Tick()
-        {
-            if (Time.time < _nextReminder || _handles.Count == 0)
-                return;
-            _nextReminder = Time.time + 1f;
-            CheckFight();
-            foreach (SpawnHandle handle in _handles)
-            {
-                _members.Clear();
-                handle.GetAlive(_members);
-                foreach (Spawnable member in _members)
-                    if (member != null && member.TryGetComponent(out EnemyBrain brain) && !brain.IsDead)
-                        brain.Notice(false);
-            }
-        }
-
-        void CheckFight()
-        {
-            if (_fightStart <= 0f || _players.Current is not { } player)
-                return;
-            bool lost = player.Health.IsDead;
-            if (!lost && (LabAlive() > 0 || !AllArrived()))
-                return;
-            _log.Print(Summary(_fightName, !lost, Time.time - _fightStart, player.Health.Current, player.Health.Max), lost ? Color.red : Color.green, 10f);
-            _fightStart = 0f;
-        }
-
-        bool AllArrived()
-        {
-            foreach (SpawnHandle handle in _handles)
-                if (!handle.IsDone)
-                    return false;
-            return true;
-        }
-
-        // The fight's end, for the screen log.
-        public static string Summary(string name, bool won, float seconds, float health, float maxHealth) => won
-            ? $"{name} down in {seconds:0} s, you have {health:0}/{maxHealth:0} health. lab.again or E at a pedestal for another fight"
-            : $"{name} won after {seconds:0} s. lab.again for a rematch (it revives you), lab.reset to leave the arena";
-
-        // Degrees round Y (0 = +Z) to look from `from` at `to`.
-        public static float YawTowards(Vector3 from, Vector3 to)
-        {
-            Vector3 flat = to - from;
-            return Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
-        }
-
         static string Label(EnemySpawnCard card) => card.name.EndsWith("_Card") ? card.name.Substring(0, card.name.Length - 5) : card.name;
 
         // What a spawn request came to, as a console result.
@@ -170,7 +140,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             if (allowed == 0)
                 return CommandResult.Fail($"The lab holds {cap} enemies at once: lab.reset or kill some first");
             if (cancelled)
-                return CommandResult.Fail($"No walkable ground at the arena gate for {card}");
+                return CommandResult.Fail($"No walkable ground in the fight area for {card}");
             return CommandResult.Ok($"{spawned} {card}");
         }
 
@@ -185,33 +155,38 @@ namespace MB13.Aipocalypse.Core.Debugging
             return CommandResult.Ok($"{given} of {_kit.Count} kit items given");
         }
 
-        // Despawns every lab spawn, unfreezes, brings the player back to full health and stamina at the armoury.
-        public CommandResult Reset()
-        {
-            ClearArena();
-            if (_players.Current is not { } player)
-                return CommandResult.Ok("Enemies cleared (no player)");
-            Restore(player);
-            if (_playerSpawn != null)
-                player.Teleport(_playerSpawn.position, _playerSpawn.eulerAngles.y);
-            return CommandResult.Ok("Lab reset");
-        }
-
-        void ClearArena()
+        // K: every lab spawn gone, enemies unfrozen; the player stays where they are.
+        public CommandResult Clear()
         {
             _manager.Frozen = false;
+            int cleared = LabAlive();
             foreach (SpawnHandle handle in _handles)
                 handle.Despawn(DespawnMode.Now);
             _handles.Clear();
-            _fightStart = 0f;
+            return CommandResult.Ok($"Fight area cleared ({cleared})");
         }
 
-        static void Restore(IPlayer player)
+        // L: back to the start (by the armoury and the pedestals), as the player is.
+        public CommandResult Home()
         {
+            if (_players.Current is not { } player || _playerSpawn == null)
+                return CommandResult.Fail("No player in this scene");
+            player.Teleport(_playerSpawn.position, _playerSpawn.eulerAngles.y);
+            return CommandResult.Ok("Back at the start");
+        }
+
+        // lab.reset: cleared, the player revived to full health and stamina, back at the start.
+        public CommandResult Reset()
+        {
+            Clear();
+            if (_players.Current is not { } player)
+                return CommandResult.Ok("Enemies cleared (no player)");
             if (player.Health.IsDead)
                 player.Revive();
             player.Health.Heal(float.MaxValue);
             player.Stamina.Restore();
+            Home();
+            return CommandResult.Ok("Lab reset");
         }
     }
 }

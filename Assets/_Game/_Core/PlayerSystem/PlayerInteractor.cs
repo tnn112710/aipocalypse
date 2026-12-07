@@ -130,12 +130,19 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // An item was thrown (the pickup magnet waits for the player to walk away from it).
         public event System.Action<WorldItem> Thrown;
 
-        // A sphere cast also reports colliders it starts inside (the player's own capsule), so those are skipped.
+        // A sphere cast also reports colliders it starts inside (the player's own capsule), so those are skipped. It reaches as
+        // far as a far interactable can be used; the nearest hit counts only within its own reach (a wall still blocks).
         Collider FindNearestHit()
         {
             Ray ray = new(_eye.position, _eye.forward);
-            int count = Physics.SphereCastNonAlloc(ray, _tuning.InteractRadius, _hits, _tuning.InteractRange, _tuning.InteractMask, QueryTriggerInteraction.Collide);
-            return PhysicsQueries.Nearest(_hits, count, _actor.transform, out RaycastHit nearest) ? nearest.collider : null;
+            float range = _tuning.InteractRange;
+            int count = Physics.SphereCastNonAlloc(ray, _tuning.InteractRadius, _hits, range * _tuning.FarReachMultiplier, _tuning.InteractMask, QueryTriggerInteraction.Collide);
+            if (!PhysicsQueries.Nearest(_hits, count, _actor.transform, out RaycastHit nearest))
+                return null;
+            bool far = nearest.distance > range && nearest.collider.GetComponentInParent<IFarInteractable>() != null;
+            return InReach(nearest.distance, range, _tuning.FarReachMultiplier, far) ? nearest.collider : null;
         }
+
+        public static bool InReach(float distance, float range, float farMultiplier, bool far) => distance <= (far ? range * farMultiplier : range);
     }
 }

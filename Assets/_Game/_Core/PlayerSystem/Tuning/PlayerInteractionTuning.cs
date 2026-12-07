@@ -8,6 +8,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
     {
         [SerializeField, Min(0f), Tooltip("How far from the eye things can be used (m)")]
         float _interactRange = 2.5f;
+        [SerializeField, Min(1f), Tooltip("Things marked far (IFarInteractable: the Creature Lab's pedestals) are used from this many times the range")]
+        float _farReachMultiplier = 2f;
         [SerializeField, Min(0f), Tooltip("Thickness of the look ray, so small items are easy to aim at (m)")]
         float _interactRadius = 0.12f;
         [SerializeField, Tooltip("Layers the look ray hits: interactables and anything that should block them")]
@@ -52,6 +54,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _whistleHeardAngle = 8f;
 
         public float InteractRange => _interactRange;
+        public float FarReachMultiplier => _farReachMultiplier;
         public float InteractRadius => _interactRadius;
         public LayerMask InteractMask => _interactMask;
         public float DropWallGap => _dropWallGap;

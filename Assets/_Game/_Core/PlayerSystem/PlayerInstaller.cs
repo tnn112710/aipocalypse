@@ -16,7 +16,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             // Editor and cheat builds only.
             if (Cheats.Enabled)
             {
-                builder.RegisterEntryPoint<PlayerCheats>();
+                builder.RegisterEntryPoint<PlayerCheats>().AsSelf();
                 builder.RegisterEntryPoint<PlayerCommands>();
                 builder.RegisterEntryPoint<PlayerCheatCommands>();
                 builder.RegisterEntryPoint<NeedsCommands>();

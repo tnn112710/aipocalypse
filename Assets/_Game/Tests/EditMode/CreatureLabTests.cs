@@ -94,28 +94,51 @@ namespace MB13.Aipocalypse.Tests
             Assert.That(EnemyMover.AgentSpeed(3f, 1f), Is.EqualTo(3f));
         }
 
+        // A drop off a ledge takes about a free fall's time (plus the hop), never instant, never floaty.
         [Test]
-        public void Fight_Won_SaysHowLongItTookAndHealthLeft()
+        public void Drop_TakesAboutAFreeFall()
         {
-            string summary = CreatureLab.Summary("Boar", won: true, seconds: 23.4f, health: 55f, maxHealth: 100f);
-            StringAssert.Contains("Boar down in 23 s", summary);
-            StringAssert.Contains("55/100", summary);
-            StringAssert.Contains("lab.again", summary);
+            Assert.That(EnemyMover.DropTime(3f), Is.EqualTo(Mathf.Sqrt(2f * 3f / 9.81f) + 0.2f).Within(0.01f));
+            Assert.That(EnemyMover.DropTime(0f), Is.GreaterThanOrEqualTo(0.35f), "a step down still hops");
+            Assert.That(EnemyMover.DropTime(30f), Is.LessThanOrEqualTo(1f));
         }
 
         [Test]
-        public void Fight_Lost_SaysWhoWonAndHowToGoAgain()
+        public void Drop_ArcsFromStartToEnd_AboveTheStraightLine()
         {
-            string summary = CreatureLab.Summary("Boar", won: false, seconds: 9.6f, health: 0f, maxHealth: 100f);
-            StringAssert.Contains("Boar won", summary);
-            StringAssert.Contains("lab.again", summary);
+            Vector3 start = new(0f, 3f, 0f), end = new(2f, 0f, 0f);
+            Assert.That(EnemyMover.DropPoint(start, end, 0f), Is.EqualTo(start));
+            Assert.That(EnemyMover.DropPoint(start, end, 1f), Is.EqualTo(end));
+            Assert.That(EnemyMover.DropPoint(start, end, 0.2f).y, Is.GreaterThan(Vector3.Lerp(start, end, 0.2f).y), "it hops off, not slides");
+        }
+
+        // Pedestals (IFarInteractable) are used from twice the normal reach; anything else keeps its reach.
+        [Test]
+        public void FarInteractables_ReachTwiceAsFar_OthersDont()
+        {
+            Assert.That(MB13.Aipocalypse.Core.PlayerSystem.PlayerInteractor.InReach(4f, 2.5f, 2f, far: true), Is.True);
+            Assert.That(MB13.Aipocalypse.Core.PlayerSystem.PlayerInteractor.InReach(4f, 2.5f, 2f, far: false), Is.False);
+            Assert.That(MB13.Aipocalypse.Core.PlayerSystem.PlayerInteractor.InReach(5.5f, 2.5f, 2f, far: true), Is.False);
+            Assert.That(MB13.Aipocalypse.Core.PlayerSystem.PlayerInteractor.InReach(2f, 2.5f, 2f, far: false), Is.True);
         }
 
         [Test]
-        public void FightSpot_FacesTheGate()
+        public void SpawnPoint_IsInTheFarHalf_AwayFromThePlayer()
         {
-            Assert.That(CreatureLab.YawTowards(Vector3.zero, new Vector3(0f, 0f, 10f)), Is.EqualTo(0f).Within(0.01f));
-            Assert.That(CreatureLab.YawTowards(Vector3.zero, new Vector3(10f, 5f, 0f)), Is.EqualTo(90f).Within(0.01f));
+            var rolls = new System.Collections.Generic.Queue<float>(new[] { 0.5f, 0f, 0.9f, 0.9f });
+            Vector3 player = new(0f, 0f, 5f);
+            Vector3 point = CreatureLab.SpawnPoint(new Vector3(0f, 0f, 50f), new Vector2(100f, 100f), player, 25f, 5f, () => rolls.Count > 0 ? rolls.Dequeue() : 0.5f);
+            Assert.That(point.z, Is.InRange(50f, 95f), "the half away from the open side");
+            Assert.That(Vector3.Distance(point, player), Is.GreaterThanOrEqualTo(25f));
+            Assert.That(point.x, Is.InRange(-45f, 45f));
+        }
+
+        [Test]
+        public void SpawnPoint_TakesTheFarthestTry_WhenThePlayerStandsInTheFarHalf()
+        {
+            Vector3 player = new(0f, 0f, 75f);
+            Vector3 point = CreatureLab.SpawnPoint(new Vector3(0f, 0f, 50f), new Vector2(100f, 100f), player, 200f, 5f, () => 0.5f);
+            Assert.That(point.z, Is.InRange(50f, 95f));
         }
 
         static readonly System.Comparison<(int, float)> Approx = (a, b) =>

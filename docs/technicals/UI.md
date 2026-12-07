@@ -66,6 +66,8 @@ HUD                          Canvas · CanvasScaler · CanvasGroup + HudVisibili
       └─ ItemUse           nested Canvas · ItemUseHud: Root (Ring, radial Fill, Label) around the crosshair while a consumable is used
 NameTag                      nested Canvas · CanvasGroup · NameTagHud: IconDisc + Icon (the job icon) over a Band and Name, placed over the
                              robot the player aims at (RobotSetup.Hud)
+EnemyHealthBars              full screen, nested Canvas · EnemyHealthBarsHud: Bar (inactive 110 × 12 px Back + Filled Fill, HealthBarStyle's
+                             sprite, Shadow; cloned 30 times), placed over living enemies (see Enemy health bars below)
 LootMarkers                  full screen, nested Canvas · LootMarkerHud: Marker (inactive 56 px bag icon + Shadow, cloned 8 times), placed
                              over crates and bodies holding loot (see Loot markers and pickup feed below)
 Inventory                    the inventory screen, its own Canvas (sorting 50, off while closed) · GraphicRaycaster · CanvasGroup ·
@@ -237,6 +239,10 @@ The pause menu, the main menu and the save slot list. What they do: [SAVE.md →
 - `ItemUseHud` (Center): while the held item is a `HeldConsumable` being used, the green ring fills with `UseProgress` and the item's name sits above; a refusal ("Health full") shows in red for 1.5 s instead (LateUpdate poll; the label is rebuilt only when its text changes).
 - `EffectsHud` (BottomLeft, above the bars): one entry per `PlayerEffects.Active` (up to 6): the item's icon and the seconds left, rebuilt only when the whole seconds change; healing entries dim while a hit pauses healing.
 - **Icons**: items use icons from the UI icon packs in `Assets/_StoreAssets/UI`, one set and style for a kind of item (ASSETS.md → UI).
+
+## Enemy health bars
+
+`EnemyHealthBarsHud` (HUD node `EnemyHealthBars`, built by `AgentScripts/Hud/EnemyHealthBarsSetup.cs`) puts a bar over every living enemy within 40 m in front of the camera (user, 2026-12-07): at `EnemyBody.Height` (the top of its skinned meshes, measured once at scale 1, times its scale) plus 0.35 m, so a spider minion's and a 5 m Giant Mushroom's both sit just over them; 55 % size at the edge of the range; red fill, violet for elites. Hidden while the player is dead or a menu holds the UI, and in scenes without an `EnemyRegistry`. Bars show through walls. `_show` off removes the feature. Pooled: 30 bars, a fill changes only when the health does.
 
 ## Loot markers and pickup feed
 

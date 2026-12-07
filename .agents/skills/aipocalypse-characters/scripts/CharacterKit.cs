@@ -163,6 +163,8 @@ public static class CharacterKit
     //                                                       is on, by CelebrateIndex; repeats until it goes off or it walks
     //   combatIdle = <clip>                                 idle while fighting: a second blend tree (this idle, the same
     //                                                       moves) entered on the Combat bool; swings return to it
+    //   fall = <clip>                                       in the air (dropping off a ledge): base layer, from any state while
+    //                                                       the Airborne bool is on, back to locomotion when it goes off
     //   grip = <clip>                                       a held pose (closed hand round a weapon) in an override layer
     //   grip.mask = <AvatarMask asset>                      what the grip layer covers (e.g. a right-hand mask)
     public static string BuildLocomotionController(string specPath)
@@ -222,6 +224,7 @@ public static class CharacterKit
         var celebrations = spec.Where(p => p.Key == "celebrate").Select(p => Clip(p.Value)).ToList();
         AnimationClip combatIdle = Clip(Get("combatIdle"));
         AnimationClip grip = Clip(Get("grip"));
+        AnimationClip fallClip = Clip(Get("fall"));
         AvatarMask gripMask = null;
         if (grip != null && (gripMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(Get("grip.mask") ?? "")) == null)
             missing.Add("grip.mask " + Get("grip.mask"));
@@ -255,6 +258,7 @@ public static class CharacterKit
         controller.AddParameter("Appear", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Celebrate", AnimatorControllerParameterType.Bool);
         controller.AddParameter("CelebrateIndex", AnimatorControllerParameterType.Int);
+        controller.AddParameter("Airborne", AnimatorControllerParameterType.Bool);
 
         controller.AddLayer("Base Layer");
         AnimatorControllerLayer[] baseLayers = controller.layers;
@@ -414,6 +418,21 @@ public static class CharacterKit
             walk.AddCondition(AnimatorConditionMode.Greater, 0.3f, "Speed");
         }
 
+        if (fallClip != null)
+        {
+            AnimatorState air = root.AddState("Fall", new Vector3(600f, -150f, 0f));
+            air.motion = fallClip;
+            AnimatorStateTransition off = root.AddAnyStateTransition(air);
+            off.hasExitTime = false;
+            off.duration = 0.1f;
+            off.canTransitionToSelf = false;
+            off.AddCondition(AnimatorConditionMode.If, 0f, "Airborne");
+            off.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            AnimatorStateTransition land = air.AddTransition(locomotion);
+            land.hasExitTime = false;
+            land.duration = 0.15f;
+            land.AddCondition(AnimatorConditionMode.IfNot, 0f, "Airborne");
+        }
         AddDirectionalLayer(controller, "HeadLook", headLook, positions, neutral, 1f);
         float bodyWeight = float.TryParse(Get("bodyLook.weight"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float w) ? w : 0.5f;
         AddDirectionalLayer(controller, "BodyLook", bodyLook, positions, neutral, bodyWeight);
@@ -447,7 +466,7 @@ public static class CharacterKit
         AssetDatabase.SaveAssetIfDirty(controller);
         if (neutral != null)
             AssetDatabase.SaveAssetIfDirty(neutral);
-        return $"{{\"ok\":true,\"controller\":{Json(controllerPath)},\"moves\":{moves.Count},\"fidgets\":{fidgets.Count},\"hits\":{hitStates},\"deaths\":{deaths.Count},\"sideDeaths\":\"{string.Join("/", sideDeaths.Select(d => d.Count))}\",\"attacks\":{attacks.Count},\"appear\":{B(appear != null)},\"celebrations\":{celebrations.Count},\"combatIdle\":{B(combatIdle != null)},\"layers\":{JsonList(controller.layers.Select(l => $"{l.name} ({l.blendingMode}, {l.defaultWeight})"))},\"neutral\":{Json(neutral ? AssetDatabase.GetAssetPath(neutral) : null)}}}";
+        return $"{{\"ok\":true,\"controller\":{Json(controllerPath)},\"moves\":{moves.Count},\"fidgets\":{fidgets.Count},\"hits\":{hitStates},\"deaths\":{deaths.Count},\"sideDeaths\":\"{string.Join("/", sideDeaths.Select(d => d.Count))}\",\"attacks\":{attacks.Count},\"appear\":{B(appear != null)},\"celebrations\":{celebrations.Count},\"combatIdle\":{B(combatIdle != null)},\"fall\":{B(fallClip != null)},\"layers\":{JsonList(controller.layers.Select(l => $"{l.name} ({l.blendingMode}, {l.defaultWeight})"))},\"neutral\":{Json(neutral ? AssetDatabase.GetAssetPath(neutral) : null)}}}";
     }
 
     // Override layer "Hit": an empty default state, and Hit_<index> entered from any state on Hit + HitIndex (a new hit

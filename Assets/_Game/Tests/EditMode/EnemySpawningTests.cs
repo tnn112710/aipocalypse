@@ -169,5 +169,16 @@ namespace MB13.Aipocalypse.Tests
                 Assert.That(settings.Cards, Does.Contain(card), $"{card.name} can't be spawned or prewarmed by name");
             }
         }
+
+        // The Creature Lab's fight area: enemies wander and hunt only inside it (height doesn't count).
+        [Test]
+        public void Territory_HoldsOnlyItsGround()
+        {
+            var orders = new SpawnOrders(null, territory: new Bounds(new Vector3(0f, 0f, 50f), new Vector3(100f, 1f, 100f)));
+            Assert.That(orders.InTerritory(new Vector3(10f, 30f, 60f)), Is.True);
+            Assert.That(orders.InTerritory(new Vector3(0f, 0f, -1f)), Is.False, "outside the open side");
+            Assert.That(orders.InTerritory(new Vector3(51f, 0f, 50f)), Is.False);
+            Assert.That(new SpawnOrders(null).InTerritory(new Vector3(999f, 0f, 999f)), Is.True, "no territory: anywhere");
+        }
     }
 }
