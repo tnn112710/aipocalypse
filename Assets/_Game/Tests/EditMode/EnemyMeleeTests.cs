@@ -59,7 +59,8 @@ namespace MB13.Aipocalypse.Tests
                 fighters++;
                 Assert.That(brain.Definition.Melee, Is.Not.Null, $"{path}: Melee subtree without Melee settings");
                 var enemyAnimator = prefab.GetComponent<EnemyAnimator>();
-                if (enemyAnimator == null)
+                // Creatures (Generic rigs) fight with their bodies: only humanoids hold a sword.
+                if (enemyAnimator == null || !enemyAnimator.Animator.avatar.isHuman)
                     continue;
                 Transform hand = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.RightHand);
                 Transform sword = hand.Find("Sword");

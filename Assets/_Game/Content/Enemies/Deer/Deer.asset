@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d677ffea554c1a847963cac2f0afd0b4, type: 3}
+  m_Name: Deer
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition
+  _stats:
+  - key: 0
+    value: 40
+  - key: 1
+    value: 1.4
+  - key: 2
+    value: 15
+  _targets:
+  - key: 0
+    value: 1
+  SpeedVariance: 0.12
+  StopDistance: 0.3
+  AppearTime: 0.3
+  AppearJitter: 0.3
+  GrassBendRadius: 0.5
+  SpotRange: 20
+  AlertRadius: 12
+  LoseSightTime: 6
+  SightBlockers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  Elite: {fileID: 11400000, guid: afa3b3480cd622f4d9c17810311d8a25, type: 2}
+  Reaction: {fileID: 11400000, guid: 6c4310301a5ae754db614470e48bcc04, type: 2}
+  Wander: {fileID: 11400000, guid: ab98956e7ea30b548b29f7c3fda4ffcd, type: 2}
+  Melee: {fileID: 11400000, guid: d0e3a8ea622ad664e834bfe427018dd8, type: 2}
+  Ranged: {fileID: 0}
+  Animation: {fileID: 11400000, guid: 0708082ba04115e4ca3fba56b2c58f07, type: 2}
+  Sounds: {fileID: 11400000, guid: 965508d64bbdf2242871657c2d4fc28d, type: 2}
+  Loot: {fileID: 0}

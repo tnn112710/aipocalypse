@@ -114,7 +114,8 @@ namespace MB13.Aipocalypse.Tests
                 Animator animator = enemyAnimator.Animator;
                 Assert.That(animator, Is.Not.Null, $"{path}: no Animator assigned");
                 Assert.That(animator.transform.IsChildOf(prefab.transform), Is.True, $"{path}: Animator outside the prefab");
-                Assert.That(animator.avatar != null && animator.avatar.isHuman, Is.True, $"{path}: needs a humanoid avatar");
+                // Humanoid (goblins) or Generic (creatures: their own clips, no look or lean layers).
+                Assert.That(animator.avatar != null && animator.avatar.isValid, Is.True, $"{path}: needs a valid avatar");
                 Assert.That(animator.applyRootMotion, Is.False, $"{path}: movement belongs to the FollowerEntity");
                 var controller = animator.runtimeAnimatorController as AnimatorController;
                 Assert.That(controller, Is.Not.Null, $"{path}: no AnimatorController");

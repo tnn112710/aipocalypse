@@ -58,6 +58,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Time.time a flinch or a stagger ends (0: none).
         float _flinchEnd;
         float _staggerEnd;
+        float _resumeAt;
         bool _appearRequested;
         bool _engaged;
         readonly ActivationGate _gate = new();
@@ -184,6 +185,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _orders = info.Handle?.Tag is SpawnOrders orders ? orders : default;
             if (Stats != null && _orders.Elite && !IsElite && _definition.Elite != null)
                 MakeElite(_definition.Elite);
+            // A pooled instance rolled its chance when enabled, before these orders came.
+            if (_orders.NeverElite && IsElite)
+                ClearElite();
             Appear();
             if (_orders.Alerted)
                 Notice(false);
@@ -225,9 +229,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
 
         // Frozen for testing (EnemyManager.Frozen): stops walking and drops its swing, like a stagger without an end; the
-        // manager keeps it from thinking until unfrozen, and its tasks start over (Interruptions).
-        public void Freeze()
+        // manager keeps it from thinking until unfrozen, and its tasks start over (Interruptions). It thinks again
+        // `resumeIn` seconds after this call.
+        public void Freeze(float resumeIn = 0f)
         {
+            _resumeAt = Time.time + resumeIn;
             Interruptions++;
             Mover.Halt();
             if (Animation != null)
@@ -261,6 +267,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _flinchEnd = 0f;
                 Stats.RemoveModifiers(FlinchSource);
             }
+            if (now < _resumeAt)
+                return;
             if (_staggerEnd > 0f)
             {
                 if (now < _staggerEnd)
@@ -414,15 +422,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Target = null;
         }
 
+        // Scale first: the mover's speed is set per body scale when the MoveSpeed modifier lands.
         void MakeElite(EliteSettings elite)
         {
             IsElite = true;
+            transform.localScale = _restScale * elite.Scale;
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MaxHealth, EliteSource, multiply: elite.HealthMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.AttackDamage, EliteSource, multiply: elite.DamageMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, EliteSource, multiply: elite.SpeedMultiplier));
-            transform.localScale = _restScale * elite.Scale;
             if (_eyes != null)
                 _eyes.SetMaterial(elite.EyeMaterial);
+        }
+
+        void ClearElite()
+        {
+            IsElite = false;
+            transform.localScale = _restScale;
+            Stats.RemoveModifiers(EliteSource);
+            if (_eyes != null)
+                _eyes.SetMaterial(null);
         }
 
         void CacheParts()
@@ -487,7 +505,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Stats = new EnemyStats(_definition);
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this,
                 multiply: CrowdSpread.SpeedFactor(_definition.SpeedVariance, Roll())));
-            if (_definition.Elite != null && _random != null && _random.Stream(EliteStream).Chance(_definition.Elite.Chance))
+            if (_definition.Elite != null && !_orders.NeverElite && _random != null && _random.Stream(EliteStream).Chance(_definition.Elite.Chance))
                 MakeElite(_definition.Elite);
             // A fresh instance takes its orders before Start activates it (pooled ones get them after, in OnSpawned).
             if (_orders.Elite && !IsElite && _definition.Elite != null)

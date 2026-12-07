@@ -1,0 +1,16 @@
+# Cordyceps Ant (Lil Pupinduy, the infected ant's clips, Generic rig): walk 0.43 m/s, run 0.73 m/s authored; an insect
+# scurries, so the run plays 3x at its 2.2 m/s chase (it still slides a little).
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Creatures/CordycepsAnt.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/CordycepsAnt/CordycepsAnt.controller
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Idle.fbx @ 0
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Walk.fbx @ 0.7 x 1.6
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Run.fbx @ 2.2 x 3
+fidget = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Waiting.fbx
+hit.front = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Hit.fbx
+hit.back = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Hit.fbx
+hit.left = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Hit.fbx
+hit.right = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Hit.fbx
+hit.mask = full
+death = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Death.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Attack.fbx
+combatIdle = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Cordyceps Ant/Animations/Ant  Cordyceps/Anim_Battle_Idle.fbx

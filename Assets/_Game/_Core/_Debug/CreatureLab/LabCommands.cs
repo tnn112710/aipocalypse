@@ -3,7 +3,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // Console commands of the Creature Lab (Proto_Enemies; editor and cheat builds): what pedestals spawn, the test kit, a reset.
+    // Console commands of the Creature Lab (Proto_Enemies; editor and cheat builds): fights, what spawns, the test kit, a reset.
     [CommandGroup("lab")]
     public sealed class LabCommands : ConsoleCommands
     {
@@ -34,12 +34,16 @@ namespace MB13.Aipocalypse.Core.Debugging
             return CommandResult.Ok($"Spawning {parsed}");
         }
 
-        [Command("Spawn a card at the arena gate, hunting you (as a pedestal does): lab.spawn goblin")]
-        CommandResult Spawn(string card)
-        {
-            EnemySpawnCard found = _settings.Cards.Find(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
-            return found != null ? _lab.Spawn(found) : CommandResult.Fail($"No card '{card}'");
-        }
+        [Command("A fresh fight (as a pedestal's E): the arena cleared, you on the fight spot, it from the gate: lab.fight boar")]
+        CommandResult Fight(string card) => Find(card) is { } found ? _lab.Fight(found) : CommandResult.Fail($"No card '{card}'");
+
+        [Command("The last fight again (revives you)")]
+        CommandResult Again() => _lab.Again();
+
+        [Command("Add a card's creatures at the arena gate, hunting you, without clearing the arena: lab.spawn goblin")]
+        CommandResult Spawn(string card) => Find(card) is { } found ? _lab.Spawn(found) : CommandResult.Fail($"No card '{card}'");
+
+        EnemySpawnCard Find(string card) => _settings.Cards.Find(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
 
         [Command("Labels over the enemies: kind, health, alerted / engaged / staggered / elite")]
         string Debug(bool on = true)

@@ -1,5 +1,7 @@
+using System.Linq;
 using MB13.Aipocalypse.Core.AudioSystem;
 using MB13.Aipocalypse.Core.EnemySystem;
+using MB13.Aipocalypse.Core.RaidSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
 using Ami.BroAudio;
 using NUnit.Framework;
@@ -115,9 +117,26 @@ namespace MB13.Aipocalypse.Tests
                     Assert.That(weight, Is.GreaterThanOrEqualTo(0f), $"{path}: negative weight");
                 }
                 Assert.That(card.GroupSize.x, Is.GreaterThanOrEqualTo(1), $"{path}: groups of nothing");
-                Assert.That(card.ArrivalCue.IsValid(), Is.True, $"{path}: no arrival cue");
             }
             Assert.That(cards, Is.GreaterThan(0), "no spawn card");
+        }
+
+        // The cue announces a raid group (RaidSpawner); kinds no raid brings (the creatures) need none.
+        [Test]
+        public void RaidCards_HaveAnArrivalCue()
+        {
+            int checkedCards = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(RaidPlan), new[] { "Assets/_Game/Data" }))
+            {
+                SerializedProperty property = new SerializedObject(AssetDatabase.LoadAssetAtPath<RaidPlan>(AssetDatabase.GUIDToAssetPath(guid))).GetIterator();
+                while (property.Next(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue is EnemySpawnCard card)
+                    {
+                        checkedCards++;
+                        Assert.That(card.ArrivalCue.IsValid(), Is.True, $"{card.name}: a raid brings it, but it has no arrival cue");
+                    }
+            }
+            Assert.That(checkedCards, Is.GreaterThan(0), "no raid plan with a card");
         }
 
         [Test]
@@ -133,8 +152,10 @@ namespace MB13.Aipocalypse.Tests
                 Assert.That(definition.Targets.Count, Is.GreaterThan(0), $"{path}: hunts nothing");
                 EnemySoundSet sounds = definition.Sounds;
                 Assert.That(sounds, Is.Not.Null, $"{path}: silent");
-                Assert.That(sounds.Attack.IsValid() && sounds.Swing.IsValid() && sounds.Impact.IsValid() && sounds.Hurt.IsValid()
-                    && sounds.Death.IsValid() && sounds.Footstep.IsValid(), Is.True, $"{path}: a sound is unset");
+                Assert.That(sounds.Swing.IsValid() && sounds.Impact.IsValid() && sounds.Footstep.IsValid(), Is.True, $"{path}: a sound is unset");
+                // Voices: all or none (creature voices aren't picked yet; a half-voiced kind is a mistake).
+                bool[] voices = { sounds.Attack.IsValid(), sounds.Hurt.IsValid(), sounds.Death.IsValid() };
+                Assert.That(voices.All(v => v) || voices.All(v => !v), Is.True, $"{path}: some voices set, some not");
             }
         }
 

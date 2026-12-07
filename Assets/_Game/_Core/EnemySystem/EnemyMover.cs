@@ -74,7 +74,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             pathfinding.traversableTags = traversableTags;
             _agent.pathfindingSettings = pathfinding;
             Home = transform.position;
-            _agent.maxSpeed = speed;
+            _agent.maxSpeed = AgentSpeed(speed, transform.localScale.y);
             _agent.stopDistance = stopDistance;
             _agent.isStopped = true;
             Lock(true);
@@ -91,8 +91,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public void SetSpeed(float speed)
         {
             if (_agent != null)
-                _agent.maxSpeed = speed;
+                _agent.maxSpeed = AgentSpeed(speed, transform.localScale.y);
         }
+
+        // The agent's speed setting for `speed` m/s: A* multiplies it by the body's scale (bosses, elites).
+        public static float AgentSpeed(float speed, float scale) => speed / Mathf.Max(Mathf.Abs(scale), 0.01f);
 
         // Moves it by `delta` on top of its own walking (knockback); the agent keeps itself on the navmesh.
         public void Push(Vector3 delta)

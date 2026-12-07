@@ -1,5 +1,7 @@
+using System;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using MB13.Aipocalypse.Core.Bootstrap;
 using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Debugging;
@@ -10,9 +12,11 @@ using Pathfinding;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
+using Object = UnityEngine.Object;
 
 // Play-mode probes for the Creature Lab (Proto_Enemies). Enter Play first (unity command editor playmode start), then:
 // unity command script run --file AgentScripts/Enemies/ProbeLab.cs --entry ProbeLab.<Step>
+// A creature fight: ProbeLab.Fight boar, then ProbeLab.Sample 20 1 (async: pass --timeout above the seconds).
 public static class ProbeLab
 {
     static IObjectResolver Container => LifetimeScope.Find<GameLifetimeScope>().Container;
@@ -45,6 +49,71 @@ public static class ProbeLab
             report.AppendLine($"{e.name}: alerted={e.Alerted} engaged={e.Engaged} dist={Vector3.Distance(e.transform.position, player):0.0} pos={e.transform.position}");
         }
         return report.ToString();
+    }
+
+    // A pedestal's fight (CreatureLab.Fight) by card name: lab.fight.
+    public static string Fight(string card, int count = 1)
+    {
+        var lab = Container.Resolve<CreatureLab>();
+        lab.State.Count = count;
+        EnemySpawnCard found = Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
+        return lab.Fight(found).Message;
+    }
+
+    // The fight as it goes, every `every` s with the player standing still: each enemy's distance, speed, base clip,
+    // health and state, and the player's health.
+    public static async Task<string> Sample(float seconds, float every)
+    {
+        var report = new StringBuilder();
+        var enemies = Container.Resolve<EnemyRegistry>();
+        float end = Time.realtimeSinceStartup + seconds;
+        while (Time.realtimeSinceStartup < end)
+        {
+            Player player = Player;
+            report.Append($"t={Time.time:F1} player {player.Health.Current:0}:");
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyBrain e = enemies[i];
+                Animator a = e.Animation != null ? e.Animation.Animator : null;
+                string clip = a != null && a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
+                string hit = a != null && a.layerCount > 1 && a.GetCurrentAnimatorClipInfoCount(1) > 0 ? "+" + a.GetCurrentAnimatorClipInfo(1)[0].clip.name : "";
+                report.Append($" [{e.name} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} v={e.Mover.Velocity.magnitude:0.0} {clip}{hit} hp={e.Body.Health.Current:0}{(e.Engaged ? " engaged" : "")}{(e.Staggered ? " stag" : "")}]");
+            }
+            report.AppendLine();
+            await Task.Delay((int)(every * 1000));
+        }
+        return report.ToString();
+    }
+
+    // Kills every enemy with one hit from the player (DamageService), as shots would.
+    public static string Kill()
+    {
+        var enemies = Container.Resolve<EnemyRegistry>();
+        var damage = Container.Resolve<DamageService>();
+        int killed = 0;
+        for (int i = enemies.Count - 1; i >= 0; i--)
+            killed += damage.Deal(enemies[i].Body, new DamageInfo(99999f, DamageType.Projectile, enemies[i].transform.position, source: Player.gameObject)).Killed ? 1 : 0;
+        return $"killed {killed}";
+    }
+
+    // The on-screen log, newest last (fight summaries, lab messages).
+    public static string Messages()
+    {
+        var log = Container.Resolve<ScreenLog>();
+        var report = new StringBuilder();
+        for (int i = 0; i < log.Count; i++)
+            report.AppendLine(log[i].Text);
+        return report.ToString();
+    }
+
+    // Which of the enemies are elite.
+    public static string Elites()
+    {
+        var enemies = Container.Resolve<EnemyRegistry>();
+        int elite = 0;
+        for (int i = 0; i < enemies.Count; i++)
+            elite += enemies[i].IsElite ? 1 : 0;
+        return $"{elite} elite of {enemies.Count}";
     }
 
     public static string Freeze(bool on)

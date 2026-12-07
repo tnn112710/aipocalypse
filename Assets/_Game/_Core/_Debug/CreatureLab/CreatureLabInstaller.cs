@@ -24,6 +24,7 @@ namespace MB13.Aipocalypse.Core.Debugging
 
         [SerializeField, Tooltip("Where lab spawns arrive, facing the player")] Transform _arenaGate;
         [SerializeField, Tooltip("Where lab.reset puts the player back")] Transform _playerSpawn;
+        [SerializeField, Tooltip("Where a fight puts the player, facing the gate; empty = the player spawn")] Transform _fightSpot;
         [SerializeField, Tooltip("What lab.kit hands out")] List<KitItem> _kit = new();
         [SerializeField, Tooltip("The pedestals in the scene (filled by ProtoEnemiesSetup)")] List<CreatureShowcase> _showcases = new();
         [SerializeField, Tooltip("Font of the lab.debug labels over enemies")] TMP_FontAsset _overlayFont;
@@ -40,6 +41,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             builder.RegisterEntryPoint<CreatureLab>()
                 .WithParameter("gate", _arenaGate)
                 .WithParameter("playerSpawn", _playerSpawn)
+                .WithParameter("fightSpot", _fightSpot)
                 .WithParameter<IReadOnlyList<KitItem>>(_kit)
                 .AsSelf();
             builder.RegisterEntryPoint<EnemyDebugOverlay>().WithParameter(_overlayFont).AsSelf();

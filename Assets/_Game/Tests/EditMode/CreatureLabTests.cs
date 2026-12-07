@@ -1,5 +1,7 @@
 using MB13.Aipocalypse.Core.Debugging;
+using MB13.Aipocalypse.Core.EnemySystem;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace MB13.Aipocalypse.Tests
 {
@@ -74,6 +76,46 @@ namespace MB13.Aipocalypse.Tests
         {
             var cycle = new ClipCycle(new[] { 1f, 2f }, 0.5f);
             Assert.That(cycle.At(1.3f), Is.EqualTo((0, 1f)).Using(Approx));
+        }
+
+        [Test]
+        public void Unfreeze_ResumesEnemiesOneAfterAnother()
+        {
+            float[] delays = { EnemyManager.ResumeDelay(0, 4), EnemyManager.ResumeDelay(1, 4), EnemyManager.ResumeDelay(2, 4), EnemyManager.ResumeDelay(3, 4) };
+            Assert.That(delays, Is.Unique, "two enemies resuming together swing together");
+            Assert.That(delays, Is.All.InRange(0f, EnemyManager.UnfreezeSpread));
+        }
+
+        // A* multiplies an agent's speed by its transform scale: a 2.5x boss (or a 1.15x elite) must still move at its stat.
+        [Test]
+        public void ScaledBody_StillMovesAtItsSpeedStat()
+        {
+            Assert.That(EnemyMover.AgentSpeed(5f, 2.5f) * 2.5f, Is.EqualTo(5f).Within(1e-4f));
+            Assert.That(EnemyMover.AgentSpeed(3f, 1f), Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void Fight_Won_SaysHowLongItTookAndHealthLeft()
+        {
+            string summary = CreatureLab.Summary("Boar", won: true, seconds: 23.4f, health: 55f, maxHealth: 100f);
+            StringAssert.Contains("Boar down in 23 s", summary);
+            StringAssert.Contains("55/100", summary);
+            StringAssert.Contains("lab.again", summary);
+        }
+
+        [Test]
+        public void Fight_Lost_SaysWhoWonAndHowToGoAgain()
+        {
+            string summary = CreatureLab.Summary("Boar", won: false, seconds: 9.6f, health: 0f, maxHealth: 100f);
+            StringAssert.Contains("Boar won", summary);
+            StringAssert.Contains("lab.again", summary);
+        }
+
+        [Test]
+        public void FightSpot_FacesTheGate()
+        {
+            Assert.That(CreatureLab.YawTowards(Vector3.zero, new Vector3(0f, 0f, 10f)), Is.EqualTo(0f).Within(0.01f));
+            Assert.That(CreatureLab.YawTowards(Vector3.zero, new Vector3(10f, 5f, 0f)), Is.EqualTo(90f).Within(0.01f));
         }
 
         static readonly System.Comparison<(int, float)> Approx = (a, b) =>

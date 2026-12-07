@@ -159,15 +159,35 @@ namespace MB13.Aipocalypse.Tests
                 var enemyAnimator = prefab.GetComponent<EnemyAnimator>();
                 if (enemyAnimator == null)
                     continue;
+                var body = prefab.GetComponent<CapsuleCollider>();
+                if (!enemyAnimator.Animator.avatar.isHuman)
+                {
+                    // Generic rigs (creatures): a critical sphere on some bone whose middle the body collider doesn't hold.
+                    Hitbox critical = prefab.GetComponentsInChildren<Hitbox>(true).FirstOrDefault(h => h.Critical && h.DamageMultiplier > 1f);
+                    Assert.That(critical, Is.Not.Null, $"{path}: no critical Hitbox");
+                    var weakSpot = critical.GetComponent<SphereCollider>();
+                    Vector3 middle = prefab.transform.InverseTransformPoint(critical.transform.TransformPoint(weakSpot.center));
+                    Assert.That(Inside(body, middle), Is.False, $"{path}: the body collider swallows the critical sphere");
+                    continue;
+                }
                 Transform head = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.Head);
                 var hitbox = head.GetComponent<Hitbox>();
                 Assert.That(hitbox != null && hitbox.Critical && hitbox.DamageMultiplier > 1f, Is.True, $"{path}: no critical Hitbox on the head bone");
                 var sphere = head.GetComponent<SphereCollider>();
-                var body = prefab.GetComponent<CapsuleCollider>();
                 float headBottom = head.TransformPoint(sphere.center).y - sphere.radius * head.lossyScale.x;
                 float bodyTop = prefab.transform.TransformPoint(body.center).y + body.height * 0.5f;
                 Assert.That(headBottom, Is.GreaterThanOrEqualTo(bodyTop - 0.01f), $"{path}: the body collider swallows the head");
             }
+        }
+
+        // Whether a point (in the capsule's own space) lies inside it.
+        static bool Inside(CapsuleCollider capsule, Vector3 point)
+        {
+            Vector3 axis = capsule.direction == 0 ? Vector3.right : capsule.direction == 1 ? Vector3.up : Vector3.forward;
+            float half = Mathf.Max(0f, capsule.height * 0.5f - capsule.radius);
+            Vector3 offset = point - capsule.center;
+            float along = Mathf.Clamp(Vector3.Dot(offset, axis), -half, half);
+            return (offset - axis * along).magnitude < capsule.radius;
         }
     }
 }

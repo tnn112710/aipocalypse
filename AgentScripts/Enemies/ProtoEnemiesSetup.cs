@@ -16,7 +16,8 @@ using Object = UnityEngine.Object;
 // (moved over from WeaponsTest.unity, which is opened additively and closed unsaved), the Player and HUD, a row of
 // showcase pedestals, and an arena with walls, pillars, a low wall, a ledge with a ramp and three rock blocks.
 // The scene scope carries the Navigation, Enemy and Spawn installers (+ the CreatureLab installer once it exists).
-// Built in an additive scene and closed again, so the open scene is never touched. Safe to re-run.
+// Built in an additive scene and closed again, so the open scene is never touched (when Proto_Enemies itself is open and
+// saved, the main menu is opened meanwhile and Proto_Enemies again after). Safe to re-run.
 // Run: unity command script run --file AgentScripts/Enemies/ProtoEnemiesSetup.cs --entry ProtoEnemiesSetup.Build
 public static class ProtoEnemiesSetup
 {
@@ -30,24 +31,27 @@ public static class ProtoEnemiesSetup
     const string EnemySettingsPath = "Assets/_Game/Data/Enemies/EnemySystemSettings.asset";
     const string SpawnSettingsPath = "Assets/_Game/Data/Spawning/SpawnSystemSettings.asset";
     const string FontPath = "Assets/_Game/Data/UI/Fonts/SairaBold.asset";
-    const string Lil = "Assets/_StoreAssets/Characters/Lil Pupinduy/Character/";
     const string Enemies = "Assets/_Game/Content/Enemies/";
 
-    // The pedestals, left to right: label, model prefab, scale, spawn card (null = display only), the controller whose clips
-    // it plays (null = the model's own controller, else every clip in the FBX files of the model's folder).
+    // The pedestals, left to right: label, model prefab, scale (the fighting size), spawn card (null = display only), the
+    // controller whose clips it plays (null = the model's own controller, else every clip in the FBX files of the model's
+    // folder). The creatures' models and cards are BuildCreatures' (AgentScripts/Characters/Creatures/).
     static readonly (string label, string model, float scale, string card, string clips)[] Pedestals =
     {
         ("Goblin", Enemies + "Goblin/Model/Goblin_01_Model.prefab", 1f, Enemies + "Goblin/Goblin_Card.asset", Enemies + "Goblin/Goblin.controller"),
         ("Spear goblin", Enemies + "Goblin/Model/Goblin_02_Model.prefab", 1f, Enemies + "GoblinSpear/GoblinSpear_Card.asset", Enemies + "GoblinSpear/GoblinSpear.controller"),
-        ("Boar", Lil + "Wild Boar Character/Prefabs/Wild Boar 1.prefab", 1f, null, null),
-        ("Deer (Malbers stand-in)", "Assets/_StoreAssets/Characters/Malbers Animations/Animals Packs/01 Forest Pack/Deer/Models/Poly Art/Deer.prefab", 1f, null, null),
-        ("Toadstool", Lil + "Toadstool/Prefabs/Toadstool 1.prefab", 1f, null, null),
-        ("Mushroom", Lil + "Mashroom Character/Prefabs/Mushroom_1.prefab", 1f, null, null),
-        ("Cordyceps Ant", Lil + "Cordyceps Ant/Prefabs/Ant_Cordyceps_1.prefab", 1f, null, null),
-        ("Spider minion", Lil + "Enemy Creature/Prefabs/Spider_minion_V1.prefab", 1f, null, null),
-        ("Giant Mushroom (day boss)", Lil + "Giant Mushroom/Prefabs/Giant_Mushroom 1.prefab", 1.5f, null, null),
-        ("Brood Mother (night boss)", "Assets/_StoreAssets/Characters/DeskDragons/Spider_1/Prefabs/Spider_1.prefab", 2.5f, null, null),
+        Creature("Boar", "Boar", 1f),
+        Creature("Deer (Malbers stand-in)", "Deer", 1f),
+        Creature("Toadstool", "Toadstool", 1f),
+        Creature("Mushroom", "Mushroom", 1f),
+        Creature("Cordyceps Ant", "CordycepsAnt", 1f),
+        Creature("Spider minion", "SpiderMinion", 1f),
+        Creature("Giant Mushroom (day boss)", "GiantMushroom", 1.5f),
+        Creature("Brood Mother (night boss)", "BroodMother", 2.5f),
     };
+
+    static (string, string, float, string, string) Creature(string label, string name, float scale) =>
+        (label, $"{Enemies}{name}/Model/{name}_Model.prefab", scale, $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller");
 
     // Ground and navigation grid: 160 x 120 m centred on the origin, 0.5 m nodes.
     const float GroundWidth = 160f, GroundDepth = 120f, NodeSize = 0.5f;
@@ -55,11 +59,35 @@ public static class ProtoEnemiesSetup
     static readonly Vector3 PlayerSpawn = new(0f, 0.05f, -45f);
     const float ShowcaseZ = -25f;
     public const int ShowcaseSlots = 10;
-    const float SlotSpacing = 5f;
+    // Pedestals are at least this wide, wider for a bigger creature; this much walkway between two.
+    const float PedestalSize = 2.4f, PedestalGap = 2.6f;
     static readonly Vector3 ArenaCentre = new(0f, 0f, 20f);
     static readonly Vector3 GatePosition = new(0f, 0f, 40f);
+    // Where a fight puts the player: 17 m from the gate with a clear view of it (past the divider wall, beside the rock and
+    // the pillar in front of the gate).
+    static readonly Vector3 FightSpot = new(6f, 0.05f, 24f);
 
     public static string Build()
+    {
+        // The scene can't be saved over while it's open: build from the main menu, then open it again.
+        Scene open = SceneManager.GetSceneByPath(ScenePath);
+        bool reopen = open.IsValid() && open.isLoaded;
+        if (reopen && open.isDirty)
+            return "Proto_Enemies has unsaved changes: save or discard them first";
+        if (reopen)
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity", OpenSceneMode.Single);
+        try
+        {
+            return BuildScene();
+        }
+        finally
+        {
+            if (reopen)
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
+    }
+
+    static string BuildScene()
     {
         Directory.CreateDirectory(AssetsDir);
         Material ground = GroundMaterial();
@@ -104,27 +132,34 @@ public static class ProtoEnemiesSetup
             var showcase = new GameObject("Showcase").transform;
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             var showcases = new System.Collections.Generic.List<CreatureShowcase>();
+            float[] sizes = Enumerable.Range(0, ShowcaseSlots).Select(i => i < Pedestals.Length ? Footprint(Pedestals[i]) : PedestalSize).ToArray();
+            float row = sizes.Sum() + PedestalGap * (ShowcaseSlots - 1);
+            float x = -row * 0.5f;
             for (int i = 0; i < ShowcaseSlots; i++)
             {
                 var slot = new GameObject($"Slot_{i}").transform;
                 slot.SetParent(showcase, false);
-                slot.position = new Vector3(-(ShowcaseSlots - 1) * SlotSpacing * 0.5f + i * SlotSpacing, 0f, ShowcaseZ);
+                slot.position = new Vector3(x + sizes[i] * 0.5f, 0f, ShowcaseZ);
+                x += sizes[i] + PedestalGap;
                 slot.rotation = Quaternion.Euler(0f, 180f, 0f);
-                Box(slot, "Pedestal", slot.position + new Vector3(0f, 0.25f, 0f), new Vector3(2.4f, 0.5f, 2.4f), post);
+                Box(slot, "Pedestal", slot.position + new Vector3(0f, 0.25f, 0f), new Vector3(sizes[i], 0.5f, sizes[i]), post);
                 if (i < Pedestals.Length)
-                    showcases.Add(Pedestal(slot, Pedestals[i], font));
+                    showcases.Add(Pedestal(slot, Pedestals[i], font, sizes[i]));
             }
 
             var arena = new GameObject("Arena").transform;
             Arena(arena, block, post);
             var gate = new GameObject("ArenaGate").transform;
             gate.SetPositionAndRotation(GatePosition, Quaternion.Euler(0f, 180f, 0f));
+            var fightSpot = new GameObject("FightSpot").transform;
+            Vector3 toGate = GatePosition - FightSpot;
+            fightSpot.SetPositionAndRotation(FightSpot, Quaternion.Euler(0f, Mathf.Atan2(toGate.x, toGate.z) * Mathf.Rad2Deg, 0f));
 
             GameObject navigation = Instance(NavigationPath, null, Vector3.zero, Quaternion.identity);
             navigation.name = "Navigation";
             SizeGrid(navigation.GetComponent<AstarPath>());
 
-            SceneScope(navigation.GetComponent<AstarPath>(), gate, playerSpawn, lootCrate, showcases);
+            SceneScope(navigation.GetComponent<AstarPath>(), gate, playerSpawn, fightSpot, lootCrate, showcases);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             return $"saved {ScenePath}: armoury, {ShowcaseSlots} showcase slots, arena, gate, grid {GroundWidth / NodeSize}x{GroundDepth / NodeSize}";
@@ -166,11 +201,42 @@ public static class ProtoEnemiesSetup
     }
 
     // A pedestal: the model on top (its vendor scripts and controller taken off this instance), a sign, the showcase.
-    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips) entry, TMP_FontAsset font)
+    // How wide a creature's pedestal is: its footprint at its fighting size, with a margin.
+    static float Footprint((string label, string model, float scale, string card, string clips) entry)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(entry.model) ?? throw new Exception("missing " + entry.model);
+        Bounds bounds = default;
+        bool first = true;
+        foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>())
+        {
+            if (renderer is ParticleSystemRenderer)
+                continue;
+            Bounds b = renderer is SkinnedMeshRenderer skin ? new Bounds(skin.transform.TransformPoint(skin.localBounds.center), skin.transform.TransformVector(skin.localBounds.size)) : renderer.bounds;
+            if (first)
+                bounds = b;
+            else
+                bounds.Encapsulate(b);
+            first = false;
+        }
+        float size = Mathf.Max(Mathf.Abs(bounds.size.x), Mathf.Abs(bounds.size.z)) * entry.scale + 0.4f;
+        return Mathf.Max(PedestalSize, size);
+    }
+
+    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips) entry, TMP_FontAsset font, float size)
     {
         GameObject model = Instance(entry.model, slot, slot.position + new Vector3(0f, 0.5f, 0f), slot.rotation);
         model.name = "Model";
         model.transform.localScale = Vector3.one * entry.scale;
+        // Centred on the pedestal (the deer's pivot is at its hips).
+        Renderer[] shown = model.GetComponentsInChildren<Renderer>().Where(r => r is not ParticleSystemRenderer).ToArray();
+        if (shown.Length > 0)
+        {
+            Bounds bounds = shown[0].bounds;
+            foreach (Renderer renderer in shown)
+                bounds.Encapsulate(renderer.bounds);
+            Vector3 off = bounds.center - slot.position;
+            model.transform.position -= new Vector3(off.x, 0f, off.z);
+        }
         foreach (MonoBehaviour script in model.GetComponentsInChildren<MonoBehaviour>(true).Reverse())
             Object.DestroyImmediate(script);
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
@@ -183,7 +249,7 @@ public static class ProtoEnemiesSetup
 
         var sign = new GameObject("Sign").AddComponent<TextMeshPro>();
         sign.transform.SetParent(slot, false);
-        sign.transform.position = slot.position + new Vector3(0f, 0.9f, -1.35f);
+        sign.transform.position = slot.position + new Vector3(0f, 0.9f, -size * 0.5f - 0.15f);
         sign.transform.rotation = Quaternion.identity;
         sign.font = font;
         sign.fontSize = 3f;
@@ -276,7 +342,7 @@ public static class ProtoEnemiesSetup
     }
 
     // A prototype scope (not strict) with the installers the lab needs; it also injects the loot crate.
-    static void SceneScope(AstarPath astar, Transform gate, Transform playerSpawn, GameObject lootCrate, System.Collections.Generic.List<CreatureShowcase> showcases)
+    static void SceneScope(AstarPath astar, Transform gate, Transform playerSpawn, Transform fightSpot, GameObject lootCrate, System.Collections.Generic.List<CreatureShowcase> showcases)
     {
         var root = new GameObject("SceneScope");
         var scope = root.AddComponent<GameLifetimeScope>();
@@ -291,7 +357,7 @@ public static class ProtoEnemiesSetup
         Installer(root, "SpawnInstaller", "_settings", AssetDatabase.LoadAssetAtPath<ScriptableObject>(SpawnSettingsPath));
         // Added from Task 3 on (its type doesn't exist before).
         if (FindType("CreatureLabInstaller") != null)
-            Lab(root, gate, playerSpawn, showcases);
+            Lab(root, gate, playerSpawn, fightSpot, showcases);
     }
 
     // What lab.kit hands out: (item asset, count).
@@ -313,12 +379,13 @@ public static class ProtoEnemiesSetup
         ("Assets/_Game/Content/Items/Armour/Helmet.asset", 1),
     };
 
-    static void Lab(GameObject root, Transform gate, Transform playerSpawn, System.Collections.Generic.List<CreatureShowcase> showcases)
+    static void Lab(GameObject root, Transform gate, Transform playerSpawn, Transform fightSpot, System.Collections.Generic.List<CreatureShowcase> showcases)
     {
         Component lab = root.AddComponent(FindType("CreatureLabInstaller"));
         var so = new SerializedObject(lab);
         so.FindProperty("_arenaGate").objectReferenceValue = gate;
         so.FindProperty("_playerSpawn").objectReferenceValue = playerSpawn;
+        so.FindProperty("_fightSpot").objectReferenceValue = fightSpot;
         SerializedProperty kit = so.FindProperty("_kit");
         kit.arraySize = Kit.Length;
         for (int i = 0; i < Kit.Length; i++)

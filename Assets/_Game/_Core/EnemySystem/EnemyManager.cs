@@ -38,11 +38,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (_frozen == value)
                     return;
                 _frozen = value;
-                // Both ways: a swing begun just before the freeze must not land after it either.
+                // Both ways: a swing begun just before the freeze must not land after it either. Unfreezing staggers when
+                // each thinks again, or every enemy in reach swings on the same frame.
                 for (int i = 0; i < _enemies.Count; i++)
-                    _enemies[i].Freeze();
+                    _enemies[i].Freeze(value ? 0f : ResumeDelay(i, _enemies.Count));
             }
         }
+
+        // Seconds over which unfrozen enemies start thinking again, one after another.
+        public const float UnfreezeSpread = 0.6f;
+
+        public static float ResumeDelay(int index, int count) => count <= 1 ? 0f : UnfreezeSpread * index / count;
 
         public void Advance(float deltaTime)
         {

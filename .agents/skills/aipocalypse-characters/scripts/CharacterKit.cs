@@ -142,7 +142,9 @@ public static class CharacterKit
     // from a spec file of `key = value` lines (# comment lines, or " #" after a value). Clip refs: "file.fbx" or "file.fbx#ClipName".
     //   controller = Assets/_Game/Content/<Kind>/<Name>/<Name>.controller
     //   neutral    = Assets/.../<Name>_AdditiveNeutral.anim   generated: first frame of headLook.left, a zero-delta centre
-    //   move       = <clip> @ <m/s>                         one per line, idle at 0 (thresholds = the clips' authored speeds)
+    //   move       = <clip> @ <m/s> [x <rate>]              one per line, idle at 0 (thresholds = the clips' authored speeds);
+    //                                                       x plays the clip faster at that threshold (a short-stride creature
+    //                                                       running at a chase speed: rate = threshold / authored speed)
     //   fidget     = <clip>                                 idle variations, played on the Fidget trigger by FidgetIndex
     //   headLook.left|right|up|down = <clip>                additive, 2D on LookX/LookY
     //   bodyLook.left|right|up|down = <clip>                additive, same parameters, layer weight bodyLook.weight
@@ -200,7 +202,9 @@ public static class CharacterKit
         var moves = spec.Where(p => p.Key == "move").Select(p =>
         {
             string[] parts = p.Value.Split('@');
-            return (clip: Clip(parts[0].Trim()), speed: parts.Length > 1 ? float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture) : 0f);
+            string[] speedRate = parts.Length > 1 ? parts[1].Split('x') : new[] { "0" };
+            float Number(string text) => float.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            return (clip: Clip(parts[0].Trim()), speed: Number(speedRate[0]), rate: speedRate.Length > 1 ? Number(speedRate[1]) : 1f);
         }).ToList();
         var fidgets = spec.Where(p => p.Key == "fidget").Select(p => Clip(p.Value)).ToList();
         string[] directions = { "left", "right", "up", "down" };
@@ -262,6 +266,7 @@ public static class CharacterKit
         moveTree.useAutomaticThresholds = false;
         foreach (var move in moves.OrderBy(m => m.speed))
             moveTree.AddChild(move.clip, move.speed);
+        SetRates(moveTree, moves.OrderBy(m => m.speed).Select(m => m.rate));
         AnimatorStateMachine root = controller.layers[0].stateMachine;
         root.defaultState = locomotion;
         for (int i = 0; i < fidgets.Count; i++)
@@ -328,6 +333,7 @@ public static class CharacterKit
             combatTree.useAutomaticThresholds = false;
             foreach (var move in moves.OrderBy(m => m.speed))
                 combatTree.AddChild(move.speed <= 0f ? combatIdle : move.clip, move.speed);
+            SetRates(combatTree, moves.OrderBy(m => m.speed).Select(m => m.speed <= 0f ? 1f : m.rate));
             root.defaultState = locomotion;
             AnimatorStateTransition engage = locomotion.AddTransition(combat);
             engage.hasExitTime = false;
@@ -493,6 +499,15 @@ public static class CharacterKit
             done.interruptionSource = TransitionInterruptionSource.Source;
         }
         return count;
+    }
+
+    static void SetRates(BlendTree tree, IEnumerable<float> rates)
+    {
+        ChildMotion[] children = tree.children;
+        int i = 0;
+        foreach (float rate in rates)
+            children[i++].timeScale = rate;
+        tree.children = children;
     }
 
     static void AddDirectionalLayer(AnimatorController controller, string name, AnimationClip[] clips, Vector2[] positions, AnimationClip neutral, float weight)

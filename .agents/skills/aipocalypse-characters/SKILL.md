@@ -26,6 +26,8 @@ Worked example, built with this skill: **`Content/Enemies/Goblin/`**, Sidekick g
 | `CharacterKit.cs` | `scripts/` here | `Describe`, `Snapshot`, `ClipInfo`, `BuildLocomotionController`: run with `unity command script run`. |
 | `EnemyAnimationTests` | `Tests/EditMode/` | Rules, plus `AnimatedEnemyPrefabs_AreWiredToTheParameterContract` over every enemy prefab with an `EnemyAnimator`. |
 
+**Creatures** (the Mushroom Forest roster: `Content/Enemies/Boar` … `BroodMother`) follow the contract with Generic rigs: built by `AgentScripts/Characters/Creatures/BuildCreatures.cs` from a table (model, colliders, head bone, stats, melee), controllers from `<Name>.animspec.txt` (no look or lean clips; `hit.mask = full`).
+
 **Farm animals** (cow, sheep, chicken, pig) are built outside this contract: a Generic rig with a four-parameter controller (`Speed`, `Eat`, `Sleep`, `Idle` int for spare idles; Stand / Locomotion / Eat / spare idles / Sleep, optional lie-down and wake-up clips) driven by `Animal`, walk and run clips retimed from strides measured by `AgentScripts/Animals/AnimalStrideProbe.cs`, and built by `AgentScripts/Animals/AnimalSetup.cs` ([ANIMALS.md](../../../docs/technicals/ANIMALS.md)).
 
 **Companions** are also outside the contract, each with its own bridge, controller and central tick: the dog Loki (`Dog`, `DogManager`, Malbers Border Collie clips, [DOGS.md](../../../docs/technicals/DOGS.md)) and the service robots (`Robot`, `RobotManager`, [ROBOTS.md](../../../docs/technicals/ROBOTS.md)). Built for enemies: attacks (`Attack` parameter, §3) and pooling (`SpawnService` → `PrefabPool`, SPAWNING.md).

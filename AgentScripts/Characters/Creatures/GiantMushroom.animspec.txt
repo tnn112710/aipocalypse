@@ -1,0 +1,12 @@
+# Giant Mushroom, the day boss (Lil Pupinduy, Generic rig), at 1.5x: walk 0.99 and run 2.69 m/s authored at scale 1,
+# so 1.5 and 4 m/s at its size. No hit clip: its 2.3 s Hit would replay on every bullet (a boss doesn't flinch).
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Creatures/GiantMushroom.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/GiantMushroom/GiantMushroom.controller
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Idle.fbx @ 0
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Walk.fbx @ 1.5
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Run.fbx @ 4
+death = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Death1.fbx
+death = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Death2.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Attack_L.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Attack_R.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Giant Mushroom/Animations/Anim_Two-handed attack.fbx

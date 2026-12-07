@@ -10,8 +10,8 @@ using UnityEngine.Playables;
 namespace MB13.Aipocalypse.Core.Debugging
 {
     // A Creature Lab pedestal (Proto_Enemies): plays its model's clips one after another through its own PlayableGraph (the
-    // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E spawns that creature at
-    // the arena gate. Advanced by ShowcaseTicker (no Update).
+    // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E starts a fight with it in
+    // the arena (CreatureLab.Fight). Advanced by ShowcaseTicker (no Update).
     public sealed class CreatureShowcase : MonoBehaviour, IInteractable
     {
         static readonly LocalizedString FightVerb = Loc.Interaction("verb.fight");
@@ -90,7 +90,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         {
             if (_lab == null || _card == null)
                 return;
-            _lab.Spawn(_card);
+            _lab.Fight(_card);
         }
     }
 }

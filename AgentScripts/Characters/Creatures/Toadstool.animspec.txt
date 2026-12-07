@@ -1,0 +1,15 @@
+# Toadstool (Lil Pupinduy, Generic rig): walk 0.41 m/s, run 1.71 m/s authored, played faster to 0.6 and 3 m/s.
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Creatures/Toadstool.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/Toadstool/Toadstool.controller
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Idle.fbx @ 0
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Walk.fbx @ 0.6 x 1.45
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Run.fbx @ 3 x 1.75
+hit.front = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Hit.fbx
+hit.back = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Hit.fbx
+hit.left = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Hit.fbx
+hit.right = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Hit.fbx
+hit.mask = full
+death = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Death.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Attack_L.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Attack_R.fbx
+combatIdle = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Toadstool/Animations/Anim_Battle_Idle.fbx

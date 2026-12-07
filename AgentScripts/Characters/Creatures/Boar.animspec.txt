@@ -1,0 +1,20 @@
+# Boar (Lil Pupinduy Wild Boar, Generic rig). In-place clips; authored speeds measured from the planted feet
+# (AgentScripts/Characters/Creatures/CreatureStride.cs): walk 0.65 m/s, run 2.22 m/s, played faster to reach its
+# walk (1 m/s) and charge (4.5 m/s) speeds.
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Creatures/Boar.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/Boar/Boar.controller
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Idle.fbx @ 0
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Walk.fbx @ 1 x 1.5
+move = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Run.fbx @ 4.5 x 2
+fidget = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Wait.fbx
+fidget = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Eating.fbx
+hit.front = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Hit.fbx
+hit.back = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Hit.fbx
+hit.left = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Hit.fbx
+hit.right = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Hit.fbx
+hit.mask = full
+death = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Death.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Tusk_Strike.fbx
+attack = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Headbutt.fbx
+combatIdle = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Battle_Idle.fbx
+appear = Assets/_StoreAssets/Characters/Lil Pupinduy/Character/Wild Boar Character/Animations/Anim_Idle_To _Battle.fbx
