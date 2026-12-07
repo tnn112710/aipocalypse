@@ -27,3 +27,7 @@ The Forest Bestiary above is replaced by this page, written from zero on the use
   - `store_facts.json`: price, rating, dates and clips of the store packs named on the page, from the sweep of 2026-12-06.
   - `img/`: portraits and pose sheets of installed models (offscreen renders) and store pictures. Kept here this time, so the page can be rebuilt. The in-game light test was stopped before review, so the page has no captures from the map.
 - Moves in the forest sheets are written against the clips the installed models really have (read from the project with the Unity CLI on 2026-12-06).
+
+## Mushroom Forest Movesets (2026-12-07)
+
+`mushroom-forest-movesets.html` (published: https://claude.ai/artifact/HVY1P9D7mT7h58g6pHMrni): the eight creatures of the user's Mushroom Forest roster of 2026-12-07 (deer, boar, Toadstool, Mushroom, Cordyceps Ants, spider minion, Giant Mushroom, Brood Mother), each with its job, pattern, moves (clip, tell, reach, damage, the player's answer), weak point, variants and model, plus the build order for testing them on their own. A proposal; nothing is built. Sources in `movesets/` (`data.py`, `page.html`, `build.py`; pictures from `world/img`). Rebuild: `python -X utf8 build.py ../mushroom-forest-movesets.html` from `movesets/`.

@@ -24,12 +24,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         readonly EnemySystemSettings _settings;
         readonly PlayerRegistry _players;
         readonly DamageService _damage;
+        readonly EnemyManager _manager;
         readonly List<EnemyBrain> _gone = new();
         readonly List<SpawnHandle> _handles = new();
 
         public EnemyCommands(CommandRegistry registry, EnemyRegistry enemies, EnemySystemSettings settings, PlayerRegistry players,
-            DamageService damage, IObjectResolver resolver) : base(registry)
+            DamageService damage, EnemyManager manager, IObjectResolver resolver) : base(registry)
         {
+            _manager = manager;
             _damage = damage;
             _enemies = enemies;
             resolver.TryResolve(out _spawns);
@@ -39,6 +41,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         [Command("Enemies in play")]
         int Count() => _enemies.Count;
+
+        [Command("Freeze every enemy where it stands (no thinking, swings dropped) or let them go again")]
+        string Freeze(bool on = true)
+        {
+            _manager.Frozen = on;
+            return on ? $"{_enemies.Count} enemies frozen" : "enemies thinking again";
+        }
 
         [Command("Spawn enemies of a card (EnemySystemSettings.Cards, by name: goblin) in front of the player, as raiders (they go for " +
             "the farm until they notice the player); `elite` makes every one elite")]

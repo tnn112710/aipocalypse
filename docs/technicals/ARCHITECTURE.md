@@ -214,7 +214,7 @@ Per-system budgets (enemy counts, stress scenes) get added here with those syste
 
 ## Prototypes → main game
 
-Mechanics are built and tested in small scenes under `Assets/_Game/Scenes/Prototypes/` (not in Build Settings). Today the mechanics are tested together in `Assets/_Game/Scenes/Prototypes/WorldMap.unity`; guns and their parts also in `WeaponsTest.unity` (no scope of its own: the Player and HUD prefabs on root services).
+Mechanics are built and tested in small scenes under `Assets/_Game/Scenes/Prototypes/` (not in Build Settings). Today the mechanics are tested together in `Assets/_Game/Scenes/Prototypes/WorldMap.unity`; guns and their parts also in `WeaponsTest.unity` (no scope of its own: the Player and HUD prefabs on root services); enemies and creatures in `Proto_Enemies.unity`, the Creature Lab (a scope with the Navigation, Enemy, Spawn and CreatureLab installers; DEBUG.md → Creature Lab).
 
 1. **Only the scene is a prototype, never the code.** Mechanic code goes in its real folder (Core, Feature or Experimental) from day one. No `Proto*` copies of classes or prefabs.
 2. **A prototype scene needs no scope of its own.** Drop in the entity prefabs (and `HUD.prefab` if you want the HUD); they run on root services + their defaults.

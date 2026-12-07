@@ -17,6 +17,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _owed;
         float _clock;
         int _cursor;
+        bool _frozen;
 
         public EnemyManager(EnemyRegistry enemies, EnemySystemSettings settings, PlayerRegistry players)
         {
@@ -27,10 +28,26 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void Tick() => Advance(Time.deltaTime);
 
+        // Testing (enemy.freeze, the Creature Lab): while frozen no tree thinks, and freezing stops every enemy where it stands
+        // and drops what it was doing (EnemyBrain.Freeze). Enemies that arrive while frozen don't think either.
+        public bool Frozen
+        {
+            get => _frozen;
+            set
+            {
+                if (_frozen == value)
+                    return;
+                _frozen = value;
+                // Both ways: a swing begun just before the freeze must not land after it either.
+                for (int i = 0; i < _enemies.Count; i++)
+                    _enemies[i].Freeze();
+            }
+        }
+
         public void Advance(float deltaTime)
         {
             int count = _enemies.Count;
-            if (count == 0)
+            if (count == 0 || _frozen)
             {
                 _owed = 0f;
                 return;

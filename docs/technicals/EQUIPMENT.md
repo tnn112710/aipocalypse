@@ -78,7 +78,7 @@ Views
 | --- | --- | --- |
 | Hotbar (active slots) | Firearm (key 1), Firearm (key 2), Melee (V), Quick 3–9 | Gun, Gun, Melee, then Consumable or Tool. Only two guns are active; others ride in the backpack |
 | Backpack | 10 without a bag, + the worn bag's `ExtraSlots` (the test backpack: +15) | Anything |
-| Gear | Head, Body, Face, Backpack, Light | One of its category each. No head, body or face items exist yet: the slots show a silhouette |
+| Gear | Head, Body, Face, Backpack, Light | One of its category each. Armour (2026-12-07): Padded Vest and Plate Vest (Body), Helmet (Head), see Armour below; no Face items yet |
 
 - **Where a new item goes** (`Inventory.TryAdd`, used by pickups, loot and `AddNew`): onto its own stacks (hotbar, then backpack); a gear item into its free gear slot (a backpack is worn at once, a lantern goes on the Light slot); a gun or melee weapon into a free active slot; everything else into the backpack, then any free hotbar slot that takes it. Tools and consumables (the hammer, medic boxes) go to the backpack: drag them to a quick slot. What doesn't fit stays on the item (a partial pickup leaves the rest on the ground).
 - **Moving** (the inventory screen): `Inventory.TryMove` = `ItemContainer.Move` (into an empty slot, onto the same stackable item as far as it fits, or a whole-stack swap when both slots take the other item), plus one rule: the worn backpack can't come off, or be swapped for a smaller one, while a slot it adds holds an item, and it can't go into one of its own slots. The refusal is shown on the screen (`Inventory.BackpackNotEmpty`).
@@ -88,6 +88,10 @@ Views
 - **Tokens** are an item (`CurrencyDefinition`): one unlimited stack in the backpack, weight 0, picked up by the magnet. `Tokens.prefab` has a `Spawnable`: a kill's burst takes its pickups from SpawnService's pool (`EnemyBody`, `WorldItem.Hold`) and a picked-up one goes back to it, so a big kill instantiates nothing; other drops of it (animals, the player) still instantiate and are destroyed on pickup. Dropped, the coin floats about 0.35 m above the ground, glowing (`Token_Coin.mat`, emissive) inside a soft pulsing gold halo (one additive particle billboard, paused off screen), so it reads on grass and at night; its pickup box reaches down to the ground (`InventorySetup.Tokens`). No bank balance yet; the screen shows the Tokens carried.
 - **Wood** (`Content/Items/Wood`, `MaterialDefinition`, category `Material`, 2026-11-28): a log, 1 kg, stacks to 20, never held (it goes to the backpack, not the quick slots); `FuelHours` 2 is what it gives a campfire. It comes from the yard's wood pile and goes on the fire from the inventory (E at the pit) or thrown into it ([CAMPFIRE.md](CAMPFIRE.md)).
 - **Starting items**: `EquipmentConfig` slot / gear `StartingItem`s and its starting items, plus `AmmoConfig`'s starting rounds (put in the backpack). Death keeps the inventory for now.
+
+## Armour
+
+Armour pieces (`ArmourDefinition`, `Content/Items/Armour/`, built by `AgentScripts/Inventory/ArmourSetup.cs`) are worn in the Head, Body or Face gear slot. Each takes its `Reduction` share off every hit the player takes; worn shares add up and damage taken never drops below ×0.4; falls aren't reduced (`ArmourRule`, read by `PlayerLife` at each hit). Proposal of 2026-12-07, numbers on the assets: Padded Vest −20% (3 kg), Plate Vest −35% (6 kg), Helmet −10% (1.2 kg). No world model, icon or durability yet: for now the Creature Lab's `lab.kit` hands them out.
 
 ## Using consumables
 

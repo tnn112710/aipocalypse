@@ -185,6 +185,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (Stats != null && _orders.Elite && !IsElite && _definition.Elite != null)
                 MakeElite(_definition.Elite);
             Appear();
+            if (_orders.Alerted)
+                Notice(false);
         }
 
         void ISpawnable.OnDespawned() { }
@@ -200,8 +202,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public bool Appearing => _appearEnd > 0f;
         public bool Staggered => _staggerEnd > 0f;
-        // Counts staggers: a task that walks or swings compares it with the count it started with and starts over when it
-        // changed (the stagger halted the walk; a swing in progress must not land).
+        // Counts staggers and freezes: a task that walks or swings compares it with the count it started with and starts over
+        // when it changed (the walk was halted; a swing in progress must not land).
         public int Interruptions { get; private set; }
 
         // A flinching hit (EnemyBody, StaggerProfile): MoveSpeed × `slow` for `seconds`, restarted by each such hit.
@@ -216,6 +218,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public void Stagger(float seconds)
         {
             _staggerEnd = Mathf.Max(Time.time + seconds, 0.0001f);
+            Interruptions++;
+            Mover.Halt();
+            if (Animation != null)
+                Animation.CancelAttack();
+        }
+
+        // Frozen for testing (EnemyManager.Frozen): stops walking and drops its swing, like a stagger without an end; the
+        // manager keeps it from thinking until unfrozen, and its tasks start over (Interruptions).
+        public void Freeze()
+        {
             Interruptions++;
             Mover.Halt();
             if (Animation != null)
@@ -480,6 +492,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             // A fresh instance takes its orders before Start activates it (pooled ones get them after, in OnSpawned).
             if (_orders.Elite && !IsElite && _definition.Elite != null)
                 MakeElite(_definition.Elite);
+            if (_orders.Alerted)
+                _awareness.Notice(Time.time);
             Stats.Changed += ApplyStat;
             Mover.Initialize(_navigation, _definition, Stats);
             if (Body != null)

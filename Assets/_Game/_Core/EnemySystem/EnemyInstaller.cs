@@ -30,7 +30,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             builder.Register<TargetRegistry>(Lifetime.Singleton);
             builder.Register<TargetSelector>(Lifetime.Singleton);
             builder.Register<AttackSlots>(Lifetime.Singleton);
-            builder.RegisterEntryPoint<EnemyManager>();
+            builder.RegisterEntryPoint<EnemyManager>().AsSelf();
             builder.RegisterEntryPoint<EnemyAnimationManager>();
             builder.RegisterEntryPoint<EnemyBodyManager>().AsSelf();
             builder.RegisterEntryPoint<EnemySoundManager>();

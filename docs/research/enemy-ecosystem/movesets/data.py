@@ -1,0 +1,193 @@
+# Mushroom Forest creatures: behaviour, moveset and attack pattern per creature (proposal, 2026-12-07).
+# Numbers are first guesses for the test scene. Player health 100; pistol 25, AK 20, shotgun 96 point blank, axe 35.
+
+INTRO = ("Eight creatures from your Mushroom Forest roster, each designed to be built and tested on its own first. "
+         "Each one asks the player one question and gives a fair way to answer it. Clip names are the installed ones; "
+         "hit timings get measured on the real clips in the test scene.")
+
+RULES = [
+    ("Every attack has a tell", "At least 0.5 s of wind-up you can see or hear. Bigger hits have longer tells."),
+    ("One job each", "Each creature asks one question (sneak, sidestep, read the wind-up, kill the leader, look up)."),
+    ("A way out", "Most of them give up: they go back to grazing or digging in when you leave their space."),
+    ("Harmless first", "By day, only the Toadstool and the Mushroom guard a spot. Nothing hunts you before dark."),
+    ("Weak points you can see", "A glow, an open belly, a stalk on the back. Shooting it is worth double."),
+    ("Variants change the answer", "A colour or size changes what you do, not only how long it takes."),
+]
+
+PLAN = [
+    ("0", "Test scene", "Proto_Enemies: flat ground, a few trees, rocks and a wall, the Navigation prefab, the real player. "
+     "A console command spawns any creature, skin and size. The Lil_Pupinduy models are put on our animator setup first.", ""),
+    ("1", "Boar", "Temper (calm, warns, fights, flees, gives up). The charge that overshoots. Slow turning.", "mf_boar"),
+    ("2", "Deer", "Hearing gunshots. Herd that flees together. Sight that crouching beats.", "mf_deer"),
+    ("3", "Toadstool", "Two-blow combo, a hop that closes the gap, a hard cap (hit zones).", "mf_toad"),
+    ("4", "Mushroom", "Buried ambush and the walk home. Spore clouds and poison. A thrown spore bomb.", "mf_mush"),
+    ("5", "Cordyceps Ants", "Dormant group that wakes in a ripple. Surround with two biting at once. The carrier that turns workers.", "mf_ant"),
+    ("6", "Spider minion", "Drop from above, bite and back off, effects on death, egg sacs.", "mf_minion"),
+    ("7", "Giant Mushroom", "The boss kit: phases, a health bar, skin swaps, summons, breakable parts, big-body pathfinding.", "mf_boss"),
+    ("8", "Brood Mother", "Leap, circling and dodging, eggs. Reuses the boss kit.", "mf_queen"),
+]
+PLAN_NOTE = ("Each step: you OK the sheet below, I build it, we test it against the tells and the numbers, then the next one. "
+             "Region placement, day and night spawning, nests, altars and the food chain come later.")
+
+CHECKS = [
+    "Big bodies: the navigation mesh is baked for a body 0.5 m wide and 2 m tall. Both bosses (and any 1.4× variant) need a second graph or a closed arena. Tested on the big boar first.",
+    "Recolours: whether the Lil_Pupinduy shaders allow a colour shift. Until then, only the skins that ship.",
+    "Desk Dragons clips Attract and Repel: what they look like decides the Brood Mother's pull and shove.",
+    "The Mushroom has no dig-in clip: its pop-out played backwards, or it sinks with an effect.",
+    "Style: the Desk Dragons spider (teal or green glow) next to the Lil_Pupinduy minions (red glow). I'll put them side by side and pick the closest skin.",
+]
+
+# moves: (move, clip, tell, reach, hurts, answer)
+CREATURES = [
+dict(id="mf_deer", name="Deer", slot="Prey", temper="Shy", pic="s_231720", hp=40,
+     job="Food that runs. Teaches sneaking and making the first shot count.",
+     pattern=["Grazes in threes, one always looking up", "Ears up: a 0.5 s freeze", "All bolt the same way, zig-zagging", "Regroup 80 m away, back in 2 minutes"],
+     senses="Sees you at 20 m standing, 8 m crouched. Hears a shot from 60 m, a sprint from 15 m.",
+     moves=[
+        ("Freeze", "DIdle Look", "ears up", "-", "-", "Your shot window."),
+        ("Bolt", "DRun, DRunL / DRunR, DJump Run", "white tail", "-", "-", "Lead your shot; it changes side every 1–2 s."),
+        ("Horn thrust (stag only)", "DAttack Horns 1", "head down 0.8 s", "2.5 m", "15, knockback", "Only when hit within 5 m or cornered. Then it runs."),
+        ("Back kick (doe, cornered)", "DAttack Back Legs", "glance back 0.4 s", "1.5 m behind", "10", "Don't walk up behind a deer."),
+     ],
+     weak="Soft. The head takes double.", kill="Pistol 2 (head 1), shotgun 1, axe 2.",
+     variants=[("Fawn, 0.6×", "Follows the doe, never alone. Shooting it sends the doe into a kick-and-run."),
+               ("Stag, 1.15×", "Walks at the back of the group; the only one that turns on you."),
+               ("White stag, rare", "Runs from 40 m. Getting close takes crouching all the way. A rare hide.")],
+     model="Blink Stylized Deer ($15, 36 clips). Stand-in until it's bought: the installed Malbers deer (72 clips, same moves).",
+     needs=["Temper", "Hearing", "Herd", "Flee"]),
+
+dict(id="mf_boar", name="Boar", slot="Prey that fights back", temper="Calm", pic="s_401012", sheet="sheet_lil_boar", hp=120,
+     job="Big prey that fights back. Teaches giving room, and the sidestep.",
+     pattern=["Eats, ignores you", "You come within 8 m: turns, stamps (2 s)", "Still close or hurt: charges twice", "You're 15 m away: back to eating", "Below a third of its health: flees squealing"],
+     senses="Doesn't care what it sees until 8 m. A shot within 30 m makes it look up and warn.",
+     moves=[
+        ("Warning stamp", "Idle_To _Battle, Battle_Idle", "stamp and snort", "8 m", "-", "Back off: it calms in 3 s."),
+        ("Charge", "Run into Headbutt_RootMotion", "head down 1.0 s", "12 m line", "20, knockback", "Sidestep late. It overshoots 4 m and stands winded for 1.5 s: hit the flank."),
+        ("Tusk swipe", "Tusk_Strike", "head tilt 0.4 s", "2 m, your side", "14", "Don't hug its side."),
+        ("Slow turn", "Turn_L, Turn_R", "-", "-", "-", "It turns at 90° a second in a fight: circle it."),
+        ("Squeal", "Hit + sound", "-", "30 m", "-", "Other boars within 30 m start warning."),
+     ],
+     weak="The skull takes half from the front; flank and rear take full, ×1.5 while it's winded.", kill="Pistol 5 (flank 4), shotgun 2, axe 4.",
+     variants=[("Piglet, 0.5×", "Never attacks. Squeals and runs; the squeal makes the sow charge without warning. Leave the piglets alone and there is no fight."),
+               ("Big boar, 1.4×", "180 health, charges three times, never flees, swipes to both sides."),
+               ("Second skin", "The pack's second skin as the night boar: skips the warning stage.")],
+     model="Lil_Pupinduy Wild Boar, installed: 19 clips, 2 skins, four detail levels (18.6k triangles up close).",
+     needs=["Temper", "Charge", "Hearing", "Give up"]),
+
+dict(id="mf_toad", name="Toadstool", slot="Day", temper="Territorial", pic="s_344970", hp=90,
+     job="Slow heavy hitter with a hard cap. Teaches reading the wind-up and hitting the open side.",
+     pattern=["Stands like an old stump among the caps", "You come within 6 m: fists up", "Walks at you, throws left then right", "Stands 1.2 s after the combo", "You back off past 5 m: hop slam", "20 m from its spot: walks home"],
+     senses="Sight only, 6 m. Doesn't react to shots: it's a mushroom.",
+     moves=[
+        ("Hammer left / right", "Attack_L, Attack_R (2 s each)", "fist raised 0.8 s", "2.2 m arc", "18 each", "Step back out of the first; it always throws the second."),
+        ("Recovery", "Battle_Idle", "-", "-", "-", "1.2 s after the combo: free hits on the stem."),
+        ("Hop slam", "Jump_In, Jump_Out", "crouch 0.4 s", "5 m forward, 2 m ring", "15", "Sidestep; it stands 1 s after landing."),
+     ],
+     weak="The cap takes half from the front and above. The stem (body and legs) takes full; hits from behind ×1.5.", kill="Pistol 4 on the stem (8 on the cap), shotgun 1–2, axe 3.",
+     variants=[("Three skins = cap hardness", "Soft cap: no armour. Middle: half. Hard cap: the pistol does nothing to it, go for the legs or round the back."),
+               ("Small, 0.6×", "Groups of three that hop, 30 health, one blow each. Fast, fragile.")],
+     model="Lil_Pupinduy Toadstool, installed: 13 clips, 3 skins, four detail levels (8.6k triangles).",
+     needs=["Temper", "Combo", "Hop", "Hit zones", "Give up"]),
+
+dict(id="mf_mush", name="Mushroom", slot="Day", temper="Territorial", pic="r_lil_mushroom", sheet="sheet_lil_mushroom", hp=50,
+     job="The surprise and the spores. Teaches looking before you reach, and poison.",
+     pattern=["Buried, looks like a normal cap", "You stand within 3 m for 2 s, or pick near it: it shakes 0.8 s", "Pops out beside or behind you", "Two swipes, hops back", "Spore puff or a thrown spore bomb", "15 m from home: walks back and digs in"],
+     senses="Feels footsteps within 3 m. A shot within 10 m wakes it.",
+     moves=[
+        ("Pop out", "Enter_1, Enter_2 (1 s)", "shakes and squeaks 0.8 s", "beside or behind you", "6 if under you", "Step away when a cap shakes."),
+        ("Swipe left / right", "Attack_L, Attack_R", "arm back 0.6 s", "1.5 m", "8 each", "Back-pedal and shoot."),
+        ("Spore puff", "Attack_Spore", "cap swells 1 s", "2.5 m cloud for 4 s", "poison 2/s for 5 s", "A hit during the swell cancels it."),
+        ("Spore bomb", "Attack_Spore + the pack's Spore", "cap swells 1 s", "thrown 8 m, bursts after 2 s into a 3 m cloud", "poison", "Move away, or shoot the bomb to burst it early."),
+        ("Hop back", "Jump_In, Jump_Out", "-", "3 m", "-", "It keeps out of reach after swiping."),
+        ("Dig in", "Enter played backwards (to check)", "-", "-", "-", "Left alone 30 s at home, it heals."),
+     ],
+     weak="Soft. The face under the cap takes double.", kill="Pistol 2, shotgun 1, axe 2.",
+     variants=[("Spore thrower skin", "Keeps 6–8 m away and throws bombs."),
+               ("Ambusher skin", "Pops up behind you, swipes, sinks, and pops up again within 6 m."),
+               ("Rare skin", "Does both. Drops a rarer mushroom."),
+               ("Small, 0.7×", "Rings of three around a good patch.")],
+     model="Lil_Pupinduy Mushroom, installed: 16 clips, 3 skins, plus the Spore bomb (Idle, Exploade).",
+     needs=["Ambush", "Hazard clouds", "Poison", "Thrown bomb", "Give up"]),
+
+dict(id="mf_ant", name="Cordyceps Ants", slot="Day group", temper="Calm", pic="r_lil_antcordy", hp=30,
+     job="The group fight. Teaches crowd control and killing the carrier first.",
+     pattern=["Plain workers walk in lines; infected ants stand frozen, stalks up", "A shot within 25 m, or you within 5 m: one wakes (2.4 s)", "It wakes the next every 0.3 s: a ripple through the group", "Two bite, the rest circle and dart in when one dies", "The carrier hangs back and turns nearby workers", "Carrier dead: no more join; workers run"],
+     senses="Frozen ones feel you at 5 m. Awake ones see 15 m. Hear shots 25 m.",
+     moves=[
+        ("Wake ripple", "Woke_up (2.4 s)", "twitching", "10 m chain", "-", "The wake-up is free shots. Or walk round them at 6 m."),
+        ("Bite", "Attack (1.67 s)", "head rears 0.5 s", "1.2 m", "6", "Only two bite at once; keep moving so the circle can't close."),
+        ("Dart in", "Run", "-", "-", "-", "When one dies, a waiting one takes its place."),
+        ("Turn a worker (carrier)", "Battle_Idle + spore puff", "stalk puffs 1 s", "a plain ant within 8 m, 3 s", "a new infected ant", "Kill the carrier first; its stalk is a different colour."),
+        ("Death puff", "Death + effect", "-", "1.5 m for 2 s", "poison 2/s", "Don't axe them in a clump."),
+     ],
+     weak="The mushroom stalk on its back takes double; shooting it off kills the ant.", kill="Pistol 2 (stalk 1), shotgun clears 2–3, axe 1.",
+     variants=[("Plain ant", "A worker. Shy: flees, never bites. The carrier's fuel."),
+               ("Infected skins", "Six skins: most are fighters, one stalk colour is the carrier."),
+               ("Soldier, 1.4×", "80 health, bite 12, armoured head; the stalk is still its weak point.")],
+     model="Lil_Pupinduy Cordyceps Ant, installed: plain ant (12 clips) and 6 infected skins (11 clips, incl. Woke_up), 17–20k triangles with four detail levels.",
+     needs=["Group wake", "Surround", "Carrier", "Death effects"]),
+
+dict(id="mf_minion", name="Spider minion", slot="Night", temper="Hunter", pic="s_213450", pic2="r_lil_spiderminion", hp=35,
+     job="Fast night hunter in small packs. Teaches timing hit-and-run, and that where it dies matters.",
+     pattern=["Asleep under branches and big caps", "You pass under: hiss, then it drops", "Rushes, bites, jumps back 3 m", "Circles, bites again", "Egg sacs open when you come within 6 m"],
+     senses="Feels you pass under it. Awake: sees 15 m in the dark, hears shots 30 m.",
+     moves=[
+        ("Drop", "SleepingToFall, Fall, Landing", "hiss and a shadow 0.5 s", "from above", "8 if it lands on you", "Look up; step aside on the hiss."),
+        ("Bite", "Attack (0.67 s)", "lunge 0.5 s", "1.3 m", "8", "Back-pedal and shoot; it's quick but fragile."),
+        ("Back off", "Walk", "-", "3 m", "-", "It doesn't dodge while backing off: shoot then."),
+        ("Hatch", "Egg_Open, then Uprise", "egg pulses 1 s", "eggs within 6 m", "a new minion", "Shoot the eggs first: one pistol round."),
+        ("Death", "Explosion - Death", "body swells 1 s", "by skin", "by skin", "Kill it at range, or step back."),
+     ],
+     weak="The glowing egg-body takes double.", kill="Pistol 2, shotgun 1, axe 1.",
+     variants=[("Burster skin", "Explodes on death: 2.5 m, 15."),
+               ("Webber skin", "Leaves a web puddle: half speed for 3 s."),
+               ("Brood skin", "Two hatchlings (0.5×, 10 health) crawl out."),
+               ("Hatchling, 0.5×", "From eggs and brood minions. One bite, one shot.")],
+     model="Lil_Pupinduy Spider minion and Spider Egg, installed: 12 clips (sleep, drop, landing, uprise, explode), 3 skins each.",
+     needs=["Drop from above", "Hit and run", "Death effects", "Eggs", "Night only (later)"]),
+
+dict(id="mf_boss", name="Giant Mushroom", slot="Day boss", temper="Territorial", pic="r_lil_giantmush", sheet="sheet_lil_giantmush", hp=900, boss=True,
+     job="Slow, enormous, heavy. Tests reading big wind-ups, and choosing between the boss and its seeds.",
+     pattern=["Phase 1: walks at you, swings and slams", "Phase 2 (60%): new skin, seeds and jumps", "Phase 3 (30%): last skin, it runs and charges"],
+     phases=[("1. Waking, to 60%", "Walks at you. Swings left and right up close. The two-handed slam sends a spore wave along the ground; jump it or take the poison. Its gills open after every slam."),
+             ("2. Seeding, to 30%", "Second skin, with a burst of spores. Every slam throws three seeds that grow into Mushrooms in 5 s unless shot. It starts to jump at you, with a shadow 1.5 s ahead. Two growths on its back can be shot off: each stops one seed per slam and staggers it (2.3 s)."),
+             ("3. Rampage", "Third skin. It runs. Charges 20 m in a line; if it hits a wall or a big rock it stands stunned 3 s with its gills open. Swings come faster.")],
+     senses="-",
+     moves=[
+        ("Swing left / right", "Attack_L, Attack_R", "creak and arm back 0.8 s", "4 m arc", "25", "Back off past 4 m."),
+        ("Two-handed slam", "Two-handed attack", "rears up 1.2 s", "5 m ring, wave to 12 m", "35 + poison", "Get out of the ring; jump the wave. Gills open 1.5 s after."),
+        ("Jump (from phase 2)", "Jump_In, Jump_Out", "shadow 1.5 s", "onto you, 6 m ring", "40", "Run out of the shadow."),
+        ("Seeds (from phase 2)", "with the slam", "3 seeds land", "around it", "a Mushroom each in 5 s", "One round pops a seed."),
+        ("Charge (phase 3)", "Run", "head down 1.0 s", "20 m line", "30", "Sidestep with a rock behind you: it stuns itself."),
+        ("Stagger", "Hit (2.3 s)", "-", "-", "-", "When a growth breaks: free damage."),
+     ],
+     weak="The cap takes half from the front and above. The gills take double when they show (after a slam, when stunned). The two growths on its back break.", kill="About 36 pistol rounds, or 10 shotgun shells up close.",
+     variants=[("Three skins", "One per phase: the overgrowth grows."),
+               ("Later", "A fourth, pale version for a harder repeat fight, if you want repeat boss kills.")],
+     model="Lil_Pupinduy Giant Mushroom, installed: 14 clips, 3 skins (11k, 16k, 22k triangles). Shown at 1.5× (about 5 m). No roar clip: phase changes use Hit and a spore burst.",
+     needs=["Boss kit", "Phases and skins", "Summons", "Breakable parts", "Ground wave", "Big-body pathfinding"]),
+
+dict(id="mf_queen", name="Brood Mother", slot="Night boss", temper="Hunter", pic="r_dd_spider1", sheet="sheet_dd_spider1", hp=800, boss=True,
+     job="Fast and mobile: the opposite of the Giant Mushroom. Tests aim, movement, and the egg priority.",
+     pattern=["Phase 1: circles at 8–12 m, leaps in, swipes", "Phase 2 (60%): lays egg sacs, pulls you in", "Phase 3 (30%): frenzy, double leaps, calls minions from above"],
+     phases=[("1. Hunt, to 60%", "Circles you at 8–12 m, strafing. Sidesteps when you fire on a steady rhythm (at most once every 4 s). Leaps from 10 m; after landing its glowing belly is open for 1.5 s. Up close: a swipe, the three-blow combo, and a shove if you get under it."),
+             ("2. Brood, to 30%", "Curls up and lays three egg sacs (its belly glows, open for 3 s); they hatch minions in 6 s unless shot. Pulls you 4 m toward it with a web line, then throws the combo."),
+             ("3. Frenzy", "Runs faster and leaps twice in a row. Every 30 s it screeches and two minions drop from above.")],
+     senses="-",
+     moves=[
+        ("Circle", "Run_Left, Run_Right, Run_Back", "-", "8–12 m", "-", "Lead your shots."),
+        ("Dodge", "Dodge", "-", "-", "-", "Vary your timing."),
+        ("Leap", "SpecialAttack_Start, then End", "rears up 0.8 s", "from 10 m, 4 m ring", "25", "Sidestep, then shoot the open belly (1.5 s)."),
+        ("Swipe", "Attack_01", "leg raised 0.5 s", "2.5 m", "15", "Stay out of 2.5 m."),
+        ("Combo", "Attack_02 (3.75 s)", "both legs up 0.6 s", "2.5 m, three blows", "12 each", "Back off after the first blow."),
+        ("Shove", "Repel (to check)", "crouch 0.4 s", "under it", "10, knocked 6 m", "Don't stand under it."),
+        ("Web pull (phase 2)", "Attract (to check)", "spinnerets glow 0.8 s", "a line to you, 15 m", "pulls you 4 m", "Sidestep the line."),
+        ("Lay eggs (phase 2)", "Spawn_01, Spawn_02", "curls, belly glows", "three sacs around it", "a minion each in 6 s", "Belly or eggs: your call."),
+        ("Screech (phase 3)", "Alert", "2.3 s", "-", "two minions drop", "Free hits while it screeches."),
+     ],
+     weak="The glowing belly takes double: from the side, from behind, after a leap and while laying eggs. Legs and head take half from the front.", kill="About 32 pistol rounds on the body, 16 on the belly.",
+     variants=[("Three colours", "Teal, green-orange and a third. Pick the one that sits best next to the red minions; the other two become the Dark Forest's Web Stalkers (leaper, web-shooter, egg guard)."),
+               ("Size", "2.5× the Desk Dragons spider (about 2.3 m tall, 4 m long).")],
+     model="Desk Dragons Spider 1–3, installed: 19 clips (leap start and end, dodge, two attacks, attract, repel, spawn, alert, 4-way run), 3 colours. Replaces the Lil_Pupinduy Spider Queen (woman's upper body).",
+     needs=["Boss kit", "Leap", "Circle and dodge", "Eggs", "Pull", "Big-body pathfinding"]),
+]

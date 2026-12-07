@@ -109,6 +109,12 @@ Time and the look are first-party (`WorldClock`, `EnvironmentDirector`, [DAYNIGH
 | --- | --- | --- | --- | --- |
 | Advanced FPS Counter (CodeStage) | 1.5.7 | `Assets/Plugins/CodeStage` | Maybe | FPS overlay. Debug overlay only (editor and dev builds), driven by the dev console (`FpsCounterCommands`): off whenever a scene loads, `afps.show` / `afps.hide`; its own hotkey (default `` ` ``, the console's key) is cleared and it draws at sort order 999, under the console. Release builds don't gate it yet: WorldMap's root `Advanced FPS Counter` would still show there (~0.2 ms main thread and ~0.1 KB GC per frame in the editor, 2026-10-25). `MB13.Aipocalypse.Core` references `CodeStage.AFPSCounter.Runtime`. |
 
+## Gameplay templates
+
+| Template | Version | Location | Tag | Notes |
+| --- | --- | --- | --- | --- |
+| Sunfish Creations Arcade Fishing System | — | `Assets/_StoreAssets/Templates/Sunfish Creations` | Could | A complete fishing loop (cast, bobber, bite, reeling mini-game, catch presentation, tutorial), URP only, Input System, Cinemachine 3, uGUI; 182 scripts in 16 asmdefs. Could (user, 2026-12-07): a starting point for the planned fishing feature. It reaches the character only through `FishingCharacterBridge`, so any use goes through a first-party bridge that fits `InputService` and VContainer; its own third-person controller (`Scripts/Sunfish Controller`), input actions asset, mobile controls, demo scenes and water shader stay out of `_Game`. Overlaps only the fish models (polyperfect freshwater fish, ASSETS.md Should). Not used. |
+
 ## Editor tools
 
 ### Terrain and map authoring

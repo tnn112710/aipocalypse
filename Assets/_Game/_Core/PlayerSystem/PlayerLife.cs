@@ -1,5 +1,6 @@
 using System;
 using MB13.Aipocalypse.Core.Combat;
+using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.Events;
 using MessagePipe;
 using UnityEngine;
@@ -41,6 +42,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
 
         public Health Health { get; }
         public bool Invulnerable { get; set; }
+        // The worn armour's total reduction (ArmourRule), read at each hit; none = no armour.
+        public Func<float> ArmourReduction { get; set; }
         public bool IsDead => Health.IsDead;
         // Where the player entered the scene; respawns go back there.
         public Vector3 SpawnPosition { get; }
@@ -50,7 +53,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         {
             if (Invulnerable)
                 return default;
-            float applied = Health.Damage(info.Amount);
+            float amount = ArmourReduction != null ? ArmourRule.Apply(info.Amount, info.Type, ArmourReduction()) : info.Amount;
+            float applied = Health.Damage(amount);
             bool killed = applied > 0f && Health.IsDead;
             if (killed)
             {

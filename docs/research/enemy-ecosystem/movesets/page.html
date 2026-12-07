@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mushroom Forest Movesets</title>
+<style>
+/* Same field-guide look as the World Bestiary: one sticky bar, a plan, then one sheet per creature. */
+:root {
+  --bg: #f2f4ee; --surface: #ffffff; --sunk: #e8ece3; --ink: #1a231c; --muted: #58675b; --line: #d3dacc;
+  --moss: #2c6a43; --cap: #b53d2c; --night: #26607c; --amber: #96600a; --on-accent: #ffffff;
+  --shy: #7d8a80; --calm: #2c6a43; --terr: #b07a12; --hunt: #b53d2c;
+  --display: "Saira Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0f1511; --surface: #17201a; --sunk: #1e2a22; --ink: #e4eae2; --muted: #9baba0; --line: #2a372e;
+  --moss: #74c690; --cap: #e7755f; --night: #79bfdd; --amber: #e0a94a; --on-accent: #0f1511;
+  --shy: #8f9c92; --calm: #74c690; --terr: #e0a94a; --hunt: #e7755f; color-scheme: dark } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body) }
+img { max-width: 100%; display: block }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)) }
+h1, h2, h3, h4 { font-family: var(--display); text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.1rem, 5vw, 3.2rem) }
+h2 { font-size: 1.8rem; padding-top: 2.4rem; margin-bottom: .6rem }
+h3 { font-size: 1.7rem; margin: .35rem 0 .2rem }
+h4 { font-size: 1.02rem; color: var(--muted); margin-bottom: .4rem }
+p { margin: 0 0 .5rem; max-width: 74ch }
+a { color: var(--night) }
+button { font: inherit; color: inherit; cursor: pointer }
+:focus-visible { outline: 2px solid var(--night); outline-offset: 2px }
+.sub { color: var(--muted) }
+.bar { position: sticky; top: 0; z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line) }
+.bar .wrap { display: flex; gap: .4rem 1rem; align-items: center; flex-wrap: wrap; padding-block: .5rem }
+.bar nav { display: flex; gap: .2rem .9rem; flex-wrap: wrap; flex: 1; min-width: 0 }
+.bar nav a { font: 600 1rem var(--display); text-transform: uppercase; color: var(--ink); text-decoration: none; letter-spacing: .03em }
+.bar nav a:hover { color: var(--cap) }
+.btn { border: 1px solid var(--moss); background: var(--moss); color: var(--on-accent); border-radius: 6px; padding: .3rem .8rem; font-size: .85rem; font-weight: 600 }
+.count { font: 600 .78rem var(--mono); color: var(--muted) }
+header.top { padding-block: 2rem .6rem }
+.strip { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem }
+.mini { width: 118px; text-decoration: none; color: var(--ink); font: 600 .8rem/1.2 var(--body) }
+.mini img { width: 118px; height: 96px; object-fit: cover; background: var(--sunk); margin-bottom: .25rem }
+ol.plan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .6rem }
+ol.plan li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; background: var(--surface); border: 1px solid var(--line); padding: .7rem }
+ol.plan .n { font: 700 1.5rem/1 var(--display); color: var(--cap) }
+ol.plan b { display: block; font-size: .95rem } ol.plan span { display: block; color: var(--muted); font-size: .86rem }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .6rem }
+.card { background: var(--surface); border: 1px solid var(--line); padding: .7rem .8rem }
+.card h4 { color: var(--ink) } .card p { font-size: .88rem; color: var(--muted); margin: 0 }
+.cr { background: var(--surface); border: 1px solid var(--line); margin-top: 1rem }
+.crhead { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.2rem; padding: 1rem }
+.crpic { display: grid; gap: .4rem; align-content: start }
+.crpic img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--sunk) }
+.chips { display: flex; flex-wrap: wrap; gap: .25rem }
+.chip { font: 600 .68rem var(--mono); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--line); padding: .1rem .35rem; color: var(--muted); border-radius: 3px }
+.chip.day { color: var(--moss); border-color: var(--moss) } .chip.night { color: var(--night); border-color: var(--night) }
+.chip.boss { color: var(--on-accent); background: var(--cap); border-color: var(--cap) }
+.c-shy { color: var(--on-accent) !important; background: var(--shy); border-color: var(--shy) !important } .c-calm { color: var(--on-accent) !important; background: var(--calm); border-color: var(--calm) !important }
+.c-terr { color: var(--on-accent) !important; background: var(--terr); border-color: var(--terr) !important } .c-hunt { color: var(--on-accent) !important; background: var(--hunt); border-color: var(--hunt) !important }
+.job { font-size: 1.02rem; font-weight: 600; color: var(--cap) }
+ol.flow { list-style: none; margin: .5rem 0 .6rem; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem }
+ol.flow li { background: var(--sunk); border-radius: 4px; padding: .25rem .55rem; font-size: .86rem; position: relative }
+ol.flow li + li::before { content: "→"; color: var(--muted); margin-right: .35rem }
+.sense { font-size: .88rem; color: var(--muted) } .sense b { font: 600 .7rem var(--mono); text-transform: uppercase; margin-right: .4rem; color: var(--ink) }
+.phases { display: grid; gap: .35rem; margin: .4rem 0 .6rem } .phase { font-size: .9rem; border-left: 3px solid var(--cap); padding-left: .6rem } .phase b { display: block; font: 600 .74rem var(--mono); text-transform: uppercase; color: var(--cap) }
+.verdict { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; align-items: center }
+.verdict button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .3rem .7rem; font-size: .82rem; font-weight: 600 }
+.verdict button[aria-pressed="true"][data-v="ok"] { background: var(--moss); border-color: var(--moss); color: var(--on-accent) }
+.verdict button[aria-pressed="true"][data-v="change"] { background: var(--amber); border-color: var(--amber); color: var(--on-accent) }
+.verdict button[aria-pressed="true"][data-v="cut"] { background: var(--cap); border-color: var(--cap); color: var(--on-accent) }
+.verdict input { flex: 1; min-width: 180px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: .3rem .5rem; font: inherit; font-size: .85rem }
+details { border-top: 1px solid var(--line); background: var(--sunk) }
+summary { cursor: pointer; padding: .6rem 1rem; font: 600 .95rem var(--display); text-transform: uppercase; letter-spacing: .04em }
+details > *:not(summary) { margin: 0 1rem 1rem }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line) }
+table { border-collapse: collapse; width: 100%; font-size: .86rem }
+th, td { text-align: left; padding: .35rem .55rem; border-bottom: 1px solid var(--line); vertical-align: top }
+thead th { font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted) }
+.atk td:first-child { font-weight: 600 } .atk td:nth-child(2) { font: .8rem var(--mono); color: var(--muted) } .atk td:nth-child(3), .atk td:nth-child(5) { white-space: nowrap }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem }
+dl { margin: 0; display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .45rem .8rem; font-size: .9rem; align-content: start }
+dt { font: 600 .72rem var(--mono); text-transform: uppercase; color: var(--muted); padding-top: .15rem } dd { margin: 0; min-width: 0 }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem }
+ul.plain li { border-left: 3px solid var(--line); padding-left: .6rem; font-size: .9rem } ul.plain b { display: block } ul.plain span { color: var(--muted) }
+ul.checks { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; max-width: 90ch }
+figure.sheet { margin-top: 0 } figure.sheet img { width: 100%; border: 1px solid var(--line) } figcaption { font-size: .8rem; color: var(--muted); padding-top: .3rem }
+footer { color: var(--muted); font-size: .85rem; padding: 2.5rem 0 3rem }
+@media (max-width: 760px) { .crhead { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <nav><a href="#plan">Plan</a><a href="#rules">Rules</a><a href="#creatures">Creatures</a><a href="#checks">To check</a></nav>
+  <span class="count" id="count"></span>
+  <button class="btn" id="copy">Copy my answers</button>
+</div></div>
+<div class="wrap">
+<header class="top">
+  <h1>Mushroom Forest Movesets</h1>
+  <p class="sub">{{INTRO}}</p>
+  <div class="strip">{{STRIP}}</div>
+</header>
+
+<h2 id="plan">Plan</h2>
+<p class="sub">{{PLANNOTE}}</p>
+<ol class="plan">{{PLAN}}</ol>
+
+<h2 id="rules">Rules every creature follows</h2>
+<div class="cards">{{RULES}}</div>
+
+<h2 id="creatures">Creatures</h2>
+<p class="sub">Each card: the one-line job, the pattern in order, then the moves folded underneath. Mark each one; "Copy my answers" gives me the list.</p>
+{{CREATURES}}
+
+<h2 id="checks">To check in Unity before building</h2>
+<ul class="checks">{{CHECKS}}</ul>
+
+<footer>Proposal, 2026-12-07. Nothing here is built. Numbers are first guesses for the test scene: player health 100; pistol 25, AK 20, shotgun 96 up close, axe 35.</footer>
+</div>
+<script>
+const NAMES = {{NAMES}};
+const KEY = "mf-movesets-answers";
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} count(); };
+function count() { const n = Object.values(st).filter(x => x.v).length; document.getElementById("count").textContent = n + " of " + Object.keys(NAMES).length + " marked"; }
+document.querySelectorAll(".verdict").forEach(box => {
+  const id = box.dataset.id, s = st[id] || (st[id] = {});
+  const inp = box.querySelector("input");
+  inp.value = s.note || "";
+  const paint = () => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === s.v)));
+  paint();
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { s.v = s.v === b.dataset.v ? "" : b.dataset.v; paint(); save(); }));
+  inp.addEventListener("input", () => { s.note = inp.value; save(); });
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const label = { ok: "OK", change: "Change", cut: "Cut" };
+  const lines = Object.keys(NAMES).map(id => { const s = st[id] || {}; return "- " + NAMES[id] + ": " + (label[s.v] || "not marked") + (s.note ? " (" + s.note + ")" : ""); });
+  const text = "Mushroom Forest movesets\n" + lines.join("\n");
+  const b = document.getElementById("copy");
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+  catch (e) { prompt("Copy this:", text); }
+  setTimeout(() => b.textContent = "Copy my answers", 1500);
+});
+count();
+</script>
+</body>
+</html>

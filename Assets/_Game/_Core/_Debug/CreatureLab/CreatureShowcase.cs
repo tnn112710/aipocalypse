@@ -1,0 +1,96 @@
+using MB13.Aipocalypse.Core.EnemySystem;
+using MB13.Aipocalypse.Core.Interaction;
+using MB13.Aipocalypse.Core.LocalizationSystem;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Localization;
+using UnityEngine.Playables;
+
+namespace MB13.Aipocalypse.Core.Debugging
+{
+    // A Creature Lab pedestal (Proto_Enemies): plays its model's clips one after another through its own PlayableGraph (the
+    // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E spawns that creature at
+    // the arena gate. Advanced by ShowcaseTicker (no Update).
+    public sealed class CreatureShowcase : MonoBehaviour, IInteractable
+    {
+        static readonly LocalizedString FightVerb = Loc.Interaction("verb.fight");
+
+        [SerializeField] Animator _model;
+        [SerializeField] AnimationClip[] _clips = System.Array.Empty<AnimationClip>();
+        [SerializeField, Tooltip("Empty = display only (no prompt)")] EnemySpawnCard _card;
+        [SerializeField, Tooltip("Shown on the sign and in the prompt (dev label)")] string _label;
+        [SerializeField] TMP_Text _sign;
+        [SerializeField, Min(0f), Tooltip("Seconds each clip's last frame is held")] float _pause = 0.6f;
+        [SerializeField, Tooltip("Degrees a second the model turns")] float _turnSpeed = 6f;
+
+        PlayableGraph _graph;
+        AnimationPlayableOutput _output;
+        AnimationClipPlayable _playing;
+        ClipCycle _cycle;
+        CreatureLab _lab;
+        float _elapsed;
+        int _index = -1;
+
+        public void Bind(CreatureLab lab) => _lab = lab;
+
+        void OnEnable()
+        {
+            if (_model == null || _clips.Length == 0)
+                return;
+            var lengths = new float[_clips.Length];
+            for (int i = 0; i < _clips.Length; i++)
+                lengths[i] = _clips[i] != null ? _clips[i].length : 0f;
+            _cycle = new ClipCycle(lengths, _pause);
+            _graph = PlayableGraph.Create(name);
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            _output = AnimationPlayableOutput.Create(_graph, "Showcase", _model);
+            _index = -1;
+        }
+
+        void OnDisable()
+        {
+            if (_graph.IsValid())
+                _graph.Destroy();
+        }
+
+        public void Advance(float deltaTime)
+        {
+            if (!_graph.IsValid() || deltaTime <= 0f)
+                return;
+            _elapsed += deltaTime;
+            (int index, float time) = _cycle.At(_elapsed);
+            if (index != _index && _clips[index] != null)
+            {
+                if (_playing.IsValid())
+                    _playing.Destroy();
+                _playing = AnimationClipPlayable.Create(_graph, _clips[index]);
+                _playing.SetApplyFootIK(false);
+                _output.SetSourcePlayable(_playing);
+                _index = index;
+                if (_sign != null)
+                    _sign.text = $"{_label}\n<size=70%>{_clips[index].name}</size>";
+            }
+            if (_playing.IsValid())
+                _playing.SetTime(time);
+            _graph.Evaluate(0f);
+            _model.transform.Rotate(0f, _turnSpeed * deltaTime, 0f, Space.World);
+        }
+
+        public bool TryGetPrompt(GameObject actor, out InteractionPrompt prompt)
+        {
+            prompt = default;
+            if (_card == null || _lab == null)
+                return false;
+            prompt = new InteractionPrompt(FightVerb.Text(), _label);
+            return true;
+        }
+
+        public void Interact(GameObject actor)
+        {
+            if (_lab == null || _card == null)
+                return;
+            _lab.Spawn(_card);
+        }
+    }
+}
