@@ -35,6 +35,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             builder.RegisterEntryPoint<EnemyBodyManager>().AsSelf();
             builder.RegisterEntryPoint<EnemySoundManager>();
             builder.RegisterEntryPoint<ProjectileSystem>().AsSelf();
+            builder.RegisterEntryPoint<EnemyHearing>();
             // Editor and cheat builds only.
             if (Cheats.Enabled)
             {

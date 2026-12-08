@@ -42,10 +42,10 @@ Inject `SpawnService` (scene scope) into your service.
 Spawnable coin = _spawns.Spawn(coinCard, point, Quaternion.identity);
 
 // A group of 6 somewhere in a zone, out of the player's view, arriving over the next frames:
-SpawnHandle raiders = _spawns.Spawn(SpawnRequest.Group(goblinCard, frontZone, 6).WithRules(_raidRules));
+SpawnHandle raiders = _spawns.Spawn(SpawnRequest.Group(enemyCard, frontZone, 6).WithRules(_raidRules));
 
 // In a formation, round a point, facing the player:
-_spawns.Spawn(SpawnRequest.At(goblinCard, point, 7).With(wedge).Facing(player.position - point));
+_spawns.Spawn(SpawnRequest.At(enemyCard, point, 7).With(wedge).Facing(player.position - point));
 
 // A pick from a table by the clock:
 _spawns.Spawn(SpawnRequest.From(nightTable, SpawnConditions.Of(clock), new RingArea(camp, 20f, 60f)));
@@ -54,7 +54,7 @@ _spawns.Spawn(SpawnRequest.From(nightTable, SpawnConditions.Of(clock), new RingA
 int alive = raiders.Alive;            // in play + still to come
 raiders.Despawn(DespawnMode.WhenUnseen); // dawn: they leave once out of sight
 _spawns.Despawn(instance);            // one, now
-_spawns.Prewarm(goblinCard, 20, this); // before it's needed; kept pooled for `this` until Release
+_spawns.Prewarm(enemyCard, 20, this); // before it's needed; kept pooled for `this` until Release
 _spawns.Release(this);                // let them go: copies nobody else keeps are destroyed over the next frames
 ```
 
@@ -109,11 +109,7 @@ In the Scene view, an area always draws its wake and sleep rings and a label (wh
 - Killed ones stay gone until their delay ends, also across visits.
 - The respawn timers live in the director (seconds of scaled play time). A save system can store them later. Nothing persists across scene loads yet.
 
-**In WorldMap:** `Spawn Areas/Goblin Camp (Lake)` on the Great Lake's west shore (490, 480), 285 m from the base gate. That's far enough that it sleeps during raids.
-
-- **What lives there:** 4 goblins in a 15 m disc, back 3 min after a kill.
-- **Wake and sleep:** it wakes within 120 m and sleeps past 160 m.
-- **Setup script:** `AgentScripts/Spawning/WorldMapPopulation.cs` builds it and lists the rivers. Running it again updates the same objects.
+**In WorldMap:** no area since the enemy reset (2026-12-09). The goblin camp on the Great Lake's west shore (490, 480: 4 goblins in a 15 m disc, back 3 min after a kill, awake within 120 m, asleep past 160 m) went with the goblins; the empty `Spawn Areas` root stays. `AgentScripts/Spawning/WorldMapPopulation.cs` lists the rivers on the `SpawnInstaller`; running it again updates the same objects.
 
 ### Hand-placed spawn points
 
@@ -143,14 +139,14 @@ Birds and fish that only decorate are one `Spawnable` per flock (`Flock` + a `Fl
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `SpawnBudgetMs` | 2 | Milliseconds a frame spent waking queued members, at least one a frame. A pooled goblin wakes in about 1 ms (editor) |
+| `SpawnBudgetMs` | 2 | Milliseconds a frame spent waking queued members, at least one a frame. A pooled goblin woke in about 1 ms (editor, 2026-11-02) |
 | `PrewarmPerFrame` | 2 | Instances created and woken once per frame while prewarming |
 | `StagingPoint` | (0, −1000, 0) | Where prewarmed instances wake for a frame before they're parked |
 | `IdleTrimDelay` | 60 s | Seconds a prefab goes untaken before its free copies past every owner's reservation are destroyed; 0 = never (released ones still are) |
 | `TrimPerFrame` | 2 | Pooled copies destroyed per frame when trimming; 0 = never trim |
 | `GroupRadius`, `GroupSpacing` | 3–5 m, 1.2 m | The scatter used when a request names no formation |
 | `RetryInterval` | 0.25 s | Between two tries of a request still looking for its spot |
-| `Cards` | goblin, fish school, bird flock | Spawnable by name from the console |
+| `Cards` | the three Kobolds, fish school, bird flock | Spawnable by name from the console |
 | `DefaultRules` | | `SpawnRules` for requests without their own (console, `At`) |
 | `PopulationInterval`, `GlobalCap`, `CategoryCaps` | 0.5 s, 100, per category | The population director's pace and caps |
 
@@ -209,7 +205,7 @@ Raids keep theirs in `RaidSettings.Spawning`.
 - `SpawnCardTests`: every card's setup and its listing in `SpawnSystemSettings.Cards`.
 - `FormationTests`, `SpawnTableTests`, `SpawnPlacementTests` (air and water bands, water bodies, rings, river course, zone points), `PopulationTests` (rules, caps, flocks, far think rate), `SpawnPointScorerTests`, `EnemySpawningTests` (cards).
 - Edit mode runs no `OnDisable`, so returning to the pool is checked in play:
-  - `AgentScripts/Spawning/SpawnPlayCheck.cs`: `Raid`, `Console`, `Flocks`, `Camp` (the lake camp wakes, spawns out of view on the navmesh and leaves), `Rivers` (water placement and schools in a river reach), `Crowd`.
+  - `AgentScripts/Spawning/SpawnPlayCheck.cs`: `Raid`, `Console`, `Flocks`, `Camp` (the first `SpawnArea` wakes, spawns out of view on the navmesh and leaves; WorldMap has none now), `Rivers` (water placement and schools in a river reach), `Crowd`.
   - `AgentScripts/Raids/RaidSoak.cs`.
 
 ## Not built yet

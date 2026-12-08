@@ -243,7 +243,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float yaw = transform.eulerAngles.y;
             float turnRate = Mathf.DeltaAngle(_lastYaw, yaw) / deltaTime;
             _lastYaw = yaw;
-            _motion.Advance(deltaTime, _mover.OwnSpeed, turnRate);
+            // Speed in the model's own units: a scaled body (an elite) takes longer strides, so its clips play slower.
+            _motion.Advance(deltaTime, _mover.OwnSpeed / Mathf.Max(transform.lossyScale.y, 0.01f), turnRate);
 
             _animator.SetFloat(SpeedId, _motion.Speed, _settings.SpeedDampTime, deltaTime);
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);

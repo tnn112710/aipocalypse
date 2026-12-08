@@ -63,6 +63,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _resumeAt;
         bool _appearRequested;
         bool _engaged;
+        // Shot at, hit or heard a shot: hunts the player even outside its territory until it forgets them.
+        bool _provoked;
         readonly ActivationGate _gate = new();
 
         public EnemyDefinition Definition => _definition;
@@ -263,11 +265,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Hit by `source`: a hit from the player (or from nothing known) gives the player away and alarms its neighbours. A
         // dog's bite or a fence's thorns don't: the dog's bite makes it Retaliate instead.
-        public void NoticeHitFrom(GameObject source)
+        public void NoticeHitFrom(GameObject source) => Provoke(source);
+
+        // Hit, shot at or a gunshot heard (EnemyHearing) from `source`: like a hit, and it stays on the hunt even where its
+        // territory would let the player go (a lab fight area), until it loses track of them (LoseSightTime).
+        public void Provoke(GameObject source)
         {
             ITargetable player = _targetRegistry != null ? _targetRegistry.Player : null;
-            if (source == null || player == null || source == player.Transform.gameObject)
-                Notice(true);
+            if (source != null && player != null && source != player.Transform.gameObject)
+                return;
+            _provoked = true;
+            Notice(true);
         }
 
         // One think (EnemyManager): ends a flinch that ran out; nothing while appearing or staggered, else a look for the
@@ -409,8 +417,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 sees = _definition.SpotRange <= 0f || (FlatMath.SqrDistance(transform.position, point) <= range * range
                     && EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, player.Transform));
             }
-            // Outside its territory the player is out of its reach: never noticed there, dropped at once on leaving.
-            if (player != null && !_orders.InTerritory(player.Transform.position))
+            // Outside its territory the player is out of its reach: never noticed there, dropped at once on leaving. A provoked
+            // enemy (shot at, hit) follows them out.
+            if (player != null && !_provoked && !_orders.InTerritory(player.Transform.position))
             {
                 if (_awareness.Alerted)
                 {
@@ -445,6 +454,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Lost the player: drops them as a target and chooses again at once (its objective, or nothing).
         void Forgot()
         {
+            _provoked = false;
             _nextRetarget = 0f;
             if (_target != null && _target.Kind == TargetKind.Player)
                 Target = null;
@@ -526,6 +536,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _holdEnd = 0f;
             _staggerEnd = 0f;
             _awareness.Reset();
+            _provoked = false;
             _nextSense = Time.time + Random.value * SenseInterval;
             IsElite = false;
             transform.localScale = _restScale;

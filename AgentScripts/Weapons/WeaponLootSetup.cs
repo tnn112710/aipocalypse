@@ -6,20 +6,20 @@ using MB13.Aipocalypse.Core.WeaponSystem;
 using UnityEditor;
 using UnityEngine;
 
-// Where gun parts come from in play (user, 2026-11-14: goblins and crates): every part joins the goblins' loot table at a
+// Where gun parts come from in play (user, 2026-11-14: enemies and crates): every part joins the enemies' loot table at a
 // small weight by rarity, with the two new ammo types; a crate table (Data/Loot/CrateLoot.asset) rolls one part (or
 // nothing) on top of a crate's fixed contents, and the loot crate prefab uses it. Weights are first guesses.
-// InventorySetup.Loot rebuilds GoblinLoot from scratch: re-run this after it.
+// InventorySetup.Loot rebuilds EnemyLoot from scratch: re-run this after it.
 // Run: unity command script run --file AgentScripts/Weapons/WeaponLootSetup.cs --entry WeaponLootSetup.Apply
 public static class WeaponLootSetup
 {
-    const string GoblinLoot = "Assets/_Game/Data/Loot/GoblinLoot.asset";
+    const string EnemyLoot = "Assets/_Game/Data/Loot/EnemyLoot.asset";
     const string CrateLoot = "Assets/_Game/Data/Loot/CrateLoot.asset";
     const string CratePrefab = "Assets/_Game/Content/Props/LootCrate/LootCrate.prefab";
     const string Parts = "Assets/_Game/Content/Weapons/_Shared/Attachments";
     const string AmmoDir = "Assets/_Game/Content/Weapons/_Shared/Ammo/";
 
-    // A pick's weight per part rarity; goblin loot's other entries add up to 120 (30 of it nothing), so all parts
+    // A pick's weight per part rarity; enemy loot's other entries add up to 120 (30 of it nothing), so all parts
     // together are about 8 % of a pick.
     static float Weight(ItemRarity rarity) => rarity switch
     {
@@ -37,14 +37,14 @@ public static class WeaponLootSetup
         var heavy = AssetDatabase.LoadAssetAtPath<AmmoType>(AmmoDir + "HeavyAmmo.asset") ?? throw new Exception("run GunBlockoutSetup.Ammo first");
         var magnum = AssetDatabase.LoadAssetAtPath<AmmoType>(AmmoDir + "MagnumAmmo.asset") ?? throw new Exception("run GunBlockoutSetup.Ammo first");
 
-        var goblin = AssetDatabase.LoadAssetAtPath<LootTable>(GoblinLoot) ?? throw new Exception("missing " + GoblinLoot);
-        WeightedTable<LootDrop> drops = goblin.Drops;
+        var enemy = AssetDatabase.LoadAssetAtPath<LootTable>(EnemyLoot) ?? throw new Exception("missing " + EnemyLoot);
+        WeightedTable<LootDrop> drops = enemy.Drops;
         drops.Entries.RemoveAll(e => e.Value?.Item is AttachmentDefinition || e.Value?.Item == heavy || e.Value?.Item == magnum);
         Add(drops, heavy, 6, 12, 8f);
         Add(drops, magnum, 4, 8, 4f);
         foreach (AttachmentDefinition part in parts)
             Add(drops, part, 1, 1, Weight(part.Rarity));
-        Save(goblin);
+        Save(enemy);
 
         var crate = AssetDatabase.LoadAssetAtPath<LootTable>(CrateLoot);
         if (crate == null)
@@ -75,7 +75,7 @@ public static class WeaponLootSetup
 
         float partsWeight = parts.Sum(p => Weight(p.Rarity));
         float total = drops.NothingWeight + drops.Entries.Sum(e => e.Weight);
-        return $"GoblinLoot: {parts.Length} parts ({partsWeight / total:P0} of a pick), heavy and magnum rounds; CrateLoot: one part " +
+        return $"EnemyLoot: {parts.Length} parts ({partsWeight / total:P0} of a pick), heavy and magnum rounds; CrateLoot: one part " +
                $"({partsWeight / (partsWeight + crateDrops.NothingWeight):P0}) on LootCrate.prefab";
     }
 

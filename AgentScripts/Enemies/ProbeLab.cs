@@ -15,21 +15,21 @@ using Object = UnityEngine.Object;
 
 // Play-mode probes for the Creature Lab (Prototype_Functionalities). Enter Play first (unity command editor playmode start), then:
 // unity command script run --file AgentScripts/Enemies/ProbeLab.cs --entry ProbeLab.<Step>
-// A creature: ProbeLab.Spawn boar, ProbeLab.Stand x z (into the area), ProbeLab.Sample 20 1 (async: --timeout above the seconds).
+// A kind: ProbeLab.Spawn koboldthief, ProbeLab.Stand x z (into the area), ProbeLab.Sample 20 1 (async: --timeout above the seconds).
 public static class ProbeLab
 {
     static IObjectResolver Container => LifetimeScope.Find<GameLifetimeScope>().Container;
     static Player Player => Object.FindAnyObjectByType<Player>();
 
-    // The kit and three goblins in the fight area (the player stays at the armoury).
+    // The kit and three Kobold Knights in the fight area (the player stays at the armoury).
     public static string Start()
     {
         var report = new StringBuilder();
         var lab = Container.Resolve<CreatureLab>();
         report.AppendLine("kit: " + lab.GiveKit().Message);
         lab.State.Count = 3;
-        EnemySpawnCard goblin = Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith("Goblin_"));
-        report.AppendLine("spawn: " + lab.Spawn(goblin).Message);
+        EnemySpawnCard kobold = Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith("KoboldKnight_"));
+        report.AppendLine("spawn: " + lab.Spawn(kobold).Message);
         return report.ToString();
     }
 

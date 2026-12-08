@@ -49,7 +49,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return on ? $"{_enemies.Count} enemies frozen" : "enemies thinking again";
         }
 
-        [Command("Spawn enemies of a card (EnemySystemSettings.Cards, by name: goblin) in front of the player, as raiders (they go for " +
+        [Command("Spawn enemies of a card (EnemySystemSettings.Cards, by name: koboldknight) in front of the player, as raiders (they go for " +
             "the farm until they notice the player); `elite` makes every one elite")]
         CommandResult Spawn(string card, int count = 1, bool elite = false)
         {

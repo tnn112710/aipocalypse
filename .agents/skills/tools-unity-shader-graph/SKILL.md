@@ -59,9 +59,9 @@ Op formats (add, property, custom, connect, disconnect, set, remove, graph, targ
 
 **Kit limits:** no keywords, groups, sticky notes, new sub graphs or reflected-HLSL (provider) nodes; ask the user to do those in the Shader Graph window. `Apply` refuses a graph that is open in a Shader Graph window: the window would raise a modal "Graph has changed on disk" (which stalls CLI commands) and its own copy could be saved over the edit, so ask the user to save and close it. The kit uses internal API; after a Shader Graph update, an error like "X has no member Y" means: read `Library/PackageCache/com.unity.shadergraph@*/Editor` and fix the kit.
 
-## Recipe: goblin hit flash + burn dissolve
+## Recipe: enemy hit flash + burn dissolve
 
-**Uncommitted recipe, not tested in this repo:** neither `EnemyFx.hlsl` nor the graph copy exists and nothing calls `SetShaderUserValue` yet; verify with `Check` / `Preview` when you build it. On a copy of `Sidekick_ShaderGraph` (the goblins' graph; `<lerp>` is the node `Describe` shows feeding `block:BaseColor`). Per-goblin values come from the renderer's user value (next section), so all goblins share one material.
+**Uncommitted recipe, not tested in this repo:** neither `EnemyFx.hlsl` nor the graph copy exists and nothing calls `SetShaderUserValue` yet; verify with `Check` / `Preview` when you build it. Written for the Sidekick goblins (deleted 2026-12-09) on a copy of `Sidekick_ShaderGraph` (`<lerp>` is the node `Describe` shows feeding `block:BaseColor`); the Kobolds use URP Lit materials, so for them the same nodes go on a graph copy of their look. Per-enemy values come from the renderer's user value (next section), so all of a kind share one material.
 
 ```hlsl
 // EnemyFx.hlsl: bits 0-7 flash, 8-15 dissolve (packed in C#)
@@ -119,7 +119,7 @@ void EnemyFx_half(out half Flash, out half Dissolve) { float f, d; EnemyFx_float
 - `target` sets a setting on **every** active target: the Sidekick graph also has a Built-In target, and `alphaClip` on only one leaves URP unclipped. It adds the Alpha / AlphaClipThreshold blocks, as the editor would.
 - The flash and the burn edge both feed Emission, so they show at night. Dissolve is linear: noise (0–1) is the alpha and the dissolve value the clip threshold, so 0 keeps the whole body and 1 clips it all. The edge is the band just above the threshold (`noise ≤ dissolve × 1.1`), so it is empty at 0.
 - Synty UV0 indexes a small colour palette, so noise from UV0 is blocky: the dissolve samples object-space position instead. Its xy stretches on side faces and swims while the mesh animates; start the dissolve once the death pose has settled, or use 3D noise.
-- Always-on alpha clipping adds `clip()` to the depth and shadow passes of every goblin. Measure it; if it costs, swap to a clipped material only at death.
+- Always-on alpha clipping adds `clip()` to the depth and shadow passes of every enemy. Measure it; if it costs, swap to a clipped material only at death.
 
 ## Per-object values at runtime
 

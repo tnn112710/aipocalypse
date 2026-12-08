@@ -18,7 +18,7 @@ namespace MB13.Aipocalypse.Core.Events
         }
     }
 
-    // A gun went off (HeldGun, once per shot, not per pellet): what farm animals nearby scatter from.
+    // A gun went off (HeldGun, once per shot, not per pellet): what farm animals nearby scatter from and enemies hear.
     public readonly struct ShotFired
     {
         public readonly Vector3 Position;
@@ -26,12 +26,17 @@ namespace MB13.Aipocalypse.Core.Events
         public readonly GameObject Source;
         // How far it carries, as a share of a normal shot (a suppressor's is lower): listeners scale their reach by it.
         public readonly float Loudness;
+        // Where the shot flies (normalized; zero = unknown) and how far (m): its line, for whoever it passes close to.
+        public readonly Vector3 Direction;
+        public readonly float Range;
 
-        public ShotFired(Vector3 position, GameObject source, float loudness = 1f)
+        public ShotFired(Vector3 position, GameObject source, float loudness = 1f, Vector3 direction = default, float range = 0f)
         {
             Position = position;
             Source = source;
             Loudness = loudness;
+            Direction = direction;
+            Range = range;
         }
     }
 

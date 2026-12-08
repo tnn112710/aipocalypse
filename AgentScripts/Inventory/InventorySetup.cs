@@ -26,7 +26,7 @@ using Object = UnityEngine.Object;
 // Builds the inventory content: Tokens, ammo boxes, the medic box and the backpack (assets + world prefabs), item weights,
 // the consumables (first aid kit, bandage, adrenaline and stamina shots; icons from the Kat Grabowska flat set), item
 // values and rarities,
-// the goblin loot table and lootable goblin bodies, the loot crate, the EquipmentConfig slots and keys, the inventory UI
+// the enemy loot table and lootable enemy bodies, the loot crate, the EquipmentConfig slots and keys, the inventory UI
 // (style, ItemSlot prefab, InventoryScreen / LootMarkers / PickupFeed nodes in HUD.prefab), its sounds (Player library) and
 // a test setup in the WorldMap yard. Safe to re-run: assets are updated in place, prefabs and HUD nodes rebuilt.
 // Run: unity command script run --file AgentScripts/Inventory/InventorySetup.cs --entry InventorySetup.Build
@@ -471,7 +471,7 @@ public static class InventorySetup
         return "weights: " + string.Join(", ", done);
     }
 
-    // ---- Loot: goblin table, lootable goblin bodies, the crate ----
+    // ---- Loot: enemy table, lootable enemy bodies, the crate ----
 
     public static string Loot()
     {
@@ -481,7 +481,7 @@ public static class InventorySetup
         var shells = AssetDatabase.LoadAssetAtPath<ItemDefinition>($"{AmmoDir}/ShotgunShells.asset");
         var medic = AssetDatabase.LoadAssetAtPath<ItemDefinition>($"{ItemsDir}/MedicBox/MedicBox.asset");
 
-        var table = Asset<LootTable>($"{LootDir}/GoblinLoot.asset");
+        var table = Asset<LootTable>($"{LootDir}/EnemyLoot.asset");
         WeightedTable<LootDrop> drops = table.Drops;
         drops.Entries.Clear();
         drops.NothingWeight = 30f;
@@ -497,7 +497,7 @@ public static class InventorySetup
         foreach (string guid in AssetDatabase.FindAssets("t:EnemyDefinition", new[] { "Assets/_Game/Content/Enemies" }))
         {
             var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (definition == null || !definition.name.StartsWith("Goblin"))
+            if (definition == null || !definition.name.StartsWith("Kobold"))
                 continue;
             definition.Loot = table;
             Save(definition);
@@ -523,7 +523,7 @@ public static class InventorySetup
         }
 
         Crate(tokens, pistol, rifle, shells, medic);
-        return $"loot: {LootDir}/GoblinLoot.asset; lootable bodies: {string.Join(", ", bodies)}; crate: {CratePath}";
+        return $"loot: {LootDir}/EnemyLoot.asset; lootable bodies: {string.Join(", ", bodies)}; crate: {CratePath}";
     }
 
     static void Drop(WeightedTable<LootDrop> drops, ItemDefinition item, int min, int max, float weight) =>
@@ -547,8 +547,8 @@ public static class InventorySetup
         if (!root.TryGetComponent(out LootContainer loot))
             loot = root.AddComponent<LootContainer>();
         var so = new SerializedObject(loot);
-        // Bodies are named in the Creatures table: "enemy.<definition name>" (goblins only so far).
-        LocalizationKit.Set(so.FindProperty("_label"), Loc.CreaturesTable, label.StartsWith("Goblin") ? "enemy.goblin" : "enemy." + label.ToLowerInvariant());
+        // Bodies are named in the Creatures table: "enemy.<definition name>" (one "Kobold" for every Kobold kind).
+        LocalizationKit.Set(so.FindProperty("_label"), Loc.CreaturesTable, label.StartsWith("Kobold") ? "enemy.kobold" : "enemy." + label.ToLowerInvariant());
         so.FindProperty("_capacity").intValue = 6;
         so.FindProperty("_contents").ClearArray();
         so.FindProperty("_hideWhenEmpty").boolValue = true;

@@ -44,6 +44,25 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void TurningOnTheSpot_StepsTheLegsWithoutLeaning()
+        {
+            var motion = new LocomotionAnimation(_settings, 0, 1);
+            motion.Advance(0.1f, 0f, -60f);
+            Assert.That(motion.Speed, Is.EqualTo(60f * _settings.TurnStepSpeed).Within(1e-4f), "steps as fast as it turns");
+            Assert.That(motion.Moving, Is.True);
+            Assert.That(motion.Lean, Is.Zero, "no lean without moving");
+            Assert.That(motion.Look.x, Is.EqualTo(-60f * _settings.LookIntoTurn).Within(1e-4f), "looks into the turn");
+
+            motion.Advance(0.1f, 0f, 400f);
+            Assert.That(motion.Speed, Is.EqualTo(_settings.MaxTurnStepSpeed), "a fast spin still walks");
+
+            motion.Advance(0.1f, 2f, -60f);
+            Assert.That(motion.Speed, Is.EqualTo(2f), "walking keeps its own speed");
+            motion.Advance(0.1f, 0f, 10f);
+            Assert.That(motion.Moving, Is.False, "a slow drift is standing");
+        }
+
+        [Test]
         public void Standing_GlancesWithinTheRangeAndStopsLeaning()
         {
             var motion = new LocomotionAnimation(_settings, 0, 7);
@@ -114,7 +133,7 @@ namespace MB13.Aipocalypse.Tests
                 Animator animator = enemyAnimator.Animator;
                 Assert.That(animator, Is.Not.Null, $"{path}: no Animator assigned");
                 Assert.That(animator.transform.IsChildOf(prefab.transform), Is.True, $"{path}: Animator outside the prefab");
-                // Humanoid (goblins) or Generic (creatures: their own clips, no look or lean layers).
+                // Humanoid or Generic rigs; kinds without look or lean clips have no look or lean layers.
                 Assert.That(animator.avatar != null && animator.avatar.isValid, Is.True, $"{path}: needs a valid avatar");
                 Assert.That(animator.applyRootMotion, Is.False, $"{path}: movement belongs to the FollowerEntity");
                 var controller = animator.runtimeAnimatorController as AnimatorController;
@@ -198,7 +217,8 @@ namespace MB13.Aipocalypse.Tests
                 fullBody++;
                 Assert.That(hold, Is.InRange(0.1f, 0.5f), $"{path}: full-body hit clips need a short hold");
             }
-            Assert.That(fullBody, Is.GreaterThan(0), "no enemy with full-body hits found");
+            if (fullBody == 0)
+                Assert.Ignore("no enemy kind has full-body hits (the Kobolds' play on the upper body)");
         }
     }
 }

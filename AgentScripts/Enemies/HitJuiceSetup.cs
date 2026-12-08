@@ -17,7 +17,8 @@ using Object = UnityEngine.Object;
 //              Data/Enemies/EnemyReactionSettings.asset.
 //   Feedback — Player.prefab: LandedHitFeedback (under GunJamFeedback, for its FeedbackContext) with Stagger and HeadshotKill
 //              MMF_Players (hit stop + camera impulse), copied from the jam's Punch player.
-// The goblin's directional deaths are set by BuildGoblin, the raid banner and its sounds by Hud/RaidBannerSetup.
+// Each kind's death clips are set by its builder (Characters/Kobolds/BuildKobolds), the raid banner and its sounds by
+// Hud/RaidBannerSetup.
 // Run: unity command script run --file AgentScripts/Enemies/HitJuiceSetup.cs --entry HitJuiceSetup.All
 public static class HitJuiceSetup
 {

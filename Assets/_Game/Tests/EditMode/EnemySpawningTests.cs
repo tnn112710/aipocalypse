@@ -15,17 +15,17 @@ namespace MB13.Aipocalypse.Tests
     {
         const string Enemies = "Assets/_Game/Content/Enemies";
 
-        static Spawnable[] GoblinRoots()
+        static Spawnable[] KoboldRoots()
         {
-            var a = AssetDatabase.LoadAssetAtPath<GameObject>(Enemies + "/Goblin/Goblin.prefab").GetComponent<Spawnable>();
-            var b = AssetDatabase.LoadAssetAtPath<GameObject>(Enemies + "/Goblin/Goblin_02.prefab").GetComponent<Spawnable>();
+            var a = AssetDatabase.LoadAssetAtPath<GameObject>(Enemies + "/KoboldKnight/KoboldKnight.prefab").GetComponent<Spawnable>();
+            var b = AssetDatabase.LoadAssetAtPath<GameObject>(Enemies + "/KoboldThief/KoboldThief.prefab").GetComponent<Spawnable>();
             return new[] { a, b };
         }
 
         [Test]
         public void Card_PicksVariantsByWeight()
         {
-            Spawnable[] brains = GoblinRoots();
+            Spawnable[] brains = KoboldRoots();
             var card = ScriptableObject.CreateInstance<EnemySpawnCard>();
             try
             {
@@ -136,7 +136,8 @@ namespace MB13.Aipocalypse.Tests
                         Assert.That(card.ArrivalCue.IsValid(), Is.True, $"{card.name}: a raid brings it, but it has no arrival cue");
                     }
             }
-            Assert.That(checkedCards, Is.GreaterThan(0), "no raid plan with a card");
+            if (checkedCards == 0)
+                Assert.Ignore("no raid plan brings an enemy (raids are off and their goblins were deleted, 2026-12-09)");
         }
 
         [Test]

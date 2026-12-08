@@ -1,8 +1,8 @@
 // Sets the SpawnSystem up in the project (idempotent):
 //   unity command script run --file AgentScripts/Spawning/SpawnSystemSetup.cs --entry SpawnSystemSetup.All
-// Spawnable on every enemy prefab root (base prefabs first, variants inherit), the goblin card's variants as Spawnables
-// (the field was retyped from EnemyBrain), Data/Spawning/SpawnSystemSettings.asset, and a SpawnInstaller on WorldMap's
-// GameLifetimeScope. Saves only what it changed.
+// Spawnable on every enemy prefab root (base prefabs first, variants inherit), Data/Spawning/SpawnSystemSettings.asset,
+// and a SpawnInstaller on WorldMap's GameLifetimeScope. Saves only what it changed. The goblin card migration (variants
+// retyped from EnemyBrain) went with the goblins on 2026-12-09; BuildKobolds writes the Kobold cards.
 using System.Collections.Generic;
 using System.Linq;
 using MB13.Aipocalypse.Core.Bootstrap;
@@ -17,7 +17,7 @@ using UnityEngine.SceneManagement;
 public static class SpawnSystemSetup
 {
     const string Enemies = "Assets/_Game/Content/Enemies";
-    const string GoblinCard = Enemies + "/Goblin/Goblin_Card.asset";
+    static readonly string[] Kinds = { "KoboldKnight", "KoboldWarrior", "KoboldThief" };
     const string SettingsPath = "Assets/_Game/Data/Spawning/SpawnSystemSettings.asset";
     const string RaidSettingsPath = "Assets/_Game/Data/Raids/RaidSettings.asset";
     const string SpawnableGuid = "b7cb4f394e93ca9468af7ef50526fa39";
@@ -27,7 +27,6 @@ public static class SpawnSystemSetup
     {
         var log = new List<string>();
         AddSpawnables(log);
-        MigrateCards(log, false);
         var settings = CreateSettings(log);
         WireScene(settings, log);
         return string.Join("\n", log);
@@ -67,35 +66,6 @@ public static class SpawnSystemSetup
         }
     }
 
-    // The goblin looks, weight 1 each (as before the retype), when the card lost them.
-    public static string FixCards()
-    {
-        var log = new List<string>();
-        MigrateCards(log, true);
-        return string.Join("\n", log);
-    }
-
-    public static void MigrateCards(List<string> log, bool force)
-    {
-        var card = AssetDatabase.LoadAssetAtPath<EnemySpawnCard>(GoblinCard);
-        if (!force && card.Variants.Count > 0 && card.Variants.Keys.All(k => k != null))
-        {
-            log.Add("card already migrated: " + card.Variants.Count);
-            return;
-        }
-        card.ClearVariants();
-        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { Enemies + "/Goblin" }))
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
-            if (prefab.TryGetComponent(out EnemyBrain _) && prefab.TryGetComponent(out Spawnable spawnable))
-                card.SetVariant(spawnable, 1f);
-        }
-        card.Category = SpawnCategory.Enemy;
-        EditorUtility.SetDirty(card);
-        AssetDatabase.SaveAssetIfDirty(card);
-        log.Add($"card variants: {card.Variants.Count}");
-    }
-
     public static SpawnSystemSettings CreateSettings(List<string> log)
     {
         var settings = AssetDatabase.LoadAssetAtPath<SpawnSystemSettings>(SettingsPath);
@@ -111,7 +81,8 @@ public static class SpawnSystemSetup
             settings.DefaultRules.ObstacleMask = raid.Spawning.GroundMask;
             settings.DefaultRules.MinPlayerDistance = 10f;
         }
-        settings.Cards.Add(AssetDatabase.LoadAssetAtPath<EnemySpawnCard>(GoblinCard));
+        foreach (string kind in Kinds)
+            settings.Cards.Add(AssetDatabase.LoadAssetAtPath<EnemySpawnCard>($"{Enemies}/{kind}/{kind}_Card.asset"));
         AssetDatabase.CreateAsset(settings, SettingsPath);
         AssetDatabase.SaveAssetIfDirty(settings);
         log.Add("created " + SettingsPath);

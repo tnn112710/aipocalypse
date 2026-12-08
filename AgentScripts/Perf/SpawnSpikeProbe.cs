@@ -1,6 +1,6 @@
 // Where the worst SpawnService.Spawn frames of a big crowd go (play mode on WorldMap):
 //   unity command script run --file AgentScripts/Perf/SpawnSpikeProbe.cs --entry SpawnSpikeProbe.Run
-// Prewarms `count` goblins, brings them in as `groups` groups round the player like SpawnPlayCheck.Crowd, and records per
+// Prewarms `count` enemies of the first card, brings them in as `groups` groups round the player like SpawnPlayCheck.Crowd, and records per
 // frame: the spawn marker, members woken, instances created (pool ran dry), GC collections and a few other markers. Prints
 // the worst frames. Editor numbers: compare frames with each other, not with a build.
 using System;

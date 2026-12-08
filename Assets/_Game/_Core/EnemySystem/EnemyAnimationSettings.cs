@@ -9,6 +9,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     {
         [Min(0f), Tooltip("Below this speed (m/s) the enemy counts as standing")] public float StillSpeed = 0.15f;
         [Min(0f), Tooltip("Seconds the Speed parameter takes to settle")] public float SpeedDampTime = 0.12f;
+        [Min(0f), Tooltip("Turning on the spot: leg speed (m/s) played per degree/s of turn, so it steps round instead of " +
+            "sliding (0.004: a 150 deg/s turn walks at 0.6 m/s). 0 = it turns standing still")]
+        public float TurnStepSpeed = 0.004f;
+        [Min(0f), Tooltip("Fastest step while turning on the spot (m/s): keep it inside every kind's walk (a gait band)")]
+        public float MaxTurnStepSpeed = 0.7f;
 
         [Tooltip("Seconds between two glances while standing (min, max)")] public Vector2 GlanceInterval = new(1.2f, 2.8f);
         [Tooltip("How far a glance turns the head: x left/right, y up/down (1 = the full additive pose)")] public Vector2 GlanceRange = new(0.9f, 0.35f);

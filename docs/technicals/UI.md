@@ -242,7 +242,7 @@ The pause menu, the main menu and the save slot list. What they do: [SAVE.md →
 
 ## Enemy health bars
 
-`EnemyHealthBarsHud` (HUD node `EnemyHealthBars`, built by `AgentScripts/Hud/EnemyHealthBarsSetup.cs`) puts a bar over every living enemy within 40 m in front of the camera (user, 2026-12-07): at `EnemyBody.Height` (the top of its skinned meshes, measured once at scale 1, times its scale) plus 0.35 m, so a spider minion's and a 5 m Giant Mushroom's both sit just over them; 55 % size at the edge of the range; red fill, violet for elites. Hidden while the player is dead or a menu holds the UI, and in scenes without an `EnemyRegistry`. Bars show through walls. `_show` off removes the feature. Pooled: 30 bars, a fill changes only when the health does.
+`EnemyHealthBarsHud` (HUD node `EnemyHealthBars`, built by `AgentScripts/Hud/EnemyHealthBarsSetup.cs`) puts a bar over every living enemy the player has hurt (health below max: no bar before the first hit, user 2026-12-09) within 40 m in front of the camera and in sight (user, 2026-12-07): at `EnemyBody.Height` (the top of its skinned meshes, measured once at scale 1, times its scale) plus 0.35 m, so a spider minion's and a 5 m Giant Mushroom's both sit just over them; 55 % size at the edge of the range; red fill, violet for elites. Hidden while the player is dead or a menu holds the UI, and in scenes without an `EnemyRegistry`. A bar hides while `_occluders` block the camera's line to both the enemy's head and middle (two linecasts per hurt enemy in range; enemies and triggers never block), so bars don't give away enemies behind cover (user, 2026-12-09). `_show` off removes the feature. Pooled: 30 bars, a fill changes only when the health does.
 
 ## Loot markers and pickup feed
 

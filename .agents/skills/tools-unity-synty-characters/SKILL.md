@@ -11,7 +11,7 @@ Source-level facts (DB tables, runtime API, the tool's export path, file:line): 
 
 ## 0. Status: ask before using
 
-ASSETS.md tags the Sidekick, Polygon and locomotion packs below **Undecided** (Polygon Generic and Prototype are **Avoid**). The Goblin enemy (`Content/Enemies/Goblin/`) uses Sidekick + Goblin Locomotion as a test the user asked for; any other use asks first (AGENTS.md → Ask the user first), then updates the pack's row. The four action packs (Bow Combat, Sword Combat, Idles, Emotes and Taunts) are **Could**: use them for what the Kevin Iglesias packs (Should) lack, and add what you took to their row.
+ASSETS.md tags the Sidekick, Polygon and locomotion packs below **Undecided** (Polygon Generic and Prototype are **Avoid**). The Goblin enemies used Sidekick + Goblin Locomotion as a test the user asked for until the enemy reset deleted them (2026-12-09); any new use asks first (AGENTS.md → Ask the user first), then updates the pack's row. The four action packs (Bow Combat, Sword Combat, Idles, Emotes and Taunts) are **Could**: use them for what the Kevin Iglesias packs (Should) lack, and add what you took to their row.
 
 | Pack | Folder | What |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Then build the model prefab (from the repo root; `--project-path` per shell: [ED
 
 ```bash
 unity command script run --file .agents/skills/tools-unity-synty-characters/scripts/SidekickKit.cs --entry SidekickKit.Build \
-  --args '["Assets/_Game/Content/Enemies/Goblin/Model/Goblin_01.sk","Assets/_Game/Content/Enemies/Goblin/Model","Goblin_01",false,false,""]' --timeout 300
+  --args '["Assets/_Game/Content/Enemies/<Name>/Model/<Name>_01.sk","Assets/_Game/Content/Enemies/<Name>/Model","<Name>_01",false,false,""]' --timeout 300
 ```
 
 `Build(skPath, outFolder, name, keepFacialBlendShapes, optimizeHierarchy, exposedBones)` writes, in `outFolder`:

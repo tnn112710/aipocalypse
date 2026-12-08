@@ -119,7 +119,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                     Darkness = darkness,
                 });
             }
-            _shots?.Publish(new ShotFired(muzzle.position, _user.Root.gameObject, stats.Loudness));
+            _shots?.Publish(new ShotFired(muzzle.position, _user.Root.gameObject, stats.Loudness, direction, stats.Range));
         }
     }
 }

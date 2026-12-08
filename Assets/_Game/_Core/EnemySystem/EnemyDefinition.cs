@@ -30,6 +30,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float SpotRange = 20f;
         [Min(0f), Tooltip("Metres around it within which enemies are alarmed when it notices the player (one hop: they don't pass it on)")]
         public float AlertRadius = 12f;
+        [Min(0f), Tooltip("Metres within which it hears a normal gunshot (× the gun's loudness: a suppressor carries less) and " +
+            "hunts the shooter. 0 = deaf")]
+        public float HearingRange = 30f;
+        [Min(0f), Tooltip("A shot whose line passes within this many metres of it (a bullet flying past, an impact beside it) " +
+            "makes it hunt the shooter, however far away. 0 = never")]
+        public float ShotAtRadius = 3f;
         [Min(0f), Tooltip("Seconds without a sight of the player (out of 1.5 × SpotRange, or behind something) before it forgets " +
             "them and goes back to its objective or roams")]
         public float LoseSightTime = 6f;

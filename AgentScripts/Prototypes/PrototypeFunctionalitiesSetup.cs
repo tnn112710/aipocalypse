@@ -71,31 +71,20 @@ public static class PrototypeFunctionalitiesSetup
 
     // The pedestals by region, groups left to right: label, model prefab, scale (the fighting size), spawn card (null =
     // display only), the controller whose clips it plays (null = the model's own controller, else every clip in the FBX files
-    // of the model's folder). Front row nearest the armoury, back row (bosses) behind it. The creatures' models and cards
-    // are BuildCreatures' (AgentScripts/Characters/Creatures/).
+    // of the model's folder). Front row nearest the armoury, back row behind it. The Kobolds are BuildKobolds'
+    // (AgentScripts/Characters/Kobolds/); the old goblins and creatures were deleted (user, 2026-12-09: the enemy system
+    // starts again from them).
     static readonly (string region, (string, string, float, string, string)[] front, (string, string, float, string, string)[] back)[] Groups =
     {
-        ("RAIDERS", new[]
+        ("KOBOLDS", new[]
         {
-            ("Goblin", Enemies + "Goblin/Model/Goblin_01_Model.prefab", 1f, Enemies + "Goblin/Goblin_Card.asset", Enemies + "Goblin/Goblin.controller"),
-            ("Spear goblin", Enemies + "Goblin/Model/Goblin_02_Model.prefab", 1f, Enemies + "GoblinSpear/GoblinSpear_Card.asset", Enemies + "GoblinSpear/GoblinSpear.controller"),
+            Kind("Kobold Knight", "KoboldKnight"),
+            Kind("Kobold Warrior", "KoboldWarrior"),
+            Kind("Kobold Thief", "KoboldThief"),
         }, new (string, string, float, string, string)[0]),
-        ("MUSHROOM FOREST", new[]
-        {
-            Creature("Boar", "Boar", 1.4f),
-            Creature("Deer (Malbers stand-in)", "Deer", 1f),
-            Creature("Toadstool", "Toadstool", 1f),
-            Creature("Mushroom", "Mushroom", 1f),
-            Creature("Cordyceps Ant", "CordycepsAnt", 1f),
-            Creature("Spider minion", "SpiderMinion", 1f),
-        }, new[]
-        {
-            Creature("Giant Mushroom (day boss)", "GiantMushroom", 1.5f),
-            Creature("Brood Mother (night boss)", "BroodMother", 2.5f),
-        }),
     };
 
-    static (string, string, float, string, string) Creature(string label, string name, float scale) =>
+    static (string, string, float, string, string) Kind(string label, string name, float scale = 1f) =>
         (label, $"{Enemies}{name}/Model/{name}_Model.prefab", scale, $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller");
 
     // Ground: 100 x 230 m, from the range's backstop to the fight area's back wall. The navigation grid (0.5 m nodes) covers

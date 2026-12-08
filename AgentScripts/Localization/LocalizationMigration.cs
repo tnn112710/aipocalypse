@@ -63,7 +63,9 @@ public static class LocalizationMigration
     static readonly (string path, string table, string key)[] Containers =
     {
         ("Assets/_Game/Content/Props/LootCrate/LootCrate.prefab", Loc.InteractionTable, "container.crate"),
-        ("Assets/_Game/Content/Enemies/Goblin/Goblin.prefab", Loc.CreaturesTable, "enemy.goblin"),
+        ("Assets/_Game/Content/Enemies/KoboldKnight/KoboldKnight.prefab", Loc.CreaturesTable, "enemy.kobold"),
+        ("Assets/_Game/Content/Enemies/KoboldWarrior/KoboldWarrior.prefab", Loc.CreaturesTable, "enemy.kobold"),
+        ("Assets/_Game/Content/Enemies/KoboldThief/KoboldThief.prefab", Loc.CreaturesTable, "enemy.kobold"),
     };
 
     // EquipmentConfig captions by the slot's Name; quick slots have none.

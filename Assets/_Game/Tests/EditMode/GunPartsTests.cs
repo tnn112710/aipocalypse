@@ -413,16 +413,16 @@ namespace MB13.Aipocalypse.Tests.EditMode
         }
 
         [Test]
-        public void Loot_GoblinsAndCratesDropEveryPart()
+        public void Loot_EnemiesAndCratesDropEveryPart()
         {
-            var goblin = AssetDatabase.LoadAssetAtPath<LootTable>("Assets/_Game/Data/Loot/GoblinLoot.asset");
+            var enemy = AssetDatabase.LoadAssetAtPath<LootTable>("Assets/_Game/Data/Loot/EnemyLoot.asset");
             var crate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Content/Props/LootCrate/LootCrate.prefab");
             var crateTable = (LootTable)new SerializedObject(crate.GetComponent<LootContainer>()).FindProperty("_table").objectReferenceValue;
             Assert.That(crateTable, Is.Not.Null, "the loot crate rolls no table");
             foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(AttachmentDefinition), new[] { "Assets/_Game" }))
             {
                 var part = AssetDatabase.LoadAssetAtPath<AttachmentDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-                Assert.That(goblin.Drops.Entries.Exists(e => e.Value.Item == part && e.Weight > 0f), Is.True, part.name + ": goblins never drop it");
+                Assert.That(enemy.Drops.Entries.Exists(e => e.Value.Item == part && e.Weight > 0f), Is.True, part.name + ": enemies never drop it");
                 Assert.That(crateTable.Drops.Entries.Exists(e => e.Value.Item == part && e.Weight > 0f), Is.True, part.name + ": crates never hold it");
             }
         }

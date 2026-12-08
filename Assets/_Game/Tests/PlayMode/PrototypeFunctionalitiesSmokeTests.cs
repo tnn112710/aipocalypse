@@ -19,7 +19,7 @@ namespace MB13.Aipocalypse.Tests
 {
     // Loads Prototype_Functionalities and checks it works end to end: the firing range lies behind the player (dummies with
     // heads, two moving, a board that counts hits), the gun readouts on the HUD start hidden, the pause menu's dev tools run
-    // real commands (Gun stats shows its panel), the clock starts at noon, the interactions corner is there, the Creature Lab's installers resolve, a pedestal's card puts goblins in the fight area, they leave
+    // real commands (Gun stats shows its panel), the clock starts at noon, the interactions corner is there, the Creature Lab's installers resolve, a pedestal's card puts Kobolds in the fight area, they leave
     // the player alone outside it, notice the player who walks in near them and give up once the player is out again. Any
     // error logged along the way fails the test.
     public sealed class PrototypeFunctionalitiesSmokeTests
@@ -88,21 +88,21 @@ namespace MB13.Aipocalypse.Tests
             var lab = scope.Container.Resolve<CreatureLab>();
             Assert.IsNotNull(lab, "Creature Lab not installed");
 
-            EnemySpawnCard goblin = scope.Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith("Goblin_"));
+            EnemySpawnCard kobold = scope.Container.Resolve<EnemySystemSettings>().Cards.First(c => c != null && c.name.StartsWith("Kobold"));
             lab.State.Count = 2;
-            CommandResult result = lab.Spawn(goblin);
+            CommandResult result = lab.Spawn(kobold);
             Assert.IsTrue(result.Succeeded, result.Message);
 
             for (float t = 0f; t < 10f && enemies.Count < 2; t += Time.deltaTime)
                 yield return null;
-            Assert.That(enemies.Count, Is.GreaterThanOrEqualTo(2), "goblins never arrived");
+            Assert.That(enemies.Count, Is.GreaterThanOrEqualTo(2), "kobolds never arrived");
             for (float t = 0f; t < 1f; t += Time.deltaTime)
                 yield return null;
             Assert.IsFalse(enemies[0].Alerted, "hunting the player from outside the area");
 
-            // Walk in, 6 m in front of the first goblin: it sees the player.
-            Vector3 goblinAt = enemies[0].transform.position;
-            player.Teleport(goblinAt + new Vector3(0f, 0.05f, -6f), 0f);
+            // Walk in, 6 m in front of the first kobold: it sees the player.
+            Vector3 koboldAt = enemies[0].transform.position;
+            player.Teleport(koboldAt + new Vector3(0f, 0.05f, -6f), 0f);
             for (float t = 0f; t < 3f && !enemies[0].Alerted; t += Time.deltaTime)
                 yield return null;
             Assert.IsTrue(enemies[0].Alerted, "didn't notice the player inside the area");

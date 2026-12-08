@@ -4,9 +4,7 @@ using MB13.Aipocalypse.Core.Bootstrap;
 using MB13.Aipocalypse.Core.EnemySystem;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
-using MB13.Aipocalypse.Core.RaidSystem;
 using MB13.Aipocalypse.Core.WeaponSystem;
-using MB13.Aipocalypse.Core.WorldTimeSystem;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,7 +15,7 @@ using VContainer.Unity;
 namespace MB13.Aipocalypse.Tests
 {
     // Loads the world map and plays the core loop through public APIs: everything injects, a gun is picked up, fires and
-    // reloads; at the raid's start hour raiders spawn. Any error logged along the way fails the test.
+    // reloads. Any error logged along the way fails the test.
     public sealed class WorldMapSmokeTests
     {
         const string ScenePath = "Assets/_Game/Scenes/Prototypes/WorldMap.unity";
@@ -71,37 +69,6 @@ namespace MB13.Aipocalypse.Tests
             for (float t = 0f; t < 10f && gun.Action != GunAction.None; t += Time.deltaTime)
                 yield return null;
             Assert.That(gun.Item.Rounds, Is.GreaterThan(0), "reload loaded nothing");
-        }
-
-        [UnityTest]
-        public IEnumerator WorldMap_RaidSpawnsRaidersAtItsStartHour()
-        {
-#if UNITY_EDITOR
-            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath,
-                new LoadSceneParameters(LoadSceneMode.Single));
-#endif
-            yield return null;
-            yield return null;
-
-            var scope = LifetimeScope.Find<GameLifetimeScope>();
-            Assert.IsNotNull(scope, "no GameLifetimeScope");
-            var director = scope.Container.Resolve<RaidDirector>();
-            var enemies = scope.Container.Resolve<EnemyRegistry>();
-            var settings = scope.Container.Resolve<RaidSettings>();
-            scope.Container.Resolve<WorldClock>().JumpTo(settings.StartHour);
-            // Raids switched off: the night stays quiet, and a raid started by hand still spawns.
-            if (!settings.Enabled)
-            {
-                yield return null;
-                Assert.IsFalse(director.IsRunning, "a raid came while raids are off");
-                director.StartNow();
-            }
-
-            // Spawned enemies start (and register) on their first Start, a frame after they're made.
-            for (float t = 0f; t < 5f && enemies.Count == 0; t += Time.deltaTime)
-                yield return null;
-            Assert.IsTrue(director.IsRunning, "no raid at the start hour");
-            Assert.That(enemies.Count, Is.GreaterThan(0), "the raid spawned nobody");
         }
     }
 }

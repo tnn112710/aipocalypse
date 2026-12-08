@@ -3,7 +3,7 @@ using UnityEngine;
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
     // An elite tier of an enemy kind (EnemyDefinition.Elite): rolled per life, applied as stat modifiers, marked by its size
-    // and eyes. Shared by the goblin kinds in Data/Enemies/.
+    // and eyes. Shared by every kind that can be elite (Data/Enemies/).
     [CreateAssetMenu(fileName = "EliteSettings", menuName = "Aipocalypse/Enemies/Elite Settings")]
     public sealed class EliteSettings : ScriptableObject
     {

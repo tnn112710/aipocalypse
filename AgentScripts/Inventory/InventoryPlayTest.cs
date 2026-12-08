@@ -20,8 +20,8 @@ using VContainer;
 using Object = UnityEngine.Object;
 
 // Play-mode probe of the inventory in WorldMap, step by step (enter Play first; each entry reports what it saw):
-// Start → Pickups → Magnet → Throw → Weapons → Markers → OpenCrate → DragDrop → CloseAndHold → Goblins → LootGoblin →
-// EmptyGoblin → RaidLoot → Consumables → Finish.
+// Start → Pickups → Magnet → Throw → Weapons → Markers → OpenCrate → DragDrop → CloseAndHold → Kobolds → LootKobold →
+// EmptyKobold → RaidLoot → Consumables → Finish.
 // Drives the real player through IPlayer.IntentSource (look, E) and the real UI through pointer events.
 // Run: unity command script run --file AgentScripts/Inventory/InventoryPlayTest.cs --entry InventoryPlayTest.Start
 public static class InventoryPlayTest
@@ -422,14 +422,14 @@ public static class InventoryPlayTest
         return closed + $"\nkey 3: holding {Player.Equipment.Switcher.Held?.Definition.DisplayName}, model shown={Player.HeldItem != null && Player.HeldItem.gameObject.activeInHierarchy}";
     }
 
-    // Spawns goblins beside the player and kills them; reports which bodies hold loot.
-    public static async Task<string> Goblins()
+    // Spawns Kobolds beside the player and kills them; reports which bodies hold loot.
+    public static async Task<string> Kobolds()
     {
         Listen();
         var scope = Object.FindAnyObjectByType<GameLifetimeScope>();
         var spawns = scope.Container.Resolve<SpawnService>();
         var settings = scope.Container.Resolve<EnemySystemSettings>();
-        EnemySpawnCard card = settings.Cards.Find(c => c != null && c.name.StartsWith("Goblin"));
+        EnemySpawnCard card = settings.Cards.Find(c => c != null && c.name.StartsWith("Kobold"));
         var bodies = new List<EnemyBody>();
         Vector3 origin = Player.transform.position + Flat(Player.transform.forward) * 4f;
         for (int i = 0; i < 6; i++)
@@ -477,7 +477,7 @@ public static class InventoryPlayTest
     }
 
     // Looks at the first body with loot, presses E, waits out the search: the screen opens with its loot.
-    public static async Task<string> LootGoblin()
+    public static async Task<string> LootKobold()
     {
         Listen();
         var manager = Object.FindAnyObjectByType<GameLifetimeScope>().Container.Resolve<EnemyBodyManager>();
@@ -525,7 +525,7 @@ public static class InventoryPlayTest
     }
 
     // Takes everything from the open body, closes, and watches it sink.
-    public static async Task<string> EmptyGoblin()
+    public static async Task<string> EmptyKobold()
     {
         Listen();
         InventoryScreen screen = Screen();

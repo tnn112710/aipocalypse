@@ -28,7 +28,7 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void CreatureLab_Spawn_FailsWithAReason_WhenTheCapIsReached()
         {
-            CommandResult result = CreatureLab.Report("goblin", allowed: 0, spawned: 0, cancelled: false, cap: 20);
+            CommandResult result = CreatureLab.Report("kobold", allowed: 0, spawned: 0, cancelled: false, cap: 20);
             Assert.That(result.Succeeded, Is.False);
             StringAssert.Contains("20", result.Message);
         }
@@ -36,7 +36,7 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void CreatureLab_Spawn_FailsWithAReason_WhenTheGateHasNoGround()
         {
-            CommandResult result = CreatureLab.Report("goblin", allowed: 3, spawned: 0, cancelled: true, cap: 20);
+            CommandResult result = CreatureLab.Report("kobold", allowed: 3, spawned: 0, cancelled: true, cap: 20);
             Assert.That(result.Succeeded, Is.False);
             StringAssert.Contains("walkable", result.Message);
         }
@@ -44,9 +44,9 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void CreatureLab_Spawn_ReportsHowManyCame()
         {
-            CommandResult result = CreatureLab.Report("goblin", allowed: 3, spawned: 3, cancelled: false, cap: 20);
+            CommandResult result = CreatureLab.Report("kobold", allowed: 3, spawned: 3, cancelled: false, cap: 20);
             Assert.That(result.Succeeded, Is.True);
-            StringAssert.Contains("3 goblin", result.Message);
+            StringAssert.Contains("3 kobold", result.Message);
         }
 
         [Test]

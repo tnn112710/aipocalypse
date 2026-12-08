@@ -98,7 +98,7 @@ public static class AmmoCrateSetup
                 return "failed to save " + PrefabPath;
             log.Add($"{PrefabPath}: layer {layer} ({LayerMask.LayerToName(layer)}), box {box.size.ToString("F2")} at {box.center.ToString("F2")}, " +
                 $"navmesh cut {cut.rectangleSize.ToString("F2")} x {cut.height:F2}, model lifted {modelRoot.localPosition.y:F3}, ammo {AssetDatabase.GetAssetPath(ammo)}");
-            log.Add(takeSound != null ? "sound " + TakeSoundPath : "sound NOT set: " + TakeSoundPath + " is missing (run RaidNightSetup.Audio, then Build again)");
+            log.Add(takeSound != null ? "sound " + TakeSoundPath : "sound NOT set: " + TakeSoundPath + " is missing (RaidNightSetup.Audio made it; that script was deleted on 2026-12-09, see git history)");
         }
         finally
         {

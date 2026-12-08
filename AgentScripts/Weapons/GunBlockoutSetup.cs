@@ -105,7 +105,7 @@ public static class GunBlockoutSetup
         AmmoType heavy = AmmoItem("HeavyAmmo", "RifleAmmo", "item.heavy_ammo", "ICON_SM_Item_Bullet_Large_01.png", 60, 0.025f);
         AmmoType magnum = AmmoItem("MagnumAmmo", "PistolAmmo", "item.magnum_ammo", "ICON_SM_Wep_Pistol_Ammo_01.png", 42, 0.02f);
         // Not in the starting rounds (AmmoConfig): they would fill the bare backpack's slots at every spawn. The test scene
-        // places boxes instead, and goblins drop them (WeaponLootSetup).
+        // places boxes instead, and enemies drop them (WeaponLootSetup).
         var config = AssetDatabase.LoadAssetAtPath<AmmoConfig>(AmmoConfigPath) ?? throw new Exception("missing " + AmmoConfigPath);
         var starting = (Dictionary<AmmoType, int>)typeof(AmmoConfig).GetField("_starting", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(config);
         if (starting.Remove(heavy) | starting.Remove(magnum))

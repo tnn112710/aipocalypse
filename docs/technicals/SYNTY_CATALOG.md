@@ -4,7 +4,7 @@ What we *could* import from [syntystore.com](https://syntystore.com/). The proje
 
 - **Importing a pack** follows the usual rule (AGENTS.md → "Ask the user first"): ask, import into `Assets/Synty/<PackFolder>` (Sidekick character packs into `Assets/Synty/SidekickCharacters/Characters/<Pack>`), add its ASSETS.md row with a tag, and mark it **Installed** here.
 - **Style:** POLYGON packs and Sidekick characters only. The SIMPLE (cube cartoon) and POLYGON MINI (chibi) series are left out: wrong style, not needed.
-- **Fit** is for aipocalypse (an AI-made meadow sandbox with references everywhere, guns first, fantasy goblins already in): **High** = clear use now, **Med** = plausible later, **Low** = unlikely.
+- **Fit** is for aipocalypse (an AI-made meadow sandbox with references everywhere, guns first, fantasy enemies already in): **High** = clear use now, **Med** = plausible later, **Low** = unlikely.
 
 
 ## Installed
@@ -47,7 +47,7 @@ Humanoid clips that retarget onto Sidekick and POLYGON characters (and any human
 | ANIMATION - Idles | Installed | 330 idle actions and stances for NPCs, base dwellers and enemy fidgets. |
 | ANIMATION - Emotes and Taunts | Installed | Taunts, celebrations and reactions for enemies and NPCs. |
 | ANIMATION - Base Locomotion | Installed | Walk, run, crouch, jump, strafe (human). |
-| ANIMATION - Goblin Locomotion | Installed | Goblin-styled locomotion (in use). |
+| ANIMATION - Goblin Locomotion | Installed | Goblin-styled locomotion (the goblin enemies' until 2026-12-09). |
 
 ## Sidekick modular characters
 
@@ -58,7 +58,7 @@ Modular characters built with the Sidekick tool we already use (`SidekickKit`, t
 | Apocalypse Survivors | High | Scavenger survivors: NPCs, traders, rival raiders, player-model references. |
 | Apocalypse Outlaws | High | Raider/bandit faction: human enemies. |
 | Apocalypse Zombies | Installed | Zombie horde: night-defense enemies. |
-| Goblin Fighters | Installed | Goblin warriors (current enemies). |
+| Goblin Fighters | Installed | Goblin warriors (the enemies until the 2026-12-09 reset). |
 | Modern Civilians | Med | Everyday people: office workers (the MC's former life), town NPCs. |
 | Modern Police | Med | Police NPCs or enemies. |
 | Modern Thugs | Med | Street gang enemies. |
@@ -144,7 +144,7 @@ UI sprites, fonts and prefabs (we use sprites and fonts only, never their prefab
 
 ## POLYGON: fantasy
 
-Goblins are already in, and the AI sandbox can mix genres, so these are reference zones and enemy sources.
+Fantasy enemies are already in (the Kobolds), and the AI sandbox can mix genres, so these are reference zones and enemy sources.
 
 | Pack | Fit | Purpose |
 | --- | --- | --- |

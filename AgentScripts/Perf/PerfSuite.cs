@@ -1,6 +1,6 @@
 // Play-mode perf suite for the world map (run with `unity command script run` while in play mode):
 // Views (fixed spots), Actions (move, look, fire, aim, switch, melee), DayNight (hour transitions, night lights), Audio (audio counters), Crowd (enemy count),
-// Fight (a night raid fight: firing at spawned goblins), Ab (settings A/B).
+// Fight (a night raid fight: firing at spawned enemies), Ab (settings A/B).
 // Frame time, PlayerLoop (game cost without the editor loop), FrameTiming CPU/GPU, render counters, GC, cameras per frame,
 // and the top profiler markers outside the editor loop. Results also go to %TEMP%/claude_perf_<name>.txt.
 using System;
@@ -402,10 +402,10 @@ public static class PerfSuite
         return Finish("audio", sb);
     }
 
-    // Enemy crowd cost: hides the scene's enemies, spawns goblins (cycling the looks) on a growing disc in front of the player,
-    // and measures each count facing the crowd (everything) and facing away (no goblin on screen: think, move, animate,
-    // shadows). `ab` then measures runtime variants at the largest count (cull, nodebug, nolayers, noshadow, lodN = force Mesh LOD N, thrX = Mesh LOD threshold X, biasX = goblin Mesh LOD bias X, base),
-    // each restored after. Spawned goblins are destroyed and the scene's restored at the end unless `keep`.
+    // Enemy crowd cost: hides the scene's enemies, spawns Kobolds (cycling the three kinds) on a growing disc in front of the player,
+    // and measures each count facing the crowd (everything) and facing away (no enemy on screen: think, move, animate,
+    // shadows). `ab` then measures runtime variants at the largest count (cull, nodebug, nolayers, noshadow, lodN = force Mesh LOD N, thrX = Mesh LOD threshold X, biasX = enemy Mesh LOD bias X, base),
+    // each restored after. Spawned enemies are destroyed and the scene's restored at the end unless `keep`.
     public static async Task<string> Crowd(string counts = "0,10,25,50,100,200", float seconds = 4f, float hour = 9f, bool profile = true, bool keep = false,
         string ab = "")
     {
@@ -413,7 +413,7 @@ public static class PerfSuite
         var sb = Header("crowd");
         var player = Player;
         var resolver = Object.FindAnyObjectByType<GameLifetimeScope>().Container;
-        var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Content/Enemies/Goblin" })
+        var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Content/Enemies/KoboldKnight", "Assets/_Game/Content/Enemies/KoboldWarrior", "Assets/_Game/Content/Enemies/KoboldThief" })
             .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)))
             .Where(p => p.GetComponent<EnemyBrain>() != null).OrderBy(p => p.name).ToArray();
         var sceneEnemies = Object.FindObjectsByType<EnemyBrain>(FindObjectsInactive.Exclude);
@@ -475,7 +475,7 @@ public static class PerfSuite
                     float a = i * 2.39996f, r = 1.4f * Mathf.Sqrt(i + 0.5f);
                     Vector3 at = Ground(center.x + Mathf.Cos(a) * r, center.z + Mathf.Sin(a) * r);
                     var go = Object.Instantiate(prefabs[i % prefabs.Length], at, Quaternion.Euler(0f, i * 137 % 360, 0f));
-                    go.name = $"Crowd Goblin {i}";
+                    go.name = $"Crowd Enemy {i}";
                     resolver.InjectGameObject(go);
                     spawned.Add(go);
                 }
@@ -568,7 +568,7 @@ public static class PerfSuite
     };
 
     // A night raid fight on the raid approach: the player stands `standOut` m out from the home base along the raid SpawnZone's
-    // forward, and `count` goblins of the scene's first spawn card come through the SpawnService (prewarmed pool, appear)
+    // forward, and `count` enemies of the first spawn card (EnemySystemSettings.Cards[0]) come through the SpawnService (prewarmed pool, appear)
     // `distance` m further out, topped up as they die, while the player (god mode, AK with infinite ammo, no jams) holds fire
     // at the nearest one. Measures the approach without firing, then the fight (profiled) with its hits, kills, staggers and
     // hit-stop frames, the worst frames' main-thread call trees, and with `gc` the fight's GC.Alloc stacks.

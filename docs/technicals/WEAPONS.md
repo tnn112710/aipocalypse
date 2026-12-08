@@ -153,7 +153,7 @@ Same steps with `Pellets` > 1 and `SpreadAngle` > 0 (each pellet does `Damage`);
 
 ## Gun parts and optics
 
-Built 2026-11-14 ([design](../superpowers/specs/2026-11-14-gun-system-design.md)). Parts are items: picked up, carried in the backpack and fitted to a gun in the inventory screen's centre inspector ([UI.md → Inventory screen](UI.md#inventory-screen)). Try them in `Scenes/Prototypes/Prototype_Functionalities.unity` (built by `AgentScripts/Prototypes/PrototypeFunctionalitiesSetup.cs`; play it with the scene open, or set it as the play-mode start scene): the armoury where the player starts, the range behind (turn round; the firing line is 6 m back). Its HUD carries a dev readout top left (`GunReadout`, not localized, like the console; hidden at start, shown by the pause menu's Dev tools or `dev.gunstats`): the held gun's stat sheet with each part's share, damage per second firing and with reloads, shots and time to kill a 100 HP target (body / head) at 10, 25, 50 and 100 m with damage falloff, and the current hip wobble. On the right edge an aim trace (`AimTrace`; hidden at start, Dev tools or `dev.aimpath`) draws the crosshair's last 2 s ×3, dotted 30 times a second, so uneven speed shows as uneven spacing, with a ring at the wobble envelope; it freezes in pause. For scripted checks, `AgentScripts/Weapons/AimReview.cs` drives it in Play mode: hold any gun, fit parts, a virtual gamepad (move, aim, fire, crouch), a readout of the aim state (wobble, dot, cross), game view captures, and hip pose tuning (`Hip`, `HipInfo`, `SaveHip`). In play, parts come from goblins and crates ([Loot](#loot)).
+Built 2026-11-14 ([design](../superpowers/specs/2026-11-14-gun-system-design.md)). Parts are items: picked up, carried in the backpack and fitted to a gun in the inventory screen's centre inspector ([UI.md → Inventory screen](UI.md#inventory-screen)). Try them in `Scenes/Prototypes/Prototype_Functionalities.unity` (built by `AgentScripts/Prototypes/PrototypeFunctionalitiesSetup.cs`; play it with the scene open, or set it as the play-mode start scene): the armoury where the player starts, the range behind (turn round; the firing line is 6 m back). Its HUD carries a dev readout top left (`GunReadout`, not localized, like the console; hidden at start, shown by the pause menu's Dev tools or `dev.gunstats`): the held gun's stat sheet with each part's share, damage per second firing and with reloads, shots and time to kill a 100 HP target (body / head) at 10, 25, 50 and 100 m with damage falloff, and the current hip wobble. On the right edge an aim trace (`AimTrace`; hidden at start, Dev tools or `dev.aimpath`) draws the crosshair's last 2 s ×3, dotted 30 times a second, so uneven speed shows as uneven spacing, with a ring at the wobble envelope; it freezes in pause. For scripted checks, `AgentScripts/Weapons/AimReview.cs` drives it in Play mode: hold any gun, fit parts, a virtual gamepad (move, aim, fire, crouch), a readout of the aim state (wobble, dot, cross), game view captures, and hip pose tuning (`Hip`, `HipInfo`, `SaveHip`). In play, parts come from enemies and crates ([Loot](#loot)).
 
 | Feature | How it works | Where to change it |
 | --- | --- | --- |
@@ -209,7 +209,7 @@ Built 2026-11-14 ([design](../superpowers/specs/2026-11-14-gun-system-design.md)
 | PumpShotgun (00 buck) | 10 × 9 | pump 0.55 s | 5 | 0.48 s / shell | 222 | 95 (19) | 6.7° | 3.6 kg |
 | DoubleBarrel (00 buck) | 10 × 9 | 300 | 2 | 2.4 s | 227 | 101 (20) | 7.2° | 3.4 kg |
 
-Against a 100 HP goblin that is 5 AK body shots, 7 MP5, 7 pistol (one full magazine) and two close shotgun blasts (90 each, one when pellets hit the head). Before this the pistol did 25 with 12 rounds and a blast 96–108.
+Against 100 HP (the goblins' health; the Kobolds have 70–250) that is 5 AK body shots, 7 MP5, 7 pistol (one full magazine) and two close shotgun blasts (90 each, one when pellets hit the head). Before this the pistol did 25 with 12 rounds and a blast 96–108.
 
 The block-out guns (below) by the same rule, from the real figures in `RealisticGunStats.Others`:
 
@@ -225,7 +225,7 @@ The square-root rule flattens the big rounds: the Desert Eagle takes 4 body shot
 
 ### Block-out guns
 
-Built 2026-11-14 *(user: the design's roster, with the Desert Eagle, the RPD and the AK-74M picked)*: Glock 17, Desert Eagle, M4, AK-74M and RPD, on the armoury tables of Prototype_Functionalities. The Uzi, M1 Carbine, FAL, hunting rifle (a scoped Remington 700) and AA-12 were built too and **parked on 2026-11-16** *(user)*: their assets are deleted, and their rows stay in `GunBlockoutSetup`, `AttachmentSetup` and `RealisticGunStats` behind each script's `Parked` list. To bring one back, take its name out of the three lists, run the builders, and add it to `PrototypeFunctionalitiesSetup.GunTables`, `AimReview` and `GunPartsTests`; its name is still in `Items.csv`. Which Castle Bravo guns are worth adding: [CASTLE_BRAVO_GUNS.md](CASTLE_BRAVO_GUNS.md). Two new ammo items: **Heavy** (`HeavyAmmo`; no gun uses it while the FAL and hunting rifle are parked) and **Magnum** (`MagnumAmmo`, Desert Eagle), one quality each until ammo tiers. They aren't in the starting rounds (they would fill the bare backpack), so the test scene's armoury places boxes and goblins drop them.
+Built 2026-11-14 *(user: the design's roster, with the Desert Eagle, the RPD and the AK-74M picked)*: Glock 17, Desert Eagle, M4, AK-74M and RPD, on the armoury tables of Prototype_Functionalities. The Uzi, M1 Carbine, FAL, hunting rifle (a scoped Remington 700) and AA-12 were built too and **parked on 2026-11-16** *(user)*: their assets are deleted, and their rows stay in `GunBlockoutSetup`, `AttachmentSetup` and `RealisticGunStats` behind each script's `Parked` list. To bring one back, take its name out of the three lists, run the builders, and add it to `PrototypeFunctionalitiesSetup.GunTables`, `AimReview` and `GunPartsTests`; its name is still in `Items.csv`. Which Castle Bravo guns are worth adding: [CASTLE_BRAVO_GUNS.md](CASTLE_BRAVO_GUNS.md). Two new ammo items: **Heavy** (`HeavyAmmo`; no gun uses it while the FAL and hunting rifle are parked) and **Magnum** (`MagnumAmmo`, Desert Eagle), one quality each until ammo tiers. They aren't in the starting rounds (they would fill the bare backpack), so the test scene's armoury places boxes and enemies drop them.
 
 | | How |
 | --- | --- |
@@ -243,7 +243,7 @@ Rebuild order: `GunBlockoutSetup.All`, `AttachmentSetup.Mounts`, `GunBlockoutSet
 
 ### Loot
 
-Where parts come from in play *(user, 2026-11-14: goblins and crates)*, first guesses in `AgentScripts/Weapons/WeaponLootSetup.cs`: every part is in `Data/Loot/GoblinLoot.asset` at a weight by rarity (common 1, uncommon 0.7, rare 0.4, epic 0.15: all parts together about 7 % of a pick), with Heavy rounds 6–12 (weight 8) and Magnum rounds 4–8 (4). `Data/Loot/CrateLoot.asset` rolls one part (83 %) or nothing, and `LootCrate.prefab`'s `LootContainer` rolls it once on top of its fixed contents when first filled ([EQUIPMENT.md → Looting](EQUIPMENT.md#looting)). `InventorySetup.Loot` rebuilds GoblinLoot from scratch: re-run `WeaponLootSetup.Apply` after it.
+Where parts come from in play *(user, 2026-11-14: goblins and crates)*, first guesses in `AgentScripts/Weapons/WeaponLootSetup.cs`: every part is in `Data/Loot/EnemyLoot.asset` (the Kobolds' table) at a weight by rarity (common 1, uncommon 0.7, rare 0.4, epic 0.15: all parts together about 7 % of a pick), with Heavy rounds 6–12 (weight 8) and Magnum rounds 4–8 (4). `Data/Loot/CrateLoot.asset` rolls one part (83 %) or nothing, and `LootCrate.prefab`'s `LootContainer` rolls it once on top of its fixed contents when first filled ([EQUIPMENT.md → Looting](EQUIPMENT.md#looting)). `InventorySetup.Loot` rebuilds EnemyLoot from scratch: re-run `WeaponLootSetup.Apply` after it.
 
 ## Melee
 
@@ -380,7 +380,7 @@ Not added: a Cinemachine impulse per shot. The view already kicks and shakes per
 - **Shotguns:** no shotgun sound clips yet (placeholders above), and the pump's start sound plays with the shot.
 - **Knockback shows on rigidbodies, `TargetDummy` and enemies** (`EnemyBody`); the player ignores it.
 - Held weapons and muzzle flashes render through `FirstPersonRenderFeature` on the HeldWeapon layer. A smooth obstacle pose retracts and tilts the model near walls and entities without pushing the player ([EQUIPMENT.md](EQUIPMENT.md#first-person-rendering-and-obstacle-pose)).
-- **Melee:** the backhand is a mirror of the forehand rather than its own poses; the swing motion is procedural until there are animations. `Player` ignores `DamageInfo.Force` (goblin blows carry none).
+- **Melee:** the backhand is a mirror of the forehand rather than its own poses; the swing motion is procedural until there are animations. `Player` ignores `DamageInfo.Force` (enemy blows carry none).
 
 
 ## Gun jam clearing and QTE

@@ -31,11 +31,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public void Advance(float deltaTime, float speed, float turnRate)
         {
             bool wasMoving = Moving;
-            Speed = speed;
+            bool walking = speed > _settings.StillSpeed;
+            // Turning on the spot steps the legs round (the walk plays) rather than sliding the feet.
+            Speed = walking ? speed : Mathf.Max(speed, Mathf.Min(Mathf.Abs(turnRate) * _settings.TurnStepSpeed, _settings.MaxTurnStepSpeed));
             if (Moving)
             {
                 Look = new Vector2(Mathf.Clamp(turnRate * _settings.LookIntoTurn, -1f, 1f), 0f);
-                Lean = Mathf.Clamp(turnRate * _settings.LeanIntoTurn, -1f, 1f);
+                Lean = walking ? Mathf.Clamp(turnRate * _settings.LeanIntoTurn, -1f, 1f) : 0f;
                 _pendingFidget = -1;
                 return;
             }

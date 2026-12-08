@@ -23,15 +23,15 @@ public static class SpawnPlayCheck
 {
     public static Task<string> Raid(float seconds = 25f) => Drive(sb => RaidSteps(sb, seconds));
 
-    public static Task<string> Console(string line = "spawn.card goblin 6 wedge", float seconds = 4f) =>
+    public static Task<string> Console(string line = "spawn.card koboldthief 6 wedge", float seconds = 4f) =>
         Drive(sb => ConsoleSteps(sb, line, seconds));
 
     // Flocks: takes the player to the lake view (PerfSuite's lake_view), tests water and air placement, spawns fish schools and
     // bird flocks near and reports whether their members stay in their bands and round their homes.
     public static Task<string> Flocks(float seconds = 6f) => Drive(sb => FlockSteps(sb, seconds));
 
-    // Camp: takes the player 90 m from the lake camp (SpawnArea) looking away, reports what woke and where its goblins stand,
-    // then 300 m away and reports them gone once unseen.
+    // Camp: takes the player 90 m from the first SpawnArea looking away, reports what woke and where its enemies stand,
+    // then 300 m away and reports them gone once unseen. WorldMap has no SpawnArea since the 2026-12-09 enemy reset.
     public static Task<string> Camp(float seconds = 4f) => Drive(sb => CampSteps(sb, seconds));
 
     // Rivers: takes the player to the bank of a river reach, tests water placement there and spawns fish schools in the
@@ -64,7 +64,7 @@ public static class SpawnPlayCheck
         Vector3 center = camp.Zone.Origin;
         commands.Execute("cheat.god on");
         commands.Execute("cheat.notarget on");
-        sb.AppendLine($"camp {camp.name} at {center}, areas {population.ActiveAreas}/{population.Areas} awake, goblins alive {spawns.CountAlive(camp.Card)}");
+        sb.AppendLine($"camp {camp.name} at {center}, areas {population.ActiveAreas}/{population.Areas} awake, alive {spawns.CountAlive(camp.Card)}");
         Teleport(players, center + new Vector3(90f, 0f, 0f), center + new Vector3(200f, 0f, 0f));
         yield return seconds;
         sb.AppendLine($"90 m away, looking away: areas {population.ActiveAreas}/{population.Areas} awake, alive {spawns.CountAlive(camp.Card)}");
@@ -157,7 +157,7 @@ public static class SpawnPlayCheck
         commands.Execute("cheat.god off");
     }
 
-    // Crowd: prewarms `count` goblins, brings them in through SpawnService in groups round the player (they can't target the
+    // Crowd: prewarms `count` enemies of the first card, brings them in through SpawnService in groups round the player (they can't target the
     // player: cheat.notarget), then compares 4 s of steady frames with far enemies thinking slower (FarThinkDistance) and not.
     // Frame numbers are PlayerLoop (editor) and the profiler markers of the spawn path and the trees.
     public static Task<string> Crowd(int count = 300, int groups = 10) => Drive(sb => CrowdSteps(sb, count, groups));

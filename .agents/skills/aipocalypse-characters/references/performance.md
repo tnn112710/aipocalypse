@@ -6,9 +6,9 @@ Moved out of SKILL.md (same numbering) to keep it short.
 
 Per character: one Animator (state machine + 4 layers), one SkinnedMeshRenderer with ~100–115 bones, and the vertex count.
 - Measure with `PerfSuite.Crowd(counts, seconds, hour, profile, keep, ab)` (`AgentScripts/Perf/`, in Play).
-  - It hides the scene's enemies, spawns goblins in front of the player and reports each count facing the crowd and facing away, with enemy, Animator and skinning markers.
+  - It hides the scene's enemies, spawns the three Kobolds (cycling the kinds) in front of the player and reports each count facing the crowd and facing away, with enemy, Animator and skinning markers.
   - `ab` measures runtime variants at the largest count, each restored after: `cull`, `nodebug`, `nolayers`, `noshadow`, `lodN`, `thrX`, `biasX`, `base`.
-- **Measured 2026-10-27** (editor Play, 1080p, RTX 5070 Ti Laptop + Core Ultra 7 255HX; linear from 0 to 300 goblins):
+- **Measured 2026-10-27 on the Sidekick goblins**, deleted 2026-12-09 (the Kobolds have no Mesh LODs yet and aren't measured). Editor Play, 1080p, RTX 5070 Ti Laptop + Core Ultra 7 255HX; linear from 0 to 300 goblins:
 
   | Per goblin | Before | Now (LOD2 bias 2, `CullCompletely`) |
   | --- | --- | --- |
@@ -28,7 +28,7 @@ Per character: one Animator (state machine + 4 layers), one SkinnedMeshRenderer 
   - Budget: 80 goblins are ~2.3 ms of main thread and ~1 ms of GPU here (≈2.5–3 ms on a 2060) with bias 2.
 - **Bias back to 0 (2026-10-28):** bias 2 kept every goblin on LOD2 even at arm's length: blocky faces, arms broken into segments, very visible in the T-pose of edit mode and in melee range. With bias 0, screen size picks the level (LOD0 close, LOD1/2 farther). Cost at 80 goblins clustered in view (`ab` `bias2` vs `base`): 14.1 M vs 10.2 M triangles, about +0.6 ms GPU here (≈+1.5–2 ms on a 2060), main thread unchanged; facing away, identical. Bias 1 sits between (12.3 M). If crowds need the GPU back, raise the bias only for far enemies (a distance tier), never on close ones.
 - **Tried, no gain:**
-  - FollowerEntity `debugFlags` off: nothing measurable. Goblin.prefab has it off anyway.
+  - FollowerEntity `debugFlags` off: nothing measurable. Goblin.prefab had it off anyway.
   - Project-wide Mesh LOD Threshold: works (8 ≈ bias 4), but it changes every Mesh LOD asset and every distance. Prefer a per-renderer bias on far enemies only.
 - Next levers, cheapest first:
   - Fewer layers for distant enemies. All three look / lean layers off saved ~25% of the Animator cost.

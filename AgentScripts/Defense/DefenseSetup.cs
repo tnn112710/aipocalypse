@@ -20,9 +20,10 @@ using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 // Builds the fence and gate content (DEFENSE.md): the Defense sounds, the wood chip / dust effects, the barrier definitions
-// (wood fence, its spiked tier with thorns, wood gates), the look and segment prefabs, the breach alert in HUD.prefab, and the goblins'
-// fence-breaking data. Every entry is safe to re-run. Placing them in WorldMap is the generator's (Landmarks.Fence); the
-// repair hammer is HammerSetup's.
+// (wood fence, its spiked tier with thorns, wood gates), the look and segment prefabs, the breach alert in HUD.prefab, and the
+// attackers per fence segment (the goblins' fence-breaking step went with them on 2026-12-09: no kind breaks fences now; a
+// kind's Fence target weight brings it back). Every entry is safe to re-run. Placing them in WorldMap is the generator's
+// (Landmarks.Fence); the repair hammer is HammerSetup's.
 // Run: unity command script run --file AgentScripts/Defense/DefenseSetup.cs --entry DefenseSetup.All
 public static class DefenseSetup
 {
@@ -42,8 +43,6 @@ public static class DefenseSetup
     const string PromptStylePath = "Assets/_Game/Data/UI/InteractPromptStyle.asset";
     const string BreachStylePath = "Assets/_Game/Data/UI/BreachAlertStyle.asset";
     const string SystemSettings = "Assets/_Game/Data/Enemies/EnemySystemSettings.asset";
-    const string GoblinDefinition = "Assets/_Game/Content/Enemies/Goblin/Goblin.asset";
-    const string GoblinMelee = "Assets/_Game/Content/Enemies/Goblin/Goblin_Melee.asset";
 
     // Metres. A segment fills one panel slot (the generator scales X to the real slot); panels are raised to about 2 m.
     public const float PanelWidth = 2.25f;
@@ -781,12 +780,7 @@ public static class DefenseSetup
         var settings = Load<EnemySystemSettings>(SystemSettings);
         settings.SetAttackersPerTarget(TargetKind.Fence, 3);
         Save(settings);
-        var goblin = Load<EnemyDefinition>(GoblinDefinition);
-        goblin.SetTargetWeight(TargetKind.Fence, 1f);
-        Save(goblin);
-        // Writes the new BreachCandidates field (5) into the YAML.
-        Save(Load<MeleeSettings>(GoblinMelee));
-        return "enemies: 3 attackers per fence segment, goblins break fences (weakest of the 5 nearest)";
+        return "enemies: 3 attackers per fence segment";
     }
 
     // ---------------- helpers ----------------

@@ -18,7 +18,8 @@ using VContainer;
 using VContainer.Unity;
 
 // Play-mode check of the fences in WorldMap (enter Play first): barriers registered, the yard cut off while the gate is shut,
-// open through the gate and through a broken segment, player damage ignored, then goblins spawned outside breaking in.
+// open through the gate and through a broken segment, player damage ignored, then Kobold Thieves spawned outside breaking in.
+// The breach part needs a kind that breaks fences (a Fence target weight): none does since the 2026-12-09 enemy reset.
 // Run: unity command script run --file AgentScripts/Defense/DefensePlayCheck.cs --entry DefensePlayCheck.Run --args '[60]' --timeout 120
 public static class DefensePlayCheck
 {
@@ -105,7 +106,7 @@ public static class DefensePlayCheck
             }
         log.AppendLine($"shots through the shut gate: {through} of {rays} rays pass (want some: the gaps)");
 
-        // Goblins against the closed fence; the player stays inside with god mode. Each broken segment's position is recorded.
+        // Kobolds against the closed fence; the player stays inside with god mode. Each broken segment's position is recorded.
         commands.Execute("cheat.god on");
         var breaks = new List<Vector3>();
         using var breakLog = c.Resolve<ISubscriber<BarrierBroken>>().Subscribe(e => breaks.Add(e.Position));
@@ -114,7 +115,7 @@ public static class DefensePlayCheck
         // six: two) breaks a second one away from it. enemy.spawn puts them in front of the player: face out of the yard first.
         commands.Execute("enemy.clear");
         breaks.Clear();
-        log.AppendLine("spawn: " + commands.Execute("enemy.spawn goblin 6").Message);
+        log.AppendLine("spawn: " + commands.Execute("enemy.spawn koboldthief 6").Message);
         float end = Time.time + breachSeconds, start = Time.time, firstBreach = -1f;
         int keptHitting = 0, inYard = 0;
         float nearestToGap = float.PositiveInfinity;
@@ -137,9 +138,9 @@ public static class DefensePlayCheck
                 break;
         }
         log.AppendLine($"shut fence: first gap after {firstBreach:F1} s; 2 s later {keptHitting} still breaking (nearest of their segments {nearestToGap:F1} m from the gap, want >= 6), " +
-            $"second gap {(breaks.Count >= 2 ? $"after {Time.time - start:F1} s, {Flat(breaks[1] - breaks[0]).magnitude:F1} m from the first" : "not yet")}, goblins inside {inYard}");
+            $"second gap {(breaks.Count >= 2 ? $"after {Time.time - start:F1} s, {Flat(breaks[1] - breaks[0]).magnitude:F1} m from the first" : "not yet")}, kobolds inside {inYard}");
 
-        // 2. A gap on the far side of the yard (the back fence): goblins arriving at the front make their own instead of going round.
+        // 2. A gap on the far side of the yard (the back fence): kobolds arriving at the front make their own instead of going round.
         commands.Execute("enemy.clear");
         commands.Execute("fence.repair");
         await Seconds(0.5f);
@@ -147,7 +148,7 @@ public static class DefensePlayCheck
         far.DealDamage(10000f);
         await Seconds(0.3f);
         breaks.Clear();
-        log.AppendLine("spawn: " + commands.Execute("enemy.spawn goblin 6").Message);
+        log.AppendLine("spawn: " + commands.Execute("enemy.spawn koboldthief 6").Message);
         end = Time.time + breachSeconds;
         start = Time.time;
         int roundTheBack = 0;
@@ -159,7 +160,7 @@ public static class DefensePlayCheck
                     roundTheBack++;
         }
         string where = breaks.Count > 0 ? $"{Flat(breaks[0] - gate.transform.position).magnitude:F1} m from the gate, {Flat(breaks[0] - far.transform.position).magnitude:F1} m from the back gap" : "none";
-        log.AppendLine($"far gap: new gap after {Time.time - start:F1} s at {where}; goblin samples near the back gap {roundTheBack} (want 0)");
+        log.AppendLine($"far gap: new gap after {Time.time - start:F1} s at {where}; kobold samples near the back gap {roundTheBack} (want 0)");
 
         commands.Execute("enemy.clear");
         commands.Execute("fence.repair");

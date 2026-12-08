@@ -1,0 +1,31 @@
+# Kobold Thief (NHance Kobold Pack, Humanoid rig, its own clips): a blade in each hand, the "1H" set.
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Kobolds/KoboldThief.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/KoboldThief/KoboldThief.controller
+# Speeds measured from the feet (AgentScripts/Characters/ClipStride.cs): walk 0.61 m/s, run 3.0 m/s.
+# Gait bands: each clip covers a range of speeds by playing faster or slower (x rate = speed / measured speed), so the
+# stride matches the ground speed (no sliding). Walk 0.5-0.75 m/s (wander), run 2.5-5.8 m/s (approach and chase
+# 5.0 ± 12%: a fast scurry); speeds between the bands are only passed through while speeding up or slowing down.
+# EnemyGaitTests checks the definition's speeds stay inside them.
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#idle @ 0
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.5 x 0.82
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.61
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.75 x 1.23
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 2.5 x 0.83
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 3.0
+move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 5.8 x 1.93
+fidget = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Idle01
+
+hit.front = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.back = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.left = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.right = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.mask = upper
+death = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Death
+
+# Right then left blade slashes, both 1.23 s, the blow at about 0.32 s (KoboldThief_Melee.asset).
+attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Attack
+attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_AttackOff
+combatIdle = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Ready
+appear = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Roar
+celebrate = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Talk
+fall = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Jump_Loop

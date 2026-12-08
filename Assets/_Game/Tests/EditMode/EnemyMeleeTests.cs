@@ -40,9 +40,10 @@ namespace MB13.Aipocalypse.Tests
             }
         }
 
-        // Prefabs on the Melee subtree need Melee settings; armed ones hold their sword in the right hand without a collider.
+        // Prefabs on the Melee subtree need Melee settings; humanoids hold a weapon in the right hand, and nothing in either
+        // hand has a collider (it would catch the hits meant for the body).
         [Test]
-        public void MeleeEnemyPrefabs_HaveSettings_AndAColliderlessSwordInHand()
+        public void MeleeEnemyPrefabs_HaveSettings_AndColliderlessWeaponsInHand()
         {
             var tree = AssetDatabase.LoadAssetAtPath<ScriptableObject>(MeleeTree);
             Assert.That(tree, Is.Not.Null, "no Melee subtree");
@@ -59,13 +60,14 @@ namespace MB13.Aipocalypse.Tests
                 fighters++;
                 Assert.That(brain.Definition.Melee, Is.Not.Null, $"{path}: Melee subtree without Melee settings");
                 var enemyAnimator = prefab.GetComponent<EnemyAnimator>();
-                // Creatures (Generic rigs) fight with their bodies: only humanoids hold a sword.
+                // Generic rigs (creatures) may fight with their bodies: only humanoids must hold a weapon.
                 if (enemyAnimator == null || !enemyAnimator.Animator.avatar.isHuman)
                     continue;
-                Transform hand = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.RightHand);
-                Transform sword = hand.Find("Sword");
-                Assert.That(sword, Is.Not.Null, $"{path}: no Sword in the right hand");
-                Assert.That(sword.GetComponentsInChildren<Collider>(true), Is.Empty, $"{path}: the sword would catch the hits meant for the body");
+                Transform right = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.RightHand);
+                Transform left = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                Assert.That(right.GetComponentsInChildren<Renderer>(true), Is.Not.Empty, $"{path}: nothing held in the right hand");
+                Assert.That(right.GetComponentsInChildren<Collider>(true), Is.Empty, $"{path}: a weapon in the right hand would catch the hits meant for the body");
+                Assert.That(left.GetComponentsInChildren<Collider>(true), Is.Empty, $"{path}: a weapon in the left hand would catch the hits meant for the body");
             }
             Assert.That(fighters, Is.GreaterThan(0), "no enemy prefab uses the Melee subtree");
         }

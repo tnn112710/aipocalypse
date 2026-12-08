@@ -8,9 +8,10 @@ using VContainer;
 
 namespace MB13.Aipocalypse.Core.UI
 {
-    // A health bar over every living enemy within range in front of the camera, just above the top of its body (EnemyBody.
-    // Height, so each kind's size gets its own height), smaller far away, in the elite colour for elites. Scenes without
-    // enemies (no EnemyRegistry) show none. Pooled bars on their own canvas; a fill changes only when the health does.
+    // A health bar over every living enemy the player has hurt, within range in front of the camera and in sight (user,
+    // 2026-12-09: no bar before the first hit, none through walls), just above the top of its body (EnemyBody.Height),
+    // smaller far away, in the elite colour for elites. Scenes without enemies (no EnemyRegistry) show none. Pooled bars on
+    // their own canvas; a fill changes only when the health does.
     public sealed class EnemyHealthBarsHud : PlayerHudView
     {
         [SerializeField, Tooltip("Off = no enemy health bars (the whole feature)")] bool _show = true;
@@ -19,6 +20,9 @@ namespace MB13.Aipocalypse.Core.UI
         [SerializeField, Min(1)] int _maxBars = 30;
         [SerializeField, Min(0f), Tooltip("Metres above the top of the body")] float _headroom = 0.35f;
         [SerializeField, Range(0.1f, 1f), Tooltip("Bar size at the edge of the range, against close by")] float _farScale = 0.55f;
+        [SerializeField, Tooltip("What hides a bar: the camera must see the enemy's head or middle past these (enemies and " +
+            "triggers never block)")]
+        LayerMask _occluders = Physics.DefaultRaycastLayers;
         [SerializeField] Color _fillColor = new(0.86f, 0.22f, 0.2f, 1f);
         [SerializeField, Tooltip("Fill of an elite (the elite eyes' violet)")] Color _eliteColor = new(0.7f, 0.42f, 1f, 1f);
 
@@ -28,6 +32,7 @@ namespace MB13.Aipocalypse.Core.UI
         Image[] _fills;
         float[] _shownFill;
         bool[] _shownElite;
+        int _blockers;
 
         [Inject]
         void Construct(IObjectResolver resolver, InputService input)
@@ -42,6 +47,8 @@ namespace MB13.Aipocalypse.Core.UI
             _fills = new Image[_maxBars];
             _shownFill = new float[_maxBars];
             _shownElite = new bool[_maxBars];
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            _blockers = enemyLayer >= 0 ? _occluders & ~(1 << enemyLayer) : _occluders;
             if (_template == null)
                 return;
             _template.gameObject.SetActive(false);
@@ -72,20 +79,26 @@ namespace MB13.Aipocalypse.Core.UI
             {
                 EnemyBrain enemy = _enemies[i];
                 EnemyBody body = enemy.Body;
-                if (body == null || body.Health == null || enemy.IsDead)
+                // Unhurt enemies have no bar: it shows from the first hit.
+                if (body == null || body.Health == null || enemy.IsDead || body.Health.Current >= body.Health.Max)
                     continue;
                 Vector3 top = enemy.transform.position + Vector3.up * (body.Height + _headroom);
                 float distance = Vector3.Distance(top, eye);
                 if (distance > _range)
                     continue;
                 Vector3 screen = view.WorldToScreenPoint(top);
-                if (screen.z <= 0f)
+                if (screen.z <= 0f || !InSight(eye, enemy.transform.position, body.Height))
                     continue;
                 Show(used, screen, distance, body.Health, enemy.IsElite);
                 used++;
             }
             HideFrom(used);
         }
+
+        // The camera sees its head or its middle (a low wall can hide the legs and still show the bar).
+        bool InSight(Vector3 eye, Vector3 feet, float height) =>
+            !Physics.Linecast(eye, feet + Vector3.up * (height * 0.9f), _blockers, QueryTriggerInteraction.Ignore)
+            || !Physics.Linecast(eye, feet + Vector3.up * (height * 0.5f), _blockers, QueryTriggerInteraction.Ignore);
 
         void Show(int index, Vector3 screen, float distance, Health health, bool elite)
         {
