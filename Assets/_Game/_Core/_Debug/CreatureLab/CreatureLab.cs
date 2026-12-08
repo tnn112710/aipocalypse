@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // The Proto_Enemies scene's test service: a pedestal's E (or lab.spawn) puts LabState.Count of a card at a random spot in the
+    // The Creature Lab's test service (Prototype_Functionalities): a pedestal's E (or lab.spawn) puts LabState.Count of a card at a random spot in the
     // far half of the fight area, away from the player, who stays put. They wander there and hunt the player only while the
     // player is inside the area (SpawnOrders.Territory, the enemies' normal senses), never chasing out. Also the test kit,
     // clearing the area (K), back to the start (L) and a reset.
@@ -55,10 +55,10 @@ namespace MB13.Aipocalypse.Core.Debugging
         // The fight area's ground (its open side faces -Z, towards the pedestals).
         public Bounds Area => new(_area.position, new Vector3(_areaSize.x, 50f, _areaSize.y));
 
+        // Short and brief: it shares the top left with the gun stats panel; the pause menu's Dev tools hold the rest.
         void IStartable.Start() => _log.Show("creature-lab",
-            "Creature Lab: look at a pedestal and press E to put one in the fight area (again for more); step over the red line to fight. " +
-            "K clears the area, L takes you back here.  ` console: lab.kit, lab.count 3, lab.variant elite, lab.reset, lab.debug, " +
-            "enemy.freeze, cheat.god, time.scale 0.3", 25f);
+            "Creature Lab: E on a pedestal puts one in the fight area; step over the red line to fight. K clears it, L brings you back. " +
+            "Esc > Dev tools: cheats, teleports, spawn count, time of day.", 10f);
 
         public CommandResult Spawn(EnemySpawnCard card)
         {

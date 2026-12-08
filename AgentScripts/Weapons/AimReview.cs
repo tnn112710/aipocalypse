@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-// Play-mode review of gun handling (WeaponsTest): hold any gun, fit parts, drive a virtual gamepad (move, aim, fire),
+// Play-mode review of gun handling (Prototype_Functionalities): hold any gun, fit parts, drive a virtual gamepad (move, aim, fire),
 // read the aim state, capture the game view, and tune the hip pose (Hip, then SaveHip). Arguments are a JSON array:
 //   unity command script run --file AgentScripts/Weapons/AimReview.cs --entry AimReview.Hold --args '["AK47"]'
 public static class AimReview

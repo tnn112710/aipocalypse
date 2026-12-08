@@ -21,7 +21,7 @@ using Object = UnityEngine.Object;
 // the AK47's clips (the spec's experiment: do same-layout models reuse clips?). Also the two new ammo types.
 // Full order: GunBlockoutSetup.All, AttachmentSetup.Mounts (part mounts), GunBlockoutSetup.Ak74m again (Mounts rebuilds the
 // AK47's mount nodes, which drops the variant's overrides on them), AttachmentSetup.GunIcons, RealisticGunStats.Apply (first
-// stats), WeaponLootSetup.Apply, WeaponsTestSetup.Build.
+// stats), WeaponLootSetup.Apply, PrototypeFunctionalitiesSetup.Build.
 // Run: unity command script run --file AgentScripts/Weapons/GunBlockoutSetup.cs --entry GunBlockoutSetup.All
 public static class GunBlockoutSetup
 {

@@ -3,7 +3,7 @@ using MB13.Aipocalypse.Core.EnemySystem;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // Console commands of the Creature Lab (Proto_Enemies; editor and cheat builds): what spawns in the fight area, the test kit, a reset.
+    // Console commands of the Creature Lab (Prototype_Functionalities; editor and cheat builds): what spawns in the fight area, the test kit, a reset.
     [CommandGroup("lab")]
     public sealed class LabCommands : ConsoleCommands
     {
@@ -24,6 +24,9 @@ namespace MB13.Aipocalypse.Core.Debugging
             get => _lab.State.Count;
             set => _lab.State.Count = value;
         }
+
+        [Command("Which variant spawns")]
+        string Variant() => _lab.State.Variant.ToString().ToLowerInvariant();
 
         [Command("What spawns: normal, elite or champion")]
         CommandResult Variant(string variant)

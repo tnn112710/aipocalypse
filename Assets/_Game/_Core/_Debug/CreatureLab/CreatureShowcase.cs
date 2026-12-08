@@ -9,7 +9,7 @@ using UnityEngine.Playables;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // A Creature Lab pedestal (Proto_Enemies): plays its model's clips one after another through its own PlayableGraph (the
+    // A Creature Lab pedestal (Prototype_Functionalities): plays its model's clips one after another through its own PlayableGraph (the
     // vendor controller is never used), names the clip on its sign and turns slowly. With a card, E puts one (LabState.Count) in
     // the fight area (CreatureLab.Spawn). Advanced by ShowcaseTicker (no Update).
     public sealed class CreatureShowcase : MonoBehaviour, IFarInteractable

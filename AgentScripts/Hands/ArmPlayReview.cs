@@ -1,5 +1,5 @@
 // Play-mode captures of the held gun's actions from the real player camera, for `unity command script run`.
-// Enter play (WeaponsTest), run AimReview.Prepare and AimReview.Hold first; the Game window must be open.
+// Enter play (Prototype_Functionalities), run AimReview.Prepare and AimReview.Hold first; the Game window must be open.
 //   Action(kind, progresses, tag)   kind = Reload, ReloadEmpty, Jam (as the profile rolls it), or one repair motion:
 //                                   JamShake, JamReseat (quick clip), JamRack (stubborn clip); progresses = "0.2,0.5,0.8": starts the action
 //                                   and saves the game view at each progress to Temp/ArmReview/Play_<kind>_<p><tag>.png

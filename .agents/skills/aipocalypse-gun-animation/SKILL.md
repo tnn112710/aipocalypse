@@ -46,7 +46,7 @@ All run with `unity command script run --file <path> --entry <Class.Method> --ar
 ## Adding a gun, start to finish
 
 1. **Pick it** from CASTLE_BRAVO_GUNS.md (Easy first). Ask the user before adding one.
-2. **Block-out:** add a row to `GunBlockoutSetup` (source prefab, reference gun, sight height, muzzle, left-hand point), run `One("<Gun>")`. Add its `Items.csv` row (LOCALIZATION.md), its `GunSpec` in `AttachmentSetup` (then `Mounts`, `GunIcons`) and its row in `RealisticGunStats` (then `Apply`). Add it to `GunPartsTests`, `AimReview.BlockOuts` and `WeaponsTestSetup`'s tables.
+2. **Block-out:** add a row to `GunBlockoutSetup` (source prefab, reference gun, sight height, muzzle, left-hand point), run `One("<Gun>")`. Add its `Items.csv` row (LOCALIZATION.md), its `GunSpec` in `AttachmentSetup` (then `Mounts`, `GunIcons`) and its row in `RealisticGunStats` (then `Apply`). Add it to `GunPartsTests`, `AimReview.BlockOuts` and `PrototypeFunctionalitiesSetup.GunTables`.
 3. **Animate:** `GunAnimateSetup.Animate("<Gun>", "AK47")` for rifles and SMGs, `"Pistol"` for pistols. Check its report: parts it could not find by suffix (`Parts` table) are created as empty nodes and will not move.
 4. **Retarget the reloads:** add an `Entry` to `ReloadRetarget.Table` (pack weapon, its clips, and the pack's part names: `Mag`, `Charge` are `"Mag"` and `"Charge"`, `"ChargingHandle"` or `"Slider"` depending on the weapon; `Describe` lists them), then `Bake`.
 5. **Repair clips:** `RepairClips.Bake("<Gun>")`. Copy-pasted repair profiles carry the reference gun's `ShakeChance`.
@@ -54,7 +54,7 @@ All run with `unity command script run --file <path> --entry <Class.Method> --ar
 7. **Tests:** add the gun to the `TestCase` lists in `WeaponAnimationTests` (clips bind, repair impacts, parts restored).
 8. **Review in play** (below) and tune: hip pose, work pose, aim depth. Sprint pose: `AimReview.SetSprint(gun, 10, -40, -30, 0.22, -0.2, 0.32)` for long guns, `(gun, 35, -10, -10, 0.12, -0.24, 0.45)` for pistols (rotation, then where the right grip sits from the eye).
 
-`WeaponsTestSetup.Build` rebuilds and **saves the whole Weapons Test scene**: ask the user before running it.
+`PrototypeFunctionalitiesSetup.Build` rebuilds and **saves the whole Prototype_Functionalities scene** (guns, range and Creature Lab): ask the user before running it.
 
 ## Re-baking
 

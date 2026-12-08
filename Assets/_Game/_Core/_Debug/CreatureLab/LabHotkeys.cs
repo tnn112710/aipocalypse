@@ -6,7 +6,7 @@ using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // The Creature Lab's keys (Proto_Enemies only; editor and cheat builds): K clears the fight area, L takes the player back
+    // The Creature Lab's keys (Prototype_Functionalities only; editor and cheat builds): K clears the fight area, L takes the player back
     // to the start. These are the Debug map's kill / revive keys: PlayerCheats leaves them to the lab while it's in the scene.
     public sealed class LabHotkeys : IStartable, ITickable, IDisposable
     {

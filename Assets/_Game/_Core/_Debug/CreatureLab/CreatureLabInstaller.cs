@@ -11,7 +11,7 @@ using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // Scene system of Proto_Enemies (the Creature Lab): the lab service, its lab.* commands (editor and cheat builds) and the
+    // Scene system of the Creature Lab (Prototype_Functionalities): the lab service, its lab.* commands (editor and cheat builds) and the
     // on-screen help. Needs the scene's EnemyInstaller, SpawnInstaller and NavigationInstaller on the same scope.
     public sealed class CreatureLabInstaller : SceneInstaller
     {
@@ -27,7 +27,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         Vector2 _areaSize = new(50f, 50f);
         [SerializeField, Tooltip("Where lab.reset puts the player back")] Transform _playerSpawn;
         [SerializeField, Tooltip("What lab.kit hands out")] List<KitItem> _kit = new();
-        [SerializeField, Tooltip("The pedestals in the scene (filled by ProtoEnemiesSetup)")] List<CreatureShowcase> _showcases = new();
+        [SerializeField, Tooltip("The pedestals in the scene (filled by PrototypeFunctionalitiesSetup)")] List<CreatureShowcase> _showcases = new();
         [SerializeField, Tooltip("Font of the lab.debug labels over enemies")] TMP_FontAsset _overlayFont;
 
         public override string Problem =>

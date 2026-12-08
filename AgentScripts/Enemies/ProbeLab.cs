@@ -13,7 +13,7 @@ using VContainer;
 using VContainer.Unity;
 using Object = UnityEngine.Object;
 
-// Play-mode probes for the Creature Lab (Proto_Enemies). Enter Play first (unity command editor playmode start), then:
+// Play-mode probes for the Creature Lab (Prototype_Functionalities). Enter Play first (unity command editor playmode start), then:
 // unity command script run --file AgentScripts/Enemies/ProbeLab.cs --entry ProbeLab.<Step>
 // A creature: ProbeLab.Spawn boar, ProbeLab.Stand x z (into the area), ProbeLab.Sample 20 1 (async: --timeout above the seconds).
 public static class ProbeLab
