@@ -6,7 +6,8 @@
 - The service robots: RobotSystem, `Robot` + `RobotManager`, spec `AgentScripts/Robots/Robot.tree.txt` ([ROBOTS.md](../../../../docs/technicals/ROBOTS.md)).
 
 **Not built:**
-- Hearing and noise events for enemies: gunshots are published as `ShotFired`, but only farm animals listen. Sight is one ray per sense (`EnemySight`); the Senses Pack is installed but unused.
+- Noise events besides gunshots: enemies hear only `ShotFired` (`EnemyHearing`, built 2026-12-09); footsteps, breaking and other noises aren't published. Sight is one ray per sense (`EnemySight`); the Senses Pack is installed but unused.
+- Ragdolls on kinds other than the Kobolds (`EnemyRagdoll` is built for them, 2026-12-09); their cost at crowd scale is unmeasured.
 - A visual alert cue (only the shout), enemy damage resistances, enemy events, distance LOD.
 - The `EntityRegistry` spatial grid (ROADMAP → Foundation), the `INavigation` service, the Movement Pack adapter (`EnemyMoverPathfinder`).
 - Target kinds other than the player, fences, the farm and the dog (crops, animals, drops, exits).

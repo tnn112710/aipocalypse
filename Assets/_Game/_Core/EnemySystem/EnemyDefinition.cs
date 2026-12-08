@@ -39,6 +39,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Seconds without a sight of the player (out of 1.5 × SpotRange, or behind something) before it forgets " +
             "them and goes back to its objective or roams")]
         public float LoseSightTime = 6f;
+        [Min(0f), Tooltip("Seconds it searches after losing the player: it runs to where it last saw or heard them and looks round " +
+            "(the Melee tree); 0 = it forgets at once")]
+        public float SearchTime = 8f;
         [Tooltip("What blocks its sight; its own layer (other enemies) and barriers never do")]
         public LayerMask SightBlockers = Physics.DefaultRaycastLayers;
         [InlineEditor, Tooltip("Its elite tier (chance, stats, mark); empty = never elite")] public EliteSettings Elite;

@@ -9,7 +9,7 @@ namespace MB13.Aipocalypse.Tests
 {
     public class EnemyAnimationTests
     {
-        static readonly string[] ContractParameters = { "Speed", "LookX", "LookY", "Lean", "Fidget", "FidgetIndex", "Hit", "HitIndex", "Dead", "DeathIndex", "Attack", "AttackIndex", "Combat", "Appear", "Celebrate", "CelebrateIndex", "Airborne" };
+        static readonly string[] ContractParameters = { "Speed", "LookX", "LookY", "Lean", "Fidget", "FidgetIndex", "Hit", "HitIndex", "Dead", "DeathIndex", "Attack", "AttackIndex", "Combat", "Appear", "Celebrate", "CelebrateIndex", "Airborne", "AttackRate", "Stagger" };
         EnemyAnimationSettings _settings;
 
         [SetUp]
@@ -144,7 +144,7 @@ namespace MB13.Aipocalypse.Tests
                 int deathStates = baseStates.Count(n => n.StartsWith("Death_"));
                 int attackStates = baseStates.Count(n => n.StartsWith("Attack_"));
                 int celebrateStates = baseStates.Count(n => n.StartsWith("Celebrate_"));
-                int fidgetStates = baseStates.Count(n => n != "Locomotion" && n != "Combat" && n != "Appear" && n != "Fall") - deathStates - attackStates - celebrateStates;
+                int fidgetStates = baseStates.Count(n => n != "Locomotion" && n != "Combat" && n != "Appear" && n != "Fall" && n != "Stagger") - deathStates - attackStates - celebrateStates;
                 var serialized = new SerializedObject(enemyAnimator);
                 Assert.That(fidgetStates, Is.GreaterThanOrEqualTo(serialized.FindProperty("_fidgets").intValue), $"{path}: more fidgets than states");
                 Assert.That(deathStates, Is.GreaterThanOrEqualTo(serialized.FindProperty("_deaths").intValue), $"{path}: more deaths than states");

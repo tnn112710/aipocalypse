@@ -9,19 +9,24 @@
 # Notices: the player within EnemyDefinition.SpotRange with a clear line (a fence is seen through), any hit, or a
 # neighbour's alarm (AlertRadius); it shouts and turns on them. Takes its fighting stance and shouts within EngageRadius.
 # Warns: a visible wind-up before each blow, which lands at HitTime and misses if the player stepped out of reach or arc.
-# Gives up: when the target can't be targeted any more (dead, notarget), or LoseSightTime seconds after it last saw the
-# player (then back to the farm, or it roams); at most AttackSlots' share swing at once, the rest wait on their own spot
+# Searches: LoseSightTime seconds after it last saw the player it runs to where it last saw or heard them and looks round
+# for SearchTime (seeing them again cuts in through the hunt's abort).
+# Gives up: when the target can't be targeted any more (dead, notarget), or once the search ran out (then back to the farm,
+# or it roams); at most AttackSlots' share swing at once, the rest wait on their own spot
 # round the target at HoldDistance.
 # Build: unity command script run --file .agents/skills/aipocalypse-enemy-ai/scripts/TreeKit.cs --entry TreeKit.Build
 #        --args '["AgentScripts/Enemies/Melee.tree.txt"]'
 # Rebuilding keeps the asset's GUID; edits made in the Behavior Designer window are overwritten, so make them here.
 tree Assets/_Game/Content/Enemies/_Shared/Melee.asset
 Repeater "Repeat forever"
-  Selector "Hunt, else celebrate, else wander"
+  Selector "Hunt, else search, else celebrate, else wander"
     Sequence AbortType=Both "Hunt (aborts both ways)"
       ChooseTarget "Target?"
       ChaseTarget "Chase"
       MeleeAttack "Swing"
+    Sequence AbortType=LowerPriority "Search (lost the player; cuts into the dance or the wander)"
+      IsSearching "Searching?"
+      SearchLastKnown "Run to the last known spot, look round"
     Sequence "Celebrate the kill"
       TargetDefeated "Target died?"
       Celebrate "Dance in place"

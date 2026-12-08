@@ -30,6 +30,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public RenderingLayerMask RenderingLayer;
 
         [Header("Sound")]
+        [Tooltip("Eye material while an enemy winds up a blow (MeleeSettings.WindUp): one warning cue for every enemy, bright by " +
+            "day too")]
+        public Material WarningEyes;
         [Min(1), Tooltip("Most enemy footsteps played per second, all enemies together")] public int MaxFootstepsPerSecond = 12;
 
         [Header("Loot")]

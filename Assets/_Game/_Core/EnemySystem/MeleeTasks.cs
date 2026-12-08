@@ -191,9 +191,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
     }
 
-    // Faces the target and swings once (after the cooldown since the last swing); a swing always finishes. The blow lands at
-    // HitTime if the target is still within HitReach and HitArc. Succeeds after the swing, or straight away when the target
-    // stepped out of range, the slot was lost or it was staggered (the swing is cancelled), so the hunt chases again.
+    // Faces the target and swings once (after the cooldown since the last swing); a swing always finishes. First the warning
+    // (MeleeSettings.WindUp): feet planted, eyes flared, a growl, the draw-back slowed down while it keeps turning to the
+    // target; then the swing commits to its facing and the blow lands if the target is still within HitReach and HitArc.
+    // Succeeds after the swing, or straight away when the target stepped out of range, the slot was lost or it was staggered
+    // (the swing is cancelled), so the hunt chases again.
     [Category("Aipocalypse/Melee")]
     public sealed class MeleeAttack : ActionNode
     {
@@ -206,7 +208,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         int _interruptions;
         float _swingEnd;
         float _hitAt;
+        float _windUpEnd;
         bool _struck;
+        bool _warning;
 
         public override void OnAwake()
         {
@@ -217,6 +221,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnStart()
         {
             _swingEnd = 0f;
+            _windUpEnd = 0f;
             _interruptions = _brain.Interruptions;
             _struck = false;
         }
@@ -231,7 +236,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_brain.Interruptions != _interruptions)
                 return TaskStatus.Success;
             Vector3 position = target.PointFor(_brain.transform.position);
-            _mover.Face(position);
+            // It tracks the target until the warning ends; the swing itself keeps its facing, so a sidestep can dodge it.
+            if (_swingEnd <= 0f || _windUpEnd > 0f)
+                _mover.Face(position);
+            if (_windUpEnd > 0f && Time.time >= _windUpEnd)
+                Commit();
             if (_swingEnd > 0f)
             {
                 if (!_struck && Time.time >= _hitAt)
@@ -253,15 +262,52 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (Time.time < _brain.NextAttackTime)
                 return TaskStatus.Running;
             _swingTarget = target;
-            _swingEnd = Time.time + melee.AttackDuration;
-            _hitAt = Time.time + melee.HitTime;
+            float windUp = melee.WindUp;
+            float clip = Mathf.Min(melee.WindUpClip, melee.HitTime);
+            float start = Time.time + windUp;
+            _swingEnd = start + melee.AttackDuration - clip;
+            _hitAt = start + melee.HitTime - clip;
             _brain.NextAttackTime = _swingEnd + melee.AttackCooldown;
             if (_brain.Animation != null)
-                _brain.Animation.Attack();
-            _brain.Voice.Swing();
+                _brain.Animation.Attack(windUp > 0f ? clip / windUp : 1f);
+            if (windUp > 0f)
+            {
+                _windUpEnd = start;
+                _warning = true;
+                _brain.Warn(true);
+                _brain.Voice.Warn();
+            }
+            else
+                _brain.Voice.Swing();
             return TaskStatus.Running;
         }
 
-        public override void OnEnd() => _mover.Halt();
+        // The warning is over: the swing plays at full speed.
+        void Commit()
+        {
+            _windUpEnd = 0f;
+            EndWarning();
+            if (_brain.Animation != null)
+                _brain.Animation.SetAttackRate(1f);
+            _brain.Voice.Swing(warned: true);
+        }
+
+        void EndWarning()
+        {
+            if (!_warning)
+                return;
+            _warning = false;
+            _brain.Warn(false);
+        }
+
+        // Also on a stagger or an abort mid-warning: the eyes go back and the clip runs at full speed again.
+        public override void OnEnd()
+        {
+            EndWarning();
+            if (_windUpEnd > 0f && _brain.Animation != null)
+                _brain.Animation.SetAttackRate(1f);
+            _windUpEnd = 0f;
+            _mover.Halt();
+        }
     }
 }

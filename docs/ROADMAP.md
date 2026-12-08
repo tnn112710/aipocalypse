@@ -79,7 +79,7 @@ Estimate redone 2026-12-01 for the ten creatures proposed in the Forest Bestiary
 - [ ] Two prey animals, one small and one big: meat and hide; raw meat risky, roasted meat the best plain meal
 - [ ] Three day types (two defensive, one aggressive) and two night types (aggressive); elites rare by day and common at night; killed ones back every dawn; drops are their own parts and a few Tokens
 - [ ] The night: arrivals grow through the whole night, most day creatures hide; better drops and night-only loot spots for staying out
-- [ ] A sound per type, heard before it is seen; gunshots draw creatures and scare prey
+- [ ] A sound per type, heard before it is seen; gunshots draw creatures and scare prey (2026-12-09: the Kobolds have their own voices and hear gunshots and near misses, EnemyHearing; prey not yet)
 - [ ] Pursuit: a creature gives up after a distance once it loses the track and follows home while it has it; at the farm it goes only for the player; crossing the river depends on its type; no sleeping while hunted
 - [ ] Monster mushrooms and rattling chests: a chance by rarity, the late shake, one small creature, a reward chest when it dies
 - [ ] The miniboss at the crossing: can be outrun, beatable around day 3–5, a gun or gun part on its first kill, back some days later with a weaker reward

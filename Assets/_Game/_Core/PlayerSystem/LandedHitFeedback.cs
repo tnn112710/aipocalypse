@@ -9,12 +9,13 @@ using VContainer;
 namespace MB13.Aipocalypse.Core.PlayerSystem
 {
     // On the Player prefab: a short hit stop and camera kick when this player's hit staggers an enemy or kills it with a
-    // headshot. Only those moments, never every bullet, and at most one per MinInterval, so crowd fights don't stutter.
+    // headshot, at most one per MinInterval so crowd fights don't stutter; every other kill gets a light kick and a tiny stop
+    // (at most one a frame). Never on every bullet.
     public sealed class LandedHitFeedback : MonoBehaviour
     {
         [SerializeField, Tooltip("A hit that staggered its target")] MMF_Player _stagger;
         [SerializeField, Tooltip("A kill on a critical hitbox (headshot)")] MMF_Player _headshotKill;
-        [SerializeField, Tooltip("Any other kill: a light camera kick, no hit stop")] MMF_Player _kill;
+        [SerializeField, Tooltip("Any other kill: a light camera kick and a tiny hit stop (KillFeelSetup)")] MMF_Player _kill;
         [SerializeField, Tooltip("A melee swing landing on something that takes damage")] MMF_Player _meleeHit;
         [SerializeField, Min(0f), Tooltip("Real seconds after one plays before the next may: spraying a crowd kills or staggers " +
             "something every second or so, and back-to-back hit stops read as stutter")]

@@ -156,7 +156,8 @@ public static class CharacterKit
     //   death.front|back|left|right = <clip>                one per line: where the killing hit came from (falls away from
     //                                                       it), state Death_<side>_<n> on Dead by DeathIndex 10 × (side + 1) + n
     //   attack = <clip>                                     one per line, base layer (full body, tagged Attack), from any
-    //                                                       state on the Attack trigger by AttackIndex, back to locomotion
+    //                                                       state on the Attack trigger by AttackIndex, played at the
+    //                                                       AttackRate float (slowed during a wind-up), back to locomotion
     //   appear = <clip>                                     one clip, base layer, played once on the Appear trigger when
     //                                                       spawned, back to locomotion near its end or once it walks
     //   celebrate = <clip>                                  one per line, base layer, from Locomotion while the Celebrate bool
@@ -165,6 +166,8 @@ public static class CharacterKit
     //                                                       moves) entered on the Combat bool; swings return to it
     //   fall = <clip>                                       in the air (dropping off a ledge): base layer, from any state while
     //                                                       the Airborne bool is on, back to locomotion when it goes off
+    //   stagger = <clip>                                    a full-body stagger: base layer, from any state (not while dead)
+    //                                                       on the Stagger trigger, back to combat / locomotion near its end
     //   grip = <clip>                                       a held pose (closed hand round a weapon) in an override layer
     //   grip.mask = <AvatarMask asset>                      what the grip layer covers (e.g. a right-hand mask)
     public static string BuildLocomotionController(string specPath)
@@ -225,6 +228,7 @@ public static class CharacterKit
         AnimationClip combatIdle = Clip(Get("combatIdle"));
         AnimationClip grip = Clip(Get("grip"));
         AnimationClip fallClip = Clip(Get("fall"));
+        AnimationClip staggerClip = Clip(Get("stagger"));
         AvatarMask gripMask = null;
         if (grip != null && (gripMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(Get("grip.mask") ?? "")) == null)
             missing.Add("grip.mask " + Get("grip.mask"));
@@ -254,6 +258,8 @@ public static class CharacterKit
         controller.AddParameter("DeathIndex", AnimatorControllerParameterType.Int);
         controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("AttackIndex", AnimatorControllerParameterType.Int);
+        controller.AddParameter(new AnimatorControllerParameter { name = "AttackRate", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+        controller.AddParameter("Stagger", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Combat", AnimatorControllerParameterType.Bool);
         controller.AddParameter("Appear", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Celebrate", AnimatorControllerParameterType.Bool);
@@ -354,6 +360,8 @@ public static class CharacterKit
             AnimatorState attack = root.AddState("Attack_" + i, new Vector3(900f, 120f * i, 0f));
             attack.motion = attacks[i];
             attack.tag = "Attack";
+            attack.speedParameterActive = true;
+            attack.speedParameter = "AttackRate";
             AnimatorStateTransition swing = root.AddAnyStateTransition(attack);
             swing.hasExitTime = false;
             swing.duration = 0.1f;
@@ -433,6 +441,35 @@ public static class CharacterKit
             land.duration = 0.15f;
             land.AddCondition(AnimatorConditionMode.IfNot, 0f, "Airborne");
         }
+        if (staggerClip != null)
+        {
+            AnimatorState stagger = root.AddState("Stagger", new Vector3(600f, -270f, 0f));
+            stagger.motion = staggerClip;
+            AnimatorStateTransition reel = root.AddAnyStateTransition(stagger);
+            reel.hasExitTime = false;
+            reel.duration = 0.08f;
+            reel.canTransitionToSelf = true;
+            reel.AddCondition(AnimatorConditionMode.If, 0f, "Stagger");
+            reel.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            AnimatorStateTransition steady = stagger.AddTransition(combat ?? locomotion);
+            steady.hasExitTime = true;
+            steady.exitTime = 0.85f;
+            steady.duration = 0.2f;
+            if (combat != null)
+            {
+                steady.AddCondition(AnimatorConditionMode.If, 0f, "Combat");
+                AnimatorStateTransition calm = stagger.AddTransition(locomotion);
+                calm.hasExitTime = true;
+                calm.exitTime = 0.85f;
+                calm.duration = 0.2f;
+                calm.AddCondition(AnimatorConditionMode.IfNot, 0f, "Combat");
+            }
+            // Walking again before the clip ends (the stagger time is shorter): it steps out of it.
+            AnimatorStateTransition walkOff = stagger.AddTransition(combat ?? locomotion);
+            walkOff.hasExitTime = false;
+            walkOff.duration = 0.2f;
+            walkOff.AddCondition(AnimatorConditionMode.Greater, 0.3f, "Speed");
+        }
         AddDirectionalLayer(controller, "HeadLook", headLook, positions, neutral, 1f);
         float bodyWeight = float.TryParse(Get("bodyLook.weight"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float w) ? w : 0.5f;
         AddDirectionalLayer(controller, "BodyLook", bodyLook, positions, neutral, bodyWeight);
@@ -466,7 +503,7 @@ public static class CharacterKit
         AssetDatabase.SaveAssetIfDirty(controller);
         if (neutral != null)
             AssetDatabase.SaveAssetIfDirty(neutral);
-        return $"{{\"ok\":true,\"controller\":{Json(controllerPath)},\"moves\":{moves.Count},\"fidgets\":{fidgets.Count},\"hits\":{hitStates},\"deaths\":{deaths.Count},\"sideDeaths\":\"{string.Join("/", sideDeaths.Select(d => d.Count))}\",\"attacks\":{attacks.Count},\"appear\":{B(appear != null)},\"celebrations\":{celebrations.Count},\"combatIdle\":{B(combatIdle != null)},\"fall\":{B(fallClip != null)},\"layers\":{JsonList(controller.layers.Select(l => $"{l.name} ({l.blendingMode}, {l.defaultWeight})"))},\"neutral\":{Json(neutral ? AssetDatabase.GetAssetPath(neutral) : null)}}}";
+        return $"{{\"ok\":true,\"controller\":{Json(controllerPath)},\"moves\":{moves.Count},\"fidgets\":{fidgets.Count},\"hits\":{hitStates},\"deaths\":{deaths.Count},\"sideDeaths\":\"{string.Join("/", sideDeaths.Select(d => d.Count))}\",\"attacks\":{attacks.Count},\"appear\":{B(appear != null)},\"celebrations\":{celebrations.Count},\"combatIdle\":{B(combatIdle != null)},\"fall\":{B(fallClip != null)},\"stagger\":{B(staggerClip != null)},\"layers\":{JsonList(controller.layers.Select(l => $"{l.name} ({l.blendingMode}, {l.defaultWeight})"))},\"neutral\":{Json(neutral ? AssetDatabase.GetAssetPath(neutral) : null)}}}";
     }
 
     // Override layer "Hit": an empty default state, and Hit_<index> entered from any state on Hit + HitIndex (a new hit

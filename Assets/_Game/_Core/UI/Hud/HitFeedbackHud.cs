@@ -27,6 +27,8 @@ namespace MB13.Aipocalypse.Core.UI
         [Header("Sound")]
         [SerializeField] SoundID _hitSound;
         [SerializeField] SoundID _killSound;
+        [SerializeField, Tooltip("A headshot (critical hitbox), killing or not: a crunch played over the hit or kill sound; empty = none")]
+        SoundID _headshotSound;
 
         [Header("Damage numbers")]
         [SerializeField, Tooltip("Damage Numbers Pro prefab with pooling on; empty = no numbers")] DamageNumber _damageNumber;
@@ -87,6 +89,8 @@ namespace MB13.Aipocalypse.Core.UI
             _markedFrame = Time.frameCount;
             _markedKill = kill;
             _audio.Play(kill ? _killSound : _hitSound);
+            if (hit.Info.Critical && _headshotSound.IsValid())
+                _audio.Play(_headshotSound);
             ShowMarker(kill);
         }
 

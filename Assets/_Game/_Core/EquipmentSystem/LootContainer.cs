@@ -54,6 +54,9 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
         public bool Searchable => _searchable && !(_hideWhenEmpty && Items.IsEmpty);
         // Searchable and holding something: what the HUD marks.
         public bool HoldsLoot => Searchable && !Items.IsEmpty;
+        // The trigger the player searches through (a body moves it to where it lies).
+        public Collider SearchCollider => _searchCollider;
+
         public Vector3 MarkerPoint =>
             (_searchCollider != null && _searchCollider.enabled ? _searchCollider.bounds.center : transform.position) + Vector3.up * _markerHeight;
 

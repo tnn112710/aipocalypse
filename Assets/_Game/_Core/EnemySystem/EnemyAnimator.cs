@@ -23,6 +23,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int DeathIndexId = Animator.StringToHash("DeathIndex");
         static readonly int AttackId = Animator.StringToHash("Attack");
         static readonly int AttackIndexId = Animator.StringToHash("AttackIndex");
+        static readonly int AttackRateId = Animator.StringToHash("AttackRate");
+        static readonly int StaggerId = Animator.StringToHash("Stagger");
+        static readonly int StaggerStateId = Animator.StringToHash("Stagger");
         static readonly int CombatId = Animator.StringToHash("Combat");
         static readonly int AppearId = Animator.StringToHash("Appear");
         static readonly int CelebrateId = Animator.StringToHash("Celebrate");
@@ -62,8 +65,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _lastYaw;
         float[] _layerWeights;
         AnimatorCullingMode _culling;
+        bool _limp;
 
         public Animator Animator => _animator;
+        // The controller has a full-body stagger clip (the spec's `stagger`): a stagger plays it instead of a hit.
+        public bool HasStagger { get; private set; }
         // Where a thrown thing leaves from; the chest when the prefab names no point.
         public Vector3 LaunchPoint => _launchPoint != null ? _launchPoint.position : transform.position + Vector3.up * 1.2f;
 
@@ -80,6 +86,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _settings = settings;
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
+            HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _lastYaw = transform.eulerAngles.y;
             if (_motion == null)
             {
@@ -164,18 +171,38 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_motion == null)
                 return;
             _animator.ResetTrigger(AttackId);
+            _animator.SetFloat(AttackRateId, 1f);
             if (_animator.GetCurrentAnimatorStateInfo(0).tagHash == AttackTagId)
                 _animator.CrossFadeInFixedTime(_animator.GetBool(CombatId) ? CombatStateId : LocomotionStateId, 0.15f, 0);
         }
 
-        // Plays a random swing (full body; the enemy stands while it plays).
-        public void Attack()
+        // Staggered (EnemyBrain.Stagger): the full-body stagger clip, legs and all, when the controller has one.
+        public void Stagger()
+        {
+            if (_motion == null || !HasStagger)
+                return;
+            _animator.ResetTrigger(FidgetId);
+            _animator.ResetTrigger(AttackId);
+            _animator.SetFloat(AttackRateId, 1f);
+            _animator.SetTrigger(StaggerId);
+        }
+
+        // Plays a random swing (full body; the enemy stands while it plays) at `rate`: below 1 while it winds up (the draw-back
+        // slowed down), then SetAttackRate(1) for the blow.
+        public void Attack(float rate = 1f)
         {
             if (_motion == null || _attacks == 0)
                 return;
             _animator.ResetTrigger(FidgetId);
+            _animator.SetFloat(AttackRateId, rate);
             _animator.SetInteger(AttackIndexId, Random.Range(0, _attacks));
             _animator.SetTrigger(AttackId);
+        }
+
+        public void SetAttackRate(float rate)
+        {
+            if (_motion != null)
+                _animator.SetFloat(AttackRateId, rate);
         }
 
         // Plays a death and mutes the layers above the base one (look, lean, hits), even off screen so it's done when seen.
@@ -190,12 +217,22 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.ResetTrigger(FidgetId);
             _animator.ResetTrigger(AttackId);
             _animator.ResetTrigger(AppearId);
+            _animator.ResetTrigger(StaggerId);
             _animator.SetBool(CelebrateId, false);
             _animator.SetInteger(DeathIndexId, sideDeaths > 0 ? 10 * (side + 1) + Random.Range(0, sideDeaths) : _deaths > 0 ? Random.Range(0, _deaths) : 0);
             _animator.SetBool(DeadId, true);
             for (int i = 1; i < _animator.layerCount; i++)
                 _animator.SetLayerWeight(i, 0f);
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
+        // Killed with a ragdoll (EnemyRagdoll): the Animator lets go of the bones, the physics bodies take them.
+        public void GoLimp()
+        {
+            if (_animator == null)
+                return;
+            _limp = true;
+            _animator.enabled = false;
         }
 
         // HitFront / HitBack / HitLeft / HitRight from a push in world space; -1 when it has no horizontal direction. Pushed
@@ -219,6 +256,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void Revive()
         {
             _animator.enabled = true;
+            // After a ragdoll the bones lie where physics left them: back to the controller's pose.
+            if (_limp)
+            {
+                _limp = false;
+                _animator.Rebind();
+            }
             if (_layerWeights == null)
             {
                 _culling = _animator.cullingMode;
@@ -232,6 +275,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.SetBool(DeadId, false);
             _animator.SetBool(CombatId, false);
             _animator.SetBool(CelebrateId, false);
+            _animator.SetFloat(AttackRateId, 1f);
             for (int i = 1; i < _layerWeights.Length; i++)
                 _animator.SetLayerWeight(i, _layerWeights[i]);
         }

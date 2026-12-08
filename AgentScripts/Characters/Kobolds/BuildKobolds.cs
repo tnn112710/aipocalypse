@@ -6,6 +6,8 @@
 // Order:
 //   1. CharacterKit.BuildLocomotionController for each AgentScripts/Characters/Kobolds/<Name>.animspec.txt
 //   2. unity command script run --file AgentScripts/Characters/Kobolds/BuildKobolds.cs --entry BuildKobolds.All
+//   BuildKobolds.Combat: the attack warning (wind-up seeds, the shared warning eyes), voices and ragdolls on the existing
+//   kinds, without reseeding their other stats.
 // The stats are tuned in the kind's ScriptableObjects (user, 2026-12-09), not here: <Name>.asset (health, walk speed,
 // damage, appear time, reaction, loot), <Name>_Melee.asset (reach, swing timing, approach and chase speeds) and
 // <Name>_Sounds.asset. The table below only seeds them when they are created; `--args '[true]'` writes it over them again.
@@ -14,6 +16,8 @@
 // missing (their file IDs hold the entity's head hitbox).
 using System;
 using System.Collections.Generic;
+using Ami.BroAudio;
+using Ami.BroAudio.Data;
 using System.IO;
 using System.Linq;
 using MB13.Aipocalypse.Core.Combat;
@@ -69,6 +73,13 @@ public static class BuildKobolds
         public float AppearTime = 1.8f;
         // Melee (metres and seconds): the hit time is the weapon's fastest frame in the swing clips (measured on the sockets).
         public float Range, Reach, Arc = 90f, Duration, HitTime, Cooldown, Engage = 8f, Approach, Chase, Hold = 3.5f;
+        // The warning before each blow (MeleeSettings.WindUp / WindUpClip): seconds, and how much of the clip's draw-back it
+        // stretches over them.
+        public float WindUp, WindUpClip;
+        // Voice (RPG & Fantasy Sounds Bundle/Monsters, by clip name prefix): warning growl, pain, the shout when it notices
+        // the player, death; the pain plays a little higher.
+        public string VoiceAttack, VoiceHurt, VoiceShout, VoiceDeath;
+        public float HurtPitch = 1.12f, DeathPitch = 1f;
     }
 
     static readonly string[] Sockets = { "weapon_r_socket", "weapon_l_socket", "weapon_shield_socket" };
@@ -94,6 +105,11 @@ public static class BuildKobolds
             TurnInPlace = 150f,
             // Runs at you as soon as it knows you're there (user, 2026-12-09: no slow walking approach), 4 m/s.
             Range = 1.6f, Reach = 2.3f, Arc = 100f, Duration = 1f, HitTime = 0.28f, Cooldown = 1f, Approach = 5.33f, Chase = 5.33f,
+            // Its jab would land 0.28 s in (unreadable): 0.6 s of warning first, blow at 0.73 s.
+            WindUp = 0.6f, WindUpClip = 0.15f,
+            // The deep humanoid voice.
+            VoiceAttack = "Humanoid Large 1 - Short", VoiceHurt = "Humanoid Large 1 - Short", VoiceShout = "Humanoid Large 1 - Long",
+            VoiceDeath = "Humanoid Large 1 - Sigh",
         },
         new()
         {
@@ -104,6 +120,11 @@ public static class BuildKobolds
             Health = 160f, Speed = 0.75f, Damage = 25f, StrideLength = 1.4f,
             // Runs at you as soon as it knows you're there, 4.5 m/s.
             Range = 2.4f, Reach = 3f, Arc = 60f, Duration = 1.33f, HitTime = 0.38f, Cooldown = 1.2f, Approach = 6f, Chase = 6f, Hold = 4.5f,
+            // Blow at 0.83 s: its long reach gets the longest warning.
+            WindUp = 0.7f, WindUpClip = 0.25f,
+            // A dark reptile growl.
+            VoiceAttack = "Creature 7 - Short", VoiceHurt = "Creature 7 - Short", VoiceShout = "Creature 7 - Long", VoiceDeath = "Creature 7 - Long",
+            DeathPitch = 0.85f,
         },
         new()
         {
@@ -119,6 +140,11 @@ public static class BuildKobolds
             AppearTime = 2.2f, TurnInPlace = 270f,
             // Runs at you as soon as it knows you're there, a 5 m/s scurry.
             Range = 1.4f, Reach = 2f, Arc = 120f, Duration = 1.23f, HitTime = 0.32f, Cooldown = 0.3f, Approach = 8.33f, Chase = 8.33f, Hold = 3f,
+            // Quick but still readable: blow at 0.62 s.
+            WindUp = 0.45f, WindUpClip = 0.15f,
+            // The small humanoid voice; it cackles when it spots you.
+            VoiceAttack = "Humanoid Small 1 - Short", VoiceHurt = "Humanoid Small 1 - Short", VoiceShout = "Humanoid Small 1 - Laugh",
+            VoiceDeath = "Humanoid Small 1 - Long", HurtPitch = 1.15f,
         },
     };
 
@@ -227,6 +253,8 @@ public static class BuildKobolds
         melee.ApproachSpeedMultiplier = k.Approach;
         melee.ChaseSpeedMultiplier = k.Chase;
         melee.HoldDistance = k.Hold;
+        melee.WindUp = k.WindUp;
+        melee.WindUpClip = k.WindUpClip;
         EditorUtility.SetDirty(melee);
 
         var sounds = LoadOrCreate<EnemySoundSet>($"{folder}/{k.Name}_Sounds.asset");
@@ -234,13 +262,9 @@ public static class BuildKobolds
         Sound(so, "Swing", "Enemies/Enemy_Swing");
         Sound(so, "Impact", "Enemies/Enemy_Impact");
         Sound(so, "Footstep", "Enemies/Enemy_Step_Grass");
-        // Placeholder voices: the goblins' (Kobold voices wait for the user: new BroAudio entries).
-        Sound(so, "Attack", "Enemies/Goblin_Attack");
-        Sound(so, "Hurt", "Enemies/Goblin_Hurt");
-        Sound(so, "Death", "Enemies/Goblin_Death");
-        Sound(so, "Shout", "Enemies/Goblin_Shout");
         so.FindProperty("StrideLength").floatValue = k.StrideLength;
         so.ApplyModifiedPropertiesWithoutUndo();
+        Voices(k, sounds);
 
         var definition = LoadOrCreate<EnemyDefinition>(definitionPath);
         definition.SetBaseStat(EnemyStat.MaxHealth, k.Health);
@@ -350,6 +374,7 @@ public static class BuildKobolds
             capsule.height = k.BodyHeight;
             Head(k, root, model);
             LootBody(root);
+            Ragdoll(root, model);
             string eyes = Eyes(k, root);
 
             PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
@@ -431,6 +456,257 @@ public static class BuildKobolds
         so.FindProperty("_hideWhenEmpty").boolValue = true;
         so.FindProperty("_searchCollider").objectReferenceValue = box;
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Today's additions on the existing kinds (user, 2026-12-09): the attack warning, voices and ragdolls. Leaves the other
+    // stats as tuned in the Inspector.
+    public static string Combat()
+    {
+        var log = new List<string> { WarningEyes() };
+        foreach (Kobold k in Kinds)
+        {
+            string folder = $"{Enemies}/{k.Name}";
+            var melee = AssetDatabase.LoadAssetAtPath<MeleeSettings>($"{folder}/{k.Name}_Melee.asset");
+            melee.WindUp = k.WindUp;
+            melee.WindUpClip = k.WindUpClip;
+            EditorUtility.SetDirty(melee);
+            AssetDatabase.SaveAssetIfDirty(melee);
+            Voices(k, AssetDatabase.LoadAssetAtPath<EnemySoundSet>($"{folder}/{k.Name}_Sounds.asset"));
+            string path = $"{folder}/{k.Name}.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                string built = Ragdoll(root, root.transform.Find("Model"));
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                log.Add($"{k.Name}: warning {k.WindUp} s, voices, {built}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+        return string.Join("\n", log);
+    }
+
+    // The shared attack-warning eyes: the Kobold eye material, redder, bigger, lit by day too (alpha 2: EnemyEyeGlow.hlsl).
+    static string WarningEyes()
+    {
+        const string path = Enemies + "/_Shared/EyeGlow/EyeGlow_Warning.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Aipocalypse/Enemies/EnemyEyeGlow") ?? throw new Exception("no EnemyEyeGlow shader"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetColor("_Color", new Color(9f, 1.4f, 0.15f, 2f));
+        material.SetFloat("_Size", 0.07f);
+        material.SetFloat("_MinAngle", 0.009f);
+        EditorUtility.SetDirty(material);
+        AssetDatabase.SaveAssetIfDirty(material);
+        var settings = AssetDatabase.LoadAssetAtPath<EnemySystemSettings>($"{Data}/EnemySystemSettings.asset");
+        settings.WarningEyes = material;
+        EditorUtility.SetDirty(settings);
+        AssetDatabase.SaveAssetIfDirty(settings);
+        return "warning eyes " + path;
+    }
+
+    const string Monsters = "Assets/_StoreAssets/Audio/PlaceHolder Inc/RPG & Fantasy Sounds Bundle/Monsters/";
+
+    // The kind's four voice entities in the Enemies library (Kobold<Kind>_Attack / _Hurt / _Shout / _Death; user's go,
+    // 2026-12-09), on the enemies' 3D range, capped per role across all Kobolds so a crowd doesn't drown the fight.
+    static void Voices(Kobold k, EnemySoundSet sounds)
+    {
+        var library = AssetDatabase.LoadAssetAtPath<AudioAsset>(Audio + "Enemies.asset") ?? throw new Exception("no Enemies library");
+        var spatial = AssetDatabase.LoadAssetAtPath<SpatialSetting>(Audio + "Enemies/Enemy_Spatial.asset");
+        var so = new SerializedObject(sounds);
+        Voice(so, "Attack", VoiceEntity(library, spatial, $"{k.Name}_Attack", 0.9f, 1f, VoiceGroup("Attack", 4), k.VoiceAttack));
+        Voice(so, "Hurt", VoiceEntity(library, spatial, $"{k.Name}_Hurt", 0.85f, k.HurtPitch, VoiceGroup("Hurt", 3), k.VoiceHurt));
+        Voice(so, "Shout", VoiceEntity(library, spatial, $"{k.Name}_Shout", 0.95f, 1f, VoiceGroup("Shout", 2), k.VoiceShout));
+        Voice(so, "Death", VoiceEntity(library, spatial, $"{k.Name}_Death", 0.95f, k.DeathPitch, VoiceGroup("Death", 3), k.VoiceDeath));
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssetIfDirty(sounds);
+    }
+
+    static void Voice(SerializedObject set, string field, AudioEntity entity) =>
+        (set.FindProperty(field) ?? throw new Exception("no sound field " + field)).FindPropertyRelative("_entity").objectReferenceValue = entity;
+
+    static AudioEntity VoiceEntity(AudioAsset library, SpatialSetting spatial, string name, float volume, float pitch, PlaybackGroup group, string clipPrefix)
+    {
+        string[] clips = Directory.GetFiles(Monsters, clipPrefix + " *.wav").Select(f => f.Replace('\\', '/')).OrderBy(f => f).ToArray();
+        if (clips.Length == 0)
+            throw new Exception("no clips " + clipPrefix);
+        string path = $"{Audio}Enemies/{name}.asset";
+        var entity = AssetDatabase.LoadAssetAtPath<AudioEntity>(path);
+        if (entity == null)
+        {
+            entity = AudioEntity.CreateNewInstance(library, name, BroAudioType.SFX);
+            AssetDatabase.CreateAsset(entity, path);
+        }
+        var so = new SerializedObject(entity);
+        so.FindProperty("<AudioType>k__BackingField").intValue = (int)BroAudioType.SFX;
+        so.FindProperty("<Loop>k__BackingField").boolValue = false;
+        so.FindProperty("<MasterVolume>k__BackingField").floatValue = volume;
+        so.FindProperty("<Pitch>k__BackingField").floatValue = pitch;
+        so.FindProperty("MulticlipsPlayMode").intValue = (int)(clips.Length > 1 ? MulticlipsPlayMode.Shuffle : MulticlipsPlayMode.Single);
+        so.FindProperty("<PitchRandomRange>k__BackingField").floatValue = 0.08f;
+        so.FindProperty("<RandomFlags>k__BackingField").intValue = 1;
+        SerializedProperty list = so.FindProperty("Clips");
+        list.arraySize = clips.Length;
+        for (int i = 0; i < clips.Length; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("AudioClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clips[i]) ?? throw new Exception("missing " + clips[i]);
+            element.FindPropertyRelative("Volume").floatValue = 1f;
+        }
+        so.FindProperty("<SpatialSetting>k__BackingField").objectReferenceValue = spatial;
+        so.FindProperty("_group").objectReferenceValue = group;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssetIfDirty(entity);
+        return entity;
+    }
+
+    // One group per voice role, shared by every Kobold kind: at most `maxPlaying` of that role at once.
+    static PlaybackGroup VoiceGroup(string role, int maxPlaying)
+    {
+        string path = $"{Audio}Enemies/Kobold_{role}_Group.asset";
+        var group = AssetDatabase.LoadAssetAtPath<DefaultPlaybackGroup>(path);
+        if (group == null)
+        {
+            group = ScriptableObject.CreateInstance<DefaultPlaybackGroup>();
+            AssetDatabase.CreateAsset(group, path);
+        }
+        var so = new SerializedObject(group);
+        so.FindProperty("_maxPlayableCount.Value").intValue = maxPlaying;
+        so.FindProperty("_maxPlayableCount._isOverride").boolValue = true;
+        so.FindProperty("_logCombFilteringWarning").boolValue = false;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssetIfDirty(group);
+        return group;
+    }
+
+    // A ragdoll on the Model's main humanoid bones (EnemyRagdoll): rigidbodies and joints on the bones with loose human limits,
+    // ~50 kg, colliders sized from the bones on a child per bone on the Item layer (the Enemy layer collides with nothing:
+    // enemies walk on the navmesh; Item hits the ground but not itself or pickups). Rebuilt from scratch on every run.
+    static readonly (HumanBodyBones bone, HumanBodyBones parent, HumanBodyBones toward, float radius, float mass, Vector3 twist, Vector2 swing)[] Bones =
+    {
+        (HumanBodyBones.Hips, HumanBodyBones.LastBone, HumanBodyBones.LastBone, 0.17f, 10f, default, default),
+        (HumanBodyBones.Spine, HumanBodyBones.Hips, HumanBodyBones.Neck, 0.2f, 12f, new(-15f, 15f, 0f), new(20f, 20f)),
+        (HumanBodyBones.Head, HumanBodyBones.Spine, HumanBodyBones.LastBone, 0.15f, 4f, new(-30f, 30f, 0f), new(30f, 30f)),
+        (HumanBodyBones.LeftUpperArm, HumanBodyBones.Spine, HumanBodyBones.LeftLowerArm, 0.065f, 2.5f, new(-30f, 30f, 0f), new(70f, 50f)),
+        (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftHand, 0.055f, 1.5f, new(-90f, 0f, 0f), new(10f, 10f)),
+        (HumanBodyBones.RightUpperArm, HumanBodyBones.Spine, HumanBodyBones.RightLowerArm, 0.065f, 2.5f, new(-30f, 30f, 0f), new(70f, 50f)),
+        (HumanBodyBones.RightLowerArm, HumanBodyBones.RightUpperArm, HumanBodyBones.RightHand, 0.055f, 1.5f, new(-90f, 0f, 0f), new(10f, 10f)),
+        (HumanBodyBones.LeftUpperLeg, HumanBodyBones.Hips, HumanBodyBones.LeftLowerLeg, 0.09f, 5f, new(-20f, 20f, 0f), new(60f, 30f)),
+        (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftFoot, 0.07f, 3.5f, new(-90f, 0f, 0f), new(10f, 10f)),
+        (HumanBodyBones.RightUpperLeg, HumanBodyBones.Hips, HumanBodyBones.RightLowerLeg, 0.09f, 5f, new(-20f, 20f, 0f), new(60f, 30f)),
+        (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightFoot, 0.07f, 3.5f, new(-90f, 0f, 0f), new(10f, 10f)),
+    };
+
+    const string RagdollCollider = "RagdollCollider";
+
+    static string Ragdoll(GameObject root, Transform model)
+    {
+        RemoveRagdoll(root);
+        int layer = LayerMask.NameToLayer("Item");
+        Avatar avatar = model.GetComponent<Animator>().avatar;
+        Transform[] all = model.GetComponentsInChildren<Transform>(true);
+        Transform Bone(HumanBodyBones b)
+        {
+            if (b == HumanBodyBones.LastBone)
+                return null;
+            string human = HumanTrait.BoneName[(int)b];
+            string name = avatar.humanDescription.human.FirstOrDefault(h => h.humanName == human).boneName;
+            return string.IsNullOrEmpty(name) ? null : all.FirstOrDefault(t => t.name == name);
+        }
+        var bodies = new List<Rigidbody>();
+        var colliders = new List<Collider>();
+        foreach (var b in Bones)
+        {
+            Transform bone = Bone(b.bone) ?? throw new Exception("no bone " + b.bone);
+            var body = bone.gameObject.AddComponent<Rigidbody>();
+            body.mass = b.mass;
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            Transform toward = Bone(b.toward);
+            var holder = new GameObject(RagdollCollider) { layer = layer };
+            holder.transform.SetParent(bone, false);
+            Collider collider;
+            if (toward != null)
+            {
+                // A capsule from the bone to the next one (in the bone's own space).
+                Vector3 to = bone.InverseTransformPoint(toward.position);
+                var capsule = holder.AddComponent<CapsuleCollider>();
+                Vector3 abs = new(Mathf.Abs(to.x), Mathf.Abs(to.y), Mathf.Abs(to.z));
+                capsule.direction = abs.x > abs.y && abs.x > abs.z ? 0 : abs.y > abs.z ? 1 : 2;
+                capsule.center = to * 0.5f;
+                capsule.radius = b.radius / Mathf.Max(bone.lossyScale.x, 0.0001f);
+                capsule.height = to.magnitude + capsule.radius;
+                collider = capsule;
+            }
+            else
+            {
+                var sphere = holder.AddComponent<SphereCollider>();
+                sphere.radius = b.radius / Mathf.Max(bone.lossyScale.x, 0.0001f);
+                sphere.center = b.bone == HumanBodyBones.Head ? bone.InverseTransformVector(new Vector3(0f, 0.05f, 0.06f)) : Vector3.zero;
+                collider = sphere;
+            }
+            collider.enabled = false;
+            Transform parent = Bone(b.parent);
+            if (parent != null)
+            {
+                var joint = bone.gameObject.AddComponent<CharacterJoint>();
+                joint.connectedBody = parent.GetComponent<Rigidbody>();
+                // Twist along the bone, towards the next one (or up, for the head).
+                Vector3 along = toward != null ? bone.InverseTransformDirection(toward.position - bone.position).normalized : bone.InverseTransformDirection(Vector3.up);
+                joint.axis = along;
+                joint.swingAxis = Vector3.Cross(along, bone.InverseTransformDirection(model.forward)).normalized;
+                joint.lowTwistLimit = new SoftJointLimit { limit = b.twist.x };
+                joint.highTwistLimit = new SoftJointLimit { limit = b.twist.y };
+                joint.swing1Limit = new SoftJointLimit { limit = b.swing.x };
+                joint.swing2Limit = new SoftJointLimit { limit = b.swing.y };
+                joint.enableProjection = true;
+            }
+            bodies.Add(body);
+            colliders.Add(collider);
+        }
+        var ragdoll = root.AddComponent<EnemyRagdoll>();
+        var so = new SerializedObject(ragdoll);
+        SerializedProperty b1 = so.FindProperty("_bodies"), c1 = so.FindProperty("_colliders");
+        b1.arraySize = bodies.Count;
+        c1.arraySize = colliders.Count;
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            b1.GetArrayElementAtIndex(i).objectReferenceValue = bodies[i];
+            c1.GetArrayElementAtIndex(i).objectReferenceValue = colliders[i];
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return $"ragdoll {bodies.Count} bodies";
+    }
+
+    static void RemoveRagdoll(GameObject root)
+    {
+        var old = root.GetComponent<EnemyRagdoll>();
+        if (old == null)
+            return;
+        var so = new SerializedObject(old);
+        SerializedProperty bodies = so.FindProperty("_bodies"), colliders = so.FindProperty("_colliders");
+        for (int i = 0; i < colliders.arraySize; i++)
+            if (colliders.GetArrayElementAtIndex(i).objectReferenceValue is Collider c)
+            {
+                if (c.gameObject.name == RagdollCollider)
+                    Object.DestroyImmediate(c.gameObject);
+                else
+                    Object.DestroyImmediate(c);
+            }
+        for (int i = 0; i < bodies.arraySize; i++)
+            if (bodies.GetArrayElementAtIndex(i).objectReferenceValue is Rigidbody body)
+            {
+                if (body.TryGetComponent(out CharacterJoint joint))
+                    Object.DestroyImmediate(joint);
+                Object.DestroyImmediate(body);
+            }
+        Object.DestroyImmediate(old);
     }
 
     static void Card(Kobold k, string folder, string prefabPath)

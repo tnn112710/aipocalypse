@@ -39,6 +39,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _standOff;
         GrassBendField _grassBending;
         EnemyEyes _eyes;
+        EnemySystemSettings _system;
         ITargetable _target;
         float _nextRetarget;
         ITargetable _retaliate;
@@ -65,6 +66,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         bool _engaged;
         // Shot at, hit or heard a shot: hunts the player even outside its territory until it forgets them.
         bool _provoked;
+        float _searchEnd;
         readonly ActivationGate _gate = new();
 
         public EnemyDefinition Definition => _definition;
@@ -104,6 +106,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool TargetDefeated => _target == null && LastTarget != null && LastTarget.IsDead;
         // Knows the player is there (spotted, hit or alarmed); until then it goes for its objective or roams.
         public bool Alerted => _awareness.Alerted;
+        // Where it last saw the player, or heard their shot (EnemyHearing), or felt their hit: where a search goes.
+        public Vector3 LastKnown { get; private set; }
+        // Lost the player a moment ago and looking for them (SearchLastKnown) until SearchTime runs out.
+        public bool Searching => _searchEnd > 0f && Time.time < _searchEnd;
+
+        public void EndSearch() => _searchEnd = 0f;
         // This life is elite (EnemyDefinition.Elite: rolled, or ordered by its spawner).
         public bool IsElite { get; private set; }
         // Close to the target: fighting stance and sprint (set by ChaseTarget). Shouts when it starts.
@@ -134,6 +142,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void Construct(EnemyRegistry registry, AstarPath navigation, TargetRegistry targetRegistry, TargetSelector targets, AttackSlots slots,
             DamageService damage, RandomService random, AudioService audio, EffectPool effects, IObjectResolver resolver)
         {
+            resolver.TryResolve(out _system);
             _registry = registry;
             _navigation = navigation;
             _targetRegistry = targetRegistry;
@@ -240,7 +249,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Interruptions++;
             Mover.Halt();
             if (Animation != null)
+            {
                 Animation.CancelAttack();
+                Animation.Stagger();
+            }
         }
 
         // Frozen for testing (EnemyManager.Frozen): stops walking and drops its swing, like a stagger without an end; the
@@ -263,6 +275,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Noticed(alarm);
         }
 
+        // Winding up a blow (MeleeAttack): its eyes flare with the shared warning material, or go back to their own look.
+        public void Warn(bool on)
+        {
+            if (_eyes != null)
+                _eyes.SetWarning(on && _system != null ? _system.WarningEyes : null);
+        }
+
         // Hit by `source`: a hit from the player (or from nothing known) gives the player away and alarms its neighbours. A
         // dog's bite or a fence's thorns don't: the dog's bite makes it Retaliate instead.
         public void NoticeHitFrom(GameObject source) => Provoke(source);
@@ -274,6 +293,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             ITargetable player = _targetRegistry != null ? _targetRegistry.Player : null;
             if (source != null && player != null && source != player.Transform.gameObject)
                 return;
+            if (source != null)
+                LastKnown = source.transform.position;
+            else if (player != null)
+                LastKnown = player.Transform.position;
             _provoked = true;
             Notice(true);
         }
@@ -428,16 +451,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 }
                 return;
             }
+            if (sees)
+                LastKnown = player.Transform.position;
             int change = _awareness.Sense(sees, now, _definition.LoseSightTime);
             if (change > 0)
                 Noticed(true);
             else if (change < 0)
+            {
                 Forgot();
+                if (_definition.SearchTime > 0f)
+                    _searchEnd = now + _definition.SearchTime;
+            }
         }
 
         void Noticed(bool alarm)
         {
             _nextRetarget = 0f;
+            _searchEnd = 0f;
+            if (_targetRegistry != null && _targetRegistry.Player is { } player)
+                LastKnown = player.Transform.position;
             Voice?.Shout();
             if (!alarm || _registry == null)
                 return;
@@ -537,11 +569,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _staggerEnd = 0f;
             _awareness.Reset();
             _provoked = false;
+            _searchEnd = 0f;
             _nextSense = Time.time + Random.value * SenseInterval;
             IsElite = false;
             transform.localScale = _restScale;
             if (_eyes != null)
+            {
                 _eyes.SetMaterial(null);
+                _eyes.SetWarning(null);
+            }
             Stats = new EnemyStats(_definition);
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this,
                 multiply: CrowdSpread.SpeedFactor(_definition.SpeedVariance, Roll())));

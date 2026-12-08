@@ -38,6 +38,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         StaggerMeter _stagger;
         EnemyEyes _eyes;
         LootContainer _loot;
+        EnemyRagdoll _ragdoll;
+        bool _settled;
+        Vector3 _searchRest;
         Vector3 _visualRest;
         float _deadFor;
         SkinnedMeshRenderer[] _flashRenderers;
@@ -99,13 +102,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _brain = GetComponent<EnemyBrain>();
                 _mover = GetComponent<EnemyMover>();
                 _eyes = GetComponent<EnemyEyes>();
+                _ragdoll = GetComponentInChildren<EnemyRagdoll>(true);
                 foreach (Collider c in GetComponentsInChildren<Collider>(true))
-                    if (!c.isTrigger)
+                    if (!c.isTrigger && (_ragdoll == null || !_ragdoll.Owns(c)))
                         _colliders.Add(c);
                 if (_visual != null)
                     _visualRest = _visual.localPosition;
                 if (TryGetComponent(out _loot))
+                {
                     _loot.Emptied += OnLootEmptied;
+                    if (_loot.SearchCollider != null)
+                        _searchRest = _loot.SearchCollider.transform.localPosition;
+                }
                 _flashRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             }
             ClearFlash();
@@ -122,7 +130,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 _loot.Clear();
                 _loot.SetSearchable(false);
+                if (_loot.SearchCollider != null)
+                    _loot.SearchCollider.transform.localPosition = _searchRest;
             }
+            _settled = false;
+            if (_ragdoll != null)
+                _ragdoll.Stiffen();
             foreach (Collider c in _colliders)
                 c.enabled = true;
             if (_visual != null)
@@ -144,20 +157,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
             Vector3 push = info.Force;
             StaggerProfile weight = _settings != null ? _settings.Stagger : null;
-            _knockback?.Add(push * ((weight != null ? weight.PushScale : 1f) * (killed ? _settings.KillPushScale : 1f)));
+            // A ragdoll takes the killing push itself (Die): sliding its root would drag the limp bones.
+            if (!killed || _ragdoll == null)
+                _knockback?.Add(push * ((weight != null ? weight.PushScale : 1f) * (killed ? _settings.KillPushScale : 1f)));
             HitReaction reaction = _stagger != null ? _stagger.Add(push.magnitude, info.Critical, Time.time) : HitReaction.Twitch;
             if (push.sqrMagnitude < 0.0001f)
                 push = transform.position - info.Point;
             bool heavy = reaction == HitReaction.Stagger || (_knockback != null && _knockback.Speed >= _settings.HeavyHitSpeed);
             if (killed)
-                Die(push);
+                Die(push, info.Point);
             else
             {
                 if (reaction == HitReaction.Stagger)
                     _brain.Stagger(weight.StaggerTime);
                 else if (reaction == HitReaction.Flinch)
                     _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
-                float hold = _brain.Animation != null ? _brain.Animation.Hit(push, heavy) : 0f;
+                // A stagger plays its own full-body clip when the kind has one, instead of the hit on top.
+                bool staggerClip = reaction == HitReaction.Stagger && _brain.Animation != null && _brain.Animation.HasStagger;
+                float hold = _brain.Animation != null && !staggerClip ? _brain.Animation.Hit(push, heavy) : 0f;
                 if (hold > 0f)
                     _brain.Hold(hold);
                 _brain.Voice?.Hurt();
@@ -205,16 +222,22 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _effects.Spawn(_settings.KillEffect, info.Point, Quaternion.LookRotation(along));
         }
 
-        void Die(Vector3 push)
+        void Die(Vector3 push, Vector3 point)
         {
             IsDead = true;
             _deadFor = 0f;
+            Vector3 running = _mover.Velocity;
             foreach (Collider c in _colliders)
                 c.enabled = false;
             if (_eyes != null)
                 _eyes.SetLit(false);
             _brain.Die();
-            if (_brain.Animation != null)
+            if (_ragdoll != null && _settings != null)
+            {
+                _brain.Animation?.GoLimp();
+                _ragdoll.GoLimp(running, Vector3.ClampMagnitude(push * _settings.RagdollPush, _settings.RagdollMaxPush), point);
+            }
+            else if (_brain.Animation != null)
                 _brain.Animation.Die(push);
             _brain.Voice?.Death();
             RollLoot();
@@ -299,6 +322,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _deadFor = Mathf.Max(0f, _settings.CorpseTime - delay);
         }
 
+        // The ragdoll lies still: it freezes there, and the loot search (and its marker) moves to where the body lies.
+        void Settle()
+        {
+            _settled = true;
+            _ragdoll.Freeze();
+            if (_loot != null && _loot.SearchCollider != null)
+            {
+                Vector3 lies = _ragdoll.Center;
+                _loot.SearchCollider.transform.position = new Vector3(lies.x, transform.position.y, lies.z);
+            }
+        }
+
         // Returns false once there's nothing left to move (EnemyBodyManager drops it).
         internal bool Advance(float deltaTime)
         {
@@ -311,13 +346,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_knockback != null)
             {
                 Vector3 step = _knockback.Advance(deltaTime);
-                if (step != Vector3.zero)
+                if (step != Vector3.zero && (_ragdoll == null || !_ragdoll.IsLimp))
                     _mover.Push(step);
             }
             if (!IsDead)
                 return (_knockback != null && _knockback.Active) || _flashLeft > 0f;
 
             _deadFor += deltaTime;
+            if (_ragdoll != null && _ragdoll.IsLimp && !_settled && _deadFor >= Mathf.Min(_settings.RagdollSettleTime, _settings.CorpseTime))
+                Settle();
             if (HoldsLoot)
             {
                 // Its death clip has played out by CorpseTime: the Animator stops (it was set to animate off screen too).

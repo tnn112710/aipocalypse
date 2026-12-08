@@ -23,12 +23,30 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public EyeGlowStyle Style => _style;
         public IReadOnlyList<MeshRenderer> Eyes => _eyes;
 
+        // This life's look (an elite's), and the attack warning shown over it while it winds up.
+        Material _life;
+        Material _warning;
+
         void Awake() => SetLit(true);
 
         // Another look for this life (an elite's); null = the style's own.
         public void SetMaterial(Material material)
         {
-            Material wanted = material != null ? material : _style != null ? _style.Material : null;
+            _life = material;
+            Apply();
+        }
+
+        // The attack warning (EnemySystemSettings.WarningEyes, bright by day too) while it winds up a blow; null = back to its
+        // own look.
+        public void SetWarning(Material warning)
+        {
+            _warning = warning;
+            Apply();
+        }
+
+        void Apply()
+        {
+            Material wanted = _warning != null ? _warning : _life != null ? _life : _style != null ? _style.Material : null;
             if (wanted == null)
                 return;
             foreach (MeshRenderer eye in _eyes)

@@ -52,8 +52,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0.1f), Tooltip("Metres from the target (horizontal) a swing starts at")] public float AttackRange = 1.5f;
         [Min(0.1f), Tooltip("Seconds a swing takes, standing (cover the attack clips)")] public float AttackDuration = 1.2f;
         [Min(0f), Tooltip("Seconds after a swing before the next one")] public float AttackCooldown = 0.6f;
-        [Min(0f), Tooltip("Seconds into the swing the blow lands; stepping out of reach before then dodges it")]
+        [Min(0f), Tooltip("Seconds into the swing clip the blow lands; stepping out of reach before then dodges it")]
         public float HitTime = 0.5f;
+        [Min(0f), Tooltip("Seconds of warning before each swing: it plants its feet, its eyes flare (EnemySystemSettings.WarningEyes) " +
+            "and it growls while the clip's draw-back (WindUpClip) plays slowed down; the blow lands WindUp + HitTime - WindUpClip " +
+            "after it starts. 0 = no warning")]
+        public float WindUp;
+        [Min(0f), Tooltip("Seconds of the swing clip's start (its draw-back, at most HitTime) stretched over WindUp")]
+        public float WindUpClip;
         [Min(0.1f), Tooltip("Metres the blow reaches when it lands")] public float HitReach = 2f;
         [Range(10f, 360f), Tooltip("Degrees in front of the enemy the blow covers when it lands")] public float HitArc = 90f;
 

@@ -30,7 +30,8 @@ void EyeBillboard_half(half3 PositionOS, half Size, half MinAngle, out half3 Out
     Out = o;
 }
 
-// Soft round dot × colour × the night global, faded out when the eye (object +Z) faces away from the camera.
+// Soft round dot × colour × the night global, faded out when the eye (object +Z) faces away from the camera. A colour alpha
+// above 1 lights it by day too (alpha 2 = always full): the attack warning's material (EnemySystemSettings.WarningEyes).
 void EyeGlow_float(float2 UV, float4 Color, out float3 Out)
 {
     float r = saturate(1 - length(UV - 0.5) * 2);
@@ -41,7 +42,7 @@ void EyeGlow_float(float2 UV, float4 Color, out float3 Out)
     float3 forward = normalize(float3(UNITY_MATRIX_M._m02, UNITY_MATRIX_M._m12, UNITY_MATRIX_M._m22));
     float3 center = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
     float facing = smoothstep(-0.15, 0.35, dot(forward, normalize(_WorldSpaceCameraPos - center)));
-    Out = Color.rgb * (dotShape * facing * _EnemyEyeGlow);
+    Out = Color.rgb * (dotShape * facing * max(_EnemyEyeGlow, saturate(Color.a - 1)));
 #endif
 }
 

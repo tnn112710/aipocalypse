@@ -36,12 +36,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _lastPosition = _body.position;
         }
 
-        public void Swing()
+        // The swing's whoosh, and its attack cry by chance unless it already growled a warning (`warned`).
+        public void Swing(bool warned = false)
         {
             if (_sounds == null)
                 return;
             _audio.PlayAt(_sounds.Swing, _body.position);
-            if (Random.value < _sounds.AttackVoiceChance)
+            if (!warned && Random.value < _sounds.AttackVoiceChance)
+                _audio.PlayAt(_sounds.Attack, _body.position);
+        }
+
+        // The warning growl as it winds up a blow: always, so the player can hear one coming from behind.
+        public void Warn()
+        {
+            if (_sounds != null)
                 _audio.PlayAt(_sounds.Attack, _body.position);
         }
 
