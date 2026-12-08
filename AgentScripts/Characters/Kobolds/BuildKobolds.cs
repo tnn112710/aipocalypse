@@ -6,7 +6,7 @@
 // Order:
 //   1. CharacterKit.BuildLocomotionController for each AgentScripts/Characters/Kobolds/<Name>.animspec.txt
 //   2. unity command script run --file AgentScripts/Characters/Kobolds/BuildKobolds.cs --entry BuildKobolds.All
-//   BuildKobolds.Combat: the attack warning (wind-up seeds, the shared warning eyes), voices and ragdolls on the existing
+//   BuildKobolds.Combat: the attack warning (wind-up seeds, the shared warning eyes) and voices on the existing
 //   kinds, without reseeding their other stats.
 // The stats are tuned in the kind's ScriptableObjects (user, 2026-12-09), not here: <Name>.asset (health, walk speed,
 // damage, appear time, reaction, loot), <Name>_Melee.asset (reach, swing timing, approach and chase speeds) and
@@ -374,7 +374,6 @@ public static class BuildKobolds
             capsule.height = k.BodyHeight;
             Head(k, root, model);
             LootBody(root);
-            Ragdoll(root, model);
             string eyes = Eyes(k, root);
 
             PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
@@ -458,7 +457,7 @@ public static class BuildKobolds
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // Today's additions on the existing kinds (user, 2026-12-09): the attack warning, voices and ragdolls. Leaves the other
+    // Today's additions on the existing kinds (user, 2026-12-09): the attack warning and voices. Leaves the other
     // stats as tuned in the Inspector.
     public static string Combat()
     {
@@ -472,18 +471,7 @@ public static class BuildKobolds
             EditorUtility.SetDirty(melee);
             AssetDatabase.SaveAssetIfDirty(melee);
             Voices(k, AssetDatabase.LoadAssetAtPath<EnemySoundSet>($"{folder}/{k.Name}_Sounds.asset"));
-            string path = $"{folder}/{k.Name}.prefab";
-            GameObject root = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                string built = Ragdoll(root, root.transform.Find("Model"));
-                PrefabUtility.SaveAsPrefabAsset(root, path);
-                log.Add($"{k.Name}: warning {k.WindUp} s, voices, {built}");
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
+            log.Add($"{k.Name}: warning {k.WindUp} s, voices");
         }
         return string.Join("\n", log);
     }
@@ -582,131 +570,6 @@ public static class BuildKobolds
         so.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssetIfDirty(group);
         return group;
-    }
-
-    // A ragdoll on the Model's main humanoid bones (EnemyRagdoll): rigidbodies and joints on the bones with loose human limits,
-    // ~50 kg, colliders sized from the bones on a child per bone on the Item layer (the Enemy layer collides with nothing:
-    // enemies walk on the navmesh; Item hits the ground but not itself or pickups). Rebuilt from scratch on every run.
-    static readonly (HumanBodyBones bone, HumanBodyBones parent, HumanBodyBones toward, float radius, float mass, Vector3 twist, Vector2 swing)[] Bones =
-    {
-        (HumanBodyBones.Hips, HumanBodyBones.LastBone, HumanBodyBones.LastBone, 0.17f, 10f, default, default),
-        (HumanBodyBones.Spine, HumanBodyBones.Hips, HumanBodyBones.Neck, 0.2f, 12f, new(-15f, 15f, 0f), new(20f, 20f)),
-        (HumanBodyBones.Head, HumanBodyBones.Spine, HumanBodyBones.LastBone, 0.15f, 4f, new(-30f, 30f, 0f), new(30f, 30f)),
-        (HumanBodyBones.LeftUpperArm, HumanBodyBones.Spine, HumanBodyBones.LeftLowerArm, 0.065f, 2.5f, new(-30f, 30f, 0f), new(70f, 50f)),
-        (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftHand, 0.055f, 1.5f, new(-90f, 0f, 0f), new(10f, 10f)),
-        (HumanBodyBones.RightUpperArm, HumanBodyBones.Spine, HumanBodyBones.RightLowerArm, 0.065f, 2.5f, new(-30f, 30f, 0f), new(70f, 50f)),
-        (HumanBodyBones.RightLowerArm, HumanBodyBones.RightUpperArm, HumanBodyBones.RightHand, 0.055f, 1.5f, new(-90f, 0f, 0f), new(10f, 10f)),
-        (HumanBodyBones.LeftUpperLeg, HumanBodyBones.Hips, HumanBodyBones.LeftLowerLeg, 0.09f, 5f, new(-20f, 20f, 0f), new(60f, 30f)),
-        (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftFoot, 0.07f, 3.5f, new(-90f, 0f, 0f), new(10f, 10f)),
-        (HumanBodyBones.RightUpperLeg, HumanBodyBones.Hips, HumanBodyBones.RightLowerLeg, 0.09f, 5f, new(-20f, 20f, 0f), new(60f, 30f)),
-        (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightFoot, 0.07f, 3.5f, new(-90f, 0f, 0f), new(10f, 10f)),
-    };
-
-    const string RagdollCollider = "RagdollCollider";
-
-    static string Ragdoll(GameObject root, Transform model)
-    {
-        RemoveRagdoll(root);
-        int layer = LayerMask.NameToLayer("Item");
-        Avatar avatar = model.GetComponent<Animator>().avatar;
-        Transform[] all = model.GetComponentsInChildren<Transform>(true);
-        Transform Bone(HumanBodyBones b)
-        {
-            if (b == HumanBodyBones.LastBone)
-                return null;
-            string human = HumanTrait.BoneName[(int)b];
-            string name = avatar.humanDescription.human.FirstOrDefault(h => h.humanName == human).boneName;
-            return string.IsNullOrEmpty(name) ? null : all.FirstOrDefault(t => t.name == name);
-        }
-        var bodies = new List<Rigidbody>();
-        var colliders = new List<Collider>();
-        foreach (var b in Bones)
-        {
-            Transform bone = Bone(b.bone) ?? throw new Exception("no bone " + b.bone);
-            var body = bone.gameObject.AddComponent<Rigidbody>();
-            body.mass = b.mass;
-            body.isKinematic = true;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            Transform toward = Bone(b.toward);
-            var holder = new GameObject(RagdollCollider) { layer = layer };
-            holder.transform.SetParent(bone, false);
-            Collider collider;
-            if (toward != null)
-            {
-                // A capsule from the bone to the next one (in the bone's own space).
-                Vector3 to = bone.InverseTransformPoint(toward.position);
-                var capsule = holder.AddComponent<CapsuleCollider>();
-                Vector3 abs = new(Mathf.Abs(to.x), Mathf.Abs(to.y), Mathf.Abs(to.z));
-                capsule.direction = abs.x > abs.y && abs.x > abs.z ? 0 : abs.y > abs.z ? 1 : 2;
-                capsule.center = to * 0.5f;
-                capsule.radius = b.radius / Mathf.Max(bone.lossyScale.x, 0.0001f);
-                capsule.height = to.magnitude + capsule.radius;
-                collider = capsule;
-            }
-            else
-            {
-                var sphere = holder.AddComponent<SphereCollider>();
-                sphere.radius = b.radius / Mathf.Max(bone.lossyScale.x, 0.0001f);
-                sphere.center = b.bone == HumanBodyBones.Head ? bone.InverseTransformVector(new Vector3(0f, 0.05f, 0.06f)) : Vector3.zero;
-                collider = sphere;
-            }
-            collider.enabled = false;
-            Transform parent = Bone(b.parent);
-            if (parent != null)
-            {
-                var joint = bone.gameObject.AddComponent<CharacterJoint>();
-                joint.connectedBody = parent.GetComponent<Rigidbody>();
-                // Twist along the bone, towards the next one (or up, for the head).
-                Vector3 along = toward != null ? bone.InverseTransformDirection(toward.position - bone.position).normalized : bone.InverseTransformDirection(Vector3.up);
-                joint.axis = along;
-                joint.swingAxis = Vector3.Cross(along, bone.InverseTransformDirection(model.forward)).normalized;
-                joint.lowTwistLimit = new SoftJointLimit { limit = b.twist.x };
-                joint.highTwistLimit = new SoftJointLimit { limit = b.twist.y };
-                joint.swing1Limit = new SoftJointLimit { limit = b.swing.x };
-                joint.swing2Limit = new SoftJointLimit { limit = b.swing.y };
-                joint.enableProjection = true;
-            }
-            bodies.Add(body);
-            colliders.Add(collider);
-        }
-        var ragdoll = root.AddComponent<EnemyRagdoll>();
-        var so = new SerializedObject(ragdoll);
-        SerializedProperty b1 = so.FindProperty("_bodies"), c1 = so.FindProperty("_colliders");
-        b1.arraySize = bodies.Count;
-        c1.arraySize = colliders.Count;
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            b1.GetArrayElementAtIndex(i).objectReferenceValue = bodies[i];
-            c1.GetArrayElementAtIndex(i).objectReferenceValue = colliders[i];
-        }
-        so.ApplyModifiedPropertiesWithoutUndo();
-        return $"ragdoll {bodies.Count} bodies";
-    }
-
-    static void RemoveRagdoll(GameObject root)
-    {
-        var old = root.GetComponent<EnemyRagdoll>();
-        if (old == null)
-            return;
-        var so = new SerializedObject(old);
-        SerializedProperty bodies = so.FindProperty("_bodies"), colliders = so.FindProperty("_colliders");
-        for (int i = 0; i < colliders.arraySize; i++)
-            if (colliders.GetArrayElementAtIndex(i).objectReferenceValue is Collider c)
-            {
-                if (c.gameObject.name == RagdollCollider)
-                    Object.DestroyImmediate(c.gameObject);
-                else
-                    Object.DestroyImmediate(c);
-            }
-        for (int i = 0; i < bodies.arraySize; i++)
-            if (bodies.GetArrayElementAtIndex(i).objectReferenceValue is Rigidbody body)
-            {
-                if (body.TryGetComponent(out CharacterJoint joint))
-                    Object.DestroyImmediate(joint);
-                Object.DestroyImmediate(body);
-            }
-        Object.DestroyImmediate(old);
     }
 
     static void Card(Kobold k, string folder, string prefabPath)

@@ -65,7 +65,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _lastYaw;
         float[] _layerWeights;
         AnimatorCullingMode _culling;
-        bool _limp;
 
         public Animator Animator => _animator;
         // The controller has a full-body stagger clip (the spec's `stagger`): a stagger plays it instead of a hit.
@@ -226,15 +225,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
-        // Killed with a ragdoll (EnemyRagdoll): the Animator lets go of the bones, the physics bodies take them.
-        public void GoLimp()
-        {
-            if (_animator == null)
-                return;
-            _limp = true;
-            _animator.enabled = false;
-        }
-
         // HitFront / HitBack / HitLeft / HitRight from a push in world space; -1 when it has no horizontal direction. Pushed
         // backwards = hit from the front; pushed to the right = hit from the left.
         int SideHitFrom(Vector3 push)
@@ -256,12 +246,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void Revive()
         {
             _animator.enabled = true;
-            // After a ragdoll the bones lie where physics left them: back to the controller's pose.
-            if (_limp)
-            {
-                _limp = false;
-                _animator.Rebind();
-            }
             if (_layerWeights == null)
             {
                 _culling = _animator.cullingMode;

@@ -12,7 +12,7 @@ using VContainer.Unity;
 // Play-mode probes for the Kobolds' fight (Prototype_Functionalities; spawn first with ProbeLab.Spawn):
 //   Swing(seconds)          every frame: base state, AttackRate, eye material, the player's health (the warning, then the blow)
 //   Stagger(index)          one heavy hit (DamageService) and the state it plays
-//   Kill(index, force)      a killing hit with `force` push; then Body(index) a moment later: limp, kinematic, where it lies
+//   Kill(index, force)      a killing hit with `force` push
 //   Search(seconds, every)  searching / alerted / distance to the last known spot over time
 // unity command script run --file AgentScripts/Characters/Kobolds/ProbeKoboldCombat.cs --entry ProbeKoboldCombat.<Step>
 public static class ProbeKoboldCombat
@@ -82,24 +82,6 @@ public static class ProbeKoboldCombat
         DamageResult result = Container.Resolve<DamageService>().Deal(e.Body,
             new DamageInfo(99999f, DamageType.Projectile, e.transform.position + Vector3.up * 1.3f, away * force, source: Player.gameObject));
         return $"{e.name} killed {result.Killed}";
-    }
-
-    // Dead bodies (any, by name): limp, physics on, where the hips lie against the root, the loot search spot.
-    public static string Bodies()
-    {
-        var report = new StringBuilder();
-        foreach (EnemyBody body in Object.FindObjectsByType<EnemyBody>(FindObjectsInactive.Exclude))
-        {
-            if (!body.IsDead)
-                continue;
-            var ragdoll = body.GetComponent<EnemyRagdoll>();
-            Rigidbody hips = body.GetComponentsInChildren<Rigidbody>().FirstOrDefault();
-            Collider search = body.Loot != null ? body.Loot.SearchCollider : null;
-            report.AppendLine($"{body.name}: limp {ragdoll != null && ragdoll.IsLimp}, kinematic {(hips != null ? hips.isKinematic.ToString() : "-")}, " +
-                $"hips {(hips != null ? (hips.position - body.transform.position).ToString("F2") : "-")} from root, speed {(hips != null ? hips.linearVelocity.magnitude : 0f):0.00}, " +
-                $"loot search at {(search != null ? (search.transform.position - body.transform.position).ToString("F2") : "-")} (on {search != null && search.enabled}), holds loot {body.HoldsLoot}");
-        }
-        return report.Length > 0 ? report.ToString() : "no dead bodies";
     }
 
     public static async Task<string> Search(float seconds, float every)

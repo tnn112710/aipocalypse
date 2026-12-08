@@ -7,7 +7,7 @@
 
 **Not built:**
 - Noise events besides gunshots: enemies hear only `ShotFired` (`EnemyHearing`, built 2026-12-09); footsteps, breaking and other noises aren't published. Sight is one ray per sense (`EnemySight`); the Senses Pack is installed but unused.
-- Ragdolls on kinds other than the Kobolds (`EnemyRagdoll` is built for them, 2026-12-09); their cost at crowd scale is unmeasured.
+- Ragdoll deaths (built for the Kobolds 2026-12-09, removed at the user's request: they die with their death clips).
 - A visual alert cue (only the shout), enemy damage resistances, enemy events, distance LOD.
 - The `EntityRegistry` spatial grid (ROADMAP → Foundation), the `INavigation` service, the Movement Pack adapter (`EnemyMoverPathfinder`).
 - Target kinds other than the player, fences, the farm and the dog (crops, animals, drops, exits).

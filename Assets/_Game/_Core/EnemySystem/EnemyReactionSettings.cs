@@ -20,13 +20,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("The killing hit pushes this many times harder, so a body is thrown back by a heavy shot")]
         public float KillPushScale = 2f;
 
-        [Header("Ragdoll (kinds with an EnemyRagdoll)"), Min(0f), Tooltip("m/s the killing hit throws the bone it struck, per unit " +
-            "of the hit's push (a rifle round ~1.5, the axe 4)")]
-        public float RagdollPush = 2f;
-        [Min(0f), Tooltip("Fastest throw (m/s), whatever the hit")] public float RagdollMaxPush = 7f;
-        [Min(0f), Tooltip("Seconds the body tumbles before it freezes where it lies (at most CorpseTime)")]
-        public float RagdollSettleTime = 3f;
-
         [Header("Hit flash"), Min(0f), Tooltip("Seconds the body lights up when hit; 0 = no flash")]
         public float HitFlashTime = 0.07f;
         [ColorUsage(false, true), Tooltip("Written to the property below on the body's skinned meshes while it flashes")]
