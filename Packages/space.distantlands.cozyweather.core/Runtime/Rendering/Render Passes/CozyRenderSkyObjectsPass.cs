@@ -81,7 +81,7 @@ namespace DistantLands.Cozy
                 passData.rendererListHandle = renderGraph.CreateRendererList(rendererListParams);
                 builder.UseRendererList(passData.rendererListHandle);
 
-                var cameraDesc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+                var cameraDesc = CozyRenderGraphResources.GetCameraTextureDesc(frameData.Get<UniversalCameraData>());
 
                 var desc = cameraDesc;
                 if (m_AfterClouds)

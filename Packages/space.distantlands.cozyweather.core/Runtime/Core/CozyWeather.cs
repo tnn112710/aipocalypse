@@ -375,6 +375,10 @@ namespace DistantLands.Cozy
         #region World Shift
 
         private event Action<Vector3> onWorldShift;
+        public static void ShiftWorld(Vector3 shift)
+        {
+            Instance.onWorldShift.Invoke(shift);
+        }
 
         public static event Action<Vector3> OnWorldShift
         {

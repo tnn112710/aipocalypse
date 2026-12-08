@@ -78,6 +78,28 @@ namespace SunfishCreations.Fishing
             }
         }
 
+        /// <summary>
+        /// Makes the fish pass through every collider of the character, so a held fish never fights the character's
+        /// body. Lasts until the fish is destroyed.
+        /// </summary>
+        /// <param name="characterRoot">Root of the character holding the fish.</param>
+        public void IgnoreCollisionsWith(Transform characterRoot)
+        {
+            if (characterRoot == null)
+            {
+                return;
+            }
+
+            Collider[] characterColliders = characterRoot.GetComponentsInChildren<Collider>(true);
+            foreach (Collider fishCollider in GetComponentsInChildren<Collider>(true))
+            {
+                foreach (Collider characterCollider in characterColliders)
+                {
+                    Physics.IgnoreCollision(fishCollider, characterCollider, true);
+                }
+            }
+        }
+
         /// <summary>Returns the root rigidbody of the fish, adding one if the prefab has none.</summary>
         public Rigidbody EnsureRigidbody()
         {

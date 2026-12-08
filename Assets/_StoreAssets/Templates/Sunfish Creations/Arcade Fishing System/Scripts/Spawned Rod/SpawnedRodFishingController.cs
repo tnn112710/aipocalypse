@@ -295,7 +295,7 @@ namespace SunfishCreations.Fishing
                 // Fishing starts once the player dismisses the tutorial.
                 HidePrompt();
                 tutorialUI.Dismissed += TryBeginSpawnedFishing;
-                tutorialUI.Show(ArcadeFishingGlobalSettings.CurrentFishingMode);
+                tutorialUI.Show(ArcadeFishingGlobalSettings.CurrentFishingMode, characterBridge);
                 return;
             }
 
@@ -309,7 +309,7 @@ namespace SunfishCreations.Fishing
             // Applies to both start modes: a rod picked up from the scene shows the tutorial right away.
             if (item.GetComponent<FishingRod>() != null && ShouldShowTutorial())
             {
-                tutorialUI.Show(ArcadeFishingGlobalSettings.CurrentFishingMode);
+                tutorialUI.Show(ArcadeFishingGlobalSettings.CurrentFishingMode, characterBridge);
             }
         }
 

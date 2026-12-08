@@ -659,7 +659,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 388f25a37f0ed594881335fe35d9141d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  session: {fileID: 0}
   panelGroup: {fileID: 6876459981030738176}
   fishNameText: {fileID: 3184054976056975275}
   fishWeightText: {fileID: 2328258220245780518}
@@ -1284,7 +1283,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cb1f4be3202cb34cbfc53b37443ab4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  session: {fileID: 0}
   fillImage: {fileID: 8763439009691341906}
   canvasGroup: {fileID: 5078215818644051282}
   colorGradient:
@@ -1405,6 +1403,7 @@ GameObject:
   - component: {fileID: 6468358001329223032}
   - component: {fileID: 5436796167942037765}
   - component: {fileID: 7318204659127734581}
+  - component: {fileID: 6461467712689832850}
   m_Layer: 5
   m_Name: Fishing Canvas
   m_TagString: Untagged
@@ -1496,6 +1495,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   configureInfo: {fileID: 2189813037071554558}
+--- !u!114 &6461467712689832850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5643578719621091075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e4595622d84faa49beaf511737a225f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterExclusive: 0
+  character: {fileID: 0}
 --- !u!1 &5886077373102147507
 GameObject:
   m_ObjectHideFlags: 0

@@ -50,7 +50,7 @@ namespace DistantLands.Cozy
 
             using (var builder = renderGraph.AddRasterRenderPass<MainPassData>("Cozy Sky Pass", out var passData))
             {
-                var cameraDesc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+                var cameraDesc = CozyRenderGraphResources.GetCameraTextureDesc(frameData.Get<UniversalCameraData>());
 
                 var desc = cameraDesc;
                 desc.name = "COZYSkyBuffer";

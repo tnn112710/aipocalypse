@@ -140,7 +140,6 @@ bool CloudFootprintOccluded(float2 screenUV, float3 viewDir)
     float2 centerUV = clamp(screenUV, halfTexel, 1.0 - halfTexel);
     float maxDistance = shellEntry - 250.0;
 
-    // Center first: fastest reject on foreground geometry
     if (!CheckDepthAtUV(centerUV, maxDistance)) return false;
     if (!CheckDepthAtUV(maxUV, maxDistance)) return false;
     if (!CheckDepthAtUV(float2(minUV.x, maxUV.y), maxDistance)) return false;
@@ -400,7 +399,6 @@ float GetVolumetricDensity(float3 pos, float3 viewDir, out float lightingRatio, 
 
     lightingRatio = ((0.5 - (heightRamp.x)) * CZY_Clouds_Volumetric_DarkeningIntensity) + 0.5;
     
-    #if CZY_USE_CLOUDSVOLUMETRICPOINTLIGHTS
     if (density > 0)
     {
         #if CZY_USE_CLOUDSVOLUMETRICHIGHLIGHTS
@@ -411,9 +409,10 @@ float GetVolumetricDensity(float3 pos, float3 viewDir, out float lightingRatio, 
         ComputeVolumetricSelfShadow(pos, shadowRatio);
         #endif
 
+    #if CZY_USE_CLOUDSVOLUMETRICPOINTLIGHTS
         pointLightColor = ComputeCloudPointLights(pos, viewDir);
-    }
     #endif
+    }
 
     return density;
 }

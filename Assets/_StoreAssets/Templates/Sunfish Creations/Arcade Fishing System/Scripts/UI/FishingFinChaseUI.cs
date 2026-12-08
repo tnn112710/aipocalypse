@@ -17,9 +17,6 @@ namespace SunfishCreations.Fishing
         private static readonly Color DefaultZoneCatchingColor = new Color(0.45f, 1f, 0.35f, 0.9f);
 
         [Header("References")]
-        [Tooltip("Fin Chase component of the player whose chase is shown. Found in the scene if empty.")]
-        [SerializeField] private FishingFinChase finChase;
-
         [Tooltip("Canvas group used to fade the window in and out. Resolved from this GameObject if empty.")]
         [SerializeField] private CanvasGroup canvasGroup;
 
@@ -52,6 +49,7 @@ namespace SunfishCreations.Fishing
 
         private Image catchZoneImage;
         private bool isDisplaying;
+        private FishingFinChase finChase;
         private float targetAlpha = HiddenAlpha;
 
         private void Awake()
@@ -69,17 +67,9 @@ namespace SunfishCreations.Fishing
 
         private void OnEnable()
         {
-            if (finChase == null)
-            {
-                finChase = FindFirstObjectByType<FishingFinChase>();
-            }
+            FishingUICharacter.Changed += OnUICharacterChanged;
 
-            if (finChase != null)
-            {
-                finChase.ChaseStarted += OnChaseStarted;
-                finChase.ChaseEnded += OnChaseEnded;
-            }
-
+            BindFinChase();
             isDisplaying = false;
             targetAlpha = HiddenAlpha;
             SetAlpha(HiddenAlpha);
@@ -87,14 +77,45 @@ namespace SunfishCreations.Fishing
 
         private void OnDisable()
         {
+            FishingUICharacter.Changed -= OnUICharacterChanged;
+
+            UnbindFinChase();
+            isDisplaying = false;
+            targetAlpha = HiddenAlpha;
+        }
+
+        private void OnUICharacterChanged(FishingUICharacter changed)
+        {
+            if (changed != FishingUICharacter.FindFor(this))
+            {
+                return;
+            }
+
+            UnbindFinChase();
+            isDisplaying = false;
+            targetAlpha = HiddenAlpha;
+            SetAlpha(HiddenAlpha);
+            BindFinChase();
+        }
+
+        private void BindFinChase()
+        {
+            finChase = FishingUICharacter.Find<FishingFinChase>(this);
+            if (finChase != null)
+            {
+                finChase.ChaseStarted += OnChaseStarted;
+                finChase.ChaseEnded += OnChaseEnded;
+            }
+        }
+
+        private void UnbindFinChase()
+        {
             if (finChase != null)
             {
                 finChase.ChaseStarted -= OnChaseStarted;
                 finChase.ChaseEnded -= OnChaseEnded;
+                finChase = null;
             }
-
-            isDisplaying = false;
-            targetAlpha = HiddenAlpha;
         }
 
         private void Update()

@@ -322,7 +322,7 @@ namespace DistantLands.Cozy
                     style.UseFogHeight ? 1f : 0f,
                     data.fogIntegrateVolume.IsValid() ? 1f : 0f, 0f, 0f);
 
-                var cameraDesc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+                var cameraDesc = CozyRenderGraphResources.GetCameraTextureDesc(cameraData);
                 var desc = cameraDesc;
                 desc.name = "COZYFogBuffer";
                 desc.width = Mathf.Max(1, (int)(cameraDesc.width / (float)CozyPreferences.FogDownsampling));

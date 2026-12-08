@@ -79,7 +79,7 @@ namespace DistantLands.Cozy
                 builder.UseTexture(beforeCloudsTex, AccessFlags.Read);
                 builder.UseTexture(afterCloudsTex, AccessFlags.Read);
 
-                var desc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+                var desc = CozyRenderGraphResources.GetCameraTextureDesc(cameraData);
                 desc.name = "_CompositeTarget";
                 TextureHandle destination = renderGraph.CreateTexture(desc);
 
@@ -88,9 +88,16 @@ namespace DistantLands.Cozy
                 passData.skyTexture = skyTex;
                 passData.cloudTexture = cloudTex;
                 passData.volumetricCloudTexture = volumetricCloudTex;
-                var cloudDesc = renderGraph.GetTextureDesc(volumetricCloudTex);
-                bool dynamicScale = cloudDesc.useDynamicScale || cameraData.cameraTargetDescriptor.useDynamicScale;
-                passData.volumetricCloudSize = new Vector4(cloudDesc.width, cloudDesc.height, dynamicScale ? 0f : 1f, 0f);
+                if (cozyData.volumetricCloudBuffer.IsValid())
+                {
+                    var cloudDesc = renderGraph.GetTextureDesc(volumetricCloudTex);
+                    bool dynamicScale = cloudDesc.useDynamicScale || cameraData.cameraTargetDescriptor.useDynamicScale;
+                    passData.volumetricCloudSize = new Vector4(cloudDesc.width, cloudDesc.height, dynamicScale ? 0f : 1f, 0f);
+                }
+                else
+                {
+                    passData.volumetricCloudSize = new Vector4(1f, 1f, 1f, 0f);
+                }
                 passData.sunshaftsTexture = sunshaftsTex;
                 passData.volumetricCloudDepthTexture = volumetricCloudDepthTex;
                 passData.fogTexture = fogTex;

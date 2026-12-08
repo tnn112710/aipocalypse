@@ -39,10 +39,6 @@ namespace SunfishCreations.Fishing
         [Tooltip("Buttons that close the tutorial, one on the last step of each sequence.")]
         [SerializeField] private Button[] finishButtons;
 
-        [Header("Character")]
-        [Tooltip("Bridge of the player character whose gameplay input is blocked and cursor released while the tutorial is open. The first bridge in the scene is used if empty.")]
-        [SerializeField] private FishingCharacterBridge characterBridge;
-
         private CanvasGroup canvasGroup;
         private CanvasGroup[] activePanels;
         private int currentPanelIndex;
@@ -50,6 +46,7 @@ namespace SunfishCreations.Fishing
         private float previousTimeScale = 1f;
         private bool isFrozen;
         private FishingCharacterBridge blockedBridge;
+        private FishingCharacterBridge requestingBridge;
 
         /// <summary>True from <see cref="Show"/> until the tutorial has finished fading out.</summary>
         public bool IsOpen { get; private set; }
@@ -118,10 +115,23 @@ namespace SunfishCreations.Fishing
         /// </summary>
         public void Show(FishingMode mode)
         {
+            Show(mode, null);
+        }
+
+        /// <summary>
+        /// Fades in the first step of the given fishing mode's tutorial and freezes the game, blocking the gameplay input
+        /// of the character that opened it. Does nothing if the tutorial is already open or the mode has no sequence.
+        /// </summary>
+        /// <param name="mode">Fishing mode whose tutorial is shown.</param>
+        /// <param name="requester">Character that opened the tutorial. Null uses the Fishing UI Character, or the first character in the scene.</param>
+        public void Show(FishingMode mode, FishingCharacterBridge requester)
+        {
             if (IsOpen)
             {
                 return;
             }
+
+            requestingBridge = requester;
 
             // The tutorial may have been left disabled in the scene to keep it out of the way while editing.
             // Activating it runs Awake, which hides the UI before the fade starts.
@@ -302,12 +312,7 @@ namespace SunfishCreations.Fishing
             Time.timeScale = FrozenTimeScale;
 
             // The UI shares keys and the mouse button with gameplay: without this, confirming a button also jumps or uses the item.
-            if (characterBridge == null)
-            {
-                characterBridge = FindFirstObjectByType<FishingCharacterBridge>();
-            }
-
-            blockedBridge = characterBridge;
+            blockedBridge = requestingBridge != null ? requestingBridge : FishingUICharacter.Find<FishingCharacterBridge>(this);
             if (blockedBridge != null)
             {
                 blockedBridge.SetGameplayInputBlocked(true);

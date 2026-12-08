@@ -46,6 +46,23 @@ namespace DistantLands.Cozy
         private static RTHandle m_ClearTexture2DHandle;
         private static RTHandle m_ClearTextureArrayHandle;
 
+        // Built from the camera descriptor because the cameraColor handle may be the back buffer, which has no TextureDesc.
+        public static TextureDesc GetCameraTextureDesc(UniversalCameraData cameraData)
+        {
+            RenderTextureDescriptor d = cameraData.cameraTargetDescriptor;
+            return new TextureDesc(Mathf.Max(1, d.width), Mathf.Max(1, d.height))
+            {
+                colorFormat = d.graphicsFormat,
+                dimension = d.dimension,
+                slices = Mathf.Max(1, d.volumeDepth),
+                msaaSamples = (MSAASamples)Mathf.Max(1, d.msaaSamples),
+                useDynamicScale = d.useDynamicScale,
+                depthBufferBits = 0,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+        }
+
         public static TextureHandle GetClearTexture(RenderGraph renderGraph, UniversalCameraData cameraData)
         {
             if (cameraData.xr.enabled && cameraData.xr.singlePassEnabled)

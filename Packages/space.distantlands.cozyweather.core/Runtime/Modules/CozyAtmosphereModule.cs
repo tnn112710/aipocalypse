@@ -1298,6 +1298,13 @@ namespace DistantLands.Cozy
             shadowShader.SetVector(LightUpID, sunLightRotation * Vector3.up);
             shadowShader.SetVector(CozyShaderIDs.baseWeatherCloudWorldOffset, cloudWorldOffset);
 
+            CozyStyle style = CozyPreferences.CurrentStyle;
+            if (style != null)
+            {
+                shadowShader.SetKeyword(new LocalKeyword(shadowShader, "CZY_USE_CLOUDSVOLUMETRIC3DPLACEMENT"), style.UseCloudsVolumetric3DPlacement);
+                shadowShader.SetKeyword(new LocalKeyword(shadowShader, "CZY_USE_CLOUDSCUMULONIMBUS"), style.UseCloudsCumulonimbus);
+            }
+
             int groups = Mathf.CeilToInt(parameters.lightingSunCloudShadowsResolution / 8.0f);
             shadowShader.SetTexture(mainKernel, RawTexID, rawTexture);
             shadowShader.Dispatch(mainKernel, groups, groups, 1);

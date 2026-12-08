@@ -1,6 +1,6 @@
 # Arcade Fishing System – Quick Start
 
-Version 1.0.0 · Sunfish Creations
+Version 1.0.1 · Sunfish Creations
 
 Arcade Fishing is a complete fishing loop for Unity: casting, bobber, bites, reeling mini-games, catch presentation and a tutorial. It comes with a third person character controller, mobile controls and a demo lake.
 
@@ -13,9 +13,9 @@ Arcade Fishing is a complete fishing loop for Unity: casting, bobber, bites, ree
 | | |
 |---|---|
 | Unity | 6000.0 or newer |
-| Render pipeline | Universal Render Pipeline 17 (URP only) |
+| Render pipeline | Universal Render Pipeline 17. Built-in and HDRP through *Tools > Sunfish Creations > Arcade Fishing > Render Pipeline* |
 | Packages | Input System, Cinemachine 3, Shader Graph, uGUI |
-| Optional | Unity Starter Assets (Third Person / First Person), for the integration in `Integrations/` |
+| Optional | Unity Starter Assets (Third Person / First Person), for the [Starter Assets integration](https://sunfish-studios.gitbook.io/main/arcade-fishing-system/integrations/integrations) |
 
 Before opening a demo scene:
 
@@ -60,6 +60,10 @@ The settings live in `Arcade Fishing System/Resources/Arcade Fishing Global Sett
 
 Each Fish Data asset (*Create > Sunfish Creations > Fishing > Fish Data*) defines a fish: name, icon, rarity, weight range, fight strength and prefab. Use **Preview In Hand** on it to set how the character holds the fish.
 
+To turn your own rigged fish model into a fish prefab, right-click it in the Project window or the Hierarchy and choose *Sunfish Creations > Create Fish Prefab*.
+
+Several fishers, for example in split screen? Add a **Fishing UI Character** to each Fishing Canvas, turn on **Character Exclusive** and assign that canvas's fisher.
+
 ## 5. Use your own character
 
 Choose *Tools > Sunfish Creations > Arcade Fishing > Create Player (Wizard)*. You can also right-click a character in the Hierarchy and choose *Sunfish Creations > Create Player (Wizard)*, or drag a model from the Project window into the wizard.
@@ -85,11 +89,23 @@ Ready-made integrations, such as **Unity Starter Assets** (Third Person and Firs
 
 | Problem | Fix |
 |---|---|
-| Pink materials | The project is not using URP. Assign a URP asset in *Project Settings > Graphics*. |
+| Pink materials | The package is set for a different render pipeline than your project. Open *Tools > Sunfish Creations > Arcade Fishing > Render Pipeline* and install the matching one. |
+| Held fish spins or jitters in the hand | Turn off **Fish Collides With Character** on the character's **Fish Catch Presenter**. |
 | Nothing happens when pressing Use near water | The water collider must be on the **Water** layer and have a **Fishable Area**. |
 | Detailed logs of the fishing flow | Add the scripting define `SUNFISH_FISHING_VERBOSE` in *Project Settings > Player > Scripting Define Symbols*. |
 
 ## 8. Changelog
+
+**1.0.1**
+- New: *Create Fish Prefab* (right-click a fish model in the Project window or Hierarchy) builds a ready-to-use fish prefab. Jaw and UpperLip bones are optional.
+- New: **Fishing UI Character** component gives each fisher its own fishing UI (split screen, several fishers). Without it the UI follows the first fisher, as before.
+- New: **Fish Collides With Character** option on Fish Catch Presenter, for characters whose colliders make the held fish spin or jitter.
+- New: wind-up clip for the Fixed cast.
+- Changed: the catch panel, strike bar, Fin Chase window, tutorial and input icons find their fishing session and character on their own. Their Session and Character Bridge fields were removed.
+- Changed: "No water detected" is always logged, to help when casting away from the water.
+- Fixed: `FishingRodIK.SetIKActive` is no longer ignored after a cast that missed the water.
+- Deprecated: `FishingRodIK.IsActivationBlocked` (use `AreAnimatorRequestsBlocked`) and `FishingRodIK.SetActivationBlocked` (no longer needed). Both will be removed in 1.0.3.
+- Updated the Built-in, HDRP and URP support packages to the current demo scenes.
 
 **1.0.0**: first release.
 

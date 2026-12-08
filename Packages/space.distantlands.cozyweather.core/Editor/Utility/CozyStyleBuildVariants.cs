@@ -69,9 +69,11 @@ namespace DistantLands.Cozy.EditorScripts
                 {
                     string path = $"{Folder}/Style {i / sources.Length} Material {i % sources.Length}.mat";
                     retained.Add(path);
+                    materials[i].name = Path.GetFileNameWithoutExtension(path);
                     SaveGeneratedAsset(materials[i], path);
                 }
                 SaveGeneratedAsset(collection, CollectionPath);
+                collection.name = Path.GetFileNameWithoutExtension(CollectionPath);
 
                 foreach (string guid in AssetDatabase.FindAssets("l:" + Label, new[] { Folder }))
                 {

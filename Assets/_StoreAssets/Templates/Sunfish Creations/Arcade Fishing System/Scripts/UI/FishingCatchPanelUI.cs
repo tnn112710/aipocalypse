@@ -15,9 +15,6 @@ namespace SunfishCreations.Fishing
         private const string WeightFormat = "{0:F1}kg";
 
         [Header("References")]
-        [Tooltip("Fishing session that raises the fish presented and presentation ended events. Found in the scene if empty.")]
-        [SerializeField] private FishingSession session;
-
         [Tooltip("Canvas group controlling the visibility of the panel. Resolved from this object if empty.")]
         [SerializeField] private CanvasGroup panelGroup;
 
@@ -57,6 +54,7 @@ namespace SunfishCreations.Fishing
         [SerializeField] private float closeDuration = 0.47f;
 
         private Coroutine panelRoutine;
+        private FishingSession session;
 
         /// <summary>True while the panel is visible or fading in.</summary>
         public bool IsOpen { get; private set; }
@@ -73,11 +71,36 @@ namespace SunfishCreations.Fishing
 
         private void OnEnable()
         {
-            if (session == null)
+            FishingUICharacter.Changed += OnUICharacterChanged;
+
+            BindSession();
+        }
+
+        private void OnDisable()
+        {
+            FishingUICharacter.Changed -= OnUICharacterChanged;
+
+            UnbindSession();
+            StopPanelRoutine();
+            SetHidden();
+        }
+
+        private void OnUICharacterChanged(FishingUICharacter changed)
+        {
+            if (changed != FishingUICharacter.FindFor(this))
             {
-                session = FindFirstObjectByType<FishingSession>();
+                return;
             }
 
+            UnbindSession();
+            StopPanelRoutine();
+            SetHidden();
+            BindSession();
+        }
+
+        private void BindSession()
+        {
+            session = FishingUICharacter.Find<FishingSession>(this);
             if (session != null)
             {
                 session.FishPresented += OnFishPresented;
@@ -85,16 +108,14 @@ namespace SunfishCreations.Fishing
             }
         }
 
-        private void OnDisable()
+        private void UnbindSession()
         {
             if (session != null)
             {
                 session.FishPresented -= OnFishPresented;
                 session.FishPresentationEnded -= OnFishPresentationEnded;
+                session = null;
             }
-
-            StopPanelRoutine();
-            SetHidden();
         }
 
         private void OnFishPresented(CaughtFish fish)

@@ -224,8 +224,6 @@ namespace DistantLands.Cozy
             var cameraData = frameData.Get<UniversalCameraData>();
             var cozyData = frameData.GetOrCreate<CozyFrameData>();
             TextureHandle clearTexture = CozyRenderGraphResources.GetClearTexture(renderGraph, cameraData);
-            cozyData.volumetricCloudBuffer = clearTexture;
-            cozyData.volumetricCloudDepthBuffer = clearTexture;
             cozyData.cloudBuffer = clearTexture;
 
             if (!CozyPreferences.CurrentStyle.UseClouds) return;
@@ -241,7 +239,7 @@ namespace DistantLands.Cozy
             if (!resourceData.cameraColor.IsValid()) return;
 
             Camera currentCamera = cameraData.camera;
-            var cameraDesc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+            var cameraDesc = CozyRenderGraphResources.GetCameraTextureDesc(cameraData);
 
             if (CozyPreferences.CurrentStyle.UseCloudsVolumetric)
             {
@@ -441,11 +439,6 @@ namespace DistantLands.Cozy
                         builder.AllowPassCulling(false);
                     builder.SetRenderFunc<VolumetricPassData>(ExecuteVolumetricsPass);
                 }
-            }
-            else
-            {
-                cozyData.volumetricCloudBuffer = clearTexture;
-                cozyData.volumetricCloudDepthBuffer = clearTexture;
             }
 
             if (CozyPreferences.CurrentStyle.UseCloudsAltocumulus || CozyPreferences.CurrentStyle.UseCloudsCumulus || CozyPreferences.CurrentStyle.UseCloudsContrails || CozyPreferences.CurrentStyle.UseCloudsCirrus)

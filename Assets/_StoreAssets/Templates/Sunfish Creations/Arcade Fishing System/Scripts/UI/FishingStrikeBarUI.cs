@@ -12,9 +12,6 @@ namespace SunfishCreations.Fishing
         private const float HiddenAlpha = 0f;
         private const float VisibleAlpha = 1f;
 
-        [Tooltip("Fishing session that raises the strike window events. Found in the scene if empty.")]
-        [SerializeField] private FishingSession session;
-
         [Tooltip("Filled image whose fill amount shows the remaining strike time.")]
         [SerializeField] private Image fillImage;
 
@@ -30,6 +27,7 @@ namespace SunfishCreations.Fishing
 
         private FishableArea activeArea;
         private float targetAlpha = HiddenAlpha;
+        private FishingSession session;
 
         private void OnEnable()
         {
@@ -40,30 +38,53 @@ namespace SunfishCreations.Fishing
                 fillImage.fillOrigin = (int)Image.OriginVertical.Bottom;
             }
 
-            if (session == null)
-            {
-                session = FindFirstObjectByType<FishingSession>();
-            }
+            FishingUICharacter.Changed += OnUICharacterChanged;
 
-            if (session != null)
-            {
-                session.StrikeWindowOpened += OnStrikeWindowOpened;
-                session.StrikeWindowClosed += OnStrikeWindowClosed;
-            }
-
+            BindSession();
             SetAlpha(HiddenAlpha);
         }
 
         private void OnDisable()
         {
+            FishingUICharacter.Changed -= OnUICharacterChanged;
+
+            UnbindSession();
+            activeArea = null;
+            targetAlpha = HiddenAlpha;
+        }
+
+        private void OnUICharacterChanged(FishingUICharacter changed)
+        {
+            if (changed != FishingUICharacter.FindFor(this))
+            {
+                return;
+            }
+
+            UnbindSession();
+            activeArea = null;
+            targetAlpha = HiddenAlpha;
+            SetAlpha(HiddenAlpha);
+            BindSession();
+        }
+
+        private void BindSession()
+        {
+            session = FishingUICharacter.Find<FishingSession>(this);
+            if (session != null)
+            {
+                session.StrikeWindowOpened += OnStrikeWindowOpened;
+                session.StrikeWindowClosed += OnStrikeWindowClosed;
+            }
+        }
+
+        private void UnbindSession()
+        {
             if (session != null)
             {
                 session.StrikeWindowOpened -= OnStrikeWindowOpened;
                 session.StrikeWindowClosed -= OnStrikeWindowClosed;
+                session = null;
             }
-
-            activeArea = null;
-            targetAlpha = HiddenAlpha;
         }
 
         private void Update()

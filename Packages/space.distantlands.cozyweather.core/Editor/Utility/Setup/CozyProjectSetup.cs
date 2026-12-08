@@ -253,6 +253,18 @@ namespace DistantLands.Cozy.EditorScripts
                     return new(StatusType.Fail, "No COZY Settings found in project.");
                 }
 
+                var styles = new SerializedObject(CozyPreferences.Instance).FindProperty("styles");
+                if (styles.arraySize == 0)
+                    return new(StatusType.Fail, "COZY Settings has no styles. Run Fix to restore the default styles.");
+
+                string defaultsPath = AssetDatabase.GetAssetPath(Resources.Load<CozyPreferences>("COZY Default Settings"));
+                for (int i = 0; i < styles.arraySize; i++)
+                {
+                    var style = styles.GetArrayElementAtIndex(i).objectReferenceValue;
+                    if (style == null || (!string.IsNullOrEmpty(defaultsPath) && AssetDatabase.GetAssetPath(style) == defaultsPath))
+                        return new(StatusType.Fail, "COZY Settings has missing or default-linked styles. Run Fix to restore project-owned styles.");
+                }
+
                 return new(StatusType.Pass, "COZY Settings created.");
             }, "Fix", () =>
             {
@@ -262,19 +274,23 @@ namespace DistantLands.Cozy.EditorScripts
 
                 EnsureFolderExists(targetFolder);
 
-                string[] existingGuids = AssetDatabase.FindAssets("t:CozyPreferences");
+                CozyPreferences preferences = CozyPreferences.Exists ? CozyPreferences.Instance : null;
                 string movablePath = null;
-                foreach (string guid in existingGuids)
+                if (preferences == null)
                 {
-                    string path = AssetDatabase.GUIDToAssetPath(guid);
-                    if (path.StartsWith("Assets/") && Path.GetFileNameWithoutExtension(path) != "COZY Default Settings")
+                    string[] existingGuids = AssetDatabase.FindAssets("t:CozyPreferences");
+                    foreach (string guid in existingGuids)
                     {
-                        movablePath = path;
-                        break;
+                        string path = AssetDatabase.GUIDToAssetPath(guid);
+                        if (path.StartsWith("Assets/") && Path.GetFileNameWithoutExtension(path) != "COZY Default Settings")
+                        {
+                            movablePath = path;
+                            break;
+                        }
                     }
                 }
 
-                if (movablePath != null)
+                if (preferences == null && movablePath != null)
                 {
                     if (movablePath != targetPath)
                     {
@@ -285,8 +301,14 @@ namespace DistantLands.Cozy.EditorScripts
                             return;
                         }
                     }
+                    preferences = AssetDatabase.LoadAssetAtPath<CozyPreferences>(targetPath);
+                    if (preferences == null)
+                    {
+                        Debug.LogError($"Failed to load COZY Settings from '{targetPath}'.");
+                        return;
+                    }
                 }
-                else
+                else if (preferences == null)
                 {
                     CozyPreferences defaults = Resources.Load<CozyPreferences>("COZY Default Settings");
                     if (defaults == null)
@@ -295,31 +317,23 @@ namespace DistantLands.Cozy.EditorScripts
                         return;
                     }
 
-                    CozyPreferences preferences = Instantiate(defaults);
+                    preferences = Instantiate(defaults);
                     preferences.name = targetAssetName;
                     AssetDatabase.CreateAsset(preferences, targetPath);
-
-                    string defaultsPath = AssetDatabase.GetAssetPath(defaults);
-                    if (!string.IsNullOrEmpty(defaultsPath))
-                    {
-                        UnityEngine.Object[] allSubAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(defaultsPath);
-                        foreach (UnityEngine.Object subAsset in allSubAssets)
-                        {
-                            if (subAsset == null || subAsset == defaults)
-                                continue;
-
-                            UnityEngine.Object subAssetCopy = Instantiate(subAsset);
-                            subAssetCopy.name = subAsset.name;
-                            AssetDatabase.AddObjectToAsset(subAssetCopy, preferences);
-                        }
-                    }
-
-                    EditorUtility.SetDirty(preferences);
-                    AssetDatabase.SaveAssets();
-                    AssetDatabase.Refresh();
-
+                    CopySettingsSubAssets(defaults, preferences);
                 }
 
+                var defaultSettings = Resources.Load<CozyPreferences>("COZY Default Settings");
+                if (defaultSettings == null)
+                {
+                    Debug.LogError("Failed to load 'COZY Default Settings' from Resources.");
+                    return;
+                }
+                if (!RepairSettingsStyles(preferences, defaultSettings))
+                    return;
+
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
                 CozyPreferences.ResetInstance();
                 if (CozyWeather.Instance)
                     CozyWeather.Instance.ResetQuality();
@@ -1001,6 +1015,101 @@ namespace DistantLands.Cozy.EditorScripts
         {
             AssetDatabase.SaveAssets();
             rootVisualElement.schedule.Execute(CreateGUI).ExecuteLater(50);
+        }
+
+        private static void CopySettingsSubAssets(CozyPreferences defaults, CozyPreferences preferences)
+        {
+            var copies = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
+            foreach (var source in AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(defaults)))
+            {
+                if (source == null)
+                    continue;
+
+                var copy = Instantiate(source);
+                copy.name = source.name;
+                AssetDatabase.AddObjectToAsset(copy, preferences);
+                copies.Add(source, copy);
+            }
+
+            copies.Add(defaults, preferences);
+            foreach (var target in copies.Values)
+            {
+                var serialized = new SerializedObject(target);
+                var property = serialized.GetIterator();
+                while (property.Next(true))
+                {
+                    if (property.propertyType == SerializedPropertyType.ObjectReference &&
+                        property.objectReferenceValue != null &&
+                        copies.TryGetValue(property.objectReferenceValue, out var copy))
+                        property.objectReferenceValue = copy;
+                }
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(target);
+            }
+        }
+
+        private static bool RepairSettingsStyles(CozyPreferences preferences, CozyPreferences defaults)
+        {
+            var settings = new SerializedObject(preferences);
+            var styles = settings.FindProperty("styles");
+            var defaultStyles = new SerializedObject(defaults).FindProperty("styles");
+            string defaultsPath = AssetDatabase.GetAssetPath(defaults);
+            var ownedStyles = AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(preferences))
+                .OfType<CozyStyle>().ToList();
+            var usedStyles = new HashSet<UnityEngine.Object>();
+            UnityEngine.Object fallbackStyle = null;
+            for (int i = 0; i < defaultStyles.arraySize && fallbackStyle == null; i++)
+                fallbackStyle = defaultStyles.GetArrayElementAtIndex(i).objectReferenceValue;
+
+            bool needsDefaults = styles.arraySize == 0;
+            for (int i = 0; i < styles.arraySize; i++)
+            {
+                var style = styles.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (style != null && AssetDatabase.GetAssetPath(style) != defaultsPath)
+                    usedStyles.Add(style);
+                else if (style == null)
+                    needsDefaults = true;
+            }
+
+            if (needsDefaults && fallbackStyle == null)
+            {
+                Debug.LogError("Cannot restore COZY styles: the default settings contain no valid styles.");
+                return false;
+            }
+            if (styles.arraySize == 0)
+                styles.arraySize = defaultStyles.arraySize;
+
+            for (int i = 0; i < styles.arraySize; i++)
+            {
+                var element = styles.GetArrayElementAtIndex(i);
+                var current = element.objectReferenceValue;
+                if (current != null && AssetDatabase.GetAssetPath(current) != defaultsPath)
+                    continue;
+
+                var source = current;
+                if (source == null && i < defaultStyles.arraySize)
+                    source = defaultStyles.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (source == null)
+                {
+                    source = fallbackStyle;
+                    Debug.LogWarning($"COZY style at index {i} could not be identified. Restoring it from '{source.name}'.");
+                }
+
+                var replacement = ownedStyles.FirstOrDefault(style => !usedStyles.Contains(style) && style.name == source.name);
+                if (replacement == null)
+                {
+                    replacement = Instantiate((CozyStyle)source);
+                    replacement.name = source.name;
+                    AssetDatabase.AddObjectToAsset(replacement, preferences);
+                    ownedStyles.Add(replacement);
+                }
+                usedStyles.Add(replacement);
+                element.objectReferenceValue = replacement;
+            }
+
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(preferences);
+            return true;
         }
 
         private static void EnsureFolderExists(string assetPath)

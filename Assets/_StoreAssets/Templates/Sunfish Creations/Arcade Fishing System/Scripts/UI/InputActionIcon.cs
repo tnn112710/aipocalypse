@@ -54,6 +54,8 @@ namespace SunfishCreations.Fishing
         {
             FishingInputDevice.Changed += OnInputDeviceChanged;
             InputSystem.onActionChange += OnActionChange;
+            FishingUICharacter.Changed += OnUICharacterChanged;
+
             Refresh();
         }
 
@@ -61,6 +63,18 @@ namespace SunfishCreations.Fishing
         {
             FishingInputDevice.Changed -= OnInputDeviceChanged;
             InputSystem.onActionChange -= OnActionChange;
+            FishingUICharacter.Changed -= OnUICharacterChanged;
+        }
+
+        private void OnUICharacterChanged(FishingUICharacter changed)
+        {
+            if (changed != FishingUICharacter.FindFor(this))
+            {
+                return;
+            }
+
+            resolvedAction = null;
+            Refresh();
         }
 
         private void Update()
@@ -117,19 +131,19 @@ namespace SunfishCreations.Fishing
             switch (action)
             {
                 case InputIconAction.Cast:
-                    FishingCharacterBridge castBridge = FindFirstObjectByType<FishingCharacterBridge>();
+                    FishingCharacterBridge castBridge = FishingUICharacter.Find<FishingCharacterBridge>(this);
                     return castBridge != null ? castBridge.UseAction : null;
                 case InputIconAction.Interact:
-                    FishingCharacterBridge interactBridge = FindFirstObjectByType<FishingCharacterBridge>();
+                    FishingCharacterBridge interactBridge = FishingUICharacter.Find<FishingCharacterBridge>(this);
                     return interactBridge != null ? interactBridge.InteractAction : null;
                 case InputIconAction.Fish:
-                    SpawnedRodFishingController controller = FindFirstObjectByType<SpawnedRodFishingController>();
+                    SpawnedRodFishingController controller = FishingUICharacter.Find<SpawnedRodFishingController>(this);
                     return controller != null ? controller.FishAction : null;
                 case InputIconAction.Reel:
-                    FishingReeler reeler = FindFirstObjectByType<FishingReeler>();
+                    FishingReeler reeler = FishingUICharacter.Find<FishingReeler>(this);
                     return reeler != null ? reeler.ReelAction : null;
                 case InputIconAction.CancelCast:
-                    FishingSession session = FindFirstObjectByType<FishingSession>();
+                    FishingSession session = FishingUICharacter.Find<FishingSession>(this);
                     return session != null ? session.CancelCastAction : null;
                 default:
                     return null;

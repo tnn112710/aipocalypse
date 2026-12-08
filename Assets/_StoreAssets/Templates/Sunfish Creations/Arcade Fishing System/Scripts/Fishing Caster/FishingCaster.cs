@@ -131,7 +131,8 @@ namespace SunfishCreations.Fishing
 
             if (!TryFindWater(out waterHitPoint, out hitWaterObject))
             {
-                LogVerbose("No water detected.");
+                // Always logged: casting while facing away from the water is a common setup puzzle.
+                Debug.Log($"{LogPrefix} No water detected. The search runs in front of the character", this);
                 return false;
             }
 
@@ -526,6 +527,7 @@ namespace SunfishCreations.Fishing
 
         private sealed class RaycastHitDistanceComparer : System.Collections.Generic.IComparer<RaycastHit>
         {
+            /// <summary>Orders two hits from nearest to farthest.</summary>
             public int Compare(RaycastHit a, RaycastHit b)
             {
                 return a.distance.CompareTo(b.distance);

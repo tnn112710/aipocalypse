@@ -185,7 +185,7 @@ namespace SunfishCreations.Fishing
             FishingRodIK rodIK = transform.root.GetComponentInChildren<FishingRodIK>(true);
             if (rodIK != null)
             {
-                rodIK.SetActivationBlocked(true);
+                rodIK.SetAnimatorRequestsBlocked(true);
             }
 
             if (characterBridge != null)

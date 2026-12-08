@@ -42,12 +42,12 @@ The core assembly `SunfishCreations.Fishing` has no controller references. It re
 
 ## Controllers without an animated body
 
-A first person controller with no body or Animator, like the Starter Assets `PlayerCapsule`, can't play the fishing states. Their animator behaviours are what release and retract the bobber and despawn the caught fish. Use the `FishingViewmodel` component from the Starter Assets integration instead:
+A first person controller with no body or Animator, like the Starter Assets `PlayerCapsule`, can't play the fishing states. Their animator behaviours are what release and retract the bobber and despawn the caught fish. Use the `FishingViewmodel` component from the [Starter Assets integration](https://sunfish-studios.gitbook.io/main/arcade-fishing-system/integrations/integrations) (a separate download) instead:
 
 - Place it on a pivot under the camera, with the rod `HandSocket` as a child.
 - Forward the bridge's animation calls to it.
 
-It moves the rod through one pose per fishing state and fires those events on timers. See `StarterAssetsFirstPersonFishingBridge`.
+It moves the rod through one pose per fishing state and fires those events on timers. See `StarterAssetsFirstPersonFishingBridge` in that integration.
 
 ## Animator contract
 

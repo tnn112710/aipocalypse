@@ -96,32 +96,58 @@ namespace SunfishCreations.Fishing
         /// <summary>True while this rod is driving the IK solver.</summary>
         public bool IsIKActive { get; private set; }
 
-        /// <summary>True while activation requests are ignored, for example after a cast that did not reach any water.</summary>
-        public bool IsActivationBlocked { get; private set; }
+        /// <summary>
+        /// True while the fishing Animator states can't turn the IK on, for example after a cast that did not reach any
+        /// water. Direct calls to <see cref="SetIKActive"/> are never blocked.
+        /// </summary>
+        public bool AreAnimatorRequestsBlocked { get; private set; }
+
+        /// <summary>Same as <see cref="AreAnimatorRequestsBlocked"/>. Kept for 1.0.0 code.</summary>
+        [System.Obsolete("Use AreAnimatorRequestsBlocked instead. Will be removed in 1.0.3.")]
+        public bool IsActivationBlocked => AreAnimatorRequestsBlocked;
 
         /// <summary>
-        /// Blocks or allows IK activation. Animator states keep requesting activation while their animation plays, so a cast
-        /// that never starts a fishing session blocks it, and the next successful cast allows it again.
-        /// Blocking also turns the IK off if it is currently active.
+        /// Blocks or allows the fishing Animator states turning the IK on. Kept for 1.0.0 code: the fishing session now
+        /// handles this on its own, so calling it is no longer needed.
         /// </summary>
-        /// <param name="isBlocked">True to ignore activation requests, false to accept them.</param>
+        /// <param name="isBlocked">True to ignore the Animator's activation requests, false to accept them.</param>
+        [System.Obsolete("The fishing session now blocks and allows the Animator's IK requests on its own. Will be removed in 1.0.3.")]
         public void SetActivationBlocked(bool isBlocked)
         {
-            IsActivationBlocked = isBlocked;
+            SetAnimatorRequestsBlocked(isBlocked);
+        }
+
+        /// <summary>
+        /// Blocks or allows the fishing Animator states turning the IK on. Those states keep requesting it while their
+        /// animation plays, so a cast that never starts a fishing session blocks them, and the next successful cast
+        /// allows them again. Blocking also turns the IK off if it is currently active.
+        /// </summary>
+        /// <param name="isBlocked">True to ignore the Animator's activation requests, false to accept them.</param>
+        internal void SetAnimatorRequestsBlocked(bool isBlocked)
+        {
+            AreAnimatorRequestsBlocked = isBlocked;
             if (isBlocked)
             {
                 SetIKActive(false);
             }
         }
 
-        /// <summary>Activates or deactivates the hand IK. Does nothing if already in the requested state or if activation is blocked.</summary>
-        public void SetIKActive(bool isActive)
+        /// <summary>Applies a request from a fishing Animator state. Activation is ignored while Animator requests are blocked.</summary>
+        /// <param name="isActive">True to turn the IK on, false to turn it off.</param>
+        internal void RequestIKFromAnimator(bool isActive)
         {
-            if (isActive && IsActivationBlocked)
+            if (isActive && AreAnimatorRequestsBlocked)
             {
                 return;
             }
 
+            SetIKActive(isActive);
+        }
+
+        /// <summary>Activates or deactivates the hand IK. Always applies, whatever happened before (for example a missed cast).</summary>
+        /// <param name="isActive">True to turn the IK on, false to turn it off.</param>
+        public void SetIKActive(bool isActive)
+        {
             if (isActive == IsIKActive)
             {
                 return;

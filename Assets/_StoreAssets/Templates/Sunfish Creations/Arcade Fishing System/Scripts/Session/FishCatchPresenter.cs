@@ -19,6 +19,7 @@ namespace SunfishCreations.Fishing
         private const float DefaultPresentationSeconds = 3f;
         private const float DefaultFishDespawnTimeout = 3f;
         private const float DefaultJointAttachBlendDuration = 0.25f;
+        private const bool DefaultFishCollidesWithCharacter = true;
 
         [Header("Pull")]
         [Tooltip("Seconds between the catch animation starting and the fish, bobber and line starting to leave the water. Use it to let the animation catch up.")]
@@ -51,6 +52,9 @@ namespace SunfishCreations.Fishing
         [Tooltip("Seconds the joint takes to ease into its position at the hand when the fish arrives.")]
         [Min(0f)]
         [SerializeField] private float jointAttachBlendDuration = DefaultJointAttachBlendDuration;
+
+        [Tooltip("When on, the fish bumps against the character's body while it is pulled in and held. Turn it off if the fish spins or jitters in the hand, which can happen with wide or round characters whose colliders overlap the Fish Holder.")]
+        [SerializeField] private bool fishCollidesWithCharacter = DefaultFishCollidesWithCharacter;
 
         [Tooltip("Safety limit in seconds. The fish despawns anyway if the store animation's Fish Despawn Behaviour never fires.")]
         [Min(0f)]
@@ -223,6 +227,10 @@ namespace SunfishCreations.Fishing
 
             fish.StopSurfaceStruggle();
             fish.AdoptCharacterTag(characterRoot);
+            if (!fishCollidesWithCharacter)
+            {
+                fish.IgnoreCollisionsWith(characterRoot);
+            }
             onPullStarted?.Invoke();
 
             Transform fishTransform = fish.transform;

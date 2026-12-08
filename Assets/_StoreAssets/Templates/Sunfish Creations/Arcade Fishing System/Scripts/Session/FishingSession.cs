@@ -277,7 +277,7 @@ namespace SunfishCreations.Fishing
         {
             if (currentRodIK != null)
             {
-                currentRodIK.SetActivationBlocked(true);
+                currentRodIK.SetAnimatorRequestsBlocked(true);
             }
         }
 
@@ -509,7 +509,7 @@ namespace SunfishCreations.Fishing
             // A previous session exit or missed cast blocked the hand IK; the fishing animator states turn it on again.
             if (currentRodIK != null)
             {
-                currentRodIK.SetActivationBlocked(false);
+                currentRodIK.SetAnimatorRequestsBlocked(false);
             }
         }
 

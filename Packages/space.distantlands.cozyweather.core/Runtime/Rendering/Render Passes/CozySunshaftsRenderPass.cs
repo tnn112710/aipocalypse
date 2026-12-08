@@ -56,7 +56,7 @@ namespace DistantLands.Cozy
             TextureHandle clearTexture = CozyRenderGraphResources.GetClearTexture(renderGraph, cameraData);
             
             if (!resourceData.cameraColor.IsValid()) return;
-            var cameraDesc = renderGraph.GetTextureDesc(resourceData.cameraColor);
+            var cameraDesc = CozyRenderGraphResources.GetCameraTextureDesc(cameraData);
 
             var maskDesc = cameraDesc;
             maskDesc.name = "COZYSunshaftsMaskBuffer";

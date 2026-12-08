@@ -70,7 +70,7 @@ namespace SunfishCreations.Fishing
         {
             if (rodIK != null)
             {
-                rodIK.SetIKActive(enableIK);
+                rodIK.RequestIKFromAnimator(enableIK);
             }
         }
     }
