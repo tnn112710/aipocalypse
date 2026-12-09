@@ -1,6 +1,8 @@
 # Kobold Warrior (NHance Kobold Pack, Humanoid rig, its own clips): two-handed spear, the "2HL" set.
 # Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Kobolds/KoboldWarrior.animspec.txt"]'
 controller = Assets/_Game/Content/Enemies/KoboldWarrior/KoboldWarrior.controller
+# IK Pass for OffHandGrip (the left hand onto the spear shaft: BuildKobolds.Grip).
+ikPass = true
 # Speeds measured from the feet (AgentScripts/Characters/ClipStride.cs): walk 0.75 m/s, run 3.75 m/s.
 # Gait bands: each clip covers a range of speeds by playing faster or slower (x rate = speed / measured speed), so the
 # stride matches the ground speed (no sliding). Walk 0.6-0.95 m/s (wander), run 2.8-5.2 m/s (approach and chase

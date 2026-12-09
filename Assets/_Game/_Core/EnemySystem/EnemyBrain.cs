@@ -79,6 +79,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _lastHitAt = float.NegativeInfinity;
         // Time.time its "spotted you" beat ends (0: none): it stands, faces the player and roars, and the tree waits.
         float _spottedEnd;
+        bool _seesPlayer;
+        Vector3 _seenAt, _seenVelocity;
+        float _seenTime;
+        // Fastest player velocity a lost-sight lead uses (m/s), and how far a lead point may be off the navmesh.
+        const float MaxLeadSpeed = 7f, LeadSnap = 3f;
         readonly ActivationGate _gate = new();
 
         public EnemyDefinition Definition => _definition;
@@ -423,6 +428,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_awareness.Alerted)
             {
                 _awareness.Notice(Time.time);
+                if (!_seesPlayer && from != null)
+                    LastKnown = Guess(from.position, _definition.GuessError.y);
                 return;
             }
             if (from == null)
@@ -529,6 +536,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     return;
                 }
                 _spottedEnd = 0f;
+                // A roar still waiting for its state (a hit or attack was playing) must not start once it runs.
+                if (Animation != null)
+                    Animation.EndAppear();
             }
             Tree.Tick();
         }
@@ -788,6 +798,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _lastSenseAt = now;
             _nextSense = now + SenseInterval;
             ITargetable player = _targetRegistry.Player;
+            // It killed them (or saw them die): nothing to search for. It drops them and celebrates (TargetDefeated) where it
+            // stands, instead of walking onto the body.
+            if (player != null && player.IsDead)
+            {
+                if (_awareness.Alerted || Searching)
+                {
+                    _awareness.Reset();
+                    EndSearch();
+                    Forgot();
+                }
+                _seesPlayer = false;
+                return;
+            }
             float spotRate = 0f;
             bool sees = false;
             if (player != null && player.IsTargetable)
@@ -816,6 +839,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 }
                 return;
             }
+            TrackSight(sees, player.Transform.position, now);
             if (sees && _awareness.Alerted)
                 LastKnown = player.Transform.position;
             float before = _awareness.Spotting;
@@ -830,6 +854,43 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (_definition.SearchTime > 0f)
                     _searchEnd = now + _definition.SearchTime;
             }
+        }
+
+        // Whether it saw the player at the last look, and their velocity then: losing sight while aware, it heads for where
+        // they were going (LostSightLead) instead of where they really are (HuntPoint).
+        void TrackSight(bool sees, Vector3 position, float now)
+        {
+            if (sees)
+            {
+                if (_seesPlayer && now > _seenTime)
+                    _seenVelocity = (position - _seenAt) / (now - _seenTime);
+                _seenAt = position;
+                _seenTime = now;
+            }
+            else if (_seesPlayer && _awareness.Alerted)
+            {
+                Vector3 lead = _seenAt + Vector3.ClampMagnitude(new Vector3(_seenVelocity.x, 0f, _seenVelocity.z), MaxLeadSpeed) * _definition.LostSightLead;
+                LastKnown = Mover != null && Mover.OnGround(lead, LeadSnap, out Vector3 onMesh) ? onMesh : _seenAt;
+            }
+            _seesPlayer = sees;
+        }
+
+        // Saw the player at its last look (aware or not).
+        public bool SeesPlayer => _seesPlayer;
+
+        // Where to hunt `target`: the player while it sees them, else where it last saw them (or guessed they went).
+        public Vector3 HuntPoint(ITargetable target, Vector3 self) =>
+            target.Kind == TargetKind.Player && !_seesPlayer && _awareness.Alerted ? LastKnown : target.PointFor(self);
+
+        // Reached where it last saw the player and they aren't there: it forgets them now and searches round the spot.
+        public void LoseTrack()
+        {
+            if (!_awareness.Alerted)
+                return;
+            _awareness.Reset();
+            Forgot();
+            if (_definition.SearchTime > 0f)
+                _searchEnd = Time.time + _definition.SearchTime;
         }
 
         // Spotted the player: it shouts, hunts them, and with `alarm` calls the unaware enemies within AlertRadius to search
@@ -850,7 +911,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             EndSearch();
             StareUntil = 0f;
             if (_targetRegistry != null && _targetRegistry.Player is { } player)
+            {
                 LastKnown = player.Transform.position;
+                _seenAt = LastKnown;
+                _seenTime = Time.time;
+                _seenVelocity = Vector3.zero;
+                _seesPlayer = true;
+            }
             Voice?.Shout();
             if (alarm)
                 CallNeighbours(Guess(LastKnown, _definition.GuessError.y));
@@ -968,6 +1035,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _spottedEnd = 0f;
             _recheckAt = 0f;
             _rechecking = false;
+            _seesPlayer = false;
+            _seenVelocity = Vector3.zero;
             _lastHitAt = float.NegativeInfinity;
             _lostAttacks.Clear();
             PartsBroken = 0;

@@ -28,7 +28,7 @@ Read first, as needed:
 
 **Two-handed holds** (rifle, bazooka, greatsword, spear) can leave the off hand beside the weapon on a model whose arms differ from the vendor rig; check with `CharacterKit.Snapshot`. Fixes:
 - **Unique characters:** the Kevin Iglesias IK Helper Tool's technique (PLUGINS.md): IK Pass on the layer, the off hand pulled onto an effector under the weapon hand, weighted by a curve in a copy of the clip under `Content/<Kind>/<Name>/Animations/` (never key the vendor FBX). Its component runs a per-instance `Update` and an IK pass.
-- **Crowds:** IK goals can only be set inside `OnAnimatorIK` on the Animator's GameObject, so a crowd enemy needs a first-party component that reads its weight there (an Animator curve, as `IKHelperToolAnimationCurve` does) with no `Update`. Not built: propose it and measure the IK pass cost first.
+- **Crowds:** IK goals can only be set inside `OnAnimatorIK` on the Animator's GameObject, so a crowd enemy needs a first-party component that works there with no `Update`. Built: `EnemySystem/OffHandGrip` (2026-12-10, the Kobold Warrior's spear): weight from which base-layer clips play (`_gripClips`, blended through transitions), the fist to the nearest point of the weapon's shaft; spec `ikPass = true`. Measured: inside `OnAnimatorIK` the bones and the weapon already hold **this** frame's pose before IK, so read them directly (treating them as last frame's left the hand 15 cm off). Hand rotation is left to the clip.
 - **Generic rigs:** bake the fix into the clip (`RigKit.Bake`, §4), free at runtime.
 
 ## 2. Building a rig from code

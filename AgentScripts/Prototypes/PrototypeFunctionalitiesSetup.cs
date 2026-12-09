@@ -696,7 +696,8 @@ public static class PrototypeFunctionalitiesSetup
         // A ledge 3 m up with an 8 m ramp onto it (about 20 degrees), and one-way drops off its other three sides.
         Vector3 ledge = c + LedgeOffset;
         Box(arena, "Ledge", ledge + Vector3.up * (LedgeHeight * 0.5f), new Vector3(LedgeSize, LedgeHeight, LedgeSize), block);
-        GameObject ramp = Box(arena, "Ramp", ledge + new Vector3(0f, 1.5f, -7f), new Vector3(4f, 0.4f, 8.6f), post);
+        // Its top end sinks 0.3 m into the ledge so the walkable surface reaches the top (at -7 it stopped 0.5 m short).
+        GameObject ramp = Box(arena, "Ramp", ledge + new Vector3(0f, 1.5f, -6.2f), new Vector3(4f, 0.4f, 8.6f), post);
         ramp.transform.rotation = Quaternion.Euler(-20.4f, 0f, 0f);
         DropLinks(arena, ledge);
         Box(arena, "Rock_1", c + new Vector3(-8f, 1f, -2f), new Vector3(2f, 2f, 2f), block);

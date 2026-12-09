@@ -1074,6 +1074,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 5969487934261495615}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3909981883031841994, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3055639737359240949}
     - targetCorrespondingSourceObject: {fileID: 310032759957819082, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7770469639272195695}
@@ -1105,6 +1108,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1887710436880880899}
   m_SourcePrefab: {fileID: 100100000, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
+--- !u!4 &867980841586569678 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2190898341309490287, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
+  m_PrefabInstance: {fileID: 1327450923670312353}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1179769037704426766 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 158589316233322671, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
@@ -1189,6 +1197,39 @@ MonoBehaviour:
   _damageMultiplier: 2.5
   _critical: 1
   _zone: 1
+--- !u!1 &2607309694941886827 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3909981883031841994, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}
+  m_PrefabInstance: {fileID: 1327450923670312353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3055639737359240949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2607309694941886827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76097e2b85a000645afc2024f0675e0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.OffHandGrip
+  _weapon: {fileID: 867980841586569678}
+  _shaftStart: {x: -0.000000048428774, y: -0.000004142523, z: -1.2001201}
+  _shaftEnd: {x: -0.000000048428774, y: -0.000004142523, z: 1.0870382}
+  _hand: 2
+  _mainHand: 3
+  _gripClips:
+  - {fileID: 125050028438639439, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: 1384179674860887203, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: 75033717773908760, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: -1897303590953787369, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: -5481169246534098679, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: 5264316555705827444, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: 3254286881760171409, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  - {fileID: -1708233531163943935, guid: 6bacdad010f1d9d4d87b2717a0d5d087, type: 3}
+  _blendTime: 0.15
+  _fist: 0.6
 --- !u!4 &3833122115018164928 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2836689240739815265, guid: b5a5a6604fcc8b34a9a9cb1c68283dac, type: 3}

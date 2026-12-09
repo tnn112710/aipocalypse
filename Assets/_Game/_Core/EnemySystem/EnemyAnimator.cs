@@ -86,6 +86,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // The controller has side and back moves (MoveX / MoveZ): it steps sideways or back while facing somewhere else.
         bool _directional;
+        // Degrees per second the move direction turns (forwards to backwards in a quarter second).
+        const float DirectionTurnSpeed = 720f;
+        float _moveAngle;
 
         public void Initialize(EnemyAnimationSettings settings)
         {
@@ -95,6 +98,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _directional = false;
+            _moveAngle = 0f;
             if (_animator != null)
                 foreach (AnimatorControllerParameter parameter in _animator.parameters)
                     _directional |= parameter.nameHash == MoveXId;
@@ -322,12 +326,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.SetFloat(SpeedId, _motion.Speed, _settings.SpeedDampTime, deltaTime);
             if (_directional)
             {
-                // Side and back moves: the velocity in the model's own frame (it may face apart from the agent: KeepFacing).
+                // Side and back moves: the direction of travel in the model's own frame (it may face apart from the agent:
+                // KeepFacing), a unit vector turned towards the new heading so the blend never passes through the centre.
                 Vector3 local = _animator.transform.InverseTransformDirection(_mover.Velocity);
                 local.y = 0f;
-                Vector2 move = _motion.Moving && local.sqrMagnitude > 0.0001f ? new Vector2(local.x, local.z).normalized * _motion.Speed : new Vector2(0f, _motion.Speed);
-                _animator.SetFloat(MoveXId, move.x, _settings.SpeedDampTime, deltaTime);
-                _animator.SetFloat(MoveZId, move.y, _settings.SpeedDampTime, deltaTime);
+                float heading = _motion.Moving && local.sqrMagnitude > 0.0001f ? Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg : 0f;
+                _moveAngle = Mathf.MoveTowardsAngle(_moveAngle, heading, DirectionTurnSpeed * deltaTime);
+                _animator.SetFloat(MoveXId, Mathf.Sin(_moveAngle * Mathf.Deg2Rad));
+                _animator.SetFloat(MoveZId, Mathf.Cos(_moveAngle * Mathf.Deg2Rad));
             }
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);

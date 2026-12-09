@@ -61,7 +61,7 @@ namespace MB13.Aipocalypse.Tests
         }
 
         // Enemy prefabs whose Locomotion tree has bands: runs of one clip at two or more speeds (the 1D thresholds, or the
-        // forward moves of a 2D tree with side and back moves). A band's stride is speed / rate, the same for each entry (NaN
+        // forward Speed tree under a direction tree with side and back moves). A band's stride is speed / rate, the same for each entry (NaN
         // when they differ by more than 3%).
         static IEnumerable<(string, List<(Motion, float, float, float)>, EnemyDefinition)> Kinds()
         {
@@ -78,11 +78,12 @@ namespace MB13.Aipocalypse.Tests
                 if (locomotion == null || locomotion.motion is not BlendTree tree)
                     continue;
                 var bands = new List<(Motion, float, float, float)>();
-                bool directional = tree.blendType != BlendTreeType.Simple1D;
-                ChildMotion[] children = tree.children
-                    .Where(c => !directional || (Mathf.Approximately(c.position.x, 0f) && c.position.y >= 0f))
-                    .Select(c => { if (directional) c.threshold = c.position.y; return c; })
-                    .OrderBy(c => c.threshold).ToArray();
+                // With side and back moves the forward gait is the 1D Speed tree under the direction tree's forward point.
+                if (tree.blendType != BlendTreeType.Simple1D)
+                    tree = tree.children.Select(c => c.motion).OfType<BlendTree>().FirstOrDefault(t => t.name.EndsWith(" Forward"));
+                if (tree == null)
+                    continue;
+                ChildMotion[] children = tree.children.OrderBy(c => c.threshold).ToArray();
                 for (int i = 0; i < children.Length;)
                 {
                     int j = i;

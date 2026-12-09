@@ -159,8 +159,9 @@ public static class CharacterKit
     //                                                       state on the Attack trigger by AttackIndex, played at the
     //                                                       AttackRate float (slowed during a wind-up), back to locomotion
     //   back|left|right = <clip> @ <m/s> [x <rate>]        moves backwards or sideways at that speed (one per line, like
-    //                                                       move): both locomotion trees then blend on MoveX / MoveZ (the
-    //                                                       velocity in the body's own frame) instead of Speed
+    //                                                       move): both locomotion trees then pick the direction on MoveX /
+    //                                                       MoveZ (unit, in the body's own frame) over one Speed tree each
+    //   ikPass = true                                       IK Pass on the base layer (OffHandGrip: a hand onto a weapon)
     //   appear = <clip>                                     one clip, base layer, played once on the Appear trigger when
     //                                                       spawned, back to locomotion near its end or once it walks
     //   celebrate = <clip>                                  one per line, base layer, from Locomotion while the Celebrate bool
@@ -287,14 +288,17 @@ public static class CharacterKit
         controller.AddLayer("Base Layer");
         AnimatorControllerLayer[] baseLayers = controller.layers;
         baseLayers[0].defaultWeight = 1f;
+        baseLayers[0].iKPass = string.Equals(Get("ikPass"), "true", StringComparison.OrdinalIgnoreCase);
         controller.layers = baseLayers;
         AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree moveTree, 0);
         FillMoves(moveTree, moves, sideMoves, null);
         AnimatorStateMachine root = controller.layers[0].stateMachine;
         root.defaultState = locomotion;
+        var fidgetStates = new List<AnimatorState>();
         for (int i = 0; i < fidgets.Count; i++)
         {
             AnimatorState fidget = root.AddState(fidgets[i].name, new Vector3(300f, 120f * i, 0f));
+            fidgetStates.Add(fidget);
             fidget.motion = fidgets[i];
             AnimatorStateTransition enter = locomotion.AddTransition(fidget);
             enter.hasExitTime = false;
@@ -398,6 +402,14 @@ public static class CharacterKit
             start.hasExitTime = false;
             start.duration = 0.1f;
             start.AddCondition(AnimatorConditionMode.If, 0f, "Appear");
+            // Spotted mid-fidget: the roar cuts in rather than waiting for the fidget to end (it would play late, mid-run).
+            foreach (AnimatorState fidget in fidgetStates)
+            {
+                AnimatorStateTransition cut = fidget.AddTransition(arrive);
+                cut.hasExitTime = false;
+                cut.duration = 0.1f;
+                cut.AddCondition(AnimatorConditionMode.If, 0f, "Appear");
+            }
             AnimatorStateTransition done = arrive.AddTransition(locomotion);
             done.hasExitTime = true;
             done.exitTime = 0.9f;
@@ -585,19 +597,38 @@ public static class CharacterKit
         }
         else
         {
-            tree.blendType = BlendTreeType.FreeformCartesian2D;
+            // Direction on top (MoveX / MoveZ, a unit vector in the body's frame), gait under it: one 1D tree on Speed per
+            // direction. A single 2D freeform tree over every speed blended walk and run half and half at a full run.
+            tree.blendType = BlendTreeType.SimpleDirectional2D;
             tree.blendParameter = "MoveX";
             tree.blendParameterY = "MoveZ";
-            foreach (var move in forward)
+            (AnimationClip clip, float speed, float rate) still = forward.FirstOrDefault(m => m.speed <= 0f);
+            AnimationClip stand = idle != null ? idle : still.clip;
+            void Direction(Vector2 at, IEnumerable<(AnimationClip clip, float speed, float rate)> entries)
             {
-                tree.AddChild(move.speed <= 0f && idle != null ? idle : move.clip, new Vector2(0f, move.speed));
-                rates.Add(move.speed <= 0f && idle != null ? 1f : move.rate);
+                BlendTree gait = tree.CreateBlendTreeChild(at);
+                gait.name = tree.name + (at.y > 0f ? " Forward" : at.y < 0f ? " Back" : at.x < 0f ? " Left" : " Right");
+                gait.blendType = BlendTreeType.Simple1D;
+                gait.blendParameter = "Speed";
+                gait.useAutomaticThresholds = false;
+                var gaitRates = new List<float>();
+                if (stand != null)
+                {
+                    gait.AddChild(stand, 0f);
+                    gaitRates.Add(1f);
+                }
+                foreach (var move in entries.Where(m => m.speed > 0f).OrderBy(m => m.speed))
+                {
+                    gait.AddChild(move.clip, move.speed);
+                    gaitRates.Add(move.rate);
+                }
+                SetRates(gait, gaitRates);
             }
-            foreach (var move in sideMoves)
-            {
-                tree.AddChild(move.clip, move.at);
-                rates.Add(move.rate);
-            }
+            Direction(Vector2.up, forward);
+            Direction(Vector2.down, sideMoves.Where(m => m.at.y < 0f).Select(m => (m.clip, m.at.magnitude, m.rate)));
+            Direction(Vector2.left, sideMoves.Where(m => m.at.x < 0f).Select(m => (m.clip, m.at.magnitude, m.rate)));
+            Direction(Vector2.right, sideMoves.Where(m => m.at.x > 0f).Select(m => (m.clip, m.at.magnitude, m.rate)));
+            return;
         }
         SetRates(tree, rates);
     }

@@ -89,6 +89,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float StuckTime = 1.2f;
         // Seconds between two switches of side on a zig-zag approach (min, max).
         static readonly Vector2 ZigTime = new(0.8f, 1.6f);
+        // Walking in behind its guard: a target that didn't come this many metres closer in ClosingWindow seconds is backing
+        // away faster than it walks, so it runs in to HoldDistance instead.
+        const float ClosingWindow = 1f;
+        const float ClosingGain = 0.4f;
+        // Metres from where it last saw the player at which, still not seeing them, it gives up the hunt and searches.
+        const float LostTrackDistance = 1.5f;
 
         enum Pace { Approach, Chase, Circle, Guarded }
 
@@ -109,6 +115,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         bool _moving;
         bool _waiting;
         bool _circling;
+        bool _runIn;
+        float _closingAt;
+        float _closingFrom;
         Pace _pace;
 
         public override void OnAwake()
@@ -122,6 +131,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _moving = false;
             _waiting = false;
             _circling = false;
+            _runIn = false;
+            _closingAt = 0f;
             _pauseUntil = 0f;
             _lastThink = Time.time;
             _side = Random.Range(-1f, 1f);
@@ -151,8 +162,23 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float sinceLast = Mathf.Clamp(now - _lastThink, 0f, 0.5f);
             _lastThink = now;
             Vector3 self = _brain.transform.position;
-            Vector3 position = target.PointFor(self);
+            Vector3 position = _brain.HuntPoint(target, self);
             float distance = Mathf.Sqrt(FlatMath.SqrDistance(self, position));
+
+            // Lost sight of the player: it runs to where it last saw them (where they were heading), and searches from there.
+            if (!_brain.SeesPlayer)
+            {
+                _brain.Engaged = false;
+                _circling = false;
+                if (distance <= LostTrackDistance)
+                {
+                    _brain.LoseTrack();
+                    return TaskStatus.Failure;
+                }
+                SetPace(Pace.Chase);
+                MoveTowards(position, melee, distance);
+                return TaskStatus.Running;
+            }
             float engage = _brain.Engaged ? melee.EngageRadius * Slack : melee.EngageRadius;
             _brain.Engaged = distance <= engage;
             // A stagger halted the walk: set off again.
@@ -216,7 +242,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 float rise = Mathf.Abs(position.y - self.y);
                 // A throw needs a clear line: blocked, it keeps circling for one instead.
                 bool clear = attack.Kind != AttackKind.Throw || _brain.ClearLineTo(target);
-                if (attack.InRange(distance) && rise <= MeleeHit.MaxHeightDifference && clear)
+                // A blow can't reach up or down a ledge; a throw can.
+                if (attack.InRange(distance) && (attack.Kind == AttackKind.Throw || rise <= MeleeHit.MaxHeightDifference) && clear)
                 {
                     _mover.Halt();
                     _mover.Face(position);
@@ -255,12 +282,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Circle(self, position, distance, melee, now);
             else if (distance > melee.HoldDistance * Slack)
             {
-                // From afar it runs in; inside EngageRadius it walks behind its guard (until the guard is broken).
-                SetPace(distance > melee.EngageRadius || _brain.GuardBroken ? Pace.Chase : Pace.Guarded);
+                // From afar it runs in; inside EngageRadius it walks behind its guard (until the guard is broken), and runs in
+                // after a target that backs away faster than it walks.
+                if (now >= _closingAt)
+                {
+                    _runIn |= _closingAt > 0f && distance > _closingFrom - ClosingGain;
+                    _closingFrom = distance;
+                    _closingAt = now + ClosingWindow;
+                }
+                SetPace(distance > melee.EngageRadius || _brain.GuardBroken || _runIn ? Pace.Chase : Pace.Guarded);
                 MoveTowards(position, melee, distance);
             }
             else
             {
+                _runIn = false;
+                _closingAt = 0f;
                 SetPace(Pace.Guarded);
                 Wait(melee, position, _waiting);
             }

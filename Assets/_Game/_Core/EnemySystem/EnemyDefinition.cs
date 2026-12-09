@@ -75,6 +75,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Seconds without a sight of the player (out of 1.5 × SpotRange, or behind something) before it forgets " +
             "them and goes back to its objective or roams")]
         public float LoseSightTime = 6f;
+        [Min(0f), Tooltip("When it loses sight of the player it runs to where they were going: their last seen spot plus this " +
+            "many seconds of their last seen velocity, then searches there")]
+        public float LostSightLead = 0.8f;
         [Min(0f), Tooltip("Seconds it searches after losing the player or hearing something: it goes to where it last saw or " +
             "heard them and looks round (the Melee tree); 0 = it forgets at once")]
         public float SearchTime = 8f;

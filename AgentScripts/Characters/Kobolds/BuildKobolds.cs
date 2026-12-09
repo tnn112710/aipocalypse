@@ -476,6 +476,44 @@ public static class BuildKobolds
         return string.Join("\n", log);
     }
 
+    // The Warrior's left hand onto its spear shaft in the two-handed clips (user, 2026-12-10: the vendor clips hold it beside
+    // the shaft). OffHandGrip on the Animator's object; the controller needs `ikPass = true` in its animspec.
+    public static string Grip()
+    {
+        const string path = Enemies + "/KoboldWarrior/KoboldWarrior.prefab";
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            Animator animator = root.GetComponentInChildren<Animator>(true);
+            Transform spear = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "Spear_2HL_Kobold" && t.GetComponent<Renderer>() != null);
+            Mesh mesh = spear.GetComponent<MeshFilter>() is { } filter ? filter.sharedMesh : spear.GetComponent<SkinnedMeshRenderer>().sharedMesh;
+            Bounds b = mesh.bounds;
+            int axis = b.size.x >= b.size.y && b.size.x >= b.size.z ? 0 : b.size.y >= b.size.z ? 1 : 2;
+            Vector3 dir = Vector3.zero;
+            dir[axis] = b.extents[axis];
+            // The shaft without its blade (the far tenth at each end: the butt cap, and the blade's own length).
+            Vector3 a = b.center - dir * 0.9f, z = b.center + dir * 0.9f;
+            var clips = AssetDatabase.LoadAllAssetsAtPath("Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldWarrior/Kobold_Warrior.fbx")
+                .OfType<AnimationClip>().Where(c => c.name.StartsWith("Combat_2HL_") && !c.name.StartsWith("__")).OrderBy(c => c.name).ToList();
+            OffHandGrip grip = animator.GetComponent<OffHandGrip>() ?? animator.gameObject.AddComponent<OffHandGrip>();
+            var so = new SerializedObject(grip);
+            so.FindProperty("_weapon").objectReferenceValue = spear;
+            so.FindProperty("_shaftStart").vector3Value = a;
+            so.FindProperty("_shaftEnd").vector3Value = z;
+            SerializedProperty list = so.FindProperty("_gripClips");
+            list.arraySize = clips.Count;
+            for (int i = 0; i < clips.Count; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            return $"grip on {animator.name}: spear axis {axis}, {a} .. {z}, clips {string.Join(", ", clips.Select(c => c.name))}";
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
     // The shared attack-warning eyes: the Kobold eye material, redder, bigger, lit by day too (alpha 2: EnemyEyeGlow.hlsl).
     static string WarningEyes()
     {
