@@ -47,5 +47,18 @@ namespace MB13.Aipocalypse.Tests
             awareness.Reset();
             Assert.That(awareness.Alerted, Is.False);
         }
+
+        [Test]
+        public void Sense_FillsTheSpotMeterInView_AndNoticesWhenFull()
+        {
+            var awareness = new Awareness();
+            Assert.That(awareness.Sense(2f, 0.2f, 0.2f, 6f), Is.Zero, "a glimpse");
+            Assert.That(awareness.Spotting, Is.EqualTo(0.4f).Within(0.001f));
+            Assert.That(awareness.Sense(0f, 0.5f, 0.7f, 6f), Is.Zero, "out of view: the meter fades");
+            Assert.That(awareness.Spotting, Is.LessThan(0.4f));
+            awareness.Sense(2f, 0.2f, 0.9f, 6f);
+            Assert.That(awareness.Sense(2f, 0.3f, 1.2f, 6f), Is.EqualTo(1), "a full meter notices");
+            Assert.That(awareness.Alerted, Is.True);
+        }
     }
 }

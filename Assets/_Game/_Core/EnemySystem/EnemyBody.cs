@@ -45,6 +45,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _deadFor;
         SkinnedMeshRenderer[] _flashRenderers;
         ArmorPlate[] _plates = System.Array.Empty<ArmorPlate>();
+        BreakablePart[] _parts = System.Array.Empty<BreakablePart>();
         HitFlinchManager _flinches;
         Vector3 _lungeVelocity;
         float _lungeEnd;
@@ -124,9 +125,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _plates = GetComponentsInChildren<ArmorPlate>(true);
                 foreach (ArmorPlate plate in _plates)
                     plate.Broken += OnPlateBroken;
+                _parts = GetComponentsInChildren<BreakablePart>(true);
+                foreach (BreakablePart part in _parts)
+                    part.Broken += OnPartBroken;
             }
             foreach (ArmorPlate plate in _plates)
                 plate.Restore();
+            foreach (BreakablePart part in _parts)
+                part.Restore();
             ClearFlash();
             _glowLeft = 0f;
             _settings = settings;
@@ -270,6 +276,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _brain.Voice?.Hurt();
         }
 
+        // A part gave way (a horn, a leg): its brain applies the part's effect (reel, limp, lost attacks); it can be finished
+        // while it reels.
+        void OnPartBroken(BreakablePart part)
+        {
+            if (IsDead || _brain == null)
+                return;
+            _brain.BreakPart(part);
+            if (part.Effect.Stagger > 0f)
+                Glow(part.Effect.Stagger);
+            _brain.Voice?.Hurt();
+        }
+
         // Staggered by fire and still up: a finisher can take it (its body glows meanwhile).
         public bool CanBeFinished => !IsDead && _glowLeft > 0f;
 
@@ -348,7 +366,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_loot == null || table == null || _lootRandom == null)
                 return;
             _lootRoll.Clear();
-            table.Roll(_lootRandom, _lootRoll);
+            int rolls = Mathf.Max(1, _brain.Definition.LootRolls);
+            for (int i = 0; i < rolls; i++)
+                table.Roll(_lootRandom, _lootRoll);
             BurstLoot();
             _loot.Fill(_lootRoll);
             HoldsLoot = !_loot.Items.IsEmpty;

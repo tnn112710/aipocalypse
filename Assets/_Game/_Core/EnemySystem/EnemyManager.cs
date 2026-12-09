@@ -59,6 +59,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             }
             _clock += deltaTime;
+            for (int i = 0; i < count; i++)
+            {
+                EnemyMover mover = _enemies[i].Mover;
+                if (mover != null && mover.KeepsFacing)
+                    mover.TickFacing(deltaTime);
+            }
             // Owed visits carry over (fractions at low counts, the rest when capped) but never more than one round.
             _owed = Mathf.Min(_owed + count * deltaTime / Mathf.Max(0.001f, _settings.ThinkInterval), count);
             int visits = Mathf.Min((int)_owed, Mathf.Max(1, _settings.MaxThinksPerFrame));

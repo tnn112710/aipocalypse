@@ -30,6 +30,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // Dev tools: kg added to what the inventory weighs (cheat.carry).
         float ExtraLoad { get; set; }
         bool IsSprinting { get; }
+        bool IsCrouching { get; }
         // Where the crosshair sits this frame, off the screen centre, in units of half the screen height (x = right, y = up).
         Vector2 CrosshairPosition { get; }
         // Radius of the held item's wobble envelope plus pellet spread on screen, in the same units.

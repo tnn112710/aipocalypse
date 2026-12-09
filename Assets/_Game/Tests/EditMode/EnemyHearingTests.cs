@@ -28,5 +28,13 @@ namespace MB13.Aipocalypse.Tests
             var unknown = new ShotFired(Vector3.zero, null, 1f);
             Assert.IsFalse(EnemyHearing.Reacts(new Vector3(0f, 0f, 50f), unknown, 30f, 3f), "a shot with no direction is only heard");
         }
+
+        [Test]
+        public void HeardAndShotAt_AreToldApart()
+        {
+            Assert.IsTrue(EnemyHearing.Hears(new Vector3(10f, 0f, 0f), Shot(), 30f));
+            Assert.IsFalse(EnemyHearing.IsShotAt(new Vector3(10f, 0f, 0f), Shot(), 3f), "heard, the line is 10 m off");
+            Assert.IsTrue(EnemyHearing.IsShotAt(new Vector3(1f, 0f, 10f), Shot(), 3f), "the line passes 1 m off");
+        }
     }
 }

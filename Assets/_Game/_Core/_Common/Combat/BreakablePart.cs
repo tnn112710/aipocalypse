@@ -1,0 +1,71 @@
+using System;
+using UnityEngine;
+
+namespace MB13.Aipocalypse.Core.Combat
+{
+    // A part of a body that breaks after enough damage on its Hitbox collider (a horn, a leg, a crystal on a golem's back):
+    // unlike an ArmorPlate the body still takes every hit; the part keeps its own count, and when it runs out it breaks
+    // (hides its visual, raises Broken) and its owner applies Effect (EnemyBody → EnemyBrain.BreakPart). Restored each life.
+    [RequireComponent(typeof(Hitbox))]
+    public sealed class BreakablePart : MonoBehaviour
+    {
+        [SerializeField, Min(1f), Tooltip("Damage on this part (after its hitbox's multiplier) that breaks it")] float _maxHealth = 200f;
+        [SerializeField, Tooltip("Hidden when it breaks (the horn mesh); empty = nothing hides")] GameObject _visual;
+        [SerializeField, Tooltip("What breaking it does to its owner")] PartBreak _effect = new();
+
+        float _health;
+        bool _restored;
+
+        public event Action<BreakablePart> Broken;
+
+        public PartBreak Effect => _effect;
+        public float MaxHealth => _maxHealth;
+        public bool IsBroken => _restored && _health <= 0f;
+
+        public void Restore()
+        {
+            _restored = true;
+            _health = _maxHealth;
+            if (_visual != null)
+                _visual.SetActive(true);
+        }
+
+        // Counts `amount` of damage on the part; true when this hit broke it.
+        public bool Take(float amount)
+        {
+            if (!_restored)
+                Restore();
+            if (_health <= 0f || amount <= 0f)
+                return false;
+            _health -= amount;
+            if (_health > 0f)
+                return false;
+            _health = 0f;
+            if (_visual != null)
+                _visual.SetActive(false);
+            Broken?.Invoke(this);
+            return true;
+        }
+
+#if UNITY_EDITOR
+        // Setup scripts and tests only.
+        public void Configure(float maxHealth, GameObject visual, PartBreak effect)
+        {
+            _maxHealth = maxHealth;
+            _visual = visual;
+            _effect = effect;
+        }
+#endif
+    }
+
+    // What a broken part does to its owner: a long reel, a lasting limp, attacks it can no longer make.
+    [Serializable]
+    public sealed class PartBreak
+    {
+        [Min(0f), Tooltip("Seconds it reels when the part breaks (a stagger; 0 = none)")] public float Stagger = 2f;
+        [Range(0.1f, 1f), Tooltip("Its move speed × this for the rest of its life (a broken leg limps); 1 = no change")]
+        public float SpeedMultiplier = 1f;
+        [Tooltip("Attacks (EnemyAttack.Name) it can't make any more: the horn charge without the horn")]
+        public string[] DisablesAttacks = Array.Empty<string>();
+    }
+}

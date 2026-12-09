@@ -86,6 +86,11 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
     - The gun-butt animation for the shove.
     - A settings menu for the damage-number and shake toggles: they're asset fields for now.
     - Aim-history hit forgiveness (only thick bullets).
+- **Follow-up (user, 2026-12-10): "do 3, 4, 5"** from my suggestions: big-enemy foundations, toughness through armour and weak spots, STALKER-like senses and tactics; plus "enemies should look for the player even when hit or shot near, with a surprised beat when they spot them". Built the same night (ARCHITECTURE.md → AI: Awareness, Hearing, Search, Big bodies, Combat layer → Facing, Flanking, Toughness). Not built:
+    - Root motion and foot IK for big walkers; a boss arena component (only the `Leashed` spawn order); a real big creature (comes with the roster proposal; the Warchief carries the trial: Large, slow turns, step shake, a breakable sword arm).
+    - Big-body graphs on WorldMap (its recast bake must add them).
+    - A "suspicious" voice line when an enemy starts searching (needs a new SoundID; it searches silently for now).
+    - Light and darkness in spotting (the meter ignores night and the player's light).
 - **Packs (user, 2026-12-09):** bought and imported Stylized Fantasy Creatures Bundle #1 and the Stylized Fantasy Nature Bundle (`Characters/NHance`). This replaces the 2026-12-07 rule below that N-hance store packs were too expensive.
 
 ### Enemies are androids in disguise (user, 2026-11-24)

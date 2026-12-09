@@ -31,6 +31,7 @@ namespace MB13.Aipocalypse.Tests
         public float ExtraLoad { get; set; }
         public IMeter Meter(PlayerMeterId id) => null;
         public bool IsSprinting => false;
+        public bool IsCrouching => false;
         public Vector2 CrosshairPosition => default;
         public float CrosshairSpread => 0f;
         public Vector3 SpawnPosition => default;

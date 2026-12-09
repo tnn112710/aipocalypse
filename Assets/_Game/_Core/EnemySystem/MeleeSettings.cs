@@ -60,6 +60,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Tooltip("Seconds it pauses between moves while circling (min, max): the hesitation that makes it read as wary")]
         public Vector2 Hesitation = new(0.3f, 0.9f);
         [Range(0f, 120f), Tooltip("Most degrees round the target one circling move covers")] public float CircleStep = 50f;
+        [Range(0f, 1f), Tooltip("How much its circling prefers spots out of the player's view (their sides and back) and away " +
+            "from other enemies, so a pair splits and one flanks; 0 = any spot")]
+        public float FlankPreference = 0.6f;
+        [Min(0f), Tooltip("Seconds after a hit (or while aimed at from afar) during which its circling prefers spots the player " +
+            "can't see (behind a rock, a tree): it ducks into cover, then comes out to attack. 0 = never")]
+        public float CoverWhenShot = 0f;
         [Min(0.1f), Tooltip("Move speed multiplier while circling")] public float CircleSpeedMultiplier = 1.4f;
         [Min(0f), Tooltip("Chance per second it dodges (a Maneuver attack) while the player aims at it; 0 = never")] public float DodgeChance;
         [Min(0f), Tooltip("Seconds between two dodges")] public float DodgeCooldown = 3f;

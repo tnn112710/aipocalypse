@@ -158,6 +158,9 @@ public static class CharacterKit
     //   attack = <clip>                                     one per line, base layer (full body, tagged Attack), from any
     //                                                       state on the Attack trigger by AttackIndex, played at the
     //                                                       AttackRate float (slowed during a wind-up), back to locomotion
+    //   back|left|right = <clip> @ <m/s> [x <rate>]        moves backwards or sideways at that speed (one per line, like
+    //                                                       move): both locomotion trees then blend on MoveX / MoveZ (the
+    //                                                       velocity in the body's own frame) instead of Speed
     //   appear = <clip>                                     one clip, base layer, played once on the Appear trigger when
     //                                                       spawned, back to locomotion near its end or once it walks
     //   celebrate = <clip>                                  one per line, base layer, from Locomotion while the Celebrate bool
@@ -211,6 +214,16 @@ public static class CharacterKit
             float Number(string text) => float.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture);
             return (clip: Clip(parts[0].Trim()), speed: Number(speedRate[0]), rate: speedRate.Length > 1 ? Number(speedRate[1]) : 1f);
         }).ToList();
+        // Side and back moves: with any, both locomotion trees blend on the MoveX / MoveZ velocity (2D) instead of Speed.
+        var sideMoves = spec.Where(p => p.Key == "back" || p.Key == "left" || p.Key == "right").Select(p =>
+        {
+            string[] parts = p.Value.Split('@');
+            string[] speedRate = parts.Length > 1 ? parts[1].Split('x') : new[] { "0" };
+            float Number(string text) => float.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            float speed = Number(speedRate[0]);
+            Vector2 at = p.Key == "back" ? new Vector2(0f, -speed) : p.Key == "left" ? new Vector2(-speed, 0f) : new Vector2(speed, 0f);
+            return (clip: Clip(parts[0].Trim()), at, rate: speedRate.Length > 1 ? Number(speedRate[1]) : 1f);
+        }).ToList();
         var fidgets = spec.Where(p => p.Key == "fidget").Select(p => Clip(p.Value)).ToList();
         string[] directions = { "left", "right", "up", "down" };
         Vector2[] positions = { Vector2.left, Vector2.right, Vector2.up, Vector2.down };
@@ -247,6 +260,11 @@ public static class CharacterKit
 
         AnimatorController controller = ResetController(controllerPath);
         controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+        if (sideMoves.Count > 0)
+        {
+            controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
+            controller.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+        }
         controller.AddParameter("Fidget", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("FidgetIndex", AnimatorControllerParameterType.Int);
         controller.AddParameter("LookX", AnimatorControllerParameterType.Float);
@@ -271,12 +289,7 @@ public static class CharacterKit
         baseLayers[0].defaultWeight = 1f;
         controller.layers = baseLayers;
         AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree moveTree, 0);
-        moveTree.blendType = BlendTreeType.Simple1D;
-        moveTree.blendParameter = "Speed";
-        moveTree.useAutomaticThresholds = false;
-        foreach (var move in moves.OrderBy(m => m.speed))
-            moveTree.AddChild(move.clip, move.speed);
-        SetRates(moveTree, moves.OrderBy(m => m.speed).Select(m => m.rate));
+        FillMoves(moveTree, moves, sideMoves, null);
         AnimatorStateMachine root = controller.layers[0].stateMachine;
         root.defaultState = locomotion;
         for (int i = 0; i < fidgets.Count; i++)
@@ -338,12 +351,7 @@ public static class CharacterKit
         if (combatIdle != null)
         {
             combat = controller.CreateBlendTreeInController("Combat", out BlendTree combatTree, 0);
-            combatTree.blendType = BlendTreeType.Simple1D;
-            combatTree.blendParameter = "Speed";
-            combatTree.useAutomaticThresholds = false;
-            foreach (var move in moves.OrderBy(m => m.speed))
-                combatTree.AddChild(move.speed <= 0f ? combatIdle : move.clip, move.speed);
-            SetRates(combatTree, moves.OrderBy(m => m.speed).Select(m => m.speed <= 0f ? 1f : m.rate));
+            FillMoves(combatTree, moves, sideMoves, combatIdle);
             root.defaultState = locomotion;
             AnimatorStateTransition engage = locomotion.AddTransition(combat);
             engage.hasExitTime = false;
@@ -555,6 +563,43 @@ public static class CharacterKit
             done.interruptionSource = TransitionInterruptionSource.Source;
         }
         return count;
+    }
+
+    // The moves of a locomotion tree: forward moves by Speed (1D), or, with side and back moves, every move at its velocity
+    // on MoveX / MoveZ (2D freeform). `idle` replaces the speed-0 move (the combat idle).
+    static void FillMoves(BlendTree tree, List<(AnimationClip clip, float speed, float rate)> moves,
+        List<(AnimationClip clip, Vector2 at, float rate)> sideMoves, AnimationClip idle)
+    {
+        var forward = moves.OrderBy(m => m.speed).ToList();
+        var rates = new List<float>();
+        if (sideMoves.Count == 0)
+        {
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            foreach (var move in forward)
+            {
+                tree.AddChild(move.speed <= 0f && idle != null ? idle : move.clip, move.speed);
+                rates.Add(move.speed <= 0f && idle != null ? 1f : move.rate);
+            }
+        }
+        else
+        {
+            tree.blendType = BlendTreeType.FreeformCartesian2D;
+            tree.blendParameter = "MoveX";
+            tree.blendParameterY = "MoveZ";
+            foreach (var move in forward)
+            {
+                tree.AddChild(move.speed <= 0f && idle != null ? idle : move.clip, new Vector2(0f, move.speed));
+                rates.Add(move.speed <= 0f && idle != null ? 1f : move.rate);
+            }
+            foreach (var move in sideMoves)
+            {
+                tree.AddChild(move.clip, move.at);
+                rates.Add(move.rate);
+            }
+        }
+        SetRates(tree, rates);
     }
 
     static void SetRates(BlendTree tree, IEnumerable<float> rates)

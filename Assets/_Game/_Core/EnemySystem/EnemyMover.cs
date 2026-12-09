@@ -2,6 +2,7 @@ using System.Collections;
 using Pathfinding;
 using Pathfinding.ECS;
 using Unity.Mathematics;
+using MB13.Aipocalypse.Core.NavigationSystem;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -28,10 +29,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // made crowded farm animals shake. Off for enemies.
         bool _holdGround;
         int _traversableTags = NavTags.Walkers;
+        // Nearest-node lookups on the graphs its body size walks (BodyGraphs).
+        NearestNodeConstraint _nearest = NearestNodeConstraint.Walkable;
         float _movedAt = float.NegativeInfinity;
         // Turning on the spot (Face): A* turns a standing agent at its max rotation speed, too quick for a body whose legs
         // step round slower. When set, Face lowers the max to this and walking restores the prefab's.
         float _faceTurnSpeed;
+        // Facing a point while it walks (KeepFacing): the agent turns along its path, TickFacing turns the model on top.
+        bool _keepFacing;
+        Vector3 _facePoint;
+        Transform _model;
+        Quaternion _modelRest = Quaternion.identity;
+        float _modelWorldYaw;
+        // Degrees per second the agent turns while the model keeps facing (nobody sees the agent turn).
+        const float HiddenTurnSpeed = 1440f;
         float _walkTurnSpeed;
         bool _walkTurnRead;
 
@@ -68,13 +79,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float Radius => _agent.radius;
 
         public void Initialize(AstarPath navigation, EnemyDefinition definition, EnemyStats stats) =>
-            Initialize(navigation, stats.Get(EnemyStat.MoveSpeed), definition.StopDistance);
+            Initialize(navigation, stats.Get(EnemyStat.MoveSpeed), definition.StopDistance, size: definition.Size, turnSpeed: definition.TurnSpeed);
 
         // For walkers that aren't enemies (farm animals, robots). `holdGround`: can't be pushed by others while standing still.
         // `traversableTags`: which A* tags it may walk (NavTags; robots alone walk RobotsOnly ground).
-        // `faceTurnSpeed`: degrees a second when turning on the spot (0: the agent's max rotation speed).
+        // `faceTurnSpeed`: degrees a second when turning on the spot (0: the agent's max rotation speed). `size`: the graphs it
+        // walks (BodyGraphs). `turnSpeed`: degrees a second it turns while walking (0: the agent's own).
         public void Initialize(AstarPath navigation, float speed, float stopDistance, bool holdGround = false, int traversableTags = NavTags.Walkers,
-            float faceTurnSpeed = 0f)
+            float faceTurnSpeed = 0f, BodySize size = BodySize.Normal, float turnSpeed = 0f)
         {
             _holdGround = holdGround;
             _faceTurnSpeed = faceTurnSpeed;
@@ -95,15 +107,27 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _walkTurnSpeed = _agent.movementSettings.follower.maxRotationSpeed;
                 _walkTurnRead = true;
             }
+            if (turnSpeed > 0f)
+            {
+                _walkTurnSpeed = turnSpeed;
+                if (_faceTurnSpeed <= 0f)
+                    _faceTurnSpeed = turnSpeed;
+            }
             MaxTurn(_walkTurnSpeed);
             PathRequestSettings pathfinding = _agent.pathfindingSettings;
             pathfinding.traversableTags = traversableTags;
+            pathfinding.graphMask = BodyGraphs.Mask(navigation, size);
+            _nearest = BodyGraphs.Walkable(navigation, size);
             _agent.pathfindingSettings = pathfinding;
             Home = transform.position;
             _agent.maxSpeed = AgentSpeed(speed, transform.localScale.y);
             _agent.stopDistance = stopDistance;
             _agent.isStopped = true;
             Lock(true);
+            _keepFacing = false;
+            _modelWorldYaw = transform.eulerAngles.y;
+            if (_model != null)
+                _model.localRotation = _modelRest;
         }
 
         // Puts it at `position` with no path left over (pooled respawns: call after enabling, the agent's entity exists then).
@@ -124,10 +148,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public static float AgentSpeed(float speed, float scale) => speed / Mathf.Max(Mathf.Abs(scale), 0.01f);
 
         // Moves it by `delta` on top of its own walking (knockback); the agent keeps itself on the navmesh.
+        // Shoves it by `delta` (a lunge, a knockback). Standing (Face), its spot moves with it, or it would walk back to where
+        // it stood, turning its back on its target.
         public void Push(Vector3 delta)
         {
-            if (_agent != null)
-                _agent.Move(delta);
+            if (_agent == null)
+                return;
+            _agent.Move(delta);
+            if (_facing != Vector3.zero && !_agent.isStopped)
+                _agent.SetDestination(transform.position + delta, _facing);
         }
 
         // A walkable point within `radius` of `center`, reachable from here and at least `minDistance` away.
@@ -137,13 +166,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool TryFindDestination(Vector3 center, float radius, float minDistance, int attempts, out Vector3 destination)
         {
             destination = default;
-            var origin = _navigation.GetNearest(transform.position, NearestNodeConstraint.Walkable);
+            var origin = _navigation.GetNearest(transform.position, _nearest);
             if (origin.node == null)
                 return false;
             for (int i = 0; i < attempts; i++)
             {
                 var offset = Random.insideUnitCircle * radius;
-                var nearest = _navigation.GetNearest(center + new Vector3(offset.x, 0f, offset.y), NearestNodeConstraint.Walkable);
+                var nearest = _navigation.GetNearest(center + new Vector3(offset.x, 0f, offset.y), _nearest);
                 if (nearest.node == null || !NavTags.Allows(_traversableTags, nearest.node.Tag) || !PathUtilities.IsPathPossible(origin.node, nearest.node))
                     continue;
                 if ((nearest.position - center).sqrMagnitude > radius * radius)
@@ -166,7 +195,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _deadline = Time.time + timeout;
             _movedAt = Time.time;
             _agent.isStopped = false;
-            MaxTurn(_walkTurnSpeed);
+            MaxTurn(_keepFacing ? HiddenTurnSpeed : _walkTurnSpeed);
             Lock(false);
         }
 
@@ -178,14 +207,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _deadline = Time.time + timeout;
             _movedAt = Time.time;
             _agent.isStopped = false;
-            MaxTurn(_walkTurnSpeed);
+            MaxTurn(_keepFacing ? HiddenTurnSpeed : _walkTurnSpeed);
             Lock(false);
         }
 
         // The navmesh point under `point` when one is within `tolerance` of it (flat).
         public bool OnGround(Vector3 point, float tolerance, out Vector3 onMesh)
         {
-            var nearest = _navigation.GetNearest(point, NearestNodeConstraint.Walkable);
+            var nearest = _navigation.GetNearest(point, _nearest);
             onMesh = nearest.position;
             if (nearest.node == null || !NavTags.Allows(_traversableTags, nearest.node.Tag))
                 return false;
@@ -194,9 +223,63 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return off.magnitude <= tolerance;
         }
 
+        // Keeps its model turned to `point` while it walks (backing off, circling a target): the agent turns along its path
+        // (fast: the model hides it), the model keeps its own facing on top, so it steps back or sideways instead of turning
+        // its back; a controller with side and back moves blends them (EnemyAnimator). Until StopFacing or Face; then the
+        // model turns back in line with the agent.
+        public void KeepFacing(Vector3 point)
+        {
+            _facePoint = point;
+            if (_model == null)
+                return;
+            if (!_keepFacing && !KeepsFacing)
+                _modelWorldYaw = _model.eulerAngles.y;
+            _keepFacing = true;
+            MaxTurn(HiddenTurnSpeed);
+        }
+
+        public void StopFacing()
+        {
+            if (!_keepFacing)
+                return;
+            _keepFacing = false;
+            MaxTurn(_walkTurnSpeed);
+        }
+
+        // The child that turns while KeepFacing (the animated model); null = it never turns apart from the agent.
+        public void SetModel(Transform model)
+        {
+            _model = model;
+            _modelRest = model != null ? model.localRotation : Quaternion.identity;
+        }
+
+        // Turned (or turning back) apart from the agent: EnemyManager ticks it each frame.
+        public bool KeepsFacing => _keepFacing || (_model != null && Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, _modelWorldYaw)) > 0.5f);
+
+        // Each frame while KeepsFacing (EnemyManager): turns the model (in the world, whatever the agent does) towards the
+        // point, or back in line with the agent, at its walking turn speed.
+        internal void TickFacing(float deltaTime)
+        {
+            if (_model == null)
+                return;
+            float rootYaw = transform.eulerAngles.y;
+            float target = rootYaw;
+            if (_keepFacing)
+            {
+                Vector3 direction = _facePoint - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.0001f)
+                    target = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            }
+            float speed = _walkTurnSpeed > 0f ? _walkTurnSpeed : 360f;
+            _modelWorldYaw = Mathf.MoveTowardsAngle(_modelWorldYaw, target, speed * deltaTime);
+            _model.localRotation = Quaternion.Euler(0f, Mathf.DeltaAngle(rootYaw, _modelWorldYaw), 0f) * _modelRest;
+        }
+
         // Stands where it is and turns towards `point` (A* turns an agent in place toward the facing of a destination it's on).
         public void Face(Vector3 point)
         {
+            _keepFacing = false;
             Vector3 direction = point - transform.position;
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.0001f)

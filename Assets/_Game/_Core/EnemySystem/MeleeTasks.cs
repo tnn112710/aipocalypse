@@ -81,7 +81,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Metres the player must be within for it to notice being aimed at.
         const float AimRange = 25f;
         // Circling spots tried per move, how far one may be off the navmesh, and when a walk counts as stuck.
-        const int CircleTries = 4;
+        const int CircleTries = 6;
+        // Metres round a circling spot within which other enemies make it less attractive (FlankPreference).
+        const float CrowdRadius = 3f;
         const float SpotTolerance = 1.5f;
         const float StuckSpeed = 0.2f;
         const float StuckTime = 1.2f;
@@ -139,6 +141,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnEnd()
         {
             _mover.Halt();
+            _mover.StopFacing();
             _brain.Stats.RemoveModifiers(this);
         }
 
@@ -263,7 +266,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             SetPace(Pace.Circle);
             if (_circling && !_mover.Arrived)
+            {
+                _mover.KeepFacing(target);
                 return;
+            }
             if (_circling)
             {
                 _circling = false;
@@ -275,38 +281,55 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _mover.Face(target);
                 return;
             }
-            if (!TryCircleSpot(self, target, band, melee.CircleStep, out Vector3 spot))
+            if (!TryCircleSpot(self, target, band, melee, out Vector3 spot))
             {
                 // Nowhere to go round (a wall, a cliff): it holds and watches a little longer.
                 _pauseUntil = now + melee.Hesitation.x;
                 return;
             }
-            _mover.MoveTo(spot, target, float.PositiveInfinity);
+            _mover.MoveTo(spot, float.PositiveInfinity);
+            _mover.KeepFacing(target);
             _circling = true;
             _moving = false;
             _stuckSince = now;
         }
 
-        // A spot round the target in the band, on walkable ground, with the target in sight from it (so it never circles
-        // behind a rock or a wall); a few angles are tried, either way round.
-        bool TryCircleSpot(Vector3 self, Vector3 target, Vector2 band, float circleStep, out Vector3 spot)
+        // A spot round the target in the band, on walkable ground, chosen from a few angles either way round. It must have the
+        // target in sight (so it never circles behind a rock or a wall), unless it is under fire and takes cover
+        // (CoverWhenShot): then a spot the player can't see scores best. Otherwise spots out of the player's view (their
+        // sides and back) and away from other enemies score better (FlankPreference), so a pair splits and one flanks.
+        bool TryCircleSpot(Vector3 self, Vector3 target, Vector2 band, MeleeSettings melee, out Vector3 spot)
         {
             Vector3 from = self - target;
             float angle = Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg;
             float side = _brain.NextRoll() < 0.5f ? -1f : 1f;
+            bool cover = melee.CoverWhenShot > 0f && _brain.UnderFire(melee.CoverWhenShot, melee.AimedAngle, AimRange);
+            Vector3 view = _brain.Target.Transform.forward;
+            view.y = 0f;
+            float best = float.NegativeInfinity;
+            spot = default;
             for (int i = 0; i < CircleTries; i++)
             {
-                float step = circleStep * Mathf.Lerp(0.4f, 1f, _brain.NextRoll()) * (i % 2 == 0 ? side : -side);
+                float step = melee.CircleStep * Mathf.Lerp(0.4f, 1f, _brain.NextRoll()) * (i % 2 == 0 ? side : -side);
                 float radius = Mathf.Lerp(band.x, band.y, _brain.NextRoll());
                 Vector3 candidate = CrowdSpread.RingPoint(target, angle + step, radius);
-                if (!_mover.OnGround(candidate, SpotTolerance, out spot))
+                if (!_mover.OnGround(candidate, SpotTolerance, out Vector3 onGround))
                     continue;
-                Vector3 eye = spot + Vector3.up * EnemySight.EyeHeight;
-                if (EnemySight.IsClear(eye, target + Vector3.up * EnemySight.TargetHeight, _brain.Definition.SightBlockers, _brain.transform, _brain.Target.Transform))
-                    return true;
+                Vector3 eye = onGround + Vector3.up * EnemySight.EyeHeight;
+                bool seen = EnemySight.IsClear(eye, target + Vector3.up * EnemySight.TargetHeight, _brain.Definition.SightBlockers, _brain.transform, _brain.Target.Transform);
+                if (!seen && !cover)
+                    continue;
+                Vector3 offset = onGround - target;
+                offset.y = 0f;
+                float outOfView = view.sqrMagnitude > 0.0001f && offset.sqrMagnitude > 0.0001f ? 0.5f - 0.5f * Vector3.Dot(view.normalized, offset.normalized) : 0.5f;
+                float score = melee.FlankPreference * (outOfView - _brain.Crowding(onGround, CrowdRadius)) + (cover && !seen ? 2f : 0f)
+                              + 0.1f * _brain.NextRoll();
+                if (score <= best)
+                    continue;
+                best = score;
+                spot = onGround;
             }
-            spot = default;
-            return false;
+            return best > float.NegativeInfinity;
         }
 
         // Walking but not getting anywhere (pressed against something, a dead end) for StuckTime: it gives up that move and
@@ -331,6 +354,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // EngageRadius in it goes straight for the target.
         void MoveTowards(Vector3 target, MeleeSettings melee, float distance)
         {
+            _mover.StopFacing();
             float now = Time.time;
             bool far = distance > melee.EngageRadius && melee.FlankAngle > 0f;
             if (far && now >= _zigAt)
@@ -358,6 +382,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (away.sqrMagnitude < 0.01f)
                 away = -_brain.transform.forward;
             _mover.MoveTo(target + away.normalized * distance, float.PositiveInfinity);
+            _mover.KeepFacing(target);
             _moving = false;
         }
 

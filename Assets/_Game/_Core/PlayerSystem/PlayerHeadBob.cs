@@ -46,6 +46,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // A forward dip of `degrees` that springs back like the hurt kick (a shove).
         public void Punch(float degrees) => _flinch = Mathf.Min(_flinch + degrees, _tuning.HurtKickMax);
 
+        // Shaken by the ground (a giant's step): `trauma` 0..1 added to the shake.
+        public void AddTrauma(float trauma) => _trauma = Mathf.Min(1f, _trauma + Mathf.Max(0f, trauma));
+
         public void OnHurt(float damage)
         {
             _flinch = Mathf.Max(_flinch - damage * _tuning.HurtKickPerDamage, -_tuning.HurtKickMax);

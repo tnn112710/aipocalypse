@@ -71,6 +71,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Shot at, hit or heard a shot: hunts the player even outside its territory until it forgets them.
         bool _provoked;
         float _searchEnd;
+        float _lastSenseAt;
+        // A search that ran out brings it back once, later, to check the spot (RecheckDelay); 0 = none planned.
+        float _recheckAt;
+        Vector3 _recheckPoint;
+        bool _rechecking;
+        float _lastHitAt = float.NegativeInfinity;
+        // Time.time its "spotted you" beat ends (0: none): it stands, faces the player and roars, and the tree waits.
+        float _spottedEnd;
         readonly ActivationGate _gate = new();
 
         public EnemyDefinition Definition => _definition;
@@ -116,8 +124,56 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public Vector3 LastKnown { get; private set; }
         // Lost the player a moment ago and looking for them (SearchLastKnown) until SearchTime runs out.
         public bool Searching => _searchEnd > 0f && Time.time < _searchEnd;
+        // Searching hurriedly (shot at, hit, a neighbour's call): it runs to the spot instead of walking.
+        public bool SearchUrgent { get; private set; }
+        // Bumped each time LastKnown moves during a search (a new noise), so SearchLastKnown sets off again.
+        public int SearchVersion { get; private set; }
+        // Time.time until which it stands and stares towards a fresh noise before going to search it.
+        public float StareUntil { get; private set; }
+        // How far it got towards spotting the player (0..1), for debug views.
+        public float Spotting => _awareness.Spotting;
 
-        public void EndSearch() => _searchEnd = 0f;
+        public void EndSearch()
+        {
+            _searchEnd = 0f;
+            SearchUrgent = false;
+        }
+
+        // The search ran out without finding the player: it goes back to its own business, and comes back once later to check
+        // the spot (RecheckDelay; not after a recheck).
+        public void GiveUpSearch()
+        {
+            EndSearch();
+            Vector2 delay = _definition.RecheckDelay;
+            if (_rechecking || delay.y <= 0f)
+            {
+                _rechecking = false;
+                return;
+            }
+            _recheckAt = Time.time + Mathf.Lerp(delay.x, delay.y, Roll());
+            _recheckPoint = LastKnown;
+        }
+
+        // Hit within the last `seconds`, or the player aims at it within `range`: it is under fire (ChaseTarget looks for cover).
+        public bool UnderFire(float seconds, float aimAngle, float range) => Time.time - _lastHitAt <= seconds || IsAimedAt(aimAngle, range);
+
+        // How crowded `point` is with other living enemies: the sum of (1 - distance / radius) over those within `radius`.
+        public float Crowding(Vector3 point, float radius)
+        {
+            if (_registry == null || radius <= 0f)
+                return 0f;
+            float sum = 0f;
+            for (int i = 0; i < _registry.Count; i++)
+            {
+                EnemyBrain other = _registry[i];
+                if (other == this || other.IsDead)
+                    continue;
+                float distance = Mathf.Sqrt(FlatMath.SqrDistance(point, other.transform.position));
+                if (distance < radius)
+                    sum += 1f - distance / radius;
+            }
+            return sum;
+        }
         // This life is elite (EnemyDefinition.Elite: rolled, or ordered by its spawner).
         public bool IsElite { get; private set; }
         // Close to the target: fighting stance and sprint (set by ChaseTarget). Shouts when it starts.
@@ -252,6 +308,37 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void LosePlate(ArmorPlate plate) => PlatesLost++;
 
+        // Parts broken this life (BreakablePart), and the attacks they took away.
+        public int PartsBroken { get; private set; }
+        readonly System.Collections.Generic.HashSet<string> _lostAttacks = new();
+
+        // A part broke: it reels (PartBreak.Stagger), limps for the rest of its life (SpeedMultiplier) and can't make the
+        // attacks that needed the part.
+        public void BreakPart(BreakablePart part)
+        {
+            PartBreak effect = part.Effect;
+            PartsBroken++;
+            if (effect.SpeedMultiplier < 1f)
+                Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, part, multiply: effect.SpeedMultiplier));
+            if (effect.DisablesAttacks != null && effect.DisablesAttacks.Length > 0)
+            {
+                foreach (string name in effect.DisablesAttacks)
+                    _lostAttacks.Add(name);
+                MeleeSettings melee = _definition.Melee;
+                if (melee != null)
+                    for (int i = 0; i < melee.Attacks.Count && i < _attackReady.Length; i++)
+                        if (_lostAttacks.Contains(melee.Attacks[i].Name))
+                            _attackReady[i] = float.PositiveInfinity;
+                if (PendingAttack != null && _lostAttacks.Contains(PendingAttack.Name))
+                {
+                    PendingAttack = null;
+                    ReleaseToken();
+                }
+            }
+            if (effect.Stagger > 0f)
+                Stagger(effect.Stagger);
+        }
+
         public bool Appearing => _appearEnd > 0f;
         public bool Staggered => _staggerEnd > 0f;
         // Counts staggers and freezes: a task that walks or swings compares it with the count it started with and starts over
@@ -300,8 +387,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Animation.CancelAttack();
         }
 
-        // It knows the player is there: hit (EnemyBody), or alarmed by a neighbour. The first time it shouts, chooses again at
-        // once and, with `alarm`, alarms the enemies within AlertRadius (they don't pass it on).
+        // It knows the player is there at once (dev tools, tests): the first time it shouts, hunts them and, with `alarm`,
+        // calls the enemies within AlertRadius to search near them.
         public void Notice(bool alarm)
         {
             if (_awareness.Notice(Time.time))
@@ -315,23 +402,81 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _eyes.SetWarning(on && _system != null ? _system.WarningEyes : null);
         }
 
-        // Hit by `source`: a hit from the player (or from nothing known) gives the player away and alarms its neighbours. A
-        // dog's bite or a fence's thorns don't: the dog's bite makes it Retaliate instead.
-        public void NoticeHitFrom(GameObject source) => Provoke(source);
+        // Hit by `source`: a hit from the player (or from nothing known) makes it search for them (Provoke). A dog's bite or a
+        // fence's thorns don't: the dog's bite makes it Retaliate instead.
+        public void NoticeHitFrom(GameObject source)
+        {
+            _lastHitAt = Time.time;
+            Provoke(source);
+        }
 
-        // Hit, shot at or a gunshot heard (EnemyHearing) from `source`: like a hit, and it stays on the hunt even where its
-        // territory would let the player go (a lab fight area), until it loses track of them (LoseSightTime).
+        // Hit or shot at from `source` (the player, or nothing known): it doesn't know where they are, only roughly where the
+        // shot came from (GuessError.y). It searches there in a hurry, calls its neighbours to the spot, and may follow the
+        // player out of its territory (a lab fight area) until it loses track of them. Aware already, it keeps the hunt.
         public void Provoke(GameObject source)
         {
             ITargetable player = _targetRegistry != null ? _targetRegistry.Player : null;
             if (source != null && player != null && source != player.Transform.gameObject)
                 return;
-            if (source != null)
-                LastKnown = source.transform.position;
-            else if (player != null)
-                LastKnown = player.Transform.position;
+            Transform from = source != null ? source.transform : player?.Transform;
             _provoked = true;
-            Notice(true);
+            if (_awareness.Alerted)
+            {
+                _awareness.Notice(Time.time);
+                return;
+            }
+            if (from == null)
+                return;
+            Vector3 guess = Guess(from.position, _definition.GuessError.y);
+            Investigate(guess, urgent: true);
+            CallNeighbours(guess);
+        }
+
+        // Heard something at `source` (a gunshot, footsteps; EnemyHearing): it searches roughly there (GuessError.x), walking
+        // unless `urgent` (a shot line passing close). Aware already, it ignores it.
+        public void Hear(Vector3 source, bool urgent)
+        {
+            if (_awareness.Alerted)
+                return;
+            if (urgent)
+                _provoked = true;
+            Investigate(Guess(source, urgent ? _definition.GuessError.y : _definition.GuessError.x), urgent);
+        }
+
+        // Searches `point`: a fresh search first stops and stares that way for ReactTime; a running one just moves the spot.
+        public void Investigate(Vector3 point, bool urgent)
+        {
+            if (_awareness.Alerted || _definition.SearchTime <= 0f)
+                return;
+            float now = Time.time;
+            bool fresh = !Searching;
+            if (_orders.Leashed)
+                point = _orders.ClampToTerritory(point);
+            LastKnown = point;
+            _searchEnd = now + _definition.SearchTime;
+            SearchUrgent = urgent || (!fresh && SearchUrgent);
+            SearchVersion++;
+            if (!fresh)
+                return;
+            StareUntil = now + Mathf.Lerp(_definition.ReactTime.x, _definition.ReactTime.y, Roll()) * (urgent ? 0.7f : 1f);
+        }
+
+        Vector3 Guess(Vector3 source, float errorPerMetre) =>
+            Perception.Guess(transform.position, source, errorPerMetre, _definition.MaxGuessError, new Vector2(Roll(), Roll()));
+
+        // One hop: unaware enemies within AlertRadius come to search `point` in a hurry (they don't pass it on).
+        void CallNeighbours(Vector3 point)
+        {
+            if (_registry == null)
+                return;
+            float radius = _definition.AlertRadius;
+            for (int i = 0; i < _registry.Count; i++)
+            {
+                EnemyBrain other = _registry[i];
+                if (other != this && !other.IsDead && !other.Alerted
+                    && FlatMath.SqrDistance(transform.position, other.transform.position) <= radius * radius)
+                    other.Investigate(point, urgent: true);
+            }
         }
 
         // One think (EnemyManager): ends a flinch that ran out; nothing while appearing or staggered, else a look for the
@@ -367,6 +512,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             if (now >= _nextSense)
                 Sense(now);
+            if (_recheckAt > 0f && now >= _recheckAt)
+            {
+                _recheckAt = 0f;
+                if (!_awareness.Alerted && !Searching)
+                {
+                    _rechecking = true;
+                    Investigate(_recheckPoint, urgent: false);
+                }
+            }
+            if (_spottedEnd > 0f)
+            {
+                if (now < _spottedEnd && _targetRegistry.Player is { } player)
+                {
+                    Mover.Face(player.Transform.position);
+                    return;
+                }
+                _spottedEnd = 0f;
+            }
             Tree.Tick();
         }
 
@@ -490,7 +653,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (melee != null)
                 for (int i = 0; i < melee.Attacks.Count && i < _attackReady.Length; i++)
                 {
-                    bool allowed = CurrentPhase.Attacks.Count == 0 || CurrentPhase.Attacks.Contains(melee.Attacks[i].Name);
+                    bool allowed = (CurrentPhase.Attacks.Count == 0 || CurrentPhase.Attacks.Contains(melee.Attacks[i].Name))
+                                   && !_lostAttacks.Contains(melee.Attacks[i].Name);
                     _attackReady[i] = allowed ? Mathf.Min(_attackReady[i], Time.time) : float.PositiveInfinity;
                 }
             PendingAttack = null;
@@ -612,23 +776,36 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Voice.Impact(point);
         }
 
-        // Looks for the player: within SpotRange (1.5 × once it knows) with nothing solid between its eyes and their chest.
+        // Looks for the player. Unaware, it fills the spot meter (Perception) while they are within SpotRange, in its view cone
+        // or within FeelRange, with nothing solid between its eyes and their chest: faster up close and while searching; a
+        // glimpse past SuspectAt makes it search the spot. Aware, it keeps them in sight all round within 1.5 × SpotRange.
         // SpotRange 0 = it always knows.
         void Sense(float now)
         {
+            float deltaTime = _lastSenseAt > 0f ? Mathf.Min(now - _lastSenseAt, 0.5f) : SenseInterval;
+            _lastSenseAt = now;
             _nextSense = now + SenseInterval;
             ITargetable player = _targetRegistry.Player;
+            float spotRate = 0f;
             bool sees = false;
             if (player != null && player.IsTargetable)
             {
-                float range = _definition.SpotRange * (_awareness.Alerted ? KeepSightSlack : 1f);
+                bool alerted = _awareness.Alerted;
+                float range = _definition.SpotRange * (alerted ? KeepSightSlack : 1f);
                 Vector3 point = player.Transform.position + Vector3.up * EnemySight.TargetHeight;
-                sees = _definition.SpotRange <= 0f || (FlatMath.SqrDistance(transform.position, point) <= range * range
+                float sqrDistance = FlatMath.SqrDistance(transform.position, point);
+                sees = _definition.SpotRange <= 0f || (sqrDistance <= range * range
+                    && (alerted || Perception.InView(transform.forward, point - transform.position, _definition.SightAngle, _definition.FeelRange))
                     && EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, player.Transform));
+                if (sees)
+                    spotRate = alerted || _definition.SpotRange <= 0f ? float.PositiveInfinity
+                        : Perception.SpotRate(Mathf.Sqrt(sqrDistance), _definition.SpotRange, _definition.SpotTime)
+                          * Perception.SideFactor(transform.forward, point - transform.position, _definition.SightAngle, _definition.FeelRange, _definition.SideSpotShare)
+                          * (Searching ? _definition.SuspiciousSpotMultiplier : 1f);
             }
             // Outside its territory the player is out of its reach: never noticed there, dropped at once on leaving. A provoked
             // enemy (shot at, hit) follows them out.
-            if (player != null && !_provoked && !_orders.InTerritory(player.Transform.position))
+            if (player != null && (!_provoked || _orders.Leashed) && !_orders.InTerritory(player.Transform.position))
             {
                 if (_awareness.Alerted)
                 {
@@ -637,9 +814,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 }
                 return;
             }
-            if (sees)
+            if (sees && _awareness.Alerted)
                 LastKnown = player.Transform.position;
-            int change = _awareness.Sense(sees, now, _definition.LoseSightTime);
+            float before = _awareness.Spotting;
+            int change = _awareness.Sense(spotRate, deltaTime, now, _definition.LoseSightTime);
+            if (change == 0 && sees && !_awareness.Alerted && before < _definition.SuspectAt && _awareness.Spotting >= _definition.SuspectAt)
+                Investigate(Guess(player.Transform.position, _definition.GuessError.y), urgent: false);
             if (change > 0)
                 Noticed(true);
             else if (change < 0)
@@ -650,23 +830,28 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
         }
 
+        // Spotted the player: it shouts, hunts them, and with `alarm` calls the unaware enemies within AlertRadius to search
+        // near where it saw them (they still have to spot the player themselves).
         void Noticed(bool alarm)
         {
             _nextRetarget = 0f;
-            _searchEnd = 0f;
+            _recheckAt = 0f;
+            _rechecking = false;
+            float beat = Mathf.Lerp(_definition.SpottedTime.x, _definition.SpottedTime.y, Roll()) * (SearchUrgent ? 0.6f : 1f);
+            if (beat > 0f)
+            {
+                _spottedEnd = Time.time + beat;
+                Mover.Halt();
+                if (Animation != null)
+                    Animation.Appear();
+            }
+            EndSearch();
+            StareUntil = 0f;
             if (_targetRegistry != null && _targetRegistry.Player is { } player)
                 LastKnown = player.Transform.position;
             Voice?.Shout();
-            if (!alarm || _registry == null)
-                return;
-            float radius = _definition.AlertRadius;
-            for (int i = 0; i < _registry.Count; i++)
-            {
-                EnemyBrain other = _registry[i];
-                if (other != this && !other.IsDead && !other.Alerted
-                    && FlatMath.SqrDistance(transform.position, other.transform.position) <= radius * radius)
-                    other.Notice(false);
-            }
+            if (alarm)
+                CallNeighbours(Guess(LastKnown, _definition.GuessError.y));
         }
 
         // Lost the player: drops them as a target and chooses again at once (its objective, or nothing).
@@ -710,6 +895,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Spawnable = GetComponent<Spawnable>();
             _eyes = GetComponent<EnemyEyes>();
             _restScale = transform.localScale;
+            if (Animation != null && Animation.Animator != null && Animation.Animator.transform != transform)
+                Mover.SetModel(Animation.Animator.transform);
         }
 
         // Its kind's hit, critical and kill effects, made when the enemy is (prewarming makes them before a fight).
@@ -773,7 +960,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _staggerEnd = 0f;
             _awareness.Reset();
             _provoked = false;
-            _searchEnd = 0f;
+            EndSearch();
+            StareUntil = 0f;
+            _spottedEnd = 0f;
+            _recheckAt = 0f;
+            _rechecking = false;
+            _lastHitAt = float.NegativeInfinity;
+            _lostAttacks.Clear();
+            PartsBroken = 0;
+            SearchVersion = 0;
+            _lastSenseAt = 0f;
             _nextSense = Time.time + Random.value * SenseInterval;
             IsElite = false;
             transform.localScale = _restScale;

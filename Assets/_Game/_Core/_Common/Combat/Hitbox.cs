@@ -13,6 +13,7 @@ namespace MB13.Aipocalypse.Core.Combat
         [SerializeField, Tooltip("What part of the body this is: the target's stagger rules and the hit sound read it")] HitZone _zone = HitZone.Head;
 
         ArmorPlate _plate;
+        BreakablePart _part;
         bool _cached;
 
         public float DamageMultiplier => _damageMultiplier;
@@ -24,13 +25,28 @@ namespace MB13.Aipocalypse.Core.Combat
         {
             get
             {
-                if (!_cached)
-                {
-                    _cached = true;
-                    TryGetComponent(out _plate);
-                }
+                Cache();
                 return _plate;
             }
+        }
+
+        // The breakable part on this collider, if any.
+        public BreakablePart Part
+        {
+            get
+            {
+                Cache();
+                return _part;
+            }
+        }
+
+        void Cache()
+        {
+            if (_cached)
+                return;
+            _cached = true;
+            TryGetComponent(out _plate);
+            TryGetComponent(out _part);
         }
 
 #if UNITY_EDITOR

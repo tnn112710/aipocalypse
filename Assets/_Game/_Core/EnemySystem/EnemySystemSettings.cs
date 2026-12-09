@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.Entities;
+using MB13.Aipocalypse.Core.NavigationSystem;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
@@ -26,6 +27,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public List<EnemySpawnCard> Cards = new();
         [Tooltip("Fights made of roles this scene can play by name (lab.encounter)")]
         public List<EncounterRecipe> Encounters = new();
+
+        [Header("Hearing the player move (EnemyHearing): share of an enemy's HearingRange their steps carry")]
+        [Range(0f, 1f), Tooltip("Sprinting")] public float SprintNoise = 0.4f;
+        [Range(0f, 1f), Tooltip("Walking or running")] public float WalkNoise = 0.12f;
+        [Range(0f, 1f), Tooltip("Sneaking (crouched)")] public float CrouchNoise = 0f;
+        [Min(0.05f), Tooltip("Seconds between two checks of the player's steps")] public float StepNoiseInterval = 0.4f;
+
+        [Header("Big bodies (BodySizeGraphs)")]
+        [SerializeField, Tooltip("Body radius (m) of each size class past Normal: the scene gets a graph for each, walkable for that " +
+            "width, and enemies of that size (EnemyDefinition.Size) path only on it. Empty = everyone walks the scene's own graphs")]
+        Dictionary<BodySize, float> _bodyRadius = new() { { BodySize.Large, 1.2f }, { BodySize.Huge, 2.4f } };
+
+        [Header("Toughness")]
+        [Tooltip("The rifle every kind's KillTime band is measured with (EnemyToughnessTests)")]
+        public WeaponSystem.GunDefinition ReferenceGun;
+        [Range(0.1f, 1f), Tooltip("Headshots must kill in at most this share of the body kill time (EnemyToughnessTests): " +
+            "playing well pays")]
+        public float HeadKillShare = 0.45f;
 
         [Header("Looks")]
         [Tooltip("Added to every enemy renderer: the night highlight (a light only enemies receive) picks them by it")]
@@ -64,6 +83,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Real seconds the slow-down lasts")] public float LastKillSlowTime = 0.45f;
 
         public IReadOnlyDictionary<TargetKind, int> AttackersPerTarget => _attackersPerTarget;
+        public IReadOnlyDictionary<BodySize, float> BodyRadius => _bodyRadius;
 
 #if UNITY_EDITOR
         // Setup scripts and tests only.

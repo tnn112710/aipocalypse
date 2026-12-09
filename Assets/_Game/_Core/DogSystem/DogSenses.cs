@@ -1,6 +1,7 @@
 using MB13.Aipocalypse.Core.EnvironmentSystem;
 using MB13.Aipocalypse.Core.SleepSystem;
 using MB13.Aipocalypse.Core.World;
+using MB13.Aipocalypse.Core.NavigationSystem;
 using Pathfinding;
 using UnityEngine;
 
@@ -82,14 +83,14 @@ namespace MB13.Aipocalypse.Core.DogSystem
 
         bool Indoors(Vector3 point)
         {
-            GraphNode node = _navigation.GetNearest(point, NearestNodeConstraint.Walkable).node;
+            GraphNode node = _navigation.GetNearest(point, BodyGraphs.Walkable(_navigation)).node;
             return node != null && node.Tag == EnemySystem.NavTags.RobotsOnly;
         }
 
         bool HasPath(Vector3 from, Vector3 to)
         {
-            GraphNode a = _navigation.GetNearest(from, NearestNodeConstraint.Walkable).node;
-            GraphNode b = _navigation.GetNearest(to, NearestNodeConstraint.Walkable).node;
+            GraphNode a = _navigation.GetNearest(from, BodyGraphs.Walkable(_navigation)).node;
+            GraphNode b = _navigation.GetNearest(to, BodyGraphs.Walkable(_navigation)).node;
             return a == null || b == null || PathUtilities.IsPathPossible(a, b);
         }
 
@@ -176,7 +177,7 @@ namespace MB13.Aipocalypse.Core.DogSystem
             foreach (Vector3 side in sides)
             {
                 Vector3 wanted = anchor.position + side * 1.2f;
-                NNInfo nearest = _navigation.GetNearest(wanted, NearestNodeConstraint.Walkable);
+                NNInfo nearest = _navigation.GetNearest(wanted, BodyGraphs.Walkable(_navigation));
                 if (nearest.node == null)
                     continue;
                 float gap = Vector3.Distance(nearest.position, wanted);

@@ -28,12 +28,24 @@ MonoBehaviour:
   AppearJitter: 0.3
   GrassBendRadius: 0.5
   Threat: 1.5
+  KillTime: {x: 0.5, y: 1}
   SpotRange: 20
+  SightAngle: 130
+  FeelRange: 2.5
+  SideSpotShare: 0.35
+  SpotTime: {x: 0.25, y: 1.6}
+  SuspiciousSpotMultiplier: 1.5
+  SuspectAt: 0.35
+  ReactTime: {x: 0.8, y: 1.5}
+  SpottedTime: {x: 0.7, y: 1.1}
   AlertRadius: 12
   HearingRange: 30
   ShotAtRadius: 3
+  GuessError: {x: 0.35, y: 0.2}
+  MaxGuessError: 10
   LoseSightTime: 6
   SearchTime: 8
+  RecheckDelay: {x: 15, y: 30}
   SightBlockers:
     serializedVersion: 2
     m_Bits: 4294967291
@@ -45,3 +57,5 @@ MonoBehaviour:
   Animation: {fileID: 11400000, guid: 0708082ba04115e4ca3fba56b2c58f07, type: 2}
   Sounds: {fileID: 11400000, guid: 81bbc3ced864c174284548cb2f58e6c7, type: 2}
   Loot: {fileID: 11400000, guid: b66f4ac4d0c87d248a9668ce5eada1e4, type: 2}
+  LootRolls: 1
+  Boss: {fileID: 0}

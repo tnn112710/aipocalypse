@@ -81,6 +81,7 @@ Every locomotion controller has these parameters, so `EnemyAnimator` drives any 
 | Parameter | Type | Meaning |
 | --- | --- | --- |
 | `Speed` | float | Ground speed ÷ the body's scale (damped): m/s of the unscaled model, so a scaled body (elites ×1.15) plays its clips slower and doesn't slide. Turning on the spot feeds a walk (`TurnStepSpeed` per °/s, at most `MaxTurnStepSpeed`). Base layer: 1D blend tree, idle at 0, then each move clip at its measured speed (gait bands, §2 step 3). |
+| `MoveX`, `MoveZ` | float | Only with `back` / `left` / `right` moves in the spec: the velocity in the model's own frame at `Speed`'s magnitude (`EnemyAnimator`); both locomotion trees are then 2D freeform on them (forward moves at (0, speed), back at (0, −speed), sides at (±speed, 0)), so a model kept facing the target (`EnemyMover.KeepFacing` turns the `Model` child, not the agent) backpedals and strafes. The Kobolds have them (2026-12-10); `EnemyGaitTests` reads the forward moves. |
 | `LookX`, `LookY` | float −1..1 | Head (and half-weight body) look: additive 2D trees, a zero-delta neutral at the centre. Standing: random glances. Walking: into the turn. |
 | `Lean` | float −1..1 | Additive lean into turns while walking. |
 | `Fidget` | trigger | With `FidgetIndex` (int, 0..n−1): plays fidget state n from Locomotion when Speed < 0.2. It ends at 90% or as soon as Speed > 0.3. |

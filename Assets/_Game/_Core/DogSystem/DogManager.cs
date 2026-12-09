@@ -17,6 +17,7 @@ using MB13.Aipocalypse.Core.UI;
 using MB13.Aipocalypse.Core.World;
 using MB13.Aipocalypse.Core.WorldTimeSystem;
 using MessagePipe;
+using MB13.Aipocalypse.Core.NavigationSystem;
 using Pathfinding;
 using UnityEngine;
 using VContainer;
@@ -417,13 +418,13 @@ namespace MB13.Aipocalypse.Core.DogSystem
             IPlayer player = _players.Current;
             if (player == null)
                 return false;
-            GraphNode from = _navigation.GetNearest(player.Transform.position, NearestNodeConstraint.Walkable).node;
+            GraphNode from = _navigation.GetNearest(player.Transform.position, BodyGraphs.Walkable(_navigation)).node;
             if (from == null)
                 return false;
             for (int i = 0; i < 12; i++)
             {
                 Vector2 jitter = UnityEngine.Random.insideUnitCircle * (2f + i * 0.5f);
-                var nearest = _navigation.GetNearest(goal + new Vector3(jitter.x, 0f, jitter.y), NearestNodeConstraint.Walkable);
+                var nearest = _navigation.GetNearest(goal + new Vector3(jitter.x, 0f, jitter.y), BodyGraphs.Walkable(_navigation));
                 if (nearest.node == null || !PathUtilities.IsPathPossible(from, nearest.node) || Visible(player.View, nearest.position))
                     continue;
                 point = nearest.position;

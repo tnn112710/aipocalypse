@@ -40,10 +40,12 @@ namespace MB13.Aipocalypse.Core.Combat
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
             if (target != null && hit.collider.TryGetComponent(out Hitbox hitbox))
             {
-                // Intact armour takes the whole hit; the body gets the hitbox's share.
+                // Intact armour takes the whole hit; the body gets the hitbox's share, and a breakable part counts it too.
                 if (hitbox.Plate is { Intact: true } plate)
                     plate.Absorb(info.Amount);
-                Deal(target, info.OnHitbox(hitbox));
+                DamageInfo scaled = info.OnHitbox(hitbox);
+                hitbox.Part?.Take(scaled.Amount);
+                Deal(target, scaled);
             }
             else
                 Deal(target, info);

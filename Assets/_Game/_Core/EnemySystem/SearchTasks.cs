@@ -16,8 +16,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override TaskStatus OnUpdate() => _brain.Searching ? TaskStatus.Success : TaskStatus.Failure;
     }
 
-    // Runs (MeleeSettings.ApproachSpeedMultiplier) to where it last saw or heard the player, then turns to look round until
-    // the search time runs out. Seeing them again cuts in through the hunt's abort.
+    // Searches where it last saw or heard the player (EnemyBrain.LastKnown). A fresh noise first makes it stop and stare that
+    // way (EnemyBrain.StareUntil); then it goes there, at a run (MeleeSettings.ApproachSpeedMultiplier) when the search is
+    // urgent (shot at, hit, called) or at a walk, and looks round until the search time runs out. A new noise moves the spot
+    // and it sets off again. Spotting the player cuts in through the hunt's abort.
     [Category("Aipocalypse/Melee")]
     public sealed class SearchLastKnown : ActionNode
     {
@@ -28,6 +30,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemyBrain _brain;
         EnemyMover _mover;
         bool _arrived;
+        bool _moving;
+        bool _urgent;
+        int _version;
+        int _interruptions;
         float _nextLook;
 
         public override void OnAwake()
@@ -39,22 +45,48 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnStart()
         {
             _arrived = false;
+            _moving = false;
             _nextLook = 0f;
-            MeleeSettings melee = _brain.Definition.Melee;
-            if (melee != null)
-                _brain.Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this, multiply: melee.ApproachSpeedMultiplier));
-            _mover.MoveTo(_brain.LastKnown, _brain.Definition.SearchTime);
+            _version = _brain.SearchVersion;
+            _interruptions = _brain.Interruptions;
+            if (Time.time < _brain.StareUntil)
+                _mover.Face(_brain.LastKnown);
+            else
+                SetOff();
         }
 
         public override TaskStatus OnUpdate()
         {
             if (!_brain.Searching)
             {
-                _brain.EndSearch();
+                _brain.GiveUpSearch();
                 return TaskStatus.Success;
+            }
+            if (_version != _brain.SearchVersion || _interruptions != _brain.Interruptions)
+            {
+                _version = _brain.SearchVersion;
+                _interruptions = _brain.Interruptions;
+                _arrived = false;
+                if (Time.time < _brain.StareUntil)
+                {
+                    _moving = false;
+                    _mover.Face(_brain.LastKnown);
+                }
+                else
+                    SetOff();
+                return TaskStatus.Running;
+            }
+            if (!_moving)
+            {
+                if (Time.time < _brain.StareUntil)
+                    return TaskStatus.Running;
+                SetOff();
+                return TaskStatus.Running;
             }
             if (!_arrived)
             {
+                if (_urgent != _brain.SearchUrgent)
+                    Pace();
                 if (!_mover.Settled)
                     return TaskStatus.Running;
                 _arrived = true;
@@ -73,6 +105,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             _brain.Stats.RemoveModifiers(this);
             _mover.Halt();
+        }
+
+        void SetOff()
+        {
+            _moving = true;
+            Pace();
+            // A guess off the walkable ground (past a wall, outside the area) searches the nearest walkable spot instead.
+            Vector3 spot = _mover.OnGround(_brain.LastKnown, float.PositiveInfinity, out Vector3 snapped) ? snapped : _brain.LastKnown;
+            _mover.MoveTo(spot, _brain.Definition.SearchTime);
+        }
+
+        // Runs when the search is urgent, else walks.
+        void Pace()
+        {
+            _urgent = _brain.SearchUrgent;
+            _brain.Stats.RemoveModifiers(this);
+            MeleeSettings melee = _brain.Definition.Melee;
+            if (_urgent && melee != null)
+                _brain.Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this, multiply: melee.ApproachSpeedMultiplier));
         }
     }
 }

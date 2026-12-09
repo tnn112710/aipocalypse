@@ -12,6 +12,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     public sealed class EnemyAnimator : MonoBehaviour
     {
         static readonly int SpeedId = Animator.StringToHash("Speed");
+        static readonly int MoveXId = Animator.StringToHash("MoveX");
+        static readonly int MoveZId = Animator.StringToHash("MoveZ");
         static readonly int LookXId = Animator.StringToHash("LookX");
         static readonly int LookYId = Animator.StringToHash("LookY");
         static readonly int LeanId = Animator.StringToHash("Lean");
@@ -82,6 +84,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _heldProjectile.SetActive(shown);
         }
 
+        // The controller has side and back moves (MoveX / MoveZ): it steps sideways or back while facing somewhere else.
+        bool _directional;
+
         public void Initialize(EnemyAnimationSettings settings)
         {
             _mover = GetComponent<EnemyMover>();
@@ -89,6 +94,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
+            _directional = false;
+            if (_animator != null)
+                foreach (AnimatorControllerParameter parameter in _animator.parameters)
+                    _directional |= parameter.nameHash == MoveXId;
             _lastYaw = transform.eulerAngles.y;
             if (_motion == null)
             {
@@ -311,6 +320,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _motion.Advance(deltaTime, _mover.OwnSpeed / Mathf.Max(transform.lossyScale.y, 0.01f), turnRate);
 
             _animator.SetFloat(SpeedId, _motion.Speed, _settings.SpeedDampTime, deltaTime);
+            if (_directional)
+            {
+                // Side and back moves: the velocity in the model's own frame (it may face apart from the agent: KeepFacing).
+                Vector3 local = _animator.transform.InverseTransformDirection(_mover.Velocity);
+                local.y = 0f;
+                Vector2 move = _motion.Moving && local.sqrMagnitude > 0.0001f ? new Vector2(local.x, local.z).normalized * _motion.Speed : new Vector2(0f, _motion.Speed);
+                _animator.SetFloat(MoveXId, move.x, _settings.SpeedDampTime, deltaTime);
+                _animator.SetFloat(MoveZId, move.y, _settings.SpeedDampTime, deltaTime);
+            }
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LeanId, _motion.Lean, _settings.LeanDampTime, deltaTime);

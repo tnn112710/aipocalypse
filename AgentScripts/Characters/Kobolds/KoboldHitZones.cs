@@ -14,6 +14,7 @@ using UnityEngine;
 public static class KoboldHitZones
 {
     const string Enemies = "Assets/_Game/Content/Enemies/";
+    const float HeadMultiplier = 2.5f;
     const float LimbMultiplier = 0.75f;
     const float ShieldMultiplier = 0.2f;
     const float ShieldHealth = 150f;
@@ -64,7 +65,7 @@ public static class KoboldHitZones
             Transform head = Bone("Head");
             if (head != null && head.TryGetComponent(out Hitbox headBox))
             {
-                headBox.Configure(HitZone.Head, 2f, true);
+                headBox.Configure(HitZone.Head, HeadMultiplier, true);
                 EditorUtility.SetDirty(headBox);
                 report.Append(" head;");
             }

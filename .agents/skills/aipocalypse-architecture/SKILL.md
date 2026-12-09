@@ -47,7 +47,7 @@ The rest is what those docs don't spell out.
 
 Events and their publishers, by file. Subscribers aren't listed (they change too often): search `Assets/_Game` for `ISubscriber<EventName>` (`IAsyncSubscriber<` for the async pair). Many systems read the owner's state instead of subscribing (HUD, director, ambience and `RaidDirector` read `WorldClock` directly).
 
-- `CombatEvents.cs`: `DamageDealt` (`DamageService`; kills are `Result.Killed`), `ShotFired` (each gun's `GunShotSpawner`, built by `HeldGun`; `Loudness` scales listeners' reach), `PlayerDied`, `PlayerDeathSequenceEnded` (`PlayerLife`, publishers injected into `Player`).
+- `CombatEvents.cs`: `GroundShook` (`EnemySoundManager`: a heavy kind's step; the player's head bob adds trauma), `DamageDealt` (`DamageService`; kills are `Result.Killed`), `ShotFired` (each gun's `GunShotSpawner`, built by `HeldGun`; `Loudness` scales listeners' reach), `PlayerDied`, `PlayerDeathSequenceEnded` (`PlayerLife`, publishers injected into `Player`).
 - `PlayerEvents.cs`: `PlayerRevived` (`PlayerLife`), `ActivePlayerChanged` (`PlayerRegistry`), `PlayerRespawnFading` / `PlayerRespawning` (async) and `RespawnStageChanged` (`PlayerRespawnFlow`), `PlayerComforted` (`DogManager.Pet`).
 - `QteEvents.cs`: `QteStarted`, `QteAttempted`, `QteEnded` (`QuickTimeService`).
 - `WeaponSystem/GunJamBeat.cs`, `WeaponSystem/GunRepairCompleted.cs` (namespace `WeaponSystem`, heard only by `GunJamFeedback`): per gun, carry an `Owner` (`GunRepairFeedback`).

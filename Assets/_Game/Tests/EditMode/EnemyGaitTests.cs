@@ -60,8 +60,9 @@ namespace MB13.Aipocalypse.Tests
                 Assert.Ignore("no enemy kind has gait bands");
         }
 
-        // Enemy prefabs whose Locomotion tree has bands: runs of one clip at two or more thresholds. A band's stride is
-        // threshold / rate, the same for each entry (NaN when they differ by more than 3%).
+        // Enemy prefabs whose Locomotion tree has bands: runs of one clip at two or more speeds (the 1D thresholds, or the
+        // forward moves of a 2D tree with side and back moves). A band's stride is speed / rate, the same for each entry (NaN
+        // when they differ by more than 3%).
         static IEnumerable<(string, List<(Motion, float, float, float)>, EnemyDefinition)> Kinds()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Content/Enemies" }))
@@ -77,7 +78,11 @@ namespace MB13.Aipocalypse.Tests
                 if (locomotion == null || locomotion.motion is not BlendTree tree)
                     continue;
                 var bands = new List<(Motion, float, float, float)>();
-                ChildMotion[] children = tree.children.OrderBy(c => c.threshold).ToArray();
+                bool directional = tree.blendType != BlendTreeType.Simple1D;
+                ChildMotion[] children = tree.children
+                    .Where(c => !directional || (Mathf.Approximately(c.position.x, 0f) && c.position.y >= 0f))
+                    .Select(c => { if (directional) c.threshold = c.position.y; return c; })
+                    .OrderBy(c => c.threshold).ToArray();
                 for (int i = 0; i < children.Length;)
                 {
                     int j = i;

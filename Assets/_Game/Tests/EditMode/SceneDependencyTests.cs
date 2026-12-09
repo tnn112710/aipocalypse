@@ -44,6 +44,7 @@ namespace MB13.Aipocalypse.Tests
             ["DogSystem.DogSenses -> SleepSystem.SleepService"] = "built by DogManager with a TryResolve'd one (may be null)",
             ["DogSystem.DogFight -> EnemySystem.EnemyRegistry"] = "built by DogManager with a TryResolve'd one (may be null)",
             ["EnemySystem.EnemyBrain -> NavigationSystem.AstarPath"] = "EnemyInstaller needs NavigationInstaller",
+            ["EnemySystem.BodySizeGraphs -> NavigationSystem.AstarPath"] = "EnemyInstaller needs NavigationInstaller",
             ["EnemySystem.TargetSelector -> SpawnSystem.INavmeshQuery"] = "EnemyInstaller needs NavigationInstaller (it registers the query)",
             ["EnvironmentSystem.AmbienceService -> WorldTimeSystem.WorldClock"] = "EnvironmentInstaller registers it only with a WorldTimeInstaller",
             ["RaidSystem.DeathTimeRule -> WorldTimeSystem.WorldClock"] = "RaidInstaller needs WorldTimeInstaller",

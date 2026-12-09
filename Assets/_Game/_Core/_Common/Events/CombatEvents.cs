@@ -18,6 +18,25 @@ namespace MB13.Aipocalypse.Core.Events
         }
     }
 
+    // Something heavy hit the ground (a giant's step, a slam; EnemySoundManager): the player's view shakes with `Strength`
+    // (0..1 trauma) fading to nothing at `Radius` metres.
+    public readonly struct GroundShook
+    {
+        public readonly Vector3 Position;
+        public readonly float Strength;
+        public readonly float Radius;
+
+        public GroundShook(Vector3 position, float strength, float radius)
+        {
+            Position = position;
+            Strength = strength;
+            Radius = radius;
+        }
+
+        // Trauma it gives a listener `distance` metres away.
+        public float At(float distance) => Radius > 0f ? Strength * Mathf.Clamp01(1f - distance / Radius) : 0f;
+    }
+
     // A gun went off (HeldGun, once per shot, not per pellet): what farm animals nearby scatter from and enemies hear.
     public readonly struct ShotFired
     {

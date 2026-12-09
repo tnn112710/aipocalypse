@@ -66,6 +66,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         PlayerWhistle _whistle;
         PlayerShove _shove;
         PlayerKillPayout _payout;
+        System.IDisposable _groundShakes;
         HeldItemClearance _heldClearance;
         PlayerBreathing _breathing;
         PlayerBreathSound _breathSound;
@@ -214,6 +215,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 _shove = new PlayerShove(_cameraPitch, gameObject, _tuning.Combat, damage, audio, Stamina, _headBob);
                 _payout = new PlayerKillPayout(this, _tuning.Combat, resolver.Resolve<ISubscriber<DamageDealt>>());
             }
+            _groundShakes = resolver.Resolve<ISubscriber<GroundShook>>().Subscribe(
+                shook => _headBob.AddTrauma(shook.At(Vector3.Distance(transform.position, shook.Position))));
             _heldClearance = new HeldItemClearance(_cameraPitch, transform, _tuning.HeldItem, _equipmentRig);
             if (_visionLight != null && _tuning.Vision != null)
                 Vision = new PlayerVision(_visionLight, _tuning.Vision);
@@ -357,6 +360,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         {
             _registry?.Unregister(this);
             _payout?.Dispose();
+            _groundShakes?.Dispose();
             if (_life != null)
             {
                 _life.Died -= OnDied;
