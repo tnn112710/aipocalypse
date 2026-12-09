@@ -36,6 +36,15 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 - Node ideas from the earlier XP skills: Fitness (HP, stamina, carry; lowers the stamina cost of fighting), Gunsmanship (recoil, jams, reload; eases the low-stamina recoil penalty), Homestead (farm, fish, chop and repair speed). Pillar 5: nodes as learned techniques that remove novice penalties, never locking the core verbs
   - Ref: Kingdom Come: Deliverance — levelling the bow skill cuts both sway and the stamina spent per shot
 
+### Combat revamp direction (user, 2026-12-09)
+
+- **Decided (user):** N-Hance becomes the main source of enemy models. Focus moves to combat: many enemy and boss behaviours, built in the lab first; which ones go into the campaign is decided later. Biomes and regions are ignored for now. Shooting and enemies must feel as juicy as Far Cry or STALKER 2, and a revamp or rewrite of the enemy system is allowed.
+- **Proposal awaiting picks:** two parallel sessions answered the same request on 2026-12-09; answer either page.
+  - [concepts/combat-revamp.html](../concepts/combat-revamp.html) (published: <https://claude.ai/artifact/DmBW2rcTYTxb23tQhsBAHi>): a bot playtest with measured numbers, 12 research rules, starting numbers by tier, 8 decisions, 15 juice and 11 system picks, 21 enemy types and 11 bosses on the owned N-Hance models, build order P0 to P7.
+  - <https://claude.ai/artifact/GfJ8dSUhoJVEsBDCbyi7bb>: 4 directions, 12 system choices, 20 enemy types, 11 bosses, a buy shortlist. It was saved to the same file path, then overwritten by the page above, so it exists only as that artifact.
+  - Research behind them: [FPS monster shooter combat feel](../research/reports/FPS%20monster%20shooter%20combat%20feel.md). It supersedes the Kobold-only proposal ([concepts/kobold-behaviours.html](../concepts/kobold-behaviours.html)).
+- **Open:** the 2026-12-07 rule below ("N-hance store packs are out, too expensive") conflicts with N-Hance as the main source. The buy shortlist on the page needs the user's yes for each pack.
+
 ### Enemies are androids in disguise (user, 2026-11-24)
 
 - Decided (user), now in [STORY.md](STORY.md#agreed-premise), [RAIDS.md](RAIDS.md#enemy-types) and [CORE.md](CORE.md#player-combat--progression)
