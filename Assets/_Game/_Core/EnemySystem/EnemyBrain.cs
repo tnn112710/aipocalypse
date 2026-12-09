@@ -591,6 +591,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public EnemyAttack PendingAttack { get; set; }
         // Time.time until which it backs off after a hit-and-run attack (EnemyAttack.Retreat).
         public float RetreatUntil { get; set; }
+        // Time.time its current exchange in close ends (MeleeSettings.PressTime; ChaseTarget keeps it in until then).
+        public float PressUntil { get; set; }
         // Metres from the target it backs off to while RetreatUntil lasts; 0 = its circling band (a hit-and-run).
         public float RetreatDistance { get; set; }
         // It fled this life (MeleeSettings.FleeBelow), and won't again.
@@ -937,6 +939,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             PlatesLost = 0;
             PendingAttack = null;
             RetreatUntil = 0f;
+            PressUntil = 0f;
             RetreatDistance = 0f;
             Fled = false;
             NextDodgeAt = 0f;

@@ -71,6 +71,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Seconds between two dodges")] public float DodgeCooldown = 3f;
         [Range(1f, 30f), Tooltip("Degrees off the player's facing that count as aimed at")] public float AimedAngle = 8f;
         [Min(0f), Tooltip("Seconds a hit-and-run attack (EnemyAttack.Retreat) backs off for")] public float RetreatTime = 1.6f;
+        [Min(0f), Tooltip("Seconds an exchange lasts once it lands its first swing in close: inside its CircleBand it stays in, " +
+            "guard up, follows a step back and swings again as attacks come off cooldown, instead of backing out after each one; " +
+            "then it breaks off to circle. 0 = it backs out after every swing")]
+        public float PressTime;
         [Min(0f), Tooltip("Metres it never comes closer to the player than (it steps back if pushed inside), so it doesn't clip into them")]
         public float PersonalSpace = 1f;
 

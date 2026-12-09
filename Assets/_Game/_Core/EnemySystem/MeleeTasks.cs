@@ -196,10 +196,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 }
             }
 
+            // Pressing an exchange in close: it doesn't back out for an attack that needs more room (the long lunge).
+            bool pressing = now < _brain.PressUntil && distance < melee.CircleBand.x;
             if (_brain.PendingAttack == null && now >= _brain.NextAttackTime)
             {
                 int pick = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, false, _brain.NextRoll(), _weights);
                 _brain.PendingAttack = pick >= 0 ? melee.Attacks[pick] : null;
+            }
+            if (pressing && _brain.PendingAttack is { } far && far.Range.x > distance)
+            {
+                _brain.PendingAttack = null;
+                _brain.ReleaseToken();
             }
             EnemyAttack attack = _brain.PendingAttack;
             if (attack != null && attack.Kind != AttackKind.Maneuver && distance <= Mathf.Max(attack.Range.y + TokenLead, melee.CircleBand.y + 1f)
@@ -225,6 +232,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     MoveTowards(position, melee, distance);
                 else
                     MoveAway(self, position, attack.Range.x + 0.5f);
+                return TaskStatus.Running;
+            }
+
+            // Pressing: guard up in close, following a step back, until its next swing is ready.
+            if (pressing)
+            {
+                _circling = false;
+                SetPace(Pace.Guarded);
+                if (distance > melee.AttackRange)
+                    MoveTowards(position, melee, distance);
+                else
+                {
+                    _mover.Halt();
+                    _mover.Face(position);
+                }
                 return TaskStatus.Running;
             }
 
@@ -673,7 +695,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (index >= 0)
                 _brain.UsedAttack(index, _attack.Cooldown);
             if (_attack.Kind != AttackKind.Maneuver)
+            {
                 _brain.NextAttackTime = now + melee.AttackCooldown / Mathf.Max(0.1f, _brain.FightRate);
+                // The first swing of an exchange opens it; later ones don't stretch it, so it breaks off in the end.
+                if (melee.PressTime > 0f && now >= _brain.PressUntil)
+                    _brain.PressUntil = now + melee.PressTime;
+            }
             if (_attack.Retreat)
             {
                 _brain.RetreatUntil = now + melee.RetreatTime;

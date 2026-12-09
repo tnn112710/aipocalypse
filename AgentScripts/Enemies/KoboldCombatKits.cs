@@ -83,6 +83,7 @@ public static class KoboldCombatKits
             melee.DodgeChance = 0.6f;
             melee.DodgeCooldown = 3f;
             melee.RetreatTime = 1.4f;
+            melee.PressTime = 3.5f;
             melee.AttackCooldown = 0.5f;
             melee.PersonalSpace = 1.3f;
             melee.FleeBelow = 0.2f;
