@@ -125,6 +125,9 @@ namespace MB13.Aipocalypse.Input
         public bool WasPressed(ConsoleButton button) => Action(button).WasPressedThisFrame();
         public bool IsHeld(ConsoleButton button) => Action(button).IsPressed();
 
+        // The melee key is down (a tap with a gun in hand shoves; held, it draws the melee weapon: PlayerShove).
+        public bool MeleeHeld => _actions.Player.Melee.IsPressed();
+
         // Hotbar key pressed this frame (1-9, melee), or null.
         public HotbarKey? HotbarKeyPressed
         {

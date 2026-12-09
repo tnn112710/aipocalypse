@@ -23,6 +23,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Up to this many seconds more, at random per enemy, so a group doesn't set off together")]
         public float AppearJitter = 0.5f;
         [Min(0f), Tooltip("Radius (m) of grass it bends around its feet, through the scene's GrassBendField; 0 = none")] public float GrassBendRadius = 0.6f;
+        [Min(0f), Tooltip("Threat points it adds to an encounter (EncounterRecipe budgets): fodder 1, soldiers 2, elites 3, heavies 5")]
+        public float Threat = 1f;
 
         [Header("Senses")]
         [Min(0f), Tooltip("Metres within which it notices the player when nothing solid is in the way (a fence is seen through); " +
@@ -56,6 +58,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [InlineEditor, Tooltip("Voice, swing, impact and footsteps (EnemyVoice); empty = silent")] public EnemySoundSet Sounds;
         [InlineEditor, Tooltip("What its body holds when it dies (searched through its LootContainer); empty = nothing")]
         public LootTable Loot;
+        [InlineEditor, Tooltip("A boss: its phases and boss bar (BossSettings); empty = not a boss")] public BossSettings Boss;
 
         public IReadOnlyDictionary<TargetKind, float> Targets => _targets;
 

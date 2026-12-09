@@ -28,5 +28,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public bool GunLight;
         // The whistle key pressed this frame: calls what the player aims at.
         public bool Whistle;
+        // Shove now (an intent source; the devices give it as a tap of the melee key with a gun in hand: PlayerShove).
+        public bool Shove;
     }
 }

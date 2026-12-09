@@ -40,7 +40,7 @@ public static class BuildKobolds
     const string Template = Enemies + "/WanderCapsule/WanderCapsule.prefab";
     const string MeleeTree = Enemies + "/_Shared/Melee.asset";
     const string Data = "Assets/_Game/Data/Enemies";
-    const string Pack = "Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/";
+    const string Pack = "Assets/_StoreAssets/Characters/NHance/KoboldPack/";
     const string Audio = "Assets/_Game/Data/Audio/";
     const string Loot = "Assets/_Game/Data/Loot/EnemyLoot.asset";
     const string EyeMaterial = Enemies + "/_Shared/EyeGlow/EyeGlow_Kobold.mat";

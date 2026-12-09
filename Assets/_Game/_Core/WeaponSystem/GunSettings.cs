@@ -40,6 +40,9 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         [Min(0f), Tooltip("Per bullet")] public float Damage = 20f;
         [Min(0f), Tooltip("Push per bullet along its flight (N·s): rigidbodies move, damageables get it in DamageInfo.Force. Falls off with the damage")]
         public float Knockback = 1f;
+        [Min(0f), Tooltip("How hard each bullet rocks what it hits (the target's stagger meter, StaggerProfile): 1 = an AK round. " +
+            "A shotgun's pellets each add theirs, so a close blast staggers. Falls off with the damage")]
+        public float StaggerPower = 1f;
         [InlineProperty, Tooltip("Damage and knockback drop with the distance the bullet travelled")]
         public DamageFalloff Falloff = new();
         [Min(1), Tooltip("Bullets per shot; more than 1 is a shotgun. A shot uses one round")] public int Pellets = 1;
@@ -85,6 +88,9 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         public LayerMask HitLayers = Physics.DefaultRaycastLayers;
         [Tooltip("What its hits count as (resistances, hit reactions, kill credit)")]
         public DamageType DamageType = DamageType.Gunshot;
+        [Min(0f), Tooltip("A bullet that just misses an enemy (within this many metres of its path) still hits it: thick bullets on " +
+            "the Enemy layer only, so a near miss on a creature counts. 0 = exact")]
+        public float Forgiveness = 0.08f;
     }
 
     [Serializable]

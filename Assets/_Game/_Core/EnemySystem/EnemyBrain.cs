@@ -19,6 +19,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     {
         // Seconds between two looks for the player; the sight slack keeps one it knows a little past SpotRange.
         const float SenseInterval = 0.2f;
+        // Metres a lunge stops short of its target's surface point.
+        const float MinTargetGap = 0.9f;
         const float KeepSightSlack = 1.5f;
         const string EliteStream = "elites";
         // Each life's stand-off distance and speed: replayable from the game's seed (timing jitter stays on UnityEngine.Random).
@@ -31,6 +33,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         TargetRegistry _targetRegistry;
         TargetSelector _targets;
         AttackSlots _slots;
+        AttackDirector _director;
+        SpawnService _spawns;
         DamageService _damage;
         RandomService _random;
         RandomStream _rolls;
@@ -93,6 +97,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (ReferenceEquals(_target, value))
                     return;
                 _slots?.Release(this);
+                ReleaseToken();
+                PendingAttack = null;
                 _target = value;
                 if (value == null)
                     Engaged = false;
@@ -142,6 +148,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void Construct(EnemyRegistry registry, AstarPath navigation, TargetRegistry targetRegistry, TargetSelector targets, AttackSlots slots,
             DamageService damage, RandomService random, AudioService audio, EffectPool effects, IObjectResolver resolver)
         {
+            resolver.TryResolve(out _director);
+            resolver.TryResolve(out _spawns);
             resolver.TryResolve(out _system);
             _registry = registry;
             _navigation = navigation;
@@ -183,10 +191,28 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Killed (EnemyBody): stops thinking and walking; the body stays until it disables itself, and enabling revives it.
         public void Die()
         {
+            Rout();
             StopActing();
             Mover.StopAvoiding();
             if (Spawnable != null)
                 Spawnable.Retire();
+        }
+
+        // A leader fell (MeleeSettings.Leads): the others near it that hunt the player run for RoutTime.
+        void Rout()
+        {
+            MeleeSettings melee = _definition.Melee;
+            if (melee == null || !melee.Leads || _registry == null)
+                return;
+            float radius = _definition.AlertRadius * 1.5f;
+            for (int i = 0; i < _registry.Count; i++)
+            {
+                EnemyBrain other = _registry[i];
+                if (other == this || other.IsDead || other.Definition.Melee == null || other.Definition.Melee.Leads
+                    || FlatMath.SqrDistance(transform.position, other.transform.position) > radius * radius)
+                    continue;
+                other.Flee(melee.RoutTime, other.Definition.Melee.FleeDistance);
+            }
         }
 
         // Spawned: the agent drops any old path at its new spot (a fresh instance starts there anyway), takes its spawner's
@@ -220,6 +246,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 BeginAppear();
         }
 
+        // Armour plates it lost this life (EnemyBody); a shield guard fights on without its guard.
+        public int PlatesLost { get; private set; }
+        public bool GuardBroken => PlatesLost > 0;
+
+        public void LosePlate(ArmorPlate plate) => PlatesLost++;
+
         public bool Appearing => _appearEnd > 0f;
         public bool Staggered => _staggerEnd > 0f;
         // Counts staggers and freezes: a task that walks or swings compares it with the count it started with and starts over
@@ -248,6 +280,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _staggerEnd = Mathf.Max(Time.time + seconds, 0.0001f);
             Interruptions++;
             Mover.Halt();
+            Body?.StopLunge();
             if (Animation != null)
             {
                 Animation.CancelAttack();
@@ -391,6 +424,159 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return Target = choice;
         }
 
+        // The attack it means to make next (ChaseTarget picks it and closes to its range; MeleeAttack makes it).
+        public EnemyAttack PendingAttack { get; set; }
+        // Time.time until which it backs off after a hit-and-run attack (EnemyAttack.Retreat).
+        public float RetreatUntil { get; set; }
+        // Metres from the target it backs off to while RetreatUntil lasts; 0 = its circling band (a hit-and-run).
+        public float RetreatDistance { get; set; }
+        // It fled this life (MeleeSettings.FleeBelow), and won't again.
+        public bool Fled { get; private set; }
+
+        // Runs from the target for `seconds` out to `distance` metres (badly hurt, or its leader fell), with a cry.
+        public void Flee(float seconds, float distance)
+        {
+            RetreatUntil = Mathf.Max(RetreatUntil, Time.time + seconds);
+            RetreatDistance = distance;
+            PendingAttack = null;
+            ReleaseToken();
+            Voice?.Hurt();
+        }
+
+        // Badly hurt (EnemyBody): flees once a life when its health share falls below the kind's FleeBelow.
+        public void CheckMorale(float healthShare)
+        {
+            MeleeSettings melee = _definition.Melee;
+            if (Fled || melee == null || melee.FleeBelow <= 0f || healthShare > melee.FleeBelow || _target == null || _target.Kind != TargetKind.Player)
+                return;
+            Fled = true;
+            Flee(melee.FleeTime, melee.FleeDistance);
+        }
+
+        // Earliest Time.time of its next dodge.
+        public float NextDodgeAt { get; set; }
+        // Committed to an attack that only a full stagger stops (EnemyAttack.Interruptible off): a stumble only flinches it.
+        public bool Committed { get; set; }
+        // Its guard is broken (a shield lost): it moves and attacks faster (MeleeSettings.GuardBrokenMultiplier).
+        public float FightRate => (GuardBroken && _definition.Melee != null ? _definition.Melee.GuardBrokenMultiplier : 1f)
+            * (CurrentPhase != null ? CurrentPhase.AttackRate : 1f);
+
+        // A boss's phase (EnemyDefinition.Boss); null for other kinds.
+        public BossSettings.Phase CurrentPhase { get; private set; }
+        public int PhaseIndex { get; private set; } = -1;
+        // Unhurt (a boss roaring into a new phase): EnemyBody takes no damage.
+        public bool Invulnerable => Time.time < _invulnerableUntil;
+        float _invulnerableUntil;
+
+        // A boss's health fell (EnemyBody): enters every phase whose threshold it passed, the last one with its roar and adds.
+        public void CheckPhase(float healthShare)
+        {
+            BossSettings boss = _definition.Boss;
+            if (boss == null)
+                return;
+            int next = PhaseIndex;
+            while (next + 1 < boss.Phases.Count && healthShare < boss.Phases[next + 1].StartsBelow)
+                next++;
+            if (next != PhaseIndex)
+                EnterPhase(next, true);
+        }
+
+        void EnterPhase(int index, bool announce)
+        {
+            BossSettings boss = _definition.Boss;
+            PhaseIndex = index;
+            CurrentPhase = boss.Phases[index];
+            MeleeSettings melee = _definition.Melee;
+            if (melee != null)
+                for (int i = 0; i < melee.Attacks.Count && i < _attackReady.Length; i++)
+                {
+                    bool allowed = CurrentPhase.Attacks.Count == 0 || CurrentPhase.Attacks.Contains(melee.Attacks[i].Name);
+                    _attackReady[i] = allowed ? Mathf.Min(_attackReady[i], Time.time) : float.PositiveInfinity;
+                }
+            PendingAttack = null;
+            ReleaseToken();
+            if (!announce)
+                return;
+            if (CurrentPhase.RoarTime > 0f)
+            {
+                _invulnerableUntil = Time.time + CurrentPhase.RoarTime;
+                Stagger(CurrentPhase.RoarTime);
+                Animation?.Appear();
+                Voice?.Shout();
+            }
+            if (CurrentPhase.Adds != null && CurrentPhase.AddCount > 0 && _spawns != null)
+                _spawns.Spawn(SpawnRequest.At(CurrentPhase.Adds, transform.position, CurrentPhase.AddCount)
+                    .WithTag(new SpawnOrders(null, false, neverElite: true, alerted: true, territory: _orders.Territory)));
+        }
+
+        float[] _attackReady = System.Array.Empty<float>();
+
+        // Time.time each of its kind's attacks is off its cooldown (AttackChoice).
+        public System.Collections.Generic.IReadOnlyList<float> AttackReadyTimes => _attackReady;
+
+        // 0..1 from the game's "enemies" stream: its gameplay rolls (which attack, when to dodge).
+        public float NextRoll() => Roll();
+
+        // Attack `index` of its kind's list is off its cooldown.
+        public bool AttackReady(int index) => index >= _attackReady.Length || Time.time >= _attackReady[index];
+
+        public void UsedAttack(int index, float cooldown)
+        {
+            if (index < _attackReady.Length)
+                _attackReady[index] = Time.time + cooldown / Mathf.Max(0.1f, FightRate);
+        }
+
+        // An AttackDirector token on its target for `token` kind (held until ReleaseToken or the target changes).
+        public bool TryTakeToken(AttackToken token) =>
+            _director == null || _director.TryTake(this, _target, token, _definition.Melee != null ? _definition.Melee.TokenCost : 1, Time.time);
+
+        public bool HoldsToken => _director == null || _director.Holds(this);
+        public void ReleaseToken() => _director?.Release(this);
+
+        // The player looks straight at it (within `angle` degrees of their facing) from closer than `range`.
+        public bool IsAimedAt(float angle, float range)
+        {
+            ITargetable player = _targetRegistry != null ? _targetRegistry.Player : null;
+            if (player == null)
+                return false;
+            Vector3 toMe = transform.position - player.Transform.position;
+            toMe.y = 0f;
+            Vector3 facing = player.Transform.forward;
+            facing.y = 0f;
+            return toMe.sqrMagnitude <= range * range && toMe.sqrMagnitude > 0.01f && Vector3.Angle(facing, toMe) <= angle;
+        }
+
+        // Nothing solid between its eyes and the target's chest: a blow or a throw would get through (not through a wall or a fence).
+        public bool ClearLineTo(ITargetable target)
+        {
+            if (target == null)
+                return false;
+            Vector3 point = target.PointFor(transform.position) + Vector3.up * EnemySight.TargetHeight;
+            return EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, target.Transform);
+        }
+
+        // A lunge or hop moving it by `step` would run into another enemy or past arm's length of its target: it stops short.
+        public bool LungeBlocked(Vector3 step)
+        {
+            Vector3 next = transform.position + step;
+            float radius = Mover.Radius * 2f;
+            if (_registry != null)
+                for (int i = 0; i < _registry.Count; i++)
+                {
+                    EnemyBrain other = _registry[i];
+                    if (other == this || other.IsDead)
+                        continue;
+                    Vector3 to = other.transform.position - transform.position;
+                    if (Vector3.Dot(to, step) > 0f && FlatMath.SqrDistance(next, other.transform.position) < radius * radius)
+                        return true;
+                }
+            return _target != null && Vector3.Dot(_target.Transform.position - transform.position, step) > 0f
+                && FlatMath.SqrDistance(next, _target.PointFor(transform.position)) < MinTargetGap * MinTargetGap;
+        }
+
+        // Moves it at `velocity` (horizontal) for `seconds` on top of its walking: an attack's lunge or a dodge's hop.
+        public void Lunge(Vector3 velocity, float seconds) => Body?.Lunge(velocity, seconds);
+
         // Holds one of the target's attack slots while true (AttackSlots).
         public bool TryHoldSlot() => _slots.TryTake(this, _target);
         public bool HoldsSlot => _slots.Holds(this, _target);
@@ -417,10 +603,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void Throw(in ProjectileShot shot) => _projectiles?.Launch(shot);
 
-        public void Strike(ITargetable target)
+        public void Strike(ITargetable target, float damageScale = 1f)
         {
             Vector3 point = target.PointFor(transform.position);
-            var blow = new DamageInfo(Stats.Get(EnemyStat.AttackDamage), DamageType.Melee, point, default, gameObject);
+            var blow = new DamageInfo(Stats.Get(EnemyStat.AttackDamage) * damageScale, DamageType.Melee, point, default, gameObject);
             DamageResult result = _damage.Deal(target, blow);
             if (result.Applied > 0f && target is not IBreachable)
                 Voice.Impact(point);
@@ -544,6 +730,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Target = null;
             _slots?.Release(this);
             _targets?.Forget(this);
+            ReleaseToken();
+            PendingAttack = null;
             _registry?.Remove(this);
             if (_grassBending != null)
                 _grassBending.Remove(transform);
@@ -559,6 +747,22 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             CacheParts();
             NextAttackTime = 0f;
+            PlatesLost = 0;
+            PendingAttack = null;
+            RetreatUntil = 0f;
+            RetreatDistance = 0f;
+            Fled = false;
+            NextDodgeAt = 0f;
+            int attacks = _definition.Melee != null ? _definition.Melee.Attacks.Count : 0;
+            if (_attackReady.Length != attacks)
+                _attackReady = new float[attacks];
+            else
+                System.Array.Clear(_attackReady, 0, attacks);
+            _invulnerableUntil = 0f;
+            CurrentPhase = null;
+            PhaseIndex = -1;
+            if (_definition.Boss != null && _definition.Boss.Phases.Count > 0)
+                EnterPhase(0, false);
             _standOff = 0f;
             _nextRetarget = 0f;
             _engaged = false;

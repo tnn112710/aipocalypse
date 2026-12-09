@@ -16,6 +16,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         ViewKick _kick;
         Vector3 _headOffset;
         float _headPitch;
+        Vector3 _shake;
         float _crouchDrop;
         bool _overridden;
         Vector3 _overridePosition;
@@ -47,11 +48,12 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             Apply();
         }
 
-        // Offset from the eye's rest position and a nod (degrees, positive = down).
-        public void SetHeadMotion(Vector3 offset, float pitch)
+        // Offset from the eye's rest position, a nod (degrees, positive = down) and a shake (pitch, yaw, roll degrees).
+        public void SetHeadMotion(Vector3 offset, float pitch, Vector3 shake = default)
         {
             _headOffset = offset;
             _headPitch = pitch;
+            _shake = shake;
             Apply();
         }
 
@@ -92,7 +94,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 return;
             }
             _root.localPosition = _rootRest + _headOffset + Vector3.down * _crouchDrop;
-            _root.localRotation = _rootRestRotation * Quaternion.Euler(_headPitch, 0f, 0f);
+            _root.localRotation = _rootRestRotation * Quaternion.Euler(_headPitch + _shake.x, _shake.y, _shake.z);
             _pitchPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f) * Quaternion.Euler(_kick.Euler);
             _pitchPivot.localPosition = _pivotRest + _kick.Offset;
         }

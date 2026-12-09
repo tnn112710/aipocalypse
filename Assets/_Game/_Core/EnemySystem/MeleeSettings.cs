@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
@@ -47,6 +48,37 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float FlankAngle = 30f;
         [Min(0f), Tooltip("Metres from the target beyond which the approach keeps its full angle; it straightens towards the target from here in to EngageRadius")]
         public float FlankFadeDistance = 25f;
+
+        [Header("Attacks (against the player; fences and the farm get the swing below)")]
+        [Tooltip("What it can do: each with its range, warning, clip, lunge and recovery. Empty = the single swing below")]
+        public List<EnemyAttack> Attacks = new();
+        [Min(1), Tooltip("Tokens its attacks cost on the AttackDirector: a heavy counts as 2")] public int TokenCost = 1;
+
+        [Header("Fighting style (against the player)")]
+        [Tooltip("Metres from the target it circles at while it waits its turn (min, max); x = 0: it closes straight in")]
+        public Vector2 CircleBand = Vector2.zero;
+        [Tooltip("Seconds it pauses between moves while circling (min, max): the hesitation that makes it read as wary")]
+        public Vector2 Hesitation = new(0.3f, 0.9f);
+        [Range(0f, 120f), Tooltip("Most degrees round the target one circling move covers")] public float CircleStep = 50f;
+        [Min(0.1f), Tooltip("Move speed multiplier while circling")] public float CircleSpeedMultiplier = 1.4f;
+        [Min(0f), Tooltip("Chance per second it dodges (a Maneuver attack) while the player aims at it; 0 = never")] public float DodgeChance;
+        [Min(0f), Tooltip("Seconds between two dodges")] public float DodgeCooldown = 3f;
+        [Range(1f, 30f), Tooltip("Degrees off the player's facing that count as aimed at")] public float AimedAngle = 8f;
+        [Min(0f), Tooltip("Seconds a hit-and-run attack (EnemyAttack.Retreat) backs off for")] public float RetreatTime = 1.6f;
+        [Min(0f), Tooltip("Metres it never comes closer to the player than (it steps back if pushed inside), so it doesn't clip into them")]
+        public float PersonalSpace = 1f;
+
+        [Header("Morale (against the player)")]
+        [Range(0f, 1f), Tooltip("Share of its health below which it flees for FleeTime, once a life (a squeal, then it runs); 0 = never")]
+        public float FleeBelow;
+        [Min(0f)] public float FleeTime = 3f;
+        [Tooltip("It leads: when it dies, the others near it (AlertRadius × 1.5) rout for RoutTime")] public bool Leads;
+        [Min(0f), Tooltip("Seconds its followers run when it dies")] public float RoutTime = 4f;
+        [Min(0f), Tooltip("Metres a fleeing or routed enemy runs out to from the player")] public float FleeDistance = 18f;
+        [Min(0.1f), Tooltip("Move speed multiplier while it walks in with its guard up (an intact shield) and no turn to attack")]
+        public float GuardedApproachMultiplier = 1f;
+        [Min(0.1f), Tooltip("Attack rate multiplier once its guard is broken (a shield lost): shorter warnings and cooldowns, it fights angry")]
+        public float GuardBrokenMultiplier = 1f;
 
         [Header("Swing")]
         [Min(0.1f), Tooltip("Metres from the target (horizontal) a swing starts at")] public float AttackRange = 1.5f;

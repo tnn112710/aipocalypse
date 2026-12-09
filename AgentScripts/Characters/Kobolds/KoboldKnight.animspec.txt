@@ -6,29 +6,33 @@ controller = Assets/_Game/Content/Enemies/KoboldKnight/KoboldKnight.controller
 # stride matches the ground speed (no sliding). Walk 0.6-0.95 m/s (wander), run 2.8-4.6 m/s (approach and chase
 # 4.0 ± 12%); speeds between the bands are only passed through while speeding up or slowing down. EnemyGaitTests checks the
 # definition's speeds stay inside them.
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#idle @ 0
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.6 x 0.8
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.75
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.95 x 1.27
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 2.8 x 0.75
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 3.75
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 4.6 x 1.23
-fidget = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Idle01
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#idle @ 0
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.6 x 0.8
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.75
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Walk_Forward @ 0.95 x 1.27
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 2.8 x 0.75
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 3.75
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Run_Forward @ 4.6 x 1.23
+fidget = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Idle01
 
 # One hit clip: every side plays it, on the upper body so the legs keep walking.
-hit.front = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
-hit.back = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
-hit.left = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
-hit.right = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
+hit.front = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
+hit.back = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
+hit.left = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
+hit.right = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
 hit.mask = upper
-death = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Death
+death = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Death
 # A heavy hit staggers it (EnemyBrain.Stagger): the same hit clip on the whole body, legs and all.
-stagger = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
+stagger = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Hit
 
-# Sword strikes behind the shield, both 1 s, the blow at about 0.28 s (KoboldKnight_Melee.asset).
-attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Attack
-attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Attack01
-combatIdle = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Ready
-appear = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Emote_Roar
-celebrate = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Emote_Roar
-fall = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Jump_Loop
+# Attacks by AttackIndex (KoboldKnight_Melee.asset → Attacks, Clip): 0 jab (1 s, blow 0.25 s), 1 stepping slash (1 s, blow 0.28 s,
+# travels 1.2 m), 2 shield-bash charge (1.33 s, blow 0.53 s, travels 4.25 m), 3 overhead smash (2 s, blow 1.17 s, travels 1 m).
+# Measured with AgentScripts/Enemies/KoboldCombatKits.cs → Clips.
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Attack
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Attack01
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_ShieldBash
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_AttackSpecial
+combatIdle = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Combat_Defend_Ready
+appear = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Emote_Roar
+celebrate = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Emote_Roar
+fall = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldKnight/Kobold_Knight.fbx#Jump_Loop

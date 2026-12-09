@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 477ded943bdeb894ab9830b4497584af, type: 3}
+  m_Name: Lancers
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EncounterRecipe
+  Intent: 'Two lancers keep their distance and lunge from 5 m while a skirmisher throws from range: backing away in a straight line feeds the lunges.'
+  Entries:
+  - Card: {fileID: 11400000, guid: b5d055b78c682f14fabf235beb0cc208, type: 2}
+    Count: 2
+  - Card: {fileID: 11400000, guid: 72d0fceb252e62e40b97723e86067258, type: 2}
+    Count: 1
+  Budget: 6

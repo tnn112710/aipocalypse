@@ -12,7 +12,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Tooltip("Whoosh of the swing")] public SoundID Swing;
         [Tooltip("A blow landing on its target")] public SoundID Impact;
         [Tooltip("Voice when hurt but not killed")] public SoundID Hurt;
-        [Min(0f), Tooltip("Seconds between two hurt voices (a shotgun volley gives one)")] public float HurtCooldown = 0.3f;
+        [Min(0f), Tooltip("Seconds between two hurt voices, so steady fire gives a cry now and then, not one per bullet")] public float HurtCooldown = 1.2f;
         public SoundID Death;
         [Tooltip("Battle cry when it closes in on a target (enters EngageRadius)")] public SoundID Shout;
         [Min(0f), Tooltip("Seconds before the same enemy shouts again")] public float ShoutCooldown = 8f;

@@ -15,6 +15,7 @@ using UnityEngine;
 public static class RealisticGunStats
 {
     const string Weapons = "Assets/_Game/Content/Weapons/";
+    const float MachineGunStaminaPerShot = 0.6f;
 
     sealed class Real
     {
@@ -84,7 +85,8 @@ public static class RealisticGunStats
             so.FindProperty("_fire.Knockback").floatValue = Round2(ak.Fire.Knockback * Momentum(real) / Momentum(Akm));
             so.FindProperty("_fire.Pellets").intValue = real.Pellets;
             so.FindProperty("_fire.RoundsPerMinute").floatValue = real.RoundsPerMinute;
-            so.FindProperty("_fire.StaminaPerShot").floatValue = Round2(ak.Fire.StaminaPerShot * recoil);
+            // Firing costs stamina only on machine guns (user, 2026-12-09); the AK's 0.6 is their reference.
+            so.FindProperty("_fire.StaminaPerShot").floatValue = gun.Family == GunFamily.MachineGun ? Round2(MachineGunStaminaPerShot * recoil) : 0f;
             so.FindProperty("_bullet.Speed").floatValue = Mathf.Round(ak.Bullet.Speed * speed);
             so.FindProperty("_bullet.Range").floatValue = Mathf.Round(ak.Bullet.Range * range);
             so.FindProperty("_magazine.Size").intValue = real.Magazine;

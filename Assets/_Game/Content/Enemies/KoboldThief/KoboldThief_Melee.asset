@@ -20,7 +20,7 @@ MonoBehaviour:
   MinBreakers: 1
   GapSpacing: 6
   GapNear: 8
-  EngageRadius: 8
+  EngageRadius: 10
   ApproachSpeedMultiplier: 8.33
   ChaseSpeedMultiplier: 8.33
   RepathDistance: 0.5
@@ -29,6 +29,129 @@ MonoBehaviour:
   ObjectiveRadius: 10
   FlankAngle: 30
   FlankFadeDistance: 25
+  Attacks:
+  - Name: Slash
+    Kind: 0
+    Weight: 2
+    Range: {x: 0, y: 1.6}
+    Clip: 0
+    WindUp: 0.45
+    WindUpClip: 0.12
+    HitTime: 0.29
+    Duration: 1.23
+    Recovery: 0.2
+    Cooldown: 1
+    DamageScale: 1
+    Reach: 2
+    Arc: 120
+    Throw: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 1
+  - Name: Twin slash
+    Kind: 0
+    Weight: 2
+    Range: {x: 1, y: 2.8}
+    Clip: 1
+    WindUp: 0.5
+    WindUpClip: 0.15
+    HitTime: 0.44
+    Duration: 1.67
+    Recovery: 0.4
+    Cooldown: 3
+    DamageScale: 1.4
+    Reach: 2.2
+    Arc: 110
+    Throw: {fileID: 0}
+    Lunge: 1
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 1
+  - Name: Leaping strike
+    Kind: 0
+    Weight: 2
+    Range: {x: 3, y: 5.5}
+    Clip: 2
+    WindUp: 0.6
+    WindUpClip: 0.2
+    HitTime: 0.56
+    Duration: 1.47
+    Recovery: 0.8
+    Cooldown: 5
+    DamageScale: 1.6
+    Reach: 2.2
+    Arc: 90
+    Throw: {fileID: 0}
+    Lunge: 2.5
+    Back: 0
+    Side: 0
+    Token: 2
+    Interruptible: 0
+    Retreat: 1
+  - Name: Dagger throw
+    Kind: 1
+    Weight: 2
+    Range: {x: 7, y: 16}
+    Clip: 3
+    WindUp: 0.6
+    WindUpClip: 0.3
+    HitTime: 0.68
+    Duration: 1
+    Recovery: 0.3
+    Cooldown: 4
+    DamageScale: 1.5
+    Reach: 2
+    Arc: 100
+    Throw: {fileID: 11400000, guid: 2aa7fcc85e6c4ac4588ef5c6a2804835, type: 2}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 1
+    Interruptible: 1
+    Retreat: 0
+  - Name: Dodge
+    Kind: 2
+    Weight: 1
+    Range: {x: 0, y: 30}
+    Clip: 4
+    WindUp: 0
+    WindUpClip: 0
+    HitTime: 0
+    Duration: 1.23
+    Recovery: 0.1
+    Cooldown: 0
+    DamageScale: 1
+    Reach: 2
+    Arc: 100
+    Throw: {fileID: 0}
+    Lunge: 0
+    Back: 1.5
+    Side: 1.5
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+  TokenCost: 1
+  CircleBand: {x: 6, y: 10}
+  Hesitation: {x: 0.25, y: 0.7}
+  CircleStep: 60
+  CircleSpeedMultiplier: 5
+  DodgeChance: 0.9
+  DodgeCooldown: 2.5
+  AimedAngle: 8
+  RetreatTime: 1.8
+  PersonalSpace: 0.9
+  FleeBelow: 0.3
+  FleeTime: 3
+  Leads: 0
+  RoutTime: 4
+  FleeDistance: 18
+  GuardedApproachMultiplier: 1
+  GuardBrokenMultiplier: 1
   AttackRange: 1.4
   AttackDuration: 1.23
   AttackCooldown: 0.3

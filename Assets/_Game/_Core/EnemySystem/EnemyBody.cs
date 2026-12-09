@@ -10,13 +10,16 @@ using VContainer;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
-    // An enemy's physical side: takes hits, knockback and its stagger meter (flinch, stagger: EnemyBrain), reacts and cries, and when killed lies, sinks and disables itself
+    // An enemy's physical side: takes hits, knockback and its stagger meter (flinch, stumble, stagger: EnemyBrain), its armour plates
+    // (restored each life; a break staggers it), reacts and cries, and when killed lies, sinks and disables itself
     // (enabling revives it). No Update: EnemyBodyManager advances it while it moves or dies. A body that rolled loot (its
     // kind's LootTable, into its LootContainer) lies until it's emptied, then sinks a little later.
     [RequireComponent(typeof(EnemyBrain), typeof(EnemyMover))]
-    public sealed class EnemyBody : MonoBehaviour, IDamageable, IShowsOwnHits
+    public sealed class EnemyBody : MonoBehaviour, IDamageable, IShowsOwnHits, IFinishable
     {
         const string LootStream = "loot";
+        // A broken plate staggers it this many times its profile's StaggerTime.
+        const float PlateBreakStagger = 1.5f;
         // One block for every flash: its only value is set right before each use.
         static MaterialPropertyBlock _flashBlock;
 
@@ -41,7 +44,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         Vector3 _visualRest;
         float _deadFor;
         SkinnedMeshRenderer[] _flashRenderers;
+        ArmorPlate[] _plates = System.Array.Empty<ArmorPlate>();
+        HitFlinchManager _flinches;
+        Vector3 _lungeVelocity;
+        float _lungeEnd;
+        TailSpringManager _tails;
+        TailSpring _tail;
+        HitFlinch _flinch;
+        bool _flinchBuilt;
         float _flashLeft;
+        float _glowLeft;
 
         public bool IsDead { get; private set; }
         public Health Health => _health;
@@ -80,6 +92,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             // Optional: without the scene's SpawnService a loot burst instantiates its pickups.
             resolver.TryResolve(out _spawns);
+            resolver.TryResolve(out _flinches);
+            resolver.TryResolve(out _tails);
             _manager = manager;
             _effects = effects;
             _system = settings;
@@ -107,9 +121,26 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (TryGetComponent(out _loot))
                     _loot.Emptied += OnLootEmptied;
                 _flashRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                _plates = GetComponentsInChildren<ArmorPlate>(true);
+                foreach (ArmorPlate plate in _plates)
+                    plate.Broken += OnPlateBroken;
             }
+            foreach (ArmorPlate plate in _plates)
+                plate.Restore();
             ClearFlash();
+            _glowLeft = 0f;
             _settings = settings;
+            if (!_flinchBuilt && _brain.Animation != null)
+            {
+                _flinchBuilt = true;
+                Renderer visible = _flashRenderers.Length > 0 ? _flashRenderers[0] : null;
+                _flinch = HitFlinch.For(_brain.Animation.Animator, visible, settings != null ? settings.FlinchBones : null);
+                _tail = TailSpring.For(_brain.Animation.Animator, visible, _brain.Definition != null ? _brain.Definition.Animation : null, this);
+            }
+            _flinch?.Reset();
+            _tail?.Reset();
+            _lungeEnd = 0f;
+            _tails?.Track(_tail);
             _knockback = settings != null ? new Knockback(settings) : null;
             _stagger = settings != null && settings.Stagger != null ? new StaggerMeter(settings.Stagger) : null;
             _health = new Health(stats.Get(EnemyStat.MaxHealth));
@@ -137,6 +168,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (IsDead || _health == null)
                 return default;
+            // A boss roaring into its next phase shrugs everything off (its bar shows it can't be hurt).
+            if (_brain.Invulnerable)
+            {
+                Flash();
+                return default;
+            }
             float applied = _health.Damage(info.Amount);
             bool killed = _health.IsDead;
             // The player's hit makes it notice the player (and alarm its neighbours), even the one that kills it.
@@ -144,8 +181,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
             Vector3 push = info.Force;
             StaggerProfile weight = _settings != null ? _settings.Stagger : null;
-            _knockback?.Add(push * ((weight != null ? weight.PushScale : 1f) * (killed ? _settings.KillPushScale : 1f)));
-            HitReaction reaction = _stagger != null ? _stagger.Add(push.magnitude, info.Critical, Time.time) : HitReaction.Twitch;
+            float pushScale = weight != null ? weight.PushScale : 1f;
+            if (killed)
+                pushScale = Mathf.Max(pushScale, _settings.KillPushFloor) * _settings.KillPushScale;
+            _knockback?.Add(push * pushScale);
+            HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
             if (push.sqrMagnitude < 0.0001f)
                 push = transform.position - info.Point;
             bool heavy = reaction == HitReaction.Stagger || (_knockback != null && _knockback.Speed >= _settings.HeavyHitSpeed);
@@ -154,10 +194,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             else
             {
                 if (reaction == HitReaction.Stagger)
+                {
                     _brain.Stagger(weight.StaggerTime);
+                    // Staggered by fire or a blow, it can be finished; the shove's own stagger never opens one.
+                    if (info.Type != DamageType.Shove)
+                        Glow(weight.StaggerTime);
+                }
+                else if (reaction == HitReaction.Stumble && !_brain.Committed)
+                    _brain.Stagger(weight.StumbleTime);
+                else if (reaction == HitReaction.Stumble)
+                    _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
                 else if (reaction == HitReaction.Flinch)
                     _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
                 // A stagger plays its own full-body clip when the kind has one, instead of the hit on top.
+                _brain.CheckMorale(_health.Normalized);
+                _brain.CheckPhase(_health.Normalized);
                 bool staggerClip = reaction == HitReaction.Stagger && _brain.Animation != null && _brain.Animation.HasStagger;
                 float hold = _brain.Animation != null && !staggerClip ? _brain.Animation.Hit(push, heavy) : 0f;
                 if (hold > 0f)
@@ -165,10 +216,79 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _brain.Voice?.Hurt();
             }
             Flash();
+            Recoil(info, push, killed);
             if ((_knockback != null && (_knockback.Active || IsDead)) || _flashLeft > 0f)
                 _manager?.Track(this);
             ShowHit(info, killed);
             return new DamageResult(applied, killed, reaction == HitReaction.Stagger && !killed);
+        }
+
+        // Every hit rocks the struck part (HitFlinch); a critical, melee or killing hit also freezes its pose for an instant.
+        void Recoil(in DamageInfo info, Vector3 push, bool killed)
+        {
+            if (_settings == null)
+                return;
+            if (_flinch != null)
+            {
+                _flinch.Kick(info.Zone, info.Point, push, info.StaggerPower, _settings);
+                _flinches?.Track(_flinch);
+            }
+            if (_brain.Animation == null)
+                return;
+            float stop = killed ? _settings.HitStopKill : info.Critical ? _settings.HitStopCritical
+                : info.Type is DamageType.Melee or DamageType.Shove ? _settings.HitStopMelee : 0f;
+            if (stop > 0f)
+            {
+                _brain.Animation.HitStop(stop);
+                _manager?.Track(this);
+            }
+        }
+
+        // Moves it at `velocity` (horizontal) for `seconds` on top of its walking (EnemyBrain.Lunge).
+        public void Lunge(Vector3 velocity, float seconds)
+        {
+            velocity.y = 0f;
+            _lungeVelocity = velocity;
+            _lungeEnd = Time.time + seconds;
+            _manager?.Track(this);
+        }
+
+        public void StopLunge() => _lungeEnd = 0f;
+
+        // A shield or plate gave way: it reels (a long stagger) and fights on without it (EnemyBrain.GuardBroken).
+        void OnPlateBroken(ArmorPlate plate)
+        {
+            if (IsDead || _brain == null)
+                return;
+            _brain.LosePlate(plate);
+            StaggerProfile weight = _settings != null ? _settings.Stagger : null;
+            if (weight != null && weight.Staggers)
+            {
+                _brain.Stagger(weight.StaggerTime * PlateBreakStagger);
+                Glow(weight.StaggerTime * PlateBreakStagger);
+            }
+            _brain.Voice?.Hurt();
+        }
+
+        // Staggered by fire and still up: a finisher can take it (its body glows meanwhile).
+        public bool CanBeFinished => !IsDead && _glowLeft > 0f;
+
+        // Glows (the reaction settings' StaggerGlowColor) while it can be finished; a hit flash shows over it.
+        void Glow(float seconds)
+        {
+            if (_settings == null || _settings.StaggerGlowColor.a <= 0f || _flashRenderers == null)
+                return;
+            _glowLeft = seconds;
+            ApplyColor(_settings.StaggerGlowColor);
+            _manager?.Track(this);
+        }
+
+        void ApplyColor(Color color)
+        {
+            _flashBlock ??= new MaterialPropertyBlock();
+            _flashBlock.SetColor(_settings.HitFlashProperty, color);
+            foreach (SkinnedMeshRenderer r in _flashRenderers)
+                r.SetPropertyBlock(_flashBlock);
         }
 
         // The body lights up for a moment. A property block takes a renderer off the SRP Batcher, so it's only on while the
@@ -306,18 +426,42 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (!isActiveAndEnabled)
                 return false;
+            _brain.Animation?.TickHitStop();
             if (_flashLeft > 0f && _flashLeft - deltaTime <= 0f)
+            {
                 ClearFlash();
+                if (_glowLeft > 0f)
+                    ApplyColor(_settings.StaggerGlowColor);
+            }
             else if (_flashLeft > 0f)
                 _flashLeft -= deltaTime;
+            if (_glowLeft > 0f)
+            {
+                _glowLeft -= deltaTime;
+                if (_glowLeft <= 0f || IsDead)
+                {
+                    _glowLeft = 0f;
+                    if (_flashLeft <= 0f && _flashRenderers != null)
+                        foreach (SkinnedMeshRenderer r in _flashRenderers)
+                            r.SetPropertyBlock(null);
+                }
+            }
             if (_knockback != null)
             {
                 Vector3 step = _knockback.Advance(deltaTime);
                 if (step != Vector3.zero)
                     _mover.Push(step);
             }
+            bool lunging = !IsDead && Time.time < _lungeEnd;
+            if (lunging && _brain.LungeBlocked(_lungeVelocity * deltaTime))
+            {
+                _lungeEnd = 0f;
+                lunging = false;
+            }
+            if (lunging)
+                _mover.Push(_lungeVelocity * deltaTime);
             if (!IsDead)
-                return (_knockback != null && _knockback.Active) || _flashLeft > 0f;
+                return (_knockback != null && _knockback.Active) || _flashLeft > 0f || lunging || _glowLeft > 0f;
 
             _deadFor += deltaTime;
             if (HoldsLoot)

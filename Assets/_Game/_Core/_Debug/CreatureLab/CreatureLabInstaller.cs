@@ -11,8 +11,8 @@ using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.Debugging
 {
-    // Scene system of the Creature Lab (Prototype_Functionalities): the lab service, its lab.* commands (editor and cheat builds) and the
-    // on-screen help. Needs the scene's EnemyInstaller, SpawnInstaller and NavigationInstaller on the same scope.
+    // Scene system of the Creature Lab (Prototype_Functionalities): the lab service, its fight telemetry, its lab.* commands (editor and
+    // cheat builds) and the on-screen help. Needs the scene's EnemyInstaller, SpawnInstaller and NavigationInstaller on the same scope.
     public sealed class CreatureLabInstaller : SceneInstaller
     {
         [Serializable]
@@ -47,6 +47,7 @@ namespace MB13.Aipocalypse.Core.Debugging
                 .WithParameter<IReadOnlyList<KitItem>>(_kit)
                 .AsSelf();
             builder.RegisterEntryPoint<EnemyDebugOverlay>().WithParameter(_overlayFont).AsSelf();
+            builder.RegisterEntryPoint<LabTelemetry>().AsSelf();
             builder.RegisterEntryPoint<ShowcaseTicker>().WithParameter<IReadOnlyList<CreatureShowcase>>(_showcases);
             if (Cheats.Enabled)
             {

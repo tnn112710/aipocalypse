@@ -1,3 +1,4 @@
+using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.EnemySystem;
 using NUnit.Framework;
 using UnityEditor;
@@ -91,6 +92,44 @@ namespace MB13.Aipocalypse.Tests
                 Assert.That(profile.StaggerAt, Is.GreaterThanOrEqualTo(profile.FlinchAt), path);
                 Assert.That(profile.FlinchSlow, Is.InRange(0f, 1f), path);
             }
+        }
+    
+        [Test]
+        public void Add_LegHitPastStumbleAt_Stumbles_ThenWaitsItsCooldown()
+        {
+            _profile.StumbleAt = 2f;
+            _profile.StumbleTime = 0.4f;
+            _profile.StumbleCooldown = 1.5f;
+            _profile.LimbMultiplier = 1.5f;
+            var meter = new StaggerMeter(_profile);
+            Assert.That(meter.Add(1f, HitZone.Limb, false, 0f), Is.EqualTo(HitReaction.Flinch), "1.5 is under StumbleAt");
+            Assert.That(meter.Add(1f, HitZone.Limb, false, 0f), Is.EqualTo(HitReaction.Stumble), "3 passes it");
+            Assert.That(meter.Add(1f, HitZone.Limb, false, 0.5f), Is.EqualTo(HitReaction.Flinch), "still in its cooldown");
+            Assert.That(meter.Add(1f, HitZone.Body, false, 0f), Is.Not.EqualTo(HitReaction.Stumble), "only limbs stumble");
+        }
+
+        [Test]
+        public void Add_ArmourHitsBuildLessThanBodyHits()
+        {
+            _profile.ArmorMultiplier = 0.5f;
+            var armoured = new StaggerMeter(_profile);
+            var bare = new StaggerMeter(_profile);
+            armoured.Add(2f, HitZone.Armor, false, 0f);
+            bare.Add(2f, HitZone.Body, false, 0f);
+            Assert.That(armoured.Value(0f), Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(bare.Value(0f), Is.EqualTo(2f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ShotgunProfiles_StaggerLightKindsWithOneCloseBlast_ButNotHeavyOnes()
+        {
+            var light = AssetDatabase.LoadAssetAtPath<StaggerProfile>("Assets/_Game/Data/Enemies/Stagger/Light.asset");
+            var heavy = AssetDatabase.LoadAssetAtPath<StaggerProfile>("Assets/_Game/Data/Enemies/Stagger/Heavy.asset");
+            // A pump shotgun's nine pellets at 1.4 each, all landing.
+            const float blast = 9 * 1.4f;
+            Assert.That(new StaggerMeter(light).Add(blast, HitZone.Body, false, 0f), Is.EqualTo(HitReaction.Stagger));
+            Assert.That(new StaggerMeter(heavy).Add(blast, HitZone.Body, false, 0f), Is.Not.EqualTo(HitReaction.Stagger));
+            Assert.That(new StaggerMeter(heavy).Add(1f, HitZone.Body, false, 0f), Is.EqualTo(HitReaction.Flinch), "every AK round slows even a Knight");
         }
     }
 }

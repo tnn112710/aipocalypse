@@ -207,9 +207,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.35
-  m_Height: 1.45
+  m_Height: 0.83000004
   m_Direction: 1
-  m_Center: {x: 0, y: 0.725, z: 0}
+  m_Center: {x: 0, y: 1.0350001, z: 0}
 --- !u!114 &2606964366210484182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -400,7 +400,7 @@ MonoBehaviour:
   _fidgets: 1
   _deaths: 1
   _sideDeaths: 
-  _attacks: 2
+  _attacks: 4
   _launchPoint: {fileID: 0}
   _heldProjectile: {fileID: 0}
   _celebrations: 1
@@ -1134,18 +1134,137 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 4468131070090770403}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2815622052647332435, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7963508812226680178}
+    - targetCorrespondingSourceObject: {fileID: 2815622052647332435, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2622324080173218484}
+    - targetCorrespondingSourceObject: {fileID: 2815622052647332435, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4246887520609658584}
     - targetCorrespondingSourceObject: {fileID: 9045341377782204054, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8670275011455934480}
     - targetCorrespondingSourceObject: {fileID: 9045341377782204054, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1388800337901276191}
+    - targetCorrespondingSourceObject: {fileID: 8316145237247448299, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8428055528366791465}
+    - targetCorrespondingSourceObject: {fileID: 8316145237247448299, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3384065343350370848}
+    - targetCorrespondingSourceObject: {fileID: 2869213720969408816, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5229810174758864397}
+    - targetCorrespondingSourceObject: {fileID: 2869213720969408816, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4015316097290152594}
+    - targetCorrespondingSourceObject: {fileID: 2979952562659216562, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1097396064003038627}
+    - targetCorrespondingSourceObject: {fileID: 2979952562659216562, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1238877419272175484}
+    - targetCorrespondingSourceObject: {fileID: 5655714758250943290, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3875071396062575353}
+    - targetCorrespondingSourceObject: {fileID: 5655714758250943290, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4881606542846158813}
   m_SourcePrefab: {fileID: 100100000, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
 --- !u!4 &610182473768571567 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5660744314700457777, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
   m_PrefabInstance: {fileID: 5114063104374568350}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &614160631898449572 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5655714758250943290, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+  m_PrefabInstance: {fileID: 5114063104374568350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!136 &3875071396062575353
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614160631898449572}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.08499995
+  m_Height: 0.60048485
+  m_Direction: 0
+  m_Center: {x: -0.21524209, y: 0.00031464174, z: -0.00026423903}
+--- !u!114 &4881606542846158813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614160631898449572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff9c05a3dedc0b4faf96112167b3c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
+  _damageMultiplier: 0.75
+  _critical: 0
+  _zone: 2
+--- !u!1 &3859636849922122101 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8316145237247448299, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+  m_PrefabInstance: {fileID: 5114063104374568350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!136 &8428055528366791465
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3859636849922122101}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.099999964
+  m_Height: 0.6053064
+  m_Direction: 0
+  m_Center: {x: 0.20265263, y: -0.00040904502, z: 0.0002820827}
+--- !u!114 &3384065343350370848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3859636849922122101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff9c05a3dedc0b4faf96112167b3c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
+  _damageMultiplier: 0.75
+  _critical: 0
+  _zone: 2
 --- !u!1 &4287232520702178056 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9045341377782204054, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
@@ -1186,11 +1305,153 @@ MonoBehaviour:
   m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
   _damageMultiplier: 2
   _critical: 1
+  _zone: 1
 --- !u!4 &4619408313420982967 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 496418705326792489, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
   m_PrefabInstance: {fileID: 5114063104374568350}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7001324875346576558 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2869213720969408816, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+  m_PrefabInstance: {fileID: 5114063104374568350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!136 &5229810174758864397
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7001324875346576558}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.08499998
+  m_Height: 0.60048485
+  m_Direction: 0
+  m_Center: {x: 0.21524206, y: -0.00031458586, z: 0.00026416546}
+--- !u!114 &4015316097290152594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7001324875346576558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff9c05a3dedc0b4faf96112167b3c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
+  _damageMultiplier: 0.75
+  _critical: 0
+  _zone: 2
+--- !u!1 &7055966451670294477 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2815622052647332435, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+  m_PrefabInstance: {fileID: 5114063104374568350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &7963508812226680178
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7055966451670294477}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.11992159, y: 0.90298843, z: 0.6027203}
+  m_Center: {x: 0.059999976, y: 0.01342608, z: 0}
+--- !u!114 &2622324080173218484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7055966451670294477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff9c05a3dedc0b4faf96112167b3c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
+  _damageMultiplier: 0.2
+  _critical: 0
+  _zone: 4
+--- !u!114 &4246887520609658584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7055966451670294477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4083490ada375bb458852ee4c82f00a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.ArmorPlate
+  _maxHealth: 150
+  _visual: {fileID: 7055966451670294477}
+--- !u!1 &8044034067458177324 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2979952562659216562, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}
+  m_PrefabInstance: {fileID: 5114063104374568350}
+  m_PrefabAsset: {fileID: 0}
+--- !u!136 &1097396064003038627
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8044034067458177324}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09999996
+  m_Height: 0.6053063
+  m_Direction: 0
+  m_Center: {x: -0.2026526, y: 0.00040894747, z: -0.0002822131}
+--- !u!114 &1238877419272175484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8044034067458177324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ff9c05a3dedc0b4faf96112167b3c74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.Hitbox
+  _damageMultiplier: 0.75
+  _critical: 0
+  _zone: 2
 --- !u!95 &8567064249861681213 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 3466820393989916067, guid: dea2da3ea67b8d64e91275504ed2b38f, type: 3}

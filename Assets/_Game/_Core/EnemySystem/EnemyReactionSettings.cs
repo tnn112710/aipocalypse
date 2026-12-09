@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
-    // How an enemy kind takes hits and dies: its weight class (Stagger), knockback from DamageInfo.Force, hit animations, how
-    // long the body stays, and its blood (pooled hit effects).
+    // How an enemy kind takes hits and dies: its weight class (Stagger), knockback from DamageInfo.Force, the flinch on every
+    // hit and the hit stop, hit animations, how long the body stays, and its blood (pooled hit effects).
     [CreateAssetMenu(fileName = "EnemyReactionSettings", menuName = "Aipocalypse/Enemies/Enemy Reaction Settings")]
     public sealed class EnemyReactionSettings : ScriptableObject
     {
@@ -26,6 +26,30 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public Color HitFlashColor = new(1.4f, 1.4f, 1.4f, 1f);
         [Tooltip("Colour property of the body's shader the flash writes (its emission)")]
         public string HitFlashProperty = "_EmissionColor";
+        [ColorUsage(false, true), Tooltip("Written to the same property while it's staggered and can be finished (the shove's finisher); " +
+            "black = no glow")]
+        public Color StaggerGlowColor = new(0.25f, 0.55f, 1.6f, 1f);
+
+        [Min(0f), Tooltip("A killing hit pushes at least this share of full push, however heavy the kind (PushScale), so a body " +
+            "is still thrown back by a big shot")]
+        public float KillPushFloor = 0.6f;
+
+        [Header("Flinch on every hit (HitFlinch: a spring on the struck bone, over the animation)")]
+        [Min(0f), Tooltip("Degrees one unit of stagger power (an AK round) knocks the struck bone back, before the spring; 0 = none")]
+        public float FlinchDegrees = 9f;
+        [Min(0f), Tooltip("Most stagger power one hit counts (a shotgun blast's pellets each count)")] public float FlinchPowerCap = 3f;
+        [Min(0f), Tooltip("Headshots knock the head this many times harder")] public float FlinchHeadScale = 1.6f;
+        [Min(0f), Tooltip("Furthest a bone is bent (degrees), however much fire lands")] public float FlinchMaxDegrees = 28f;
+        [Min(0.1f), Tooltip("How fast it springs back (Hz): higher = snappier")] public float FlinchFrequency = 3.5f;
+        [Range(0.05f, 1f), Tooltip("Damping ratio: below 1 it overshoots a little before settling")] public float FlinchDamping = 0.45f;
+        [Tooltip("Generic rigs only (humanoids use their head, chest, spine and thighs): bone names for head, chest, spine, left " +
+            "thigh, right thigh; empty = that slot has none")]
+        public string[] FlinchBones = new string[0];
+
+        [Header("Hit stop on the struck enemy (its Animator freezes; real seconds)")]
+        [Min(0f), Tooltip("A critical hit (headshot, weak spot)")] public float HitStopCritical = 0.05f;
+        [Min(0f), Tooltip("A melee blow")] public float HitStopMelee = 0.08f;
+        [Min(0f), Tooltip("The killing hit")] public float HitStopKill = 0.08f;
 
         [Min(0f), Tooltip("Push speed (m/s) at which a hit plays the heavy reaction instead of the light one")]
         public float HeavyHitSpeed = 4f;

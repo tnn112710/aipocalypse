@@ -10,6 +10,8 @@ namespace MB13.Aipocalypse.Core.UI
     {
         [BoxGroup("Marker")] public Color HitColor = Color.white;
         [BoxGroup("Marker")] public Color KillColor = new(1f, 0.25f, 0.2f, 1f);
+        [BoxGroup("Marker"), Tooltip("A critical hit that didn't kill (headshot, weak spot)")] public Color CriticalColor = new(1f, 0.72f, 0.15f, 1f);
+        [BoxGroup("Marker"), Min(1f), Tooltip("Pop size of a critical hit's marker")] public float CriticalPop = 1.6f;
         [BoxGroup("Marker"), Min(0.01f), Tooltip("Seconds to fade (real time)")] public float HitDuration = 0.18f;
         [BoxGroup("Marker"), Min(0.01f)] public float KillDuration = 0.4f;
         [BoxGroup("Marker"), Min(1f), Tooltip("Pop size at the start of a hit marker")] public float HitPop = 1.3f;

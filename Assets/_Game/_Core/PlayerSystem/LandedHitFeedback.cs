@@ -46,7 +46,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             }
 
             // The light ones aren't rationed, only kept to one a frame (a shotgun blast, a cleave).
-            MMF_Player light = hit.Info.Type == DamageType.Melee ? _meleeHit : hit.Result.Killed ? _kill : null;
+            MMF_Player light = hit.Info.Type is DamageType.Melee or DamageType.Shove or DamageType.Finisher ? _meleeHit : hit.Result.Killed ? _kill : null;
             if (light == null || _lightFrame == Time.frameCount)
                 return;
             _lightFrame = Time.frameCount;

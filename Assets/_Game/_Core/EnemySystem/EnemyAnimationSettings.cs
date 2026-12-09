@@ -26,5 +26,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         [Tooltip("Seconds standing still before an idle fidget may play (min, max)")] public Vector2 FidgetDelay = new(1.5f, 3f);
         [Range(0f, 1f), Tooltip("Chance a stop gets a fidget once the delay has passed")] public float FidgetChance = 0.6f;
+
+        [Header("Tail (TailSpring: for tails the clips don't animate)")]
+        [Tooltip("Name of the first tail bone (its chain follows the first child of each); empty = no tail spring")]
+        public string TailRoot = "";
+        [Min(0f), Tooltip("Pull back to the rest shape while alive: higher = stiffer tail")] public float TailStiffness = 60f;
+        [Min(0f), Tooltip("Pull back to the rest shape once dead: low, so it falls and lies on the ground")] public float TailDeadStiffness = 2f;
+        [Range(0f, 1f), Tooltip("Share of gravity on the tail while alive (it sags a little)")] public float TailGravity = 0.25f;
+        [Min(0f), Tooltip("How fast its swing dies out (1/s)")] public float TailDamping = 5f;
+        [Min(0f), Tooltip("Metres the tail keeps above the ground under the body")] public float TailRadius = 0.06f;
     }
 }

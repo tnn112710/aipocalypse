@@ -64,6 +64,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         PlayerZoom _zoom;
         PlayerInteractor _interactor;
         PlayerWhistle _whistle;
+        PlayerShove _shove;
+        PlayerKillPayout _payout;
         HeldItemClearance _heldClearance;
         PlayerBreathing _breathing;
         PlayerBreathSound _breathSound;
@@ -207,6 +209,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             // Optional: scenes without the dog have no whistle fallback.
             resolver.TryResolve(out IWhistleFallback whistleFallback);
             _whistle = new PlayerWhistle(_cameraPitch, gameObject, _tuning.Interaction, audio, _tuning.Sounds.WhistleSound, whistleFallback);
+            if (_tuning.Combat != null)
+            {
+                _shove = new PlayerShove(_cameraPitch, gameObject, _tuning.Combat, damage, audio, Stamina, _headBob);
+                _payout = new PlayerKillPayout(this, _tuning.Combat, resolver.Resolve<ISubscriber<DamageDealt>>());
+            }
             _heldClearance = new HeldItemClearance(_cameraPitch, transform, _tuning.HeldItem, _equipmentRig);
             if (_visionLight != null && _tuning.Vision != null)
                 Vision = new PlayerVision(_visionLight, _tuning.Vision);
@@ -272,6 +279,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             bool inSequence = InSequence;
             bool canAct = !IsDead && !inSequence && _input.GameplayEnabled;
             PlayerIntent intent = canAct ? ReadIntent(deltaTime) : default;
+            if (canAct && _shove != null)
+                intent = _shove.Filter(intent, Equipment != null ? Equipment.SlotOf(HotbarKey.Melee) : -1, HeldItem is HeldGun,
+                    IntentSource == null && _input.MeleeHeld, Time.time);
             HeldItem held = HeldItem;
             if (intent.Sprint && held != null && held.StopsSprint(intent.Fire, intent.Aim))
                 intent.Sprint = false;
@@ -346,6 +356,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         void OnDestroy()
         {
             _registry?.Unregister(this);
+            _payout?.Dispose();
             if (_life != null)
             {
                 _life.Died -= OnDied;

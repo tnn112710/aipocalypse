@@ -33,13 +33,18 @@ namespace MB13.Aipocalypse.Core.Combat
         }
 
         // A physics hit (bullet, swing): damages the IDamageable the collider belongs to (scaled by its Hitbox, if any: a head
-        // doubles and crits), or lets scenery with an IHitReaction move, and pushes a loose rigidbody by info.Force. Returns
+        // doubles and crits, armour takes the hit while it holds), or lets scenery with an IHitReaction move, and pushes a loose rigidbody by info.Force. Returns
         // the damageable, or null on scenery.
         public IDamageable DealHit(in RaycastHit hit, in DamageInfo info)
         {
             IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
             if (target != null && hit.collider.TryGetComponent(out Hitbox hitbox))
-                Deal(target, info.OnHitbox(hitbox.DamageMultiplier, hitbox.Critical));
+            {
+                // Intact armour takes the whole hit; the body gets the hitbox's share.
+                if (hitbox.Plate is { Intact: true } plate)
+                    plate.Absorb(info.Amount);
+                Deal(target, info.OnHitbox(hitbox));
+            }
             else
                 Deal(target, info);
 

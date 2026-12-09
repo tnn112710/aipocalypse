@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition
   _stats:
   - key: 0
-    value: 250
+    value: 400
   - key: 1
     value: 0.75
   - key: 2
-    value: 20
+    value: 22
   _targets:
   - key: 0
     value: 1
@@ -27,11 +27,13 @@ MonoBehaviour:
   AppearTime: 1.8
   AppearJitter: 0.3
   GrassBendRadius: 0.5
+  Threat: 3
   SpotRange: 20
   AlertRadius: 12
   HearingRange: 30
   ShotAtRadius: 3
   LoseSightTime: 6
+  SearchTime: 8
   SightBlockers:
     serializedVersion: 2
     m_Bits: 4294967291

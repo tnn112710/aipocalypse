@@ -10,9 +10,11 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly CreatureLab _lab;
         readonly EnemySystemSettings _settings;
         readonly EnemyDebugOverlay _overlay;
+        readonly LabTelemetry _telemetry;
 
-        public LabCommands(CommandRegistry registry, CreatureLab lab, EnemySystemSettings settings, EnemyDebugOverlay overlay) : base(registry)
+        public LabCommands(CommandRegistry registry, CreatureLab lab, EnemySystemSettings settings, EnemyDebugOverlay overlay, LabTelemetry telemetry) : base(registry)
         {
+            _telemetry = telemetry;
             _lab = lab;
             _overlay = overlay;
             _settings = settings;
@@ -40,6 +42,15 @@ namespace MB13.Aipocalypse.Core.Debugging
         [Command("Put a card's creatures in the fight area (as a pedestal's E does): lab.spawn boar")]
         CommandResult Spawn(string card) => Find(card) is { } found ? _lab.Spawn(found) : CommandResult.Fail($"No card '{card}'");
 
+        [Command("Play a fight made of roles (an EncounterRecipe in EnemySystemSettings.Encounters): lab.encounter warband")]
+        CommandResult Encounter(string name)
+        {
+            EncounterRecipe recipe = _settings.Encounters.Find(e => e != null && e.name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+            if (recipe != null)
+                return _lab.SpawnEncounter(recipe);
+            return CommandResult.Fail("Encounters: " + string.Join(", ", _settings.Encounters.FindAll(e => e != null).ConvertAll(e => e.name)));
+        }
+
         EnemySpawnCard Find(string card) => _settings.Cards.Find(c => c != null && c.name.StartsWith(card, StringComparison.OrdinalIgnoreCase));
 
         [Command("Labels over the enemies: kind, health, alerted / engaged / staggered / elite")]
@@ -58,7 +69,20 @@ namespace MB13.Aipocalypse.Core.Debugging
         [Command("Back to the start, by the armoury and the pedestals (L)")]
         CommandResult Home() => _lab.Home();
 
+        [Command("The last fights measured: time, kills, hit rate, damage dealt and taken")]
+        string Fights()
+        {
+            var report = new System.Text.StringBuilder();
+            foreach (FightReport fight in _telemetry.Reports)
+                report.AppendLine(fight.ToString());
+            return report.Length > 0 ? report.ToString() : "No fight finished yet";
+        }
+
         [Command("Clear the area, full health and stamina, back to the start")]
-        CommandResult Reset() => _lab.Reset();
+        CommandResult Reset()
+        {
+            _telemetry.Abandon();
+            return _lab.Reset();
+        }
     }
 }

@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae6d3ce628875e4c896352961133e97, type: 3}
+  m_Name: KoboldWarchief_Melee
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.MeleeSettings
+  RetargetInterval: 1
+  BreachCandidates: 5
+  FinishBreachBlows: 2
+  GapDetour: 15
+  BreakerShare: 0.34
+  MinBreakers: 1
+  GapSpacing: 6
+  GapNear: 8
+  EngageRadius: 6
+  ApproachSpeedMultiplier: 5.33
+  ChaseSpeedMultiplier: 5.33
+  RepathDistance: 0.5
+  HoldDistance: 3.2
+  HoldShuffleTime: 4
+  ObjectiveRadius: 10
+  FlankAngle: 30
+  FlankFadeDistance: 25
+  Attacks:
+  - Name: Jab
+    Kind: 0
+    Weight: 3
+    Range: {x: 0, y: 1.8}
+    Clip: 0
+    WindUp: 0.6
+    WindUpClip: 0.12
+    HitTime: 0.25
+    Duration: 1
+    Recovery: 0.35
+    Cooldown: 1.2
+    DamageScale: 1
+    Reach: 2.2
+    Arc: 100
+    Throw: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+  - Name: Stepping slash
+    Kind: 0
+    Weight: 2
+    Range: {x: 1.4, y: 3}
+    Clip: 1
+    WindUp: 0.7
+    WindUpClip: 0.12
+    HitTime: 0.28
+    Duration: 1
+    Recovery: 0.5
+    Cooldown: 3
+    DamageScale: 1.3
+    Reach: 2.3
+    Arc: 90
+    Throw: {fileID: 0}
+    Lunge: 1.2
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+  - Name: Shield bash
+    Kind: 0
+    Weight: 2
+    Range: {x: 3.5, y: 6.5}
+    Clip: 2
+    WindUp: 0.9
+    WindUpClip: 0.2
+    HitTime: 0.53
+    Duration: 1.33
+    Recovery: 1.2
+    Cooldown: 6
+    DamageScale: 1.2
+    Reach: 2
+    Arc: 70
+    Throw: {fileID: 0}
+    Lunge: 4
+    Back: 0
+    Side: 0
+    Token: 2
+    Interruptible: 0
+    Retreat: 0
+  - Name: Overhead smash
+    Kind: 0
+    Weight: 1
+    Range: {x: 0, y: 2.4}
+    Clip: 3
+    WindUp: 1
+    WindUpClip: 0.85
+    HitTime: 1.17
+    Duration: 2
+    Recovery: 0.8
+    Cooldown: 5
+    DamageScale: 1.8
+    Reach: 2.4
+    Arc: 80
+    Throw: {fileID: 0}
+    Lunge: 1
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 0
+    Retreat: 0
+  TokenCost: 1
+  CircleBand: {x: 0, y: 0}
+  Hesitation: {x: 0.3, y: 0.9}
+  CircleStep: 50
+  CircleSpeedMultiplier: 1.4
+  DodgeChance: 0
+  DodgeCooldown: 3
+  AimedAngle: 8
+  RetreatTime: 1.6
+  PersonalSpace: 1.1
+  FleeBelow: 0
+  FleeTime: 3
+  Leads: 1
+  RoutTime: 5
+  FleeDistance: 18
+  GuardedApproachMultiplier: 1.1
+  GuardBrokenMultiplier: 1.35
+  AttackRange: 1.6
+  AttackDuration: 1
+  AttackCooldown: 0.4
+  HitTime: 0.28
+  WindUp: 0.6
+  WindUpClip: 0.15
+  HitReach: 2.3
+  HitArc: 100

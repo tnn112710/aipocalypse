@@ -36,6 +36,13 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         [SerializeField, Min(0f), Tooltip("Most degrees of flinch, however hard or often it's hit")] float _hurtKickMax = 5f;
         [SerializeField, Min(1f), Tooltip("Higher = the view settles back faster")] float _hurtKickStiffness = 150f;
 
+        [Header("Hurt shake (trauma: 0-1, shake = trauma squared, rotation only)"), SerializeField, Min(0f), Tooltip("Trauma per point of damage taken (20 damage at 0.025 = 0.5)")]
+        float _traumaPerDamage = 0.025f;
+        [SerializeField, Min(0f), Tooltip("Trauma lost per second")] float _traumaDecay = 1.3f;
+        [SerializeField, Tooltip("Degrees of pitch, yaw and roll at full trauma")] Vector3 _shakeDegrees = new(3f, 3f, 2.5f);
+        [SerializeField, Min(0.1f), Tooltip("Shake speed (noise cycles per second)")] float _shakeFrequency = 16f;
+        [SerializeField, Range(0f, 1f), Tooltip("Scales all hurt shake (a comfort setting: 0 = none)")] float _shakeScale = 1f;
+
         [Header("Sprint"), SerializeField, Range(1f, 1.3f), Tooltip("Field of view multiplier while sprinting (1 = none)")]
         float _sprintFovScale = 1.07f;
         [SerializeField, Min(0f), Tooltip("How fast the view widens and settles (higher = sooner)")] float _sprintFovSpeed = 6f;
@@ -45,6 +52,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _heldAimZoomShare = 1f;
 
         public float HeldAimZoomShare => _heldAimZoomShare;
+        public float TraumaPerDamage => _traumaPerDamage;
+        public float TraumaDecay => _traumaDecay;
+        public Vector3 ShakeDegrees => _shakeDegrees;
+        public float ShakeFrequency => _shakeFrequency;
+        public float ShakeScale => _shakeScale;
         public float SprintFovScale => _sprintFovScale;
         public float SprintFovSpeed => _sprintFovSpeed;
         public float EyeHeight => _eyeHeight;

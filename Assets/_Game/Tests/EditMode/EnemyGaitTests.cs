@@ -42,6 +42,12 @@ namespace MB13.Aipocalypse.Tests
                 {
                     speeds.Add(("approach", walk * definition.Melee.ApproachSpeedMultiplier));
                     speeds.Add(("chase", walk * definition.Melee.ChaseSpeedMultiplier));
+                    if (definition.Melee.Attacks.Count > 0)
+                    {
+                        if (definition.Melee.CircleBand.y > 0f)
+                            speeds.Add(("circle", walk * definition.Melee.CircleSpeedMultiplier));
+                        speeds.Add(("guarded", walk * definition.Melee.GuardedApproachMultiplier));
+                    }
                 }
                 foreach ((string what, float speed) in speeds)
                 {

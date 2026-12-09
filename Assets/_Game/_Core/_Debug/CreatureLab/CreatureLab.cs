@@ -82,6 +82,32 @@ namespace MB13.Aipocalypse.Core.Debugging
             return result;
         }
 
+        // Every entry of `recipe` at once (each at its own random spot in the far half), as their pedestals would.
+        public CommandResult SpawnEncounter(EncounterRecipe recipe)
+        {
+            if (recipe == null)
+                return CommandResult.Fail("No encounter");
+            int count = _state.Count;
+            int spawned = 0;
+            try
+            {
+                foreach (EncounterRecipe.Entry entry in recipe.Entries)
+                {
+                    _state.Count = Mathf.Max(1, entry.Count);
+                    if (Spawn(entry.Card).Succeeded)
+                        spawned++;
+                }
+            }
+            finally
+            {
+                _state.Count = count;
+            }
+            string budget = recipe.Budget > 0f ? $" of {recipe.Budget:0.#}" : "";
+            var result = CommandResult.Ok($"{recipe.name}: {spawned} of {recipe.Entries.Count} groups, threat {recipe.Threat:0.#}{budget}");
+            _log.Print(result.Message, recipe.WithinBudget ? Color.white : Color.yellow);
+            return result;
+        }
+
         // A spawn spot on the area's floor or what it connects to (the ledge, by its ramp): never on a rock or a pillar top,
         // where a walker would be stranded. Falls back to the last pick when none of the tries is.
         Vector3 GroundSpawnPoint(Vector3 player)
@@ -148,11 +174,18 @@ namespace MB13.Aipocalypse.Core.Debugging
         {
             if (_players.Current is not { } player || player.Equipment == null)
                 return CommandResult.Fail("No player in this scene");
+            // Tops each item up to its kit count (worn gear counts too), so taking the kit again never stacks a second load.
+            Inventory inventory = player.Equipment.Inventory;
             int given = 0;
             foreach (CreatureLabInstaller.KitItem item in _kit)
-                if (item.Item != null)
-                    given += player.Equipment.Inventory.AddNew(item.Item, Mathf.Max(1, item.Count)) > 0 ? 1 : 0;
-            return CommandResult.Ok($"{given} of {_kit.Count} kit items given");
+            {
+                if (item.Item == null)
+                    continue;
+                int missing = Mathf.Max(1, item.Count) - inventory.CountOf(item.Item) - inventory.Gear.CountOf(item.Item);
+                if (missing > 0)
+                    given += inventory.AddNew(item.Item, missing) > 0 ? 1 : 0;
+            }
+            return CommandResult.Ok($"{given} of {_kit.Count} kit items topped up; carrying {inventory.Weight:0} of {inventory.MaxWeight:0} kg");
         }
 
         // K: every lab spawn gone, enemies unfrozen; the player stays where they are.

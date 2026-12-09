@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MB13.Aipocalypse.Core.Entities;
 using Opsive.BehaviorDesigner.Runtime.Tasks;
 using Opsive.BehaviorDesigner.Runtime.Tasks.Actions;
@@ -59,10 +60,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
     }
 
-    // Runs at the target (approach pace far away, sprint and fighting stance inside EngageRadius) until within attack range.
-    // From afar it comes in from its own side (CrowdSpread.FlankPoint), straightening as it closes. Without a free attack
-    // slot it waits at HoldDistance on its own spot round the target (CrowdSpread.RingPoint, picked again every
-    // HoldShuffleTime), facing the target, so a crowd surrounds instead of queueing.
+    // Closes in on the target. Against the player with an attack list (MeleeSettings.Attacks): it picks its next attack, takes an
+    // AttackDirector token for it, then closes to (or backs off into) that attack's range; without a token it circles in its
+    // CircleBand with hesitations (or walks in behind its guard and waits at HoldDistance), dodges when the player aims at it
+    // (DodgeChance), and backs off after a hit-and-run attack. Fences and the farm, or a kind without attacks, get the plain
+    // chase: run at it (approach pace far away, sprint inside EngageRadius), coming in from its own side (CrowdSpread.FlankPoint)
+    // and, without an attack slot, waiting at HoldDistance on its own spot round the target (CrowdSpread.RingPoint).
     [Category("Aipocalypse/Melee")]
     public sealed class ChaseTarget : ActionNode
     {
@@ -73,7 +76,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float FlankReaim = 0.8f;
         // Metres its waiting spot may drift (the target moved) before it walks to it again, and how close counts as on it.
         const float SpotDrift = 0.75f;
+        // Metres beyond an attack's range it asks for its token, so it doesn't stop to wait right next to the target.
+        const float TokenLead = 3f;
+        // Metres the player must be within for it to notice being aimed at.
+        const float AimRange = 25f;
+        // Circling spots tried per move, how far one may be off the navmesh, and when a walk counts as stuck.
+        const int CircleTries = 4;
+        const float SpotTolerance = 1.5f;
+        const float StuckSpeed = 0.2f;
+        const float StuckTime = 1.2f;
+        // Seconds between two switches of side on a zig-zag approach (min, max).
+        static readonly Vector2 ZigTime = new(0.8f, 1.6f);
 
+        enum Pace { Approach, Chase, Circle, Guarded }
+
+        readonly List<float> _weights = new();
         EnemyBrain _brain;
         EnemyMover _mover;
         Vector3 _heading;
@@ -82,10 +99,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _angle;
         float _nextShuffle;
         float _reaimInside;
+        float _pauseUntil;
+        float _lastThink;
+        float _stuckSince;
+        float _zigAt;
         int _interruptions;
         bool _moving;
-        bool _sprinting;
         bool _waiting;
+        bool _circling;
+        Pace _pace;
 
         public override void OnAwake()
         {
@@ -97,8 +119,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             _moving = false;
             _waiting = false;
+            _circling = false;
+            _pauseUntil = 0f;
+            _lastThink = Time.time;
             _side = Random.Range(-1f, 1f);
-            _sprinting = _brain.Engaged;
+            _pace = _brain.Engaged ? Pace.Chase : Pace.Approach;
             ApplyPace();
         }
 
@@ -108,16 +133,243 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (target == null)
                 return TaskStatus.Failure;
             MeleeSettings melee = _brain.Definition.Melee;
+            return target.Kind == TargetKind.Player && melee.Attacks.Count > 0 ? Hunt(target, melee) : Chase(target, melee);
+        }
+
+        public override void OnEnd()
+        {
+            _mover.Halt();
+            _brain.Stats.RemoveModifiers(this);
+        }
+
+        TaskStatus Hunt(ITargetable target, MeleeSettings melee)
+        {
+            float now = Time.time;
+            float sinceLast = Mathf.Clamp(now - _lastThink, 0f, 0.5f);
+            _lastThink = now;
+            Vector3 self = _brain.transform.position;
+            Vector3 position = target.PointFor(self);
+            float distance = Mathf.Sqrt(FlatMath.SqrDistance(self, position));
+            float engage = _brain.Engaged ? melee.EngageRadius * Slack : melee.EngageRadius;
+            _brain.Engaged = distance <= engage;
+            // A stagger halted the walk: set off again.
+            if (_brain.Interruptions != _interruptions)
+            {
+                _interruptions = _brain.Interruptions;
+                _moving = false;
+                _circling = false;
+            }
+
+            // Hit and run: back off to the far edge of its band before it comes again.
+            if (now < _brain.RetreatUntil)
+            {
+                SetPace(Pace.Chase);
+                float away = _brain.RetreatDistance > 0f ? _brain.RetreatDistance : melee.CircleBand.y > 0f ? melee.CircleBand.y : melee.HoldDistance + 2f;
+                if (distance < away)
+                    MoveAway(self, position, away);
+                else
+                    _mover.Face(position);
+                return TaskStatus.Running;
+            }
+
+            // Never inside its personal space: pushed or slid too close, it steps back first, so it doesn't clip into the player.
+            if (distance < melee.PersonalSpace)
+            {
+                MoveAway(self, position, melee.PersonalSpace + 0.3f);
+                return TaskStatus.Running;
+            }
+            Unstick(now);
+
+            // Aimed at: a dodge, now and then (a chance per second, so it doesn't depend on the think rate).
+            if (melee.DodgeChance > 0f && now >= _brain.NextDodgeAt && _brain.PendingAttack == null && _brain.IsAimedAt(melee.AimedAngle, AimRange)
+                && _brain.NextRoll() < 1f - Mathf.Exp(-melee.DodgeChance * sinceLast))
+            {
+                int dodge = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, true, _brain.NextRoll(), _weights);
+                _brain.NextDodgeAt = now + melee.DodgeCooldown;
+                if (dodge >= 0)
+                {
+                    _brain.PendingAttack = melee.Attacks[dodge];
+                    return TaskStatus.Success;
+                }
+            }
+
+            if (_brain.PendingAttack == null && now >= _brain.NextAttackTime)
+            {
+                int pick = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, false, _brain.NextRoll(), _weights);
+                _brain.PendingAttack = pick >= 0 ? melee.Attacks[pick] : null;
+            }
+            EnemyAttack attack = _brain.PendingAttack;
+            if (attack != null && attack.Kind != AttackKind.Maneuver && distance <= Mathf.Max(attack.Range.y + TokenLead, melee.CircleBand.y + 1f)
+                && (_brain.HoldsToken || _brain.TryTakeToken(attack.Token)))
+            {
+                _circling = false;
+                float rise = Mathf.Abs(position.y - self.y);
+                // A throw needs a clear line: blocked, it keeps circling for one instead.
+                bool clear = attack.Kind != AttackKind.Throw || _brain.ClearLineTo(target);
+                if (attack.InRange(distance) && rise <= MeleeHit.MaxHeightDifference && clear)
+                {
+                    _mover.Halt();
+                    _mover.Face(position);
+                    return TaskStatus.Success;
+                }
+                if (!clear && melee.CircleBand.y > 0f)
+                {
+                    Circle(self, position, distance, melee, now);
+                    return TaskStatus.Running;
+                }
+                SetPace(Pace.Chase);
+                if (distance > attack.Range.y)
+                    MoveTowards(position, melee, distance);
+                else
+                    MoveAway(self, position, attack.Range.x + 0.5f);
+                return TaskStatus.Running;
+            }
+
+            // No turn yet: circle in its band, or walk in behind its guard and wait at HoldDistance.
+            if (melee.CircleBand.y > 0f)
+                Circle(self, position, distance, melee, now);
+            else if (distance > melee.HoldDistance * Slack)
+            {
+                // From afar it runs in; inside EngageRadius it walks behind its guard (until the guard is broken).
+                SetPace(distance > melee.EngageRadius || _brain.GuardBroken ? Pace.Chase : Pace.Guarded);
+                MoveTowards(position, melee, distance);
+            }
+            else
+            {
+                SetPace(Pace.Guarded);
+                Wait(melee, position, _waiting);
+            }
+            return TaskStatus.Running;
+        }
+
+        // In its band: a move to a new spot round the target, then a pause facing it (the hesitation), and again. Outside the
+        // band it walks back into it.
+        void Circle(Vector3 self, Vector3 target, float distance, MeleeSettings melee, float now)
+        {
+            Vector2 band = melee.CircleBand;
+            if (distance > band.y + 1f)
+            {
+                _circling = false;
+                SetPace(Pace.Chase);
+                MoveTowards(target, melee, distance);
+                return;
+            }
+            if (distance < band.x - 0.5f)
+            {
+                _circling = false;
+                SetPace(Pace.Circle);
+                MoveAway(self, target, band.x);
+                return;
+            }
+            SetPace(Pace.Circle);
+            if (_circling && !_mover.Arrived)
+                return;
+            if (_circling)
+            {
+                _circling = false;
+                _pauseUntil = now + Mathf.Lerp(melee.Hesitation.x, melee.Hesitation.y, _brain.NextRoll());
+            }
+            if (now < _pauseUntil)
+            {
+                _mover.Halt();
+                _mover.Face(target);
+                return;
+            }
+            if (!TryCircleSpot(self, target, band, melee.CircleStep, out Vector3 spot))
+            {
+                // Nowhere to go round (a wall, a cliff): it holds and watches a little longer.
+                _pauseUntil = now + melee.Hesitation.x;
+                return;
+            }
+            _mover.MoveTo(spot, target, float.PositiveInfinity);
+            _circling = true;
+            _moving = false;
+            _stuckSince = now;
+        }
+
+        // A spot round the target in the band, on walkable ground, with the target in sight from it (so it never circles
+        // behind a rock or a wall); a few angles are tried, either way round.
+        bool TryCircleSpot(Vector3 self, Vector3 target, Vector2 band, float circleStep, out Vector3 spot)
+        {
+            Vector3 from = self - target;
+            float angle = Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg;
+            float side = _brain.NextRoll() < 0.5f ? -1f : 1f;
+            for (int i = 0; i < CircleTries; i++)
+            {
+                float step = circleStep * Mathf.Lerp(0.4f, 1f, _brain.NextRoll()) * (i % 2 == 0 ? side : -side);
+                float radius = Mathf.Lerp(band.x, band.y, _brain.NextRoll());
+                Vector3 candidate = CrowdSpread.RingPoint(target, angle + step, radius);
+                if (!_mover.OnGround(candidate, SpotTolerance, out spot))
+                    continue;
+                Vector3 eye = spot + Vector3.up * EnemySight.EyeHeight;
+                if (EnemySight.IsClear(eye, target + Vector3.up * EnemySight.TargetHeight, _brain.Definition.SightBlockers, _brain.transform, _brain.Target.Transform))
+                    return true;
+            }
+            spot = default;
+            return false;
+        }
+
+        // Walking but not getting anywhere (pressed against something, a dead end) for StuckTime: it gives up that move and
+        // picks a new one at the next think.
+        void Unstick(float now)
+        {
+            bool trying = (_moving || _circling) && !_mover.Arrived;
+            if (!trying || _mover.Velocity.sqrMagnitude > StuckSpeed * StuckSpeed)
+            {
+                _stuckSince = now;
+                return;
+            }
+            if (now - _stuckSince < StuckTime)
+                return;
+            _stuckSince = now;
+            _moving = false;
+            _circling = false;
+            _pauseUntil = 0f;
+        }
+
+        // Far out it zig-zags in (CrowdSpread.FlankPoint, switching sides every ZigTime), so it's no straight-line target; from
+        // EngageRadius in it goes straight for the target.
+        void MoveTowards(Vector3 target, MeleeSettings melee, float distance)
+        {
+            float now = Time.time;
+            bool far = distance > melee.EngageRadius && melee.FlankAngle > 0f;
+            if (far && now >= _zigAt)
+            {
+                _side = (_side >= 0f ? -1f : 1f) * Mathf.Lerp(0.5f, 1f, _brain.NextRoll());
+                _zigAt = now + Mathf.Lerp(ZigTime.x, ZigTime.y, _brain.NextRoll());
+                _moving = false;
+            }
+            float repath = Mathf.Max(melee.RepathDistance, 0.1f * distance);
+            if (!_moving || (target - _heading).sqrMagnitude > repath * repath || _mover.Arrived)
+            {
+                Vector3 aim = far ? CrowdSpread.FlankPoint(_brain.transform.position, target, _side, melee.FlankAngle, melee.FlankFadeDistance, melee.EngageRadius)
+                    : target;
+                _mover.MoveTo(aim, float.PositiveInfinity);
+                _heading = target;
+                _moving = true;
+            }
+        }
+
+        // Backs off along the line from the target until `distance` away.
+        void MoveAway(Vector3 self, Vector3 target, float distance)
+        {
+            Vector3 away = self - target;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f)
+                away = -_brain.transform.forward;
+            _mover.MoveTo(target + away.normalized * distance, float.PositiveInfinity);
+            _moving = false;
+        }
+
+        // The plain chase: fences, the farm, and kinds without an attack list.
+        TaskStatus Chase(ITargetable target, MeleeSettings melee)
+        {
             Vector3 position = target.PointFor(_brain.transform.position);
             float sqrDistance = FlatMath.SqrDistance(_brain.transform.position, position);
 
             float engage = _brain.Engaged ? melee.EngageRadius * Slack : melee.EngageRadius;
             _brain.Engaged = sqrDistance <= engage * engage;
-            if (_brain.Engaged != _sprinting)
-            {
-                _sprinting = _brain.Engaged;
-                ApplyPace();
-            }
+            SetPace(_brain.Engaged ? Pace.Chase : Pace.Approach);
 
             float hold = _brain.HoldsSlot || _waiting ? melee.HoldDistance * Slack : melee.HoldDistance;
             bool waited = _waiting;
@@ -154,12 +406,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return TaskStatus.Running;
         }
 
-        public override void OnEnd()
-        {
-            _mover.Halt();
-            _brain.Stats.RemoveModifiers(this);
-        }
-
         // No slot: stands on its own spot round the target (a new angle when it starts waiting and every HoldShuffleTime),
         // walking to it when the target moved it, else facing the target.
         void Wait(MeleeSettings melee, Vector3 target, bool waited)
@@ -182,35 +428,57 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _mover.Face(target);
         }
 
+        void SetPace(Pace pace)
+        {
+            if (pace == _pace)
+                return;
+            _pace = pace;
+            ApplyPace();
+        }
+
         void ApplyPace()
         {
             MeleeSettings melee = _brain.Definition.Melee;
             _brain.Stats.RemoveModifiers(this);
-            _brain.Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this,
-                multiply: _sprinting ? melee.ChaseSpeedMultiplier : melee.ApproachSpeedMultiplier));
+            float multiplier = _pace switch
+            {
+                Pace.Chase => melee.ChaseSpeedMultiplier,
+                Pace.Circle => melee.CircleSpeedMultiplier,
+                Pace.Guarded => melee.GuardedApproachMultiplier,
+                _ => melee.ApproachSpeedMultiplier,
+            };
+            _brain.Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this, multiply: multiplier));
         }
     }
 
-    // Faces the target and swings once (after the cooldown since the last swing); a swing always finishes. First the warning
-    // (MeleeSettings.WindUp): feet planted, eyes flared, a growl, the draw-back slowed down while it keeps turning to the
-    // target; then the swing commits to its facing and the blow lands if the target is still within HitReach and HitArc.
-    // Succeeds after the swing, or straight away when the target stepped out of range, the slot was lost or it was staggered
-    // (the swing is cancelled), so the hunt chases again.
+    // Makes the attack ChaseTarget chose (EnemyBrain.PendingAttack), against the player: the warning (EnemyAttack.WindUp: feet
+    // planted, eyes flared, a growl, the clip's draw-back slowed down while it keeps turning to the target), then it commits to
+    // its facing, lunges if the attack covers ground, and at HitTime the blow lands if the target is still within Reach and Arc
+    // (or the throw lets go, aimed afresh); its token goes back when the clip ends and it stands open for Recovery. A maneuver (a
+    // dodge) is just the hop. Fences, the farm and kinds without attacks get the plain swing (MeleeSettings' Swing fields).
+    // Succeeds after the attack, or at once when it was staggered (cancelled: no late blow) or lost its target or slot.
     [Category("Aipocalypse/Melee")]
     public sealed class MeleeAttack : ActionNode
     {
         // Slack on the attack range before a waiting enemy gives up and chases again.
         const float RangeSlack = 1.2f;
+        // Share of a maneuver's clip its hop takes.
+        const float HopShare = 0.6f;
+        // Metres from the target a lunge stops at.
+        const float LungeStop = 1.1f;
 
         EnemyBrain _brain;
         EnemyMover _mover;
         ITargetable _swingTarget;
+        EnemyAttack _attack;
         int _interruptions;
         float _swingEnd;
         float _hitAt;
         float _windUpEnd;
+        float _recoveryEnd;
         bool _struck;
         bool _warning;
+        bool _started;
 
         public override void OnAwake()
         {
@@ -222,8 +490,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             _swingEnd = 0f;
             _windUpEnd = 0f;
+            _recoveryEnd = 0f;
             _interruptions = _brain.Interruptions;
             _struck = false;
+            _started = true;
+            _attack = null;
         }
 
         public override TaskStatus OnUpdate()
@@ -232,15 +503,175 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (target == null)
                 return TaskStatus.Failure;
             MeleeSettings melee = _brain.Definition.Melee;
-            // Staggered (mid-swing or not): the swing is cancelled, back to the chase.
+            // Staggered (mid-swing or not): the attack is cancelled, back to the chase.
             if (_brain.Interruptions != _interruptions)
                 return TaskStatus.Success;
+            return target.Kind == TargetKind.Player && melee.Attacks.Count > 0 ? Perform(target, melee) : Swing(target, melee);
+        }
+
+        TaskStatus Perform(ITargetable target, MeleeSettings melee)
+        {
+            float now = Time.time;
             Vector3 position = target.PointFor(_brain.transform.position);
-            // It tracks the target until the warning ends; the swing itself keeps its facing, so a sidestep can dodge it.
+            if (_attack == null)
+            {
+                _attack = _brain.PendingAttack;
+                if (_attack == null)
+                    return TaskStatus.Success;
+                if (_attack.Kind != AttackKind.Maneuver && !_brain.HoldsToken)
+                {
+                    _brain.PendingAttack = null;
+                    return TaskStatus.Success;
+                }
+                Begin(target, now);
+                return TaskStatus.Running;
+            }
+
+            if (_recoveryEnd > 0f && _swingEnd <= 0f)
+                return now >= _recoveryEnd ? Finish(melee, now) : TaskStatus.Running;
+            // It tracks the target until the warning ends; the attack itself keeps its facing, so a sidestep can dodge it.
+            if (_windUpEnd > 0f || (_swingEnd <= 0f))
+                _mover.Face(position);
+            if (_windUpEnd > 0f && now >= _windUpEnd)
+                Commit();
+            if (!_struck && _swingEnd > 0f && now >= _hitAt)
+            {
+                _struck = true;
+                if (ReferenceEquals(target, _swingTarget) && !target.IsDead)
+                    Land(target, position);
+            }
+            if (_swingEnd > 0f && now >= _swingEnd)
+            {
+                // The clip is over: its token goes back (the next attacker may start) and it stands open for its recovery.
+                _swingEnd = 0f;
+                _brain.ReleaseToken();
+                _brain.Committed = false;
+                _recoveryEnd = now + _attack.Recovery;
+                _mover.Halt();
+            }
+            return TaskStatus.Running;
+        }
+
+        void Begin(ITargetable target, float now)
+        {
+            EnemyAttack attack = _attack;
+            _swingTarget = target;
+            _struck = attack.Kind == AttackKind.Maneuver;
+            float rate = _brain.FightRate;
+            if (attack.Kind == AttackKind.Maneuver)
+            {
+                // A hop back and to a side, the clip at full speed; no warning, no blow.
+                _windUpEnd = 0f;
+                _swingEnd = now + attack.Duration;
+                _brain.Animation?.Attack(attack.Clip, 1f);
+                Vector3 hop = -_brain.transform.forward * attack.Back + _brain.transform.right * (attack.Side * (_brain.NextRoll() < 0.5f ? -1f : 1f));
+                float hopTime = Mathf.Max(0.1f, attack.Duration * HopShare);
+                _brain.Lunge(hop / hopTime, hopTime);
+                return;
+            }
+            float windUp = attack.WindUp / rate;
+            float clip = Mathf.Min(attack.WindUpClip, attack.HitTime);
+            float start = now + windUp;
+            _swingEnd = start + attack.Duration - clip;
+            _hitAt = start + attack.HitTime - clip;
+            _brain.Committed = !attack.Interruptible;
+            _brain.Animation?.Attack(attack.Clip, windUp > 0f ? clip / windUp : 1f);
+            if (windUp > 0f)
+            {
+                _windUpEnd = start;
+                _warning = true;
+                _brain.Warn(true);
+                _brain.Voice.Warn();
+            }
+            else
+            {
+                _brain.Voice.Swing();
+                StartLunge();
+            }
+        }
+
+        // The warning is over: the clip plays at full speed and a lunge carries it forward to the blow.
+        void Commit()
+        {
+            _windUpEnd = 0f;
+            EndWarning();
+            _brain.Animation?.SetAttackRate(1f);
+            _brain.Voice.Swing(warned: true);
+            StartLunge();
+        }
+
+        // Carries it forward to the blow, never past arm's length of the target (it closed in during the warning).
+        void StartLunge()
+        {
+            float travel = _attack.HitTime - Mathf.Min(_attack.WindUpClip, _attack.HitTime);
+            if (_attack.Lunge <= 0f || travel <= 0.01f || _swingTarget == null)
+                return;
+            float room = Mathf.Sqrt(FlatMath.SqrDistance(_brain.transform.position, _swingTarget.PointFor(_brain.transform.position))) - LungeStop;
+            float lunge = Mathf.Min(_attack.Lunge, room);
+            if (lunge > 0.05f)
+                _brain.Lunge(_brain.transform.forward * (lunge / travel), travel);
+        }
+
+        void Land(ITargetable target, Vector3 position)
+        {
+            if (_attack.Kind == AttackKind.Strike)
+            {
+                if (MeleeHit.Lands(_brain.transform.position, _brain.transform.forward, position, _attack.Reach, _attack.Arc) && _brain.ClearLineTo(target))
+                    _brain.Strike(target, _attack.DamageScale);
+                return;
+            }
+            RangedSettings ranged = _attack.Throw;
+            if (_attack.Kind != AttackKind.Throw || ranged == null || ranged.Projectile == null)
+                return;
+            Vector3 from = _brain.LaunchPoint;
+            if (!RangedAim.TryPlan(ranged, from, position + Vector3.up * ranged.AimHeight, Vector3.zero, _brain.transform, target.Transform, out RangedThrow plan))
+                return;
+            Vector3 landing = plan.AimPoint;
+            landing.y = position.y;
+            _brain.Throw(new ProjectileShot
+            {
+                Definition = ranged.Projectile,
+                Origin = from,
+                Velocity = plan.Velocity,
+                Damage = _brain.Stats.Get(EnemyStat.AttackDamage) * _attack.DamageScale,
+                Source = _brain.gameObject,
+                Hurts = target.Kind,
+                Lobbed = plan.Lobbed,
+                LandingPoint = landing,
+            });
+            _brain.Voice.Play(ranged.Launch);
+        }
+
+        TaskStatus Finish(MeleeSettings melee, float now)
+        {
+            int index = melee.Attacks.IndexOf(_attack);
+            if (index >= 0)
+                _brain.UsedAttack(index, _attack.Cooldown);
+            if (_attack.Kind != AttackKind.Maneuver)
+                _brain.NextAttackTime = now + melee.AttackCooldown / Mathf.Max(0.1f, _brain.FightRate);
+            if (_attack.Retreat)
+            {
+                _brain.RetreatUntil = now + melee.RetreatTime;
+                _brain.RetreatDistance = 0f;
+            }
+            _brain.PendingAttack = null;
+            _attack = null;
+            return TaskStatus.Success;
+        }
+
+        // The plain swing (fences, the farm, kinds without an attack list): the warning, then the blow at HitTime.
+        TaskStatus Swing(ITargetable target, MeleeSettings melee)
+        {
+            Vector3 position = target.PointFor(_brain.transform.position);
             if (_swingEnd <= 0f || _windUpEnd > 0f)
                 _mover.Face(position);
             if (_windUpEnd > 0f && Time.time >= _windUpEnd)
-                Commit();
+            {
+                _windUpEnd = 0f;
+                EndWarning();
+                _brain.Animation?.SetAttackRate(1f);
+                _brain.Voice.Swing(warned: true);
+            }
             if (_swingEnd > 0f)
             {
                 if (!_struck && Time.time >= _hitAt)
@@ -268,8 +699,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _swingEnd = start + melee.AttackDuration - clip;
             _hitAt = start + melee.HitTime - clip;
             _brain.NextAttackTime = _swingEnd + melee.AttackCooldown;
-            if (_brain.Animation != null)
-                _brain.Animation.Attack(windUp > 0f ? clip / windUp : 1f);
+            _brain.Animation?.Attack(windUp > 0f ? clip / windUp : 1f);
             if (windUp > 0f)
             {
                 _windUpEnd = start;
@@ -282,16 +712,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return TaskStatus.Running;
         }
 
-        // The warning is over: the swing plays at full speed.
-        void Commit()
-        {
-            _windUpEnd = 0f;
-            EndWarning();
-            if (_brain.Animation != null)
-                _brain.Animation.SetAttackRate(1f);
-            _brain.Voice.Swing(warned: true);
-        }
-
         void EndWarning()
         {
             if (!_warning)
@@ -300,13 +720,30 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _brain.Warn(false);
         }
 
-        // Also on a stagger or an abort mid-warning: the eyes go back and the clip runs at full speed again.
+        // Also on a stagger or an abort mid-attack: the eyes go back, the clip runs at full speed, the lunge stops, the token
+        // goes back and the attack is dropped (it chooses again). OnEnd can run twice (BD's interrupted pass): guarded.
         public override void OnEnd()
         {
+            if (!_started)
+                return;
+            _started = false;
             EndWarning();
-            if (_windUpEnd > 0f && _brain.Animation != null)
+            if ((_windUpEnd > 0f || _swingEnd > 0f) && _brain.Animation != null)
+            {
                 _brain.Animation.SetAttackRate(1f);
+                if (_attack != null && Time.time < _swingEnd)
+                    _brain.Animation.CancelAttack();
+            }
+            if (_attack != null)
+            {
+                _brain.Body?.StopLunge();
+                _brain.ReleaseToken();
+                _brain.PendingAttack = null;
+            }
+            _brain.Committed = false;
             _windUpEnd = 0f;
+            _swingEnd = 0f;
+            _attack = null;
             _mover.Halt();
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using MB13.Aipocalypse.Core.AudioSystem;
+using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
 using Ami.BroAudio;
@@ -13,9 +14,9 @@ using VContainer;
 
 namespace MB13.Aipocalypse.Core.UI
 {
-    // Hits the active player lands (DamageDealt from the player): a hit marker round the crosshair, bigger and red on a
-    // kill, a hit or kill sound, and a pooled damage number at the hit point (the critical prefab for headshots). Shotgun pellets in
-    // one frame mark once.
+    // Hits the active player lands (DamageDealt from the player): a hit marker round the crosshair (gold on a critical hit,
+    // bigger and red on a kill), a hit or kill sound, and, when turned on, a pooled damage number at the hit point (the critical
+    // prefab for headshots). Shotgun pellets in one frame mark once.
     public sealed class HitFeedbackHud : PlayerHudView
     {
         [Header("Marker")]
@@ -29,8 +30,12 @@ namespace MB13.Aipocalypse.Core.UI
         [SerializeField] SoundID _killSound;
         [SerializeField, Tooltip("A headshot (critical hitbox), killing or not: a crunch played over the hit or kill sound; empty = none")]
         SoundID _headshotSound;
+        [SerializeField, Tooltip("A hit on armour (a shield) that didn't kill: played instead of the hit sound; empty = the hit sound")]
+        SoundID _armorSound;
 
         [Header("Damage numbers")]
+        [SerializeField, Tooltip("Off by default (user, 2026-12-09): body reactions carry the hit. A player setting once the settings menu exists")]
+        bool _showDamageNumbers;
         [SerializeField, Tooltip("Damage Numbers Pro prefab with pooling on; empty = no numbers")] DamageNumber _damageNumber;
         [SerializeField, Tooltip("Number for critical hits (headshots): its own color and spam group, so it never combines with " +
             "normal numbers; empty = the normal one")] DamageNumber _criticalNumber;
@@ -41,6 +46,14 @@ namespace MB13.Aipocalypse.Core.UI
         Vector3 _markerScale;
         int _markedFrame = -1;
         bool _markedKill;
+        bool _markedCritical;
+
+        // Damage numbers over hits (a setting; off by default).
+        public bool ShowDamageNumbers
+        {
+            get => _showDamageNumbers;
+            set => _showDamageNumbers = value;
+        }
 
         [Inject]
         void Construct(AudioService audio, ISubscriber<DamageDealt> dealt)
@@ -80,30 +93,33 @@ namespace MB13.Aipocalypse.Core.UI
             bool kill = hit.Result.Killed;
             // Colors live on the prefabs: tinting a pooled number would stick to it, and combined numbers keep the absorber's.
             DamageNumber prefab = hit.Info.Critical && _criticalNumber != null ? _criticalNumber : _damageNumber;
-            if (prefab != null)
+            if (_showDamageNumbers && prefab != null)
                 prefab.Spawn(hit.Info.Point + Vector3.up * _style.NumberLift, hit.Result.Applied);
 
-            // One marker and sound per frame; a kill among them wins.
-            if (_markedFrame == Time.frameCount && (_markedKill || !kill))
+            // One marker and sound per frame; a kill among them wins, then a critical hit.
+            bool critical = hit.Info.Critical;
+            if (_markedFrame == Time.frameCount && (_markedKill || (!kill && (_markedCritical || !critical))))
                 return;
             _markedFrame = Time.frameCount;
             _markedKill = kill;
-            _audio.Play(kill ? _killSound : _hitSound);
-            if (hit.Info.Critical && _headshotSound.IsValid())
+            _markedCritical = critical;
+            bool armor = hit.Info.Zone == HitZone.Armor;
+            _audio.Play(kill ? _killSound : armor && _armorSound.IsValid() ? _armorSound : _hitSound);
+            if (critical && _headshotSound.IsValid())
                 _audio.Play(_headshotSound);
-            ShowMarker(kill);
+            ShowMarker(kill, critical);
         }
 
-        void ShowMarker(bool kill)
+        void ShowMarker(bool kill, bool critical)
         {
             _tween?.Kill();
             HitFeedbackStyle style = _style;
-            Color color = kill ? style.KillColor : style.HitColor;
+            Color color = kill ? style.KillColor : critical ? style.CriticalColor : style.HitColor;
             foreach (Graphic part in _markerParts)
                 part.color = color;
             float duration = kill ? style.KillDuration : style.HitDuration;
             _markerGroup.alpha = 1f;
-            _marker.localScale = _markerScale * (kill ? style.KillPop : style.HitPop);
+            _marker.localScale = _markerScale * (kill ? style.KillPop : critical ? style.CriticalPop : style.HitPop);
             // Real time, so a kill's hit stop doesn't freeze the marker.
             _tween = DOTween.Sequence()
                 .Append(_marker.DOScale(_markerScale, duration * style.PopShare).SetEase(Ease.OutCubic))

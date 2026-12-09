@@ -20,6 +20,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // Degrees, negative = up.
         float _flinch;
         float _flinchVelocity;
+        float _trauma;
+        float _shakeTime;
 
         public event Action Stepped;
 
@@ -41,7 +43,14 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         }
 
         // The view jerks up at once and springs back; hits close together add up to HurtKickMax.
-        public void OnHurt(float damage) => _flinch = Mathf.Max(_flinch - damage * _tuning.HurtKickPerDamage, -_tuning.HurtKickMax);
+        // A forward dip of `degrees` that springs back like the hurt kick (a shove).
+        public void Punch(float degrees) => _flinch = Mathf.Min(_flinch + degrees, _tuning.HurtKickMax);
+
+        public void OnHurt(float damage)
+        {
+            _flinch = Mathf.Max(_flinch - damage * _tuning.HurtKickPerDamage, -_tuning.HurtKickMax);
+            _trauma = Mathf.Min(1f, _trauma + damage * _tuning.TraumaPerDamage);
+        }
 
         // Strides shorten as the player slows (a careful aimed walk takes short steps, not slow long ones).
         public static float StepLength(float speed, float sprintSpeed, float slowStepLength, float sprintStepLength) =>
@@ -78,7 +87,22 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             UpdateDip(springStep);
             Spring.Step(ref _flinch, ref _flinchVelocity, 0f, _tuning.HurtKickStiffness, 1f, springStep);
 
-            _rig.SetHeadMotion(bob + Vector3.up * _dip, -_dip * _tuning.LandingDipPitch + _flinch);
+            _rig.SetHeadMotion(bob + Vector3.up * _dip, -_dip * _tuning.LandingDipPitch + _flinch, Shake(deltaTime));
+        }
+
+        // Trauma shake (pitch, yaw, roll degrees): trauma squared on slow noise, so small hits barely move it and big ones rattle.
+        Vector3 Shake(float deltaTime)
+        {
+            if (_trauma <= 0f)
+                return Vector3.zero;
+            _trauma = Mathf.Max(0f, _trauma - _tuning.TraumaDecay * deltaTime);
+            _shakeTime += deltaTime * _tuning.ShakeFrequency;
+            float strength = _trauma * _trauma * _tuning.ShakeScale;
+            Vector3 max = _tuning.ShakeDegrees;
+            return new Vector3(
+                max.x * strength * (Mathf.PerlinNoise(_shakeTime, 0.1f) * 2f - 1f),
+                max.y * strength * (Mathf.PerlinNoise(0.3f, _shakeTime) * 2f - 1f),
+                max.z * strength * (Mathf.PerlinNoise(_shakeTime, 7.7f) * 2f - 1f));
         }
 
         // Which half of the cycle; flips at each bob bottom, not at the 2π wrap.

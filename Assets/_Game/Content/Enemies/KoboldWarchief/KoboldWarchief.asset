@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d677ffea554c1a847963cac2f0afd0b4, type: 3}
+  m_Name: KoboldWarchief
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition
+  _stats:
+  - key: 0
+    value: 1500
+  - key: 1
+    value: 0.75
+  - key: 2
+    value: 30
+  _targets:
+  - key: 0
+    value: 1
+  SpeedVariance: 0.12
+  StopDistance: 0.3
+  AppearTime: 1.8
+  AppearJitter: 0.3
+  GrassBendRadius: 0.5
+  Threat: 8
+  SpotRange: 20
+  AlertRadius: 12
+  HearingRange: 30
+  ShotAtRadius: 3
+  LoseSightTime: 6
+  SearchTime: 8
+  SightBlockers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  Elite: {fileID: 0}
+  Reaction: {fileID: 11400000, guid: b51521917f9e42f409e5d1f51b059c9b, type: 2}
+  Wander: {fileID: 11400000, guid: ab98956e7ea30b548b29f7c3fda4ffcd, type: 2}
+  Melee: {fileID: 11400000, guid: b44cacfcc7870104c9fda1f8f3618418, type: 2}
+  Ranged: {fileID: 0}
+  Animation: {fileID: 11400000, guid: 0708082ba04115e4ca3fba56b2c58f07, type: 2}
+  Sounds: {fileID: 11400000, guid: 13178ea4f13180642907950f4d79789e, type: 2}
+  Loot: {fileID: 11400000, guid: b66f4ac4d0c87d248a9668ce5eada1e4, type: 2}
+  Boss: {fileID: 11400000, guid: a13e67806db7dfb4e8674f9e5cc17cfb, type: 2}

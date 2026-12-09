@@ -35,6 +35,7 @@ namespace MB13.Aipocalypse.Tests
             ["Debugging.CreatureLab -> SpawnSystem.INavmeshQuery"] = "CreatureLabInstaller needs NavigationInstaller",
             ["Debugging.EnemyDebugOverlay -> EnemySystem.EnemyRegistry"] = "CreatureLabInstaller needs EnemyInstaller",
             ["Debugging.LabCommands -> EnemySystem.EnemySystemSettings"] = "CreatureLabInstaller needs EnemyInstaller",
+            ["Debugging.LabTelemetry -> EnemySystem.EnemyRegistry"] = "CreatureLabInstaller needs EnemyInstaller",
             ["DogSystem.DogLegs -> NavigationSystem.AstarPath"] = "DogInstaller needs NavigationInstaller",
             ["DogSystem.DogManager -> NavigationSystem.AstarPath"] = "DogInstaller needs NavigationInstaller",
             ["DogSystem.DogManager -> WorldTimeSystem.WorldClock"] = "DogInstaller needs WorldTimeInstaller",

@@ -37,6 +37,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int EmptyStateId = Animator.StringToHash("Empty");
         // HitIndex: where the hit came from, + Heavy for a hard push.
         const int HitFront = 0, HitBack = 1, HitLeft = 2, HitRight = 3, Heavy = 4;
+        // Upper-body hit clips restart at most this often; the procedural flinch (HitFlinch) answers every bullet.
+        const float UpperHitInterval = 0.4f;
 
         [SerializeField, Tooltip("The model's Animator (on the Model child)")] Animator _animator;
         [SerializeField, Min(0), Tooltip("Fidget states in the controller, picked by FidgetIndex 0..n-1")] int _fidgets;
@@ -59,6 +61,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         int _hitLayer;
         float _nextHitAt;
         float _holdEnd;
+        float _hitStopEnd;
         bool _airborne;
         EnemyAnimationSettings _settings;
         LocomotionAnimation _motion;
@@ -102,7 +105,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_motion == null)
                 return 0f;
             int from = SideHitFrom(push);
-            if (from < 0 || !HitPlays(Time.time, ref _nextHitAt, _hitHold))
+            if (from < 0 || !HitPlays(Time.time, ref _nextHitAt, _hitHold, UpperHitInterval))
                 return 0f;
             _animator.SetInteger(HitIndexId, from + (heavy ? Heavy : 0));
             _animator.SetTrigger(HitId);
@@ -113,10 +116,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Whether a hit at `now` plays its clip. With a `hold` (full-body hit clips) one plays, then none until it has been held
         // and has run twice as long; `nextAt` keeps the time between calls.
-        public static bool HitPlays(float now, ref float nextAt, float hold)
+        // Upper-body clips (no hold) play at most once per `minInterval`.
+        public static bool HitPlays(float now, ref float nextAt, float hold, float minInterval = 0f)
         {
             if (hold <= 0f)
+            {
+                if (now < nextAt)
+                    return false;
+                nextAt = now + minInterval;
                 return true;
+            }
             if (now < nextAt)
                 return false;
             nextAt = now + 3f * hold;
@@ -188,14 +197,28 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Plays a random swing (full body; the enemy stands while it plays) at `rate`: below 1 while it winds up (the draw-back
         // slowed down), then SetAttackRate(1) for the blow.
-        public void Attack(float rate = 1f)
+        public void Attack(float rate = 1f) => Attack(-1, rate);
+
+        // Plays the attack state `index` (an EnemyAttack's Clip; -1 = a random one) at `rate`.
+        public void Attack(int index, float rate)
         {
             if (_motion == null || _attacks == 0)
                 return;
             _animator.ResetTrigger(FidgetId);
             _animator.SetFloat(AttackRateId, rate);
-            _animator.SetInteger(AttackIndexId, Random.Range(0, _attacks));
+            _animator.SetInteger(AttackIndexId, index >= 0 && index < _attacks ? index : Random.Range(0, _attacks));
             _animator.SetTrigger(AttackId);
+        }
+
+        public int AttackClips => _attacks;
+
+        // Freezes the pose for `seconds` (a hit stop on this enemy only); the Animator still writes it, so the flinch lays on top.
+        public void HitStop(float seconds)
+        {
+            if (_motion == null || seconds <= 0f)
+                return;
+            _animator.speed = 0f;
+            _hitStopEnd = Mathf.Max(_hitStopEnd, Time.unscaledTime + seconds);
         }
 
         public void SetAttackRate(float rate)
@@ -256,6 +279,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.cullingMode = _culling;
             _nextHitAt = 0f;
             _holdEnd = 0f;
+            _hitStopEnd = 0f;
+            _animator.speed = 1f;
             _animator.SetBool(DeadId, false);
             _animator.SetBool(CombatId, false);
             _animator.SetBool(CelebrateId, false);
@@ -264,8 +289,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _animator.SetLayerWeight(i, _layerWeights[i]);
         }
 
+        // Ends a hit stop that ran out; EnemyBody also calls it while the body lies dead (no longer advanced here).
+        public void TickHitStop()
+        {
+            if (_hitStopEnd > 0f && Time.unscaledTime >= _hitStopEnd)
+            {
+                _hitStopEnd = 0f;
+                _animator.speed = 1f;
+            }
+        }
+
         public void Advance(float deltaTime)
         {
+            TickHitStop();
             if (_motion == null || deltaTime <= 0f)
                 return;
             float yaw = transform.eulerAngles.y;

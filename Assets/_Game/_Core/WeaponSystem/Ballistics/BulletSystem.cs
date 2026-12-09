@@ -22,10 +22,14 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         public DamageType DamageType;
         // Push (N·s) along the flight; falls off with the damage.
         public float Knockback;
+        // Stagger power (FireSettings.StaggerPower); falls off with the damage.
+        public float Stagger;
         // Null = full damage at any range.
         public DamageFalloff Falloff;
         // What it can hit (BulletSettings.HitLayers).
         public LayerMask Layers;
+        // Metres a near miss on an enemy may be off and still hit (BulletSettings.Forgiveness).
+        public float Forgiveness;
         // Anything under this is never hit (the shooter, its gun).
         public Transform Ignore;
         // Who fired it, for DamageInfo.Source.
@@ -52,8 +56,10 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             public float Damage;
             public DamageType DamageType;
             public float Knockback;
+            public float Stagger;
             public DamageFalloff Falloff;
             public int Layers;
+            public float Forgiveness;
             public Transform Ignore;
             public GameObject Source;
             public BulletEffects Effects;
@@ -64,12 +70,15 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
 
         static readonly ProfilerMarker AdvanceMarker = new("Aipocalypse.BulletSystem.Advance");
 
+
         readonly EffectPool _effects;
         readonly DamageService _damage;
         readonly SurfaceService _surfaces;
         readonly List<Bullet> _bullets = new(64);
         // Raycast hits come back unordered and cut at the buffer's size, so it's sized for long aim rays through crowds.
         readonly RaycastHit[] _hits = new RaycastHit[64];
+        // Where near misses are forgiven (BulletSettings.Forgiveness).
+        readonly int _enemyLayers = LayerMask.GetMask("Enemy");
 
         public BulletSystem(EffectPool effects, DamageService damage, SurfaceService surfaces)
         {
@@ -97,8 +106,10 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                 Damage = shot.Damage,
                 DamageType = shot.DamageType,
                 Knockback = shot.Knockback,
+                Stagger = shot.Stagger,
                 Falloff = shot.Falloff,
                 Layers = shot.Layers,
+                Forgiveness = shot.Forgiveness,
                 Ignore = shot.Ignore,
                 Source = shot.Source,
                 Effects = shot.Effects,
@@ -170,7 +181,16 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                 distance = remaining;
             }
 
-            if (TryHit(bullet.Position, step / distance, distance, bullet.Layers, bullet.Ignore, out RaycastHit hit))
+            Vector3 direction = step / distance;
+            bool struck = TryHit(bullet.Position, direction, distance, bullet.Layers, bullet.Ignore, out RaycastHit hit);
+            // A near miss on a creature: the thick bullet takes it, unless something solid stopped the bullet first.
+            if (bullet.Forgiveness > 0f && (!struck || !IsDamageable(hit.collider))
+                && TryGraze(bullet.Position, direction, struck ? hit.distance : distance, bullet.Forgiveness, bullet.Layers, bullet.Ignore, out RaycastHit graze))
+            {
+                hit = graze;
+                struck = true;
+            }
+            if (struck)
             {
                 Impact(bullet, hit, bullet.Travelled + hit.distance);
                 bullet.Position = hit.point;
@@ -203,19 +223,42 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             return PhysicsQueries.Nearest(_hits, count, ignore, out nearest);
         }
 
+        static bool IsDamageable(Collider collider) => collider.GetComponentInParent<IDamageable>() != null;
+
+        // Nearest enemy within `radius` of the path (a sphere cast on the Enemy layer); never one the sphere starts inside.
+        bool TryGraze(Vector3 origin, Vector3 direction, float distance, float radius, int layers, Transform ignore, out RaycastHit nearest)
+        {
+            nearest = default;
+            if (_enemyLayers == 0)
+                return false;
+            int count = Physics.SphereCastNonAlloc(origin, radius, direction, _hits, distance, layers & _enemyLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit candidate = _hits[i];
+                if (candidate.distance <= 0f || candidate.distance >= best || (ignore != null && candidate.transform.IsChildOf(ignore)) || !IsDamageable(candidate.collider))
+                    continue;
+                best = candidate.distance;
+                nearest = candidate;
+            }
+            return best < float.MaxValue;
+        }
+
         void Impact(in Bullet bullet, in RaycastHit hit, float travelled)
         {
             Vector3 normal = hit.normal != Vector3.zero ? hit.normal : -bullet.Velocity.normalized;
 
             float share = bullet.Falloff != null ? bullet.Falloff.At(travelled, bullet.Range) : 1f;
             Vector3 force = bullet.Velocity.normalized * (bullet.Knockback * share);
-            IDamageable target = _damage.DealHit(hit, new DamageInfo(bullet.Damage * share, bullet.DamageType, hit.point, force, bullet.Source));
+            IDamageable target = _damage.DealHit(hit, new DamageInfo(bullet.Damage * share, bullet.DamageType, hit.point, force, bullet.Source,
+                stagger: bullet.Stagger * share));
 
             BulletEffects effects = bullet.Effects;
             if (effects == null)
                 return;
 
-            if (target is IShowsOwnHits)
+            // Armour (a shield) sparks like the surface it is; flesh bleeds.
+            if (target is IShowsOwnHits && !(hit.collider.TryGetComponent(out Hitbox hitbox) && hitbox.Zone == HitZone.Armor))
                 _surfaces.FleshImpact(hit.point);
             else
                 _surfaces.BulletImpact(hit.collider, hit.point, normal, effects.Impact);

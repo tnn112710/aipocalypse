@@ -12,14 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48400e5d59fdefc498f935e8f5f7bd70, type: 3}
   m_Name: Heavy
   m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.StaggerProfile
-  PushScale: 0.1
-  Recovery: 20
+  PushScale: 0.15
+  Recovery: 5
   CriticalMultiplier: 2
   Flinches: 1
-  FlinchAt: 10
-  FlinchSlow: 0.5
-  FlinchTime: 0.5
+  FlinchAt: 0.5
+  FlinchSlow: 0.6
+  FlinchTime: 0.25
   Staggers: 1
-  StaggerAt: 60
+  StaggerAt: 24
   StaggerTime: 0.8
   StaggerCooldown: 4
+  StumbleAt: 5
+  StumbleTime: 0.35
+  StumbleCooldown: 2.5
+  LimbMultiplier: 1.5
+  ArmorMultiplier: 0.5
+  Stumbles: 1

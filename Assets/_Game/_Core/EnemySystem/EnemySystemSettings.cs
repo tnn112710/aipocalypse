@@ -24,6 +24,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Header("Spawning")]
         [Tooltip("Kinds this scene can spawn by name (enemy.spawn). Budgets, pooling and group spread: SpawnSystemSettings")]
         public List<EnemySpawnCard> Cards = new();
+        [Tooltip("Fights made of roles this scene can play by name (lab.encounter)")]
+        public List<EncounterRecipe> Encounters = new();
 
         [Header("Looks")]
         [Tooltip("Added to every enemy renderer: the night highlight (a light only enemies receive) picks them by it")]
@@ -45,6 +47,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Sideways speed of the burst (m/s)")] public float LootBurstSpeed = 2.5f;
         [Min(0f), Tooltip("Upward speed of the burst (m/s)")] public float LootBurstLift = 4f;
         [Min(0f), Tooltip("Height above the body's feet the burst starts (m)")] public float LootBurstHeight = 0.9f;
+
+        [Header("Attack director (AttackDirector): who may start an attack on one target")]
+        [Min(0), Tooltip("Melee attacks under way on one target at once (a heavy counts as 2)")] public int MeleeTokens = 2;
+        [Min(0), Tooltip("Throws and shots under way on one target at once")] public int RangedTokens = 2;
+        [Min(0), Tooltip("Charges and leaps under way on one target at once")] public int ChargeTokens = 1;
+        [Min(0f), Tooltip("Seconds between two attacks starting on one target, so blows come one after another, never together")]
+        public float MinAttackGap = 0.35f;
+        [Min(0), Tooltip("This many attacks started within BurstWindow give the target a breather; 0 = never")] public int BurstAttacks = 4;
+        [Min(0.1f), Tooltip("Seconds the burst is counted over")] public float BurstWindow = 5f;
+        [Min(0f), Tooltip("Seconds of the breather: no new attack starts on that target")] public float Breather = 1.5f;
+
+        [Header("Last kill of a fight (KillSlowMotion)")]
+        [Range(0.05f, 1f), Tooltip("Time scale for a moment when the player kills the last enemy in play; 1 = off")]
+        public float LastKillTimeScale = 0.35f;
+        [Min(0f), Tooltip("Real seconds the slow-down lasts")] public float LastKillSlowTime = 0.45f;
 
         public IReadOnlyDictionary<TargetKind, int> AttackersPerTarget => _attackersPerTarget;
 

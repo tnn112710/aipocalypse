@@ -43,7 +43,50 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
   - [concepts/combat-revamp.html](../concepts/combat-revamp.html) (published: <https://claude.ai/artifact/DmBW2rcTYTxb23tQhsBAHi>): a bot playtest with measured numbers, 12 research rules, starting numbers by tier, 8 decisions, 15 juice and 11 system picks, 21 enemy types and 11 bosses on the owned N-Hance models, build order P0 to P7.
   - <https://claude.ai/artifact/GfJ8dSUhoJVEsBDCbyi7bb>: 4 directions, 12 system choices, 20 enemy types, 11 bosses, a buy shortlist. It was saved to the same file path, then overwritten by the page above, so it exists only as that artifact.
   - Research behind them: [FPS monster shooter combat feel](../research/reports/FPS%20monster%20shooter%20combat%20feel.md). It supersedes the Kobold-only proposal ([concepts/kobold-behaviours.html](../concepts/kobold-behaviours.html)).
-- **Open:** the 2026-12-07 rule below ("N-hance store packs are out, too expensive") conflicts with N-Hance as the main source. The buy shortlist on the page needs the user's yes for each pack.
+- **The user's picks (2026-12-09, from page B):**
+  - Identity: **survival hunt**. Few enemies, each deadly; slow, tense and sound-driven.
+  - Revamp the combat layer: keep the brain, mover, trees, spawning and senses.
+  - Gun handling: **keep it realistic**. The hip spread stays.
+  - Backing-away fixes:
+    - K1: close in steps.
+    - K2: attack tokens.
+    - K3: hits stop them.
+    - K4: shove.
+    - K5: faster backpedal.
+    - K6: no stamina per shot.
+    - K7: pinners in the mix.
+  - Damage: hit zones, plates, weak spots and parts now. Elements and status effects after the slice, with ammo types (heavy, piercing, poison, fire and more).
+  - Extraction: none. Long, loud fights draw more creatures through hearing.
+  - Juice:
+    - J1: a reaction on every hit.
+    - J2: guns that can stagger.
+    - J3: four hit sounds.
+    - J4: per-enemy hit stop.
+    - J5: kill pop.
+    - J6: readable stagger and finisher.
+    - J7: kills pay out by method.
+    - J8: headshot marker.
+    - J9: forgiving bullets.
+    - J10: trauma camera shake.
+    - J11: wound decals.
+    - J12: pain barks.
+    - J15: damage numbers off by default, kept as a setting.
+    - Not picked: J13 gun sound tails, J14 parts fly off.
+  - Systems: all of F1 to F11. F1 attacks as data, F2 telegraph kit, F3 attack director, F4 movement set, F5 hit zones, F6 poise rework, F7 enemy projectiles, F8 encounter recipes, F9 morale, F10 boss kit, F11 lab autoplay and telemetry.
+  - Order: build the revamp first, on the Kobolds. The enemy and boss roster proposal comes after, using the newly bought packs.
+  - Enemy feel (user, 2026-12-09):
+    - Enemies take a while to kill: not trivial zombies.
+    - They can be deadly, like S.T.A.L.K.E.R.
+    - Prefer large enemies and elites, and huge to enormous bosses.
+    - A fantasy world you're immersed in, with no easy kills.
+  - Movement (user, 2026-12-09): enemies aware of obstacles and terrain. No clipping or overlapping while attacking, smarter movement and pathfinding.
+  - Tails (user, 2026-12-09): a dead Kobold Warrior's stiff tail pointed at the sky. Fixed with a procedural tail spring (TailSpring).
+  - Built 2026-12-10 on the Kobolds: ARCHITECTURE.md → AI, "Combat layer". Not built:
+    - J3's weak-spot sound (no kind has weak spots yet).
+    - The gun-butt animation for the shove.
+    - A settings menu for the damage-number and shake toggles: they're asset fields for now.
+    - Aim-history hit forgiveness (only thick bullets).
+- **Packs (user, 2026-12-09):** bought and imported Stylized Fantasy Creatures Bundle #1 and the Stylized Fantasy Nature Bundle (`Characters/NHance`). This replaces the 2026-12-07 rule below that N-hance store packs were too expensive.
 
 ### Enemies are androids in disguise (user, 2026-11-24)
 

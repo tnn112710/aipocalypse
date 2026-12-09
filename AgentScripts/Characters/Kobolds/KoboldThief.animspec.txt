@@ -6,28 +6,34 @@ controller = Assets/_Game/Content/Enemies/KoboldThief/KoboldThief.controller
 # stride matches the ground speed (no sliding). Walk 0.5-0.75 m/s (wander), run 2.5-5.8 m/s (approach and chase
 # 5.0 ± 12%: a fast scurry); speeds between the bands are only passed through while speeding up or slowing down.
 # EnemyGaitTests checks the definition's speeds stay inside them.
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#idle @ 0
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.5 x 0.82
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.61
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.75 x 1.23
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 2.5 x 0.83
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 3.0
-move = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 5.8 x 1.93
-fidget = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Idle01
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#idle @ 0
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.5 x 0.82
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.61
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Walk_Forward @ 0.75 x 1.23
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 2.5 x 0.83
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 3.0
+move = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Run_Forward @ 5.8 x 1.93
+fidget = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Idle01
 
-hit.front = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
-hit.back = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
-hit.left = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
-hit.right = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.front = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.back = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.left = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+hit.right = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
 hit.mask = upper
-death = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Death
+death = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Death
 # A heavy hit staggers it (EnemyBrain.Stagger): the same hit clip on the whole body, legs and all.
-stagger = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
+stagger = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Hit
 
 # Right then left blade slashes, both 1.23 s, the blow at about 0.32 s (KoboldThief_Melee.asset).
-attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Attack
-attack = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_AttackOff
-combatIdle = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Ready
-appear = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Roar
-celebrate = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Talk
-fall = Assets/_StoreAssets/Characters/NHance/Creatures/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Jump_Loop
+# Attacks by AttackIndex (KoboldThief_Melee.asset → Attacks, Clip): 0 slash (1.23 s, blow 0.29 s), 1 twin slash (1.67 s, blow 0.44 s,
+# travels 1.1 m), 2 leaping strike (1.47 s, blow 0.56 s, travels 2.5 m), 3 dagger throw (1 s, lets go at 0.68 s), 4 dodge hop back
+# (1.23 s, 1.7 m).
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Attack
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_AttackDual01
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_AttackSpecial
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Spell_Unarmed_Forward_Start
+attack = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_Defend_Dodge
+combatIdle = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Combat_1H_Ready
+appear = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Roar
+celebrate = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Emote_Talk
+fall = Assets/_StoreAssets/Characters/NHance/KoboldPack/Meshes/KoboldThief/Kobold_Thief.fbx#Jump_Loop
