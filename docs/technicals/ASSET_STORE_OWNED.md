@@ -749,7 +749,7 @@ Every Unity Asset Store pack the studio account owns (800 packs, read from My As
 | [Imagine WebAR - Body Tracker](https://assetstore.unity.com/packages/tools/camera/imagine-webar-body-tracker-330007) | Imagine Webar | Sep 30, 2025 |  |
 | [Imagine WebAR - Hand Tracker](https://assetstore.unity.com/packages/tools/camera/imagine-webar-hand-tracker-305062) | Imagine Webar | Jul 31, 2025 |  |
 | [Imagine WebAR - Image Tracker Free](https://assetstore.unity.com/packages/tools/camera/imagine-webar-image-tracker-free-246878) | Imagine Webar | Dec 5, 2023 |  |
-| [Transitions Plus](https://assetstore.unity.com/packages/tools/camera/transitions-plus-266067) | Kronnect | Nov 5, 2026 | Kronnect Global Snow, Transitions Plus |
+| [Transitions Plus](https://assetstore.unity.com/packages/tools/camera/transitions-plus-266067) | Kronnect | Nov 5, 2026 | Kronnect Transitions Plus |
 | [UPixelator - Pixelize 3d Scenes](https://assetstore.unity.com/packages/tools/camera/upixelator-pixelize-3d-scenes-243562) | Abiogenesis3D | Mar 8, 2024 |  |
 
 ## Tools / Game toolkits

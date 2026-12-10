@@ -22,7 +22,6 @@ What we *could* import from [syntystore.com](https://syntystore.com/). The proje
 | POLYGON - Generic (shared Synty content) | `Assets/Synty/PolygonGeneric` | Avoid |
 | POLYGON - Boss Zombies | `Assets/Synty/PolygonBossZombies` | Could |
 | POLYGON - Bow and Crossbow (free) | `Assets/Synty/PolygonBowCrossbow` | Could |
-| POLYGON - City Zombies Pack | `Assets/Synty/PolygonCityZombies` | Could |
 | POLYGON - Dog Pack | `Assets/Synty/PolygonDog` | Could |
 | POLYGON - Fantasy Rivals | `Assets/Synty/PolygonFantasyRivals` | Could |
 | POLYGON - Farm Pack | `Assets/Synty/PolygonFarm` | Could |
@@ -31,7 +30,7 @@ What we *could* import from [syntystore.com](https://syntystore.com/). The proje
 | POLYGON - Mech Pack | `Assets/Synty/PolygonMech` | Could |
 | POLYGON - Nature Biomes: Alpine Mountain, Meadow Forest, Swamp Marshland, Tropical Jungle (+ PNB Core shaders) | `Assets/Synty/PolygonNatureBiomes`, `Assets/Synty/PNB_Core` | Avoid |
 | POLYGON - Prototype Pack | `Assets/Synty/PolygonPrototype` | Avoid |
-| POLYGON - Werewolf | `Assets/Synty/PolygonWerewolf` | Could |
+| POLYGON - Western Pack | `Assets/Synty/PolygonWestern` | Maybe |
 | Sidekick Characters (tool) + Goblin Fighters, Goblin Species | `Assets/Synty/SidekickCharacters` | Undecided |
 | Sidekick Apocalypse Zombies, Fantasy Skeletons, Skeleton Species, Fantasy Sorcerers, Sci-fi Robots | `Assets/Synty/SidekickCharacters/Characters/<Pack>` | Could |
 | Synty Package Helper (importer tool) | `Assets/Synty/SyntyPackageHelper` | Avoid (PLUGINS.md) |
@@ -95,7 +94,7 @@ UI sprites, fonts and prefabs (we use sprites and fonts only, never their prefab
 | POLYGON - Apocalypse Pack | High | Ruined town, survivors, zombies, weapons, vehicles, barricades: loot sites and base-defense props. |
 | POLYGON - Apocalypse Wasteland | High | Post-disaster wasteland: scrap buildings, makeshift camps, vehicles, survivors. Base building and raid areas. |
 | POLYGON - Woodland Apocalypse Map | Med | Map add-on (needs Apocalypse Pack + Alpine Mountain): a forest demo map to borrow layouts from. |
-| POLYGON - City Zombies Pack | Installed | Zombie characters (POLYGON, non-modular). |
+| POLYGON - City Zombies Pack | Low | Zombie characters (POLYGON, non-modular). Removed 2026-12-07, unused. |
 | POLYGON - Boss Zombies | Installed | Zombie bosses with weapons: night-wave bosses. |
 | POLYGON - Bubblegum Killstick Kit (free) | Low | Kawaii melee weapons: joke loot. |
 
@@ -165,7 +164,7 @@ Fantasy enemies are already in (the Kobolds), and the AI sandbox can mix genres,
 | POLYGON - Sci-Fi Worlds / Sci-Fi Cyber City / Sci-Fi City / Sci-Fi Space (+ Sci-Fi Outpost Map) | Med | AI Lord tech: servers, terminals, robots for AI-themed areas. |
 | POLYGON - Sci-Fi Horror | Med | Dark corridors and creatures: the AI's lair. |
 | POLYGON - Horror Mansion / Horror Asylum / Horror Carnival / Hearse Kit | Low | Scary reference zones for nights. |
-| POLYGON - Werewolf | Installed | A rigged werewolf: night monster. |
+| POLYGON - Werewolf | Low | A rigged werewolf: night monster. Removed 2026-12-07, unused. |
 | POLYGON - Kaiju Pack | Installed | Giant monsters: boss joke. |
 | POLYGON - Halloween Horror Masks / Pumpkins (free) | Low | Seasonal props. |
 
