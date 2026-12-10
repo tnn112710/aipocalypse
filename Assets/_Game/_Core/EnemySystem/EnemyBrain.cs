@@ -80,6 +80,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Time.time its "spotted you" beat ends (0: none): it stands, faces the player and roars, and the tree waits.
         float _spottedEnd;
         bool _seesPlayer;
+        float _ignoreUntil;
         Vector3 _seenAt, _seenVelocity;
         float _seenTime;
         // Fastest player velocity a lost-sight lead uses (m/s), and how far a lead point may be off the navmesh.
@@ -425,6 +426,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             Transform from = source != null ? source.transform : player?.Transform;
             _provoked = true;
+            _ignoreUntil = 0f;
             if (_awareness.Alerted)
             {
                 _awareness.Notice(Time.time);
@@ -788,9 +790,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Voice.Impact(point);
         }
 
-        // Looks for the player. Unaware, it fills the spot meter (Perception) while they are within SpotRange, in its view cone
-        // or within FeelRange, with nothing solid between its eyes and their chest: faster up close and while searching; a
-        // glimpse past SuspectAt makes it search the spot. Aware, it keeps them in sight all round within 1.5 × SpotRange.
+        // Looks for the player. Unaware, it fills the spot meter (Perception) while they are within SpotRange (NightSpotRange in
+        // the dark), in its view cone or within FeelRange, with nothing solid between its eyes and their chest: faster up close
+        // and while searching; a glimpse past SuspectAt makes it search the spot. Aware, it keeps them in sight all round
+        // within 1.5 × that range.
         // SpotRange 0 = it always knows.
         void Sense(float now)
         {
@@ -811,12 +814,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _seesPlayer = false;
                 return;
             }
+            // It gave up on a player out of its reach a moment ago: it doesn't look for them.
+            if (now < _ignoreUntil)
+            {
+                _seesPlayer = false;
+                return;
+            }
             float spotRate = 0f;
             bool sees = false;
             if (player != null && player.IsTargetable)
             {
                 bool alerted = _awareness.Alerted;
-                float range = _definition.SpotRange * (alerted ? KeepSightSlack : 1f);
+                // Light counts: the player in the dark is seen from NightSpotRange.
+                float spotRange = player is PlayerSystem.IPlayer lit ? Mathf.Lerp(_definition.SpotRange, Mathf.Min(_definition.NightSpotRange, _definition.SpotRange), lit.Darkness) : _definition.SpotRange;
+                float range = spotRange * (alerted ? KeepSightSlack : 1f);
                 Vector3 point = player.Transform.position + Vector3.up * EnemySight.TargetHeight;
                 float sqrDistance = FlatMath.SqrDistance(transform.position, point);
                 sees = _definition.SpotRange <= 0f || (sqrDistance <= range * range
@@ -824,7 +835,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     && EnemySight.IsClear(transform.position + Vector3.up * EnemySight.EyeHeight, point, _definition.SightBlockers, transform, player.Transform));
                 if (sees)
                     spotRate = alerted || _definition.SpotRange <= 0f ? float.PositiveInfinity
-                        : Perception.SpotRate(Mathf.Sqrt(sqrDistance), _definition.SpotRange, _definition.SpotTime)
+                        : Perception.SpotRate(Mathf.Sqrt(sqrDistance), spotRange, _definition.SpotTime)
                           * Perception.SideFactor(transform.forward, point - transform.position, _definition.SightAngle, _definition.FeelRange, _definition.SideSpotShare)
                           * (Searching ? _definition.SuspiciousSpotMultiplier : 1f);
             }
@@ -882,6 +893,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public Vector3 HuntPoint(ITargetable target, Vector3 self) =>
             target.Kind == TargetKind.Player && !_seesPlayer && _awareness.Alerted ? LastKnown : target.PointFor(self);
 
+        // Out of reach too long: it drops the player and goes back to its own business, and doesn't spot them again for
+        // `seconds` (being hit or shot at still provokes it).
+        public void GiveUpOn(float seconds)
+        {
+            _awareness.Reset();
+            EndSearch();
+            Forgot();
+            _seesPlayer = false;
+            _ignoreUntil = Time.time + seconds;
+        }
+
         // Reached where it last saw the player and they aren't there: it forgets them now and searches round the spot.
         public void LoseTrack()
         {
@@ -906,7 +928,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _spottedEnd = Time.time + beat;
                 Mover.Halt();
                 if (Animation != null)
-                    Animation.Appear();
+                    Animation.Appear(beat);
             }
             EndSearch();
             StareUntil = 0f;
@@ -1037,6 +1059,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _rechecking = false;
             _seesPlayer = false;
             _seenVelocity = Vector3.zero;
+            _ignoreUntil = 0f;
             _lastHitAt = float.NegativeInfinity;
             _lostAttacks.Clear();
             PartsBroken = 0;

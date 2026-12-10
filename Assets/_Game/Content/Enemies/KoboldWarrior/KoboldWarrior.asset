@@ -24,12 +24,17 @@ MonoBehaviour:
     value: 1
   SpeedVariance: 0.12
   StopDistance: 0.3
+  Size: 0
+  TurnSpeed: 0
+  StepShake: 0
+  StepShakeRadius: 15
   AppearTime: 1.8
   AppearJitter: 0.3
   GrassBendRadius: 0.5
   Threat: 2
   KillTime: {x: 1, y: 2}
-  SpotRange: 20
+  SpotRange: 30
+  NightSpotRange: 15
   SightAngle: 130
   FeelRange: 2.5
   SideSpotShare: 0.35
@@ -44,6 +49,7 @@ MonoBehaviour:
   GuessError: {x: 0.35, y: 0.2}
   MaxGuessError: 10
   LoseSightTime: 6
+  LostSightLead: 0.8
   SearchTime: 8
   RecheckDelay: {x: 15, y: 30}
   SightBlockers:

@@ -212,6 +212,22 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
 
         // The navmesh point under `point` when one is within `tolerance` of it (flat).
+        // Whether it could walk to `point`: navmesh within `tolerance` of it (across) that connects to where it stands (a rock
+        // or pillar top has its own islands of navmesh).
+        public bool CanReach(Vector3 point, float tolerance, out Vector3 onMesh)
+        {
+            var nearest = _navigation.GetNearest(point, _nearest);
+            onMesh = nearest.position;
+            if (nearest.node == null || !NavTags.Allows(_traversableTags, nearest.node.Tag))
+                return false;
+            Vector3 off = onMesh - point;
+            off.y = 0f;
+            if (off.magnitude > tolerance)
+                return false;
+            var own = _navigation.GetNearest(transform.position, _nearest);
+            return own.node != null && PathUtilities.IsPathPossible(own.node, nearest.node);
+        }
+
         public bool OnGround(Vector3 point, float tolerance, out Vector3 onMesh)
         {
             var nearest = _navigation.GetNearest(point, _nearest);

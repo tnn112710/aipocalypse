@@ -28,6 +28,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int AttackRateId = Animator.StringToHash("AttackRate");
         static readonly int StaggerId = Animator.StringToHash("Stagger");
         static readonly int StaggerStateId = Animator.StringToHash("Stagger");
+        static readonly int AppearStateId = Animator.StringToHash("Appear");
+        static readonly int AppearRateId = Animator.StringToHash("AppearRate");
+        // Fastest an appear clip plays to fit a short beat (a spotted roar much faster than this looks comic).
+        const float MaxAppearRate = 2.5f;
         static readonly int CombatId = Animator.StringToHash("Combat");
         static readonly int AppearId = Animator.StringToHash("Appear");
         static readonly int CelebrateId = Animator.StringToHash("Celebrate");
@@ -86,6 +90,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // The controller has side and back moves (MoveX / MoveZ): it steps sideways or back while facing somewhere else.
         bool _directional;
+        // Share of the appear clip after which it hands back to locomotion (CharacterKit's exit time).
+        const float AppearExit = 0.9f;
+        readonly System.Collections.Generic.List<AnimatorClipInfo> _clipInfos = new();
+        bool _appearRate;
+        float _appearFit;
         // Degrees per second the move direction turns (forwards to backwards in a quarter second).
         const float DirectionTurnSpeed = 720f;
         float _moveAngle;
@@ -98,10 +107,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _directional = false;
+            _appearRate = false;
             _moveAngle = 0f;
             if (_animator != null)
                 foreach (AnimatorControllerParameter parameter in _animator.parameters)
+                {
                     _directional |= parameter.nameHash == MoveXId;
+                    _appearRate |= parameter.nameHash == AppearRateId;
+                }
             _lastYaw = transform.eulerAngles.y;
             if (_motion == null)
             {
@@ -160,18 +173,41 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _animator.SetBool(CombatId, combat);
         }
 
-        // Plays the controller's appear clip, if it has one (just spawned; the enemy stands while it plays).
-        public void Appear()
+        // Plays the controller's appear clip, if it has one (just spawned; the enemy stands while it plays). With `fit` seconds
+        // (the spotted beat) it plays faster so it ends with them (controllers with an AppearRate speed parameter).
+        public void Appear(float fit = 0f)
         {
             if (_motion == null)
                 return;
+            _appearFit = fit;
+            if (_appearRate)
+                _animator.SetFloat(AppearRateId, 1f);
             _animator.ResetTrigger(FidgetId);
             _animator.SetTrigger(AppearId);
+        }
+
+        // Once the appear state starts, its clip's length is known: the rate that ends it (at the exit time) with the beat.
+        void FitAppear()
+        {
+            if (_appearFit <= 0f || !_appearRate)
+                return;
+            bool next = _animator.IsInTransition(0);
+            AnimatorStateInfo state = next ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
+            if (state.shortNameHash != AppearStateId)
+                return;
+            if (next)
+                _animator.GetNextAnimatorClipInfo(0, _clipInfos);
+            else
+                _animator.GetCurrentAnimatorClipInfo(0, _clipInfos);
+            if (_clipInfos.Count > 0)
+                _animator.SetFloat(AppearRateId, Mathf.Clamp(_clipInfos[0].clip.length * AppearExit / _appearFit, 1f, MaxAppearRate));
+            _appearFit = 0f;
         }
 
         // The appear time is over: a trigger still pending (the model was culled off screen) must not play it late.
         public void EndAppear()
         {
+            _appearFit = 0f;
             if (_motion != null)
                 _animator.ResetTrigger(AppearId);
         }
@@ -317,6 +353,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             TickHitStop();
             if (_motion == null || deltaTime <= 0f)
                 return;
+            FitAppear();
             float yaw = transform.eulerAngles.y;
             float turnRate = Mathf.DeltaAngle(_lastYaw, yaw) / deltaTime;
             _lastYaw = yaw;

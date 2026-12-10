@@ -281,6 +281,7 @@ public static class CharacterKit
         controller.AddParameter("Stagger", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Combat", AnimatorControllerParameterType.Bool);
         controller.AddParameter("Appear", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter(new AnimatorControllerParameter { name = "AppearRate", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
         controller.AddParameter("Celebrate", AnimatorControllerParameterType.Bool);
         controller.AddParameter("CelebrateIndex", AnimatorControllerParameterType.Int);
         controller.AddParameter("Airborne", AnimatorControllerParameterType.Bool);
@@ -398,6 +399,9 @@ public static class CharacterKit
         {
             AnimatorState arrive = root.AddState("Appear", new Vector3(300f, -150f, 0f));
             arrive.motion = appear;
+            // Faster when it must fit a short beat (EnemyAnimator.Appear(fit): the spotted roar).
+            arrive.speedParameterActive = true;
+            arrive.speedParameter = "AppearRate";
             AnimatorStateTransition start = locomotion.AddTransition(arrive);
             start.hasExitTime = false;
             start.duration = 0.1f;

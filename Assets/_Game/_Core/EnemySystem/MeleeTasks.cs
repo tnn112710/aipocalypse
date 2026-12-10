@@ -93,6 +93,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // away faster than it walks, so it runs in to HoldDistance instead.
         const float ClosingWindow = 1f;
         const float ClosingGain = 0.4f;
+        // Out of reach: metres off the navmesh (across, and up) the player's spot may be and still count as reachable.
+        const float ReachAcross = 1f;
+        const float ReachUp = 1.2f;
+        // Seconds an out-of-reach verdict outlives the hunt restarting (after an attack).
+        const float ReachMemory = 2f;
+        // Spots tried when backing off out of reach, and how far one may be off the navmesh.
+        const int BackOffTries = 8;
+        // Surrounding: within EngageRadius it comes in from a free side when another enemy is within this many metres of
+        // where it would arrive; it keeps its side for SideKeep seconds.
+        const float SurroundCrowd = 1.8f;
+        const float SideKeep = 1f;
+        // Metres of a hit-and-run retreat beyond which it turns its back and runs instead of stepping back facing the target.
+        const float TurnAwayDistance = 2.5f;
         // Metres from where it last saw the player at which, still not seeing them, it gives up the hunt and searches.
         const float LostTrackDistance = 1.5f;
 
@@ -116,6 +129,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         bool _waiting;
         bool _circling;
         bool _runIn;
+        bool _turnAway;
+        float _retreatFor;
+        float _outOfReachSince = -1f;
+        float _reachCheckedAt = float.NegativeInfinity;
+        bool _backingOff;
+        Vector3 _backOffSpot;
+        float _sideUntil;
+        float _sideAngle;
+        Vector3 _sideSpot;
+        bool _hasSide;
         float _closingAt;
         float _closingFrom;
         Pace _pace;
@@ -133,6 +156,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _circling = false;
             _runIn = false;
             _closingAt = 0f;
+            // Out of reach survives the restart after each throw; a stale one (another hunt, another life) doesn't.
+            if (Time.time - _reachCheckedAt > ReachMemory)
+                _outOfReachSince = -1f;
+            _backingOff = false;
+            _hasSide = false;
             _pauseUntil = 0f;
             _lastThink = Time.time;
             _side = Random.Range(-1f, 1f);
@@ -189,13 +217,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _circling = false;
             }
 
-            // Hit and run: back off to the far edge of its band before it comes again.
+            // Hit and run: back off to the far edge of its band before it comes again. A long way off it turns its back and
+            // runs, then turns to face the target again; a short one it steps back facing it.
             if (now < _brain.RetreatUntil)
             {
                 SetPace(Pace.Chase);
                 float away = _brain.RetreatDistance > 0f ? _brain.RetreatDistance : melee.CircleBand.y > 0f ? melee.CircleBand.y : melee.HoldDistance + 2f;
+                if (!Mathf.Approximately(_retreatFor, _brain.RetreatUntil))
+                {
+                    _retreatFor = _brain.RetreatUntil;
+                    _turnAway = away - distance > TurnAwayDistance;
+                }
                 if (distance < away)
-                    MoveAway(self, position, away);
+                    MoveAway(self, position, away, facing: !_turnAway);
                 else
                     _mover.Face(position);
                 return TaskStatus.Running;
@@ -208,6 +242,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return TaskStatus.Running;
             }
             Unstick(now);
+
+            // The player is up where it can't reach (a rock, a roof): a thrower keeps its throwing range and throws; the others
+            // back off to cover and wait, and leave after OutOfReachGiveUp.
+            if (OutOfReach(position, now, melee))
+                return HoldOffReach(target, self, position, distance, melee, now);
 
             // Aimed at: a dodge, now and then (a chance per second, so it doesn't depend on the think rate).
             if (melee.DodgeChance > 0f && now >= _brain.NextDodgeAt && _brain.PendingAttack == null && _brain.IsAimedAt(melee.AimedAngle, AimRange)
@@ -242,8 +281,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 float rise = Mathf.Abs(position.y - self.y);
                 // A throw needs a clear line: blocked, it keeps circling for one instead.
                 bool clear = attack.Kind != AttackKind.Throw || _brain.ClearLineTo(target);
-                // A blow can't reach up or down a ledge; a throw can.
-                if (attack.InRange(distance) && (attack.Kind == AttackKind.Throw || rise <= MeleeHit.MaxHeightDifference) && clear)
+                // Coming in from a free side, it swings once it gets there, not on the way past the others. A blow can't reach
+                // up or down a ledge; a throw can.
+                bool onSide = !_hasSide || FlatMath.SqrDistance(self, _sideSpot) <= SpotTolerance * SpotTolerance;
+                if (attack.InRange(distance) && (attack.Kind == AttackKind.Throw || rise <= MeleeHit.MaxHeightDifference) && clear && onSide)
                 {
                     _mover.Halt();
                     _mover.Face(position);
@@ -255,11 +296,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     return TaskStatus.Running;
                 }
                 SetPace(Pace.Chase);
-                if (distance > attack.Range.y)
-                    MoveTowards(position, melee, distance);
+                if (distance > attack.Range.y || !onSide)
+                    MoveTowards(Surround(self, position, Mathf.Max(attack.Range.x + 0.3f, attack.Range.y * 0.85f), distance, melee, now), melee, distance);
                 else
                     MoveAway(self, position, attack.Range.x + 0.5f);
                 return TaskStatus.Running;
+            }
+
+            // Another holds the turn to swing: the exchange is over, it steps back to its circle instead of waiting in the
+            // player's face.
+            if (pressing && attack != null && !_brain.HoldsToken)
+            {
+                _brain.PressUntil = 0f;
+                pressing = false;
             }
 
             // Pressing: guard up in close, following a step back, until its next swing is ready.
@@ -291,7 +340,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     _closingAt = now + ClosingWindow;
                 }
                 SetPace(distance > melee.EngageRadius || _brain.GuardBroken || _runIn ? Pace.Chase : Pace.Guarded);
-                MoveTowards(position, melee, distance);
+                MoveTowards(Surround(self, position, melee.HoldDistance, distance, melee, now), melee, distance);
             }
             else
             {
@@ -356,6 +405,147 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // target in sight (so it never circles behind a rock or a wall), unless it is under fire and takes cover
         // (CoverWhenShot): then a spot the player can't see scores best. Otherwise spots out of the player's view (their
         // sides and back) and away from other enemies score better (FlankPreference), so a pair splits and one flanks.
+        // Whether the player has been up out of its reach (no navmesh under them within ReachAcross, or far above it) for
+        // OutOfReachDelay; a short hop doesn't count.
+        bool OutOfReach(Vector3 position, float now, MeleeSettings melee)
+        {
+            _reachCheckedAt = now;
+            bool reachable = _mover.CanReach(position, ReachAcross, out Vector3 onMesh) && position.y - onMesh.y <= ReachUp;
+            if (reachable)
+            {
+                _outOfReachSince = -1f;
+                _backingOff = false;
+                return false;
+            }
+            if (_outOfReachSince < 0f)
+                _outOfReachSince = now;
+            return now - _outOfReachSince >= melee.OutOfReachDelay;
+        }
+
+        TaskStatus HoldOffReach(ITargetable target, Vector3 self, Vector3 position, float distance, MeleeSettings melee, float now)
+        {
+            _circling = false;
+            int throwIndex = -1;
+            for (int i = 0; i < melee.Attacks.Count && throwIndex < 0; i++)
+                if (melee.Attacks[i].Kind == AttackKind.Throw)
+                    throwIndex = i;
+            if (_brain.PendingAttack != null && (throwIndex < 0 || _brain.PendingAttack != melee.Attacks[throwIndex]))
+            {
+                _brain.PendingAttack = null;
+                _brain.ReleaseToken();
+            }
+
+            if (throwIndex >= 0)
+            {
+                EnemyAttack toss = melee.Attacks[throwIndex];
+                if (_brain.PendingAttack == null && _brain.AttackReady(throwIndex) && now >= _brain.NextAttackTime)
+                    _brain.PendingAttack = toss;
+                if (_brain.PendingAttack == toss && toss.InRange(distance) && _brain.ClearLineTo(target)
+                    && (_brain.HoldsToken || _brain.TryTakeToken(toss.Token)))
+                {
+                    _mover.Halt();
+                    _mover.Face(position);
+                    return TaskStatus.Success;
+                }
+                SetPace(Pace.Circle);
+                float keep = Mathf.Lerp(toss.Range.x, toss.Range.y, 0.35f);
+                if (distance < toss.Range.x)
+                    MoveAway(self, position, keep);
+                else if (distance > toss.Range.y)
+                    MoveTowards(position + (self - position).normalized * keep, melee, distance);
+                else if (!_brain.ClearLineTo(target) && melee.CircleBand.y > 0f)
+                    Circle(self, position, distance, melee, now);
+                else
+                {
+                    _mover.Halt();
+                    _mover.Face(position);
+                }
+                return TaskStatus.Running;
+            }
+
+            if (melee.OutOfReachGiveUp > 0f && now - _outOfReachSince >= melee.OutOfReachDelay + melee.OutOfReachGiveUp)
+            {
+                _brain.GiveUpOn(melee.OutOfReachIgnore);
+                return TaskStatus.Failure;
+            }
+            if (!_backingOff)
+            {
+                _backingOff = true;
+                _backOffSpot = BackOffSpot(self, position, melee);
+                SetPace(Pace.Circle);
+                _mover.StopFacing();
+                _mover.MoveTo(_backOffSpot, float.PositiveInfinity);
+                _moving = false;
+            }
+            if (_mover.Arrived || FlatMath.SqrDistance(self, _backOffSpot) < SpotTolerance * SpotTolerance)
+                _mover.Face(position);
+            return TaskStatus.Running;
+        }
+
+        // A spot OutOfReachBackOff from the player, on its own side, where the player can't see it if one is found.
+        Vector3 BackOffSpot(Vector3 self, Vector3 target, MeleeSettings melee)
+        {
+            Vector3 from = self - target;
+            float angle = Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg;
+            Vector3 fallback = self;
+            bool hasFallback = false;
+            for (int i = 0; i < BackOffTries; i++)
+            {
+                float turn = (i / 2 + (i % 2)) * 25f * (i % 2 == 0 ? 1f : -1f);
+                float radius = Mathf.Lerp(melee.OutOfReachBackOff.x, melee.OutOfReachBackOff.y, _brain.NextRoll());
+                if (!_mover.OnGround(CrowdSpread.RingPoint(target, angle + turn, radius), SpotTolerance, out Vector3 onGround))
+                    continue;
+                bool seen = EnemySight.IsClear(target + Vector3.up * EnemySight.TargetHeight, onGround + Vector3.up * EnemySight.EyeHeight,
+                    _brain.Definition.SightBlockers, _brain.Target.Transform, _brain.transform);
+                if (!seen)
+                    return onGround;
+                if (!hasFallback)
+                {
+                    fallback = onGround;
+                    hasFallback = true;
+                }
+            }
+            return fallback;
+        }
+
+        // Where to come in from, inside EngageRadius: straight at `target`, unless another enemy already stands near where it
+        // would arrive (`reach` out on its own side); then the least crowded spot round the target nearest its own side.
+        Vector3 Surround(Vector3 self, Vector3 target, float reach, float distance, MeleeSettings melee, float now)
+        {
+            if (distance > melee.EngageRadius)
+            {
+                _hasSide = false;
+                return target;
+            }
+            Vector3 from = self - target;
+            float own = Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg;
+            if (_hasSide && now < _sideUntil)
+                return _sideSpot = CrowdSpread.RingPoint(target, _sideAngle, reach);
+            _sideUntil = now + SideKeep;
+            if (_brain.Crowding(CrowdSpread.RingPoint(target, own, reach), SurroundCrowd) <= 0.2f)
+            {
+                _hasSide = false;
+                return target;
+            }
+            float best = float.PositiveInfinity;
+            _sideAngle = own;
+            for (int i = 1; i <= 6; i++)
+            {
+                float angle = own + (i + 1) / 2 * 40f * (i % 2 == 0 ? 1f : -1f);
+                Vector3 spot = CrowdSpread.RingPoint(target, angle, reach);
+                if (!_mover.OnGround(spot, SpotTolerance, out _))
+                    continue;
+                float score = _brain.Crowding(spot, SurroundCrowd) + Mathf.Abs(Mathf.DeltaAngle(own, angle)) / 360f;
+                if (score < best)
+                {
+                    best = score;
+                    _sideAngle = angle;
+                }
+            }
+            _hasSide = true;
+            return _sideSpot = CrowdSpread.RingPoint(target, _sideAngle, reach);
+        }
+
         bool TryCircleSpot(Vector3 self, Vector3 target, Vector2 band, MeleeSettings melee, out Vector3 spot)
         {
             Vector3 from = self - target;
@@ -433,14 +623,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
 
         // Backs off along the line from the target until `distance` away.
-        void MoveAway(Vector3 self, Vector3 target, float distance)
+        void MoveAway(Vector3 self, Vector3 target, float distance, bool facing = true)
         {
             Vector3 away = self - target;
             away.y = 0f;
             if (away.sqrMagnitude < 0.01f)
                 away = -_brain.transform.forward;
             _mover.MoveTo(target + away.normalized * distance, float.PositiveInfinity);
-            _mover.KeepFacing(target);
+            if (facing)
+                _mover.KeepFacing(target);
+            else
+                _mover.StopFacing();
             _moving = false;
         }
 

@@ -44,6 +44,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Metres within which it can spot the player: in its view cone (or within FeelRange) with nothing solid " +
             "in the way (a fence is seen through). 0 = it always knows where the player is")]
         public float SpotRange = 20f;
+        [Min(0f), Tooltip("SpotRange when the player stands in the dark (the player's Darkness 1 at night, blended by it at dusk)")]
+        public float NightSpotRange = 15f;
         [Range(10f, 360f), Tooltip("Width of its view cone in degrees; it doesn't spot what's outside it (beyond FeelRange)")]
         public float SightAngle = 130f;
         [Min(0f), Tooltip("Metres all round within which it spots the player even behind it")] public float FeelRange = 2.5f;

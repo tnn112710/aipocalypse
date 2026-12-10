@@ -77,6 +77,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float PressTime;
         [Min(0f), Tooltip("Metres it never comes closer to the player than (it steps back if pushed inside), so it doesn't clip into them")]
         public float PersonalSpace = 1f;
+        [Min(0f), Tooltip("Seconds the player must be out of its reach (up on a rock or a roof, nowhere it can stand within a blow) " +
+            "before it stops trying: a thrower then keeps its throwing range, the others back off to cover and wait")]
+        public float OutOfReachDelay = 1.5f;
+        [Tooltip("Metres from the player it backs off to while they're out of reach (min, max); it prefers a spot they can't see")]
+        public Vector2 OutOfReachBackOff = new(8f, 12f);
+        [Min(0f), Tooltip("Seconds it waits out of reach before it leaves them (back to its own business); 0 = it never leaves")]
+        public float OutOfReachGiveUp = 15f;
+        [Min(0f), Tooltip("Seconds after leaving in which it doesn't spot the player again (a hit or a shot at it still does)")]
+        public float OutOfReachIgnore = 20f;
 
         [Header("Morale (against the player)")]
         [Range(0f, 1f), Tooltip("Share of its health below which it flees for FleeTime, once a life (a squeal, then it runs); 0 = never")]

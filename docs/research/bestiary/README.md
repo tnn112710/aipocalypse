@@ -8,3 +8,7 @@ A review page for picking enemies: 57 enemies, minibosses and bosses in eight ca
 - `research/`: what the research agents found: design references and principles, Synty packs and gaps, Asset Store candidates and rejects, the six named publishers.
 
 Prices were read on 2026-11-08 and change with sales.
+
+## N-hance roster (2026-12-10)
+
+`nhance-roster-2026-12-10.html`: the enemy and boss roster on the owned N-hance packs (Kobolds, Creatures Bundles #1 and #2, Nature Bundle, Dragons): 45 types and 10 bosses, type first (role, size class, group, tags, what it does, the player's answer, why it's fun, colour and size variants), models ranked under each type, plus encounter recipes, the elite rule, the new systems it needs and N-hance store packs under $30. Self-contained (images and data embedded); picks are kept in the browser. The live copy is the artifact https://claude.ai/artifact/C4yLb4bZpSoDhbXGhkJL9W. A proposal, not GDD.
