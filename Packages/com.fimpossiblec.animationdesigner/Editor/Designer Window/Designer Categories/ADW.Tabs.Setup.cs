@@ -686,7 +686,40 @@ namespace FimpossibleC.AnimationDesigner
                 SceneView.RepaintAll();
             });
 
+            AddLimbOrderMenu(menu, save, limb);
             menu.ShowAsContext();
+        }
+
+        void AddLimbOrderMenu(GenericMenu menu, AnimationDesignerSave save, ADArmatureLimb limb)
+        {
+            int index = save.Limbs.IndexOf(limb);
+
+            menu.AddSeparator("");
+            if (index > 0) menu.AddItem(new GUIContent("Move left in order"), false, () => MoveLimb(save, limb, false));
+            else menu.AddDisabledItem(new GUIContent("Move left in order"));
+
+            if (index >= 0 && index + 1 < save.Limbs.Count) menu.AddItem(new GUIContent("Move right in order"), false, () => MoveLimb(save, limb, true));
+            else menu.AddDisabledItem(new GUIContent("Move right in order"));
+        }
+
+        void MoveLimb(AnimationDesignerSave save, ADArmatureLimb limb, bool right)
+        {
+            if (!save || DisplaySave != save) return;
+
+            int index = save.Limbs.IndexOf(limb);
+            int next = index + (right ? 1 : -1);
+
+            if (index < 0 || next < 0 || next >= save.Limbs.Count) return;
+            if (EnableUndo) Undo.RecordObject(save, "Move Limb");
+
+            save.ChangeLimbsOrder(limb, right);
+            _sel_SetupDisplayLimb = AnimationDesignerSave.SwapLimbIndex(_sel_SetupDisplayLimb, index, next);
+            _sel_elasticLimb = AnimationDesignerSave.SwapLimbIndex(_sel_elasticLimb, index, next);
+            _sel_ikLimb = AnimationDesignerSave.SwapLimbIndex(_sel_ikLimb, index, next);
+
+            save._SetDirty();
+            Repaint();
+            SceneView.RepaintAll();
         }
 
         void DrawLimbsSetup()

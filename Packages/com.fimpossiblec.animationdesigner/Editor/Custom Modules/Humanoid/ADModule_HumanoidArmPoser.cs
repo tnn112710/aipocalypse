@@ -69,6 +69,14 @@ namespace FimpossibleC.AnimationDesigner
         static readonly string[] DisplayLabels = { "None:", "Shoulder:", "UpperArm:", "LowerArm:", "Hand:" };
 
         public EDisplayMode Display = EDisplayMode.UpperArm;
+        [System.NonSerialized] private EDisplayMode? sessionDisplay;
+
+        private EDisplayMode ActiveDisplay
+        {
+            get => sessionDisplay ?? Display;
+            set => sessionDisplay = value;
+        }
+
         protected bool rightEnabled = false;
         protected bool leftEnabled = false;
 
@@ -112,15 +120,21 @@ namespace FimpossibleC.AnimationDesigner
 
             EditorGUILayout.BeginHorizontal();
 
-            if (Display == EDisplayMode.Shoulder) GUI.backgroundColor = Color.green;
-            if (GUILayout.Button("Shoulder")) { Display = EDisplayMode.Shoulder; }
-            if (Display == EDisplayMode.UpperArm) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Upper arm")) { Display = EDisplayMode.UpperArm; }
-            if (Display == EDisplayMode.LowerArm) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Lower arm")) { Display = EDisplayMode.LowerArm; }
-            if (Display == EDisplayMode.Hand) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Hand")) { Display = EDisplayMode.Hand; }
-            GUI.backgroundColor = Color.white;
+            Color previousBackground = GUI.backgroundColor;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Shoulder ? Color.green : previousBackground;
+            if (GUILayout.Button("Shoulder")) ActiveDisplay = EDisplayMode.Shoulder;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.UpperArm ? Color.green : previousBackground;
+            if (GUILayout.Button("Upper arm")) ActiveDisplay = EDisplayMode.UpperArm;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.LowerArm ? Color.green : previousBackground;
+            if (GUILayout.Button("Lower arm")) ActiveDisplay = EDisplayMode.LowerArm;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Hand ? Color.green : previousBackground;
+            if (GUILayout.Button("Hand")) ActiveDisplay = EDisplayMode.Hand;
+
+            GUI.backgroundColor = previousBackground;
 
             EditorGUILayout.EndHorizontal();
 
@@ -175,10 +189,10 @@ namespace FimpossibleC.AnimationDesigner
             bool drawBlend = true; // if (!vAddit.GetBoolValue())
 
             GUILayout.Space(6);
-            EditorGUILayout.LabelField(DisplayLabels[(int)Display], ADGUIResources.HeaderStyle);
+            EditorGUILayout.LabelField(DisplayLabels[(int)ActiveDisplay], ADGUIResources.HeaderStyle);
             GUILayout.Space(4);
 
-            if (Display == EDisplayMode.UpperArm)
+            if (ActiveDisplay == EDisplayMode.UpperArm)
             {
                 Vector2 val = vUpArm.GetVector2Value();
                 val.x = ADFields.Slider("Upper Arm Stretch:", vUpArm.GetVector2Value().x, -SlidersRanges, SlidersRanges);
@@ -186,11 +200,11 @@ namespace FimpossibleC.AnimationDesigner
                 vUpArm.SetValue(val);
             }
 
-            if (Display == EDisplayMode.UpperArm) if (drawBlend) vUpArmB.DrawGUI("Upper Arm Blend:");
+            if (ActiveDisplay == EDisplayMode.UpperArm) if (drawBlend) vUpArmB.DrawGUI("Upper Arm Blend:");
 
 
 
-            if (Display == EDisplayMode.LowerArm)
+            if (ActiveDisplay == EDisplayMode.LowerArm)
             {
                 Vector2 val = vLowArm.GetVector2Value();
                 val.x = ADFields.Slider("Lower Arm Stretch:", vLowArm.GetVector2Value().x, -SlidersRanges, SlidersRanges);
@@ -198,9 +212,9 @@ namespace FimpossibleC.AnimationDesigner
                 vLowArm.SetValue(val);
             }
 
-            if (Display == EDisplayMode.LowerArm) if (drawBlend) vLowArmB.DrawGUI("Lower Arm Blend:");
+            if (ActiveDisplay == EDisplayMode.LowerArm) if (drawBlend) vLowArmB.DrawGUI("Lower Arm Blend:");
 
-            if (Display == EDisplayMode.Hand)
+            if (ActiveDisplay == EDisplayMode.Hand)
             {
                 Vector2 val = vHand.GetVector2Value();
                 val.x = ADFields.Slider("Hand Up Down:", vHand.GetVector2Value().x, -SlidersRanges, SlidersRanges);
@@ -209,9 +223,9 @@ namespace FimpossibleC.AnimationDesigner
             }
 
 
-            if (Display == EDisplayMode.Hand) if (drawBlend) vHandB.DrawGUI("Hand Blend:");
+            if (ActiveDisplay == EDisplayMode.Hand) if (drawBlend) vHandB.DrawGUI("Hand Blend:");
 
-            if (Display == EDisplayMode.Shoulder)
+            if (ActiveDisplay == EDisplayMode.Shoulder)
             {
                 Vector2 val = vShld.GetVector2Value();
                 val.x = ADFields.Slider("Shoulder Down-Up:", vShld.GetVector2Value().x, -SlidersRanges, SlidersRanges);
@@ -219,7 +233,7 @@ namespace FimpossibleC.AnimationDesigner
                 vShld.SetValue(val);
             }
 
-            if (Display == EDisplayMode.Shoulder) if (drawBlend) vShldB.DrawGUI("Shoulder Blend:");
+            if (ActiveDisplay == EDisplayMode.Shoulder) if (drawBlend) vShldB.DrawGUI("Shoulder Blend:");
 
         }
 
@@ -249,7 +263,7 @@ namespace FimpossibleC.AnimationDesigner
 
             if (pre && next)
             {
-                if (Display == EDisplayMode.Shoulder) alpha = 0.9f;
+                if (ActiveDisplay == EDisplayMode.Shoulder) alpha = 0.9f;
 
                 Handles.color = new Color(0.8f, 0.3f, 0.1f, alpha + alphaAnimation * 0.2f);
                 AnimationDesignerWindow.DrawBoneHandle(pre.position, next.position, .5f + alpha * alphaAnimation, true, 4f * alpha + alphaAnimation);
@@ -261,7 +275,7 @@ namespace FimpossibleC.AnimationDesigner
 
             if (pre && next)
             {
-                if (Display == EDisplayMode.UpperArm) alpha = 0.9f;
+                if (ActiveDisplay == EDisplayMode.UpperArm) alpha = 0.9f;
                 Handles.color = new Color(0.8f, 0.3f, 0.1f, alpha + alphaAnimation * 0.2f);
                 AnimationDesignerWindow.DrawBoneHandle(pre.position, next.position, .5f + alpha * alphaAnimation, true, 4f * alpha + alphaAnimation);
             }
@@ -273,7 +287,7 @@ namespace FimpossibleC.AnimationDesigner
 
             if (pre && next)
             {
-                if (Display == EDisplayMode.LowerArm) alpha = 0.9f;
+                if (ActiveDisplay == EDisplayMode.LowerArm) alpha = 0.9f;
                 Handles.color = new Color(0.8f, 0.3f, 0.1f, alpha + alphaAnimation * 0.2f);
                 AnimationDesignerWindow.DrawBoneHandle(pre.position, next.position, .5f + alpha * alphaAnimation, true, 4f * alpha + alphaAnimation);
             }
@@ -287,7 +301,7 @@ namespace FimpossibleC.AnimationDesigner
 
             if (pre && next)
             {
-                if (Display == EDisplayMode.Hand) alpha = 0.9f;
+                if (ActiveDisplay == EDisplayMode.Hand) alpha = 0.9f;
                 Handles.color = new Color(0.8f, 0.3f, 0.1f, alpha + alphaAnimation * 0.2f);
                 AnimationDesignerWindow.DrawBoneHandle(next.position, next.position + toHandDir * 0.25f, .5f + alpha * alphaAnimation, true, 4f * alpha + alphaAnimation);
             }

@@ -608,6 +608,21 @@ namespace FimpossibleC.AnimationDesigner
             Rect range = ADInlineCurveEditor.GetCurveRange(stored, new Rect(0f, -1f, 1f, 3f));
             GUIContent label = new GUIContent("Transition Curve:", "Blend from this pose to the next, including enabled root channels. X is segment time. Values below 0 or above 1 extrapolate beyond the poses.");
 
+            int frame = key.Frame;
+
+            AnimationCurve ReadCurve()
+            {
+                set = ADCurveEditorWindow.ResolveCurveModule(window, set);
+                if (set == null) return null;
+
+                key = Keys(set).Find(item => item.Frame == frame);
+                if (key == null) return null;
+
+                stored = key.Transition ?? AnimationCurve.Linear(0f, 0f, 1f, 1f);
+
+                return stored;
+            }
+
             void ApplyCurve(AnimationCurve edited)
             {
                 if (!window || !save) return;
@@ -639,7 +654,7 @@ namespace FimpossibleC.AnimationDesigner
                     float progress = Mathf.InverseLerp(key.Frame, next.Frame, window.CurrentKeyframeIndex);
                     GenericMenu menu = new GenericMenu();
                     AnimationDesignerWindow.AddCurveMenuItems(menu, stored, range, progress, false, ApplyCurve, enableTimeOffset: false);
-                    ADCurveEditorWindow.AddDockableOption(menu, window, stored ?? curve, range, ApplyCurve, enablePlayback: false, fieldOwner: key, curveName: label.text);
+                    ADCurveEditorWindow.AddDockableOption(menu, window, stored ?? curve, range, ApplyCurve, enablePlayback: false, fieldOwner: key, curveName: label.text, readCurve: ReadCurve);
                     menu.ShowAsContext();
                 }
                 else if (evt.type == EventType.MouseDown && evt.button == 1)
@@ -651,7 +666,7 @@ namespace FimpossibleC.AnimationDesigner
                     GUIUtility.keyboardControl = 0;
                     evt.Use();
 
-                    ADCurveEditorWindow.Open(window, stored ?? curve, range, ApplyCurve, enablePlayback: false, fieldOwner: key, curveName: label.text);
+                    ADCurveEditorWindow.Open(window, stored ?? curve, range, ApplyCurve, enablePlayback: false, fieldOwner: key, curveName: label.text, readCurve: ReadCurve);
                 }
             }
 

@@ -11,11 +11,12 @@ namespace FimpossibleC.AnimationDesigner
     public partial class AnimationDesignerSave : ISerializationCallbackReceiver
     {
         [SerializeField] private List<ADCurveTime.Offset> curveTimeOffsets = new List<ADCurveTime.Offset>();
+        [SerializeField] private List<ADInlineCurveEditor.CurveRange> curveYRanges = new List<ADInlineCurveEditor.CurveRange>();
         [NonSerialized] Dictionary<string, CurveSlot> curveTimeSlots;
         [NonSerialized] bool curveTimeNeedsRestore = true;
         [NonSerialized] internal bool CurveTimeStructureDirty = true;
 
-        sealed class CurveSlot
+        internal sealed class CurveSlot
         {
             public object Owner;
             public FieldInfo Field;
@@ -45,7 +46,7 @@ namespace FimpossibleC.AnimationDesigner
                     {
                         if (field.IsNotSerialized) continue;
                         if (!field.IsPublic && !field.IsDefined(typeof(SerializeField), true)) continue;
-                        if (field.Name == nameof(curveTimeOffsets)) continue;
+                        if (field.Name == nameof(curveTimeOffsets) || field.Name == nameof(curveYRanges)) continue;
                         if (field.FieldType.IsValueType || field.FieldType == typeof(string)) continue;
                         if (typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType) && !typeof(AnimationDesignerSave).IsAssignableFrom(field.FieldType)) continue;
 
@@ -86,6 +87,18 @@ namespace FimpossibleC.AnimationDesigner
             }
         }
 
+        string ResolveCurvePath(string path, Dictionary<string, CurveSlot> slots)
+        {
+            if (curveTimeNeedsRestore || curveTimeSlots == null) return path;
+            if (!curveTimeSlots.TryGetValue(path, out CurveSlot previous)) return path;
+            if (slots.TryGetValue(path, out CurveSlot same) && ReferenceEquals(same.Owner, previous.Owner) && same.Field == previous.Field) return path;
+
+            foreach (var pair in slots)
+                if (ReferenceEquals(pair.Value.Owner, previous.Owner) && pair.Value.Field == previous.Field) return pair.Key;
+
+            return "";
+        }
+
         /// <summary> Rebind after edits, retaining field identity when owners are reordered or curves replaced </summary>
         internal void RefreshCurveTimeOffsets()
         {
@@ -96,24 +109,7 @@ namespace FimpossibleC.AnimationDesigner
 
             foreach (ADCurveTime.Offset entry in curveTimeOffsets)
             {
-                if (!curveTimeNeedsRestore && curveTimeSlots != null && curveTimeSlots.TryGetValue(entry.Path, out CurveSlot oldSlot))
-                {
-                    string movedPath = null;
-
-                    foreach (var pair in slots)
-                    {
-                        if (!ReferenceEquals(pair.Value.Owner, oldSlot.Owner) || pair.Value.Field != oldSlot.Field) continue;
-
-                        movedPath = pair.Key;
-                        break;
-                    }
-
-                    // A removed owner must not hand its offset to the next item in the list
-                    if (movedPath == null) { entry.Path = ""; continue; }
-
-                    entry.Path = movedPath;
-                }
-
+                entry.Path = ResolveCurvePath(entry.Path, slots);
                 if (slots.TryGetValue(entry.Path, out CurveSlot slot)) ADCurveTime.Bind(slot.Curve, entry);
             }
 
@@ -129,6 +125,15 @@ namespace FimpossibleC.AnimationDesigner
             }
 
             curveTimeOffsets.RemoveAll(entry => string.IsNullOrEmpty(entry.Path));
+            if (curveYRanges == null) curveYRanges = new List<ADInlineCurveEditor.CurveRange>();
+
+            foreach (var range in curveYRanges)
+            {
+                range.Path = ResolveCurvePath(range.Path, slots);
+                if (slots.TryGetValue(range.Path, out CurveSlot slot)) ADInlineCurveEditor.BindCurveRange(slot.Curve, range);
+            }
+
+            curveYRanges.RemoveAll(range => string.IsNullOrEmpty(range.Path));
             curveTimeSlots = slots;
             curveTimeNeedsRestore = false;
             CurveTimeStructureDirty = false;
@@ -140,6 +145,12 @@ namespace FimpossibleC.AnimationDesigner
             {
                 if (curveTimeSlots != null)
                 {
+                    if (curveYRanges != null)
+                    {
+                        foreach (var range in curveYRanges)
+                            if (curveTimeSlots.TryGetValue(range.Path, out CurveSlot slot)) ADInlineCurveEditor.BindCurveRange(slot.Curve, range);
+                    }
+
                     foreach (ADCurveTime.Offset entry in curveTimeOffsets)
                     {
                         if (!curveTimeSlots.TryGetValue(entry.Path, out CurveSlot slot)) continue;
@@ -151,7 +162,7 @@ namespace FimpossibleC.AnimationDesigner
 
                 return;
             }
-            if (curveTimeOffsets == null || curveTimeOffsets.Count == 0) { curveTimeNeedsRestore = false; return; }
+            if (!HasCurveSettings) { curveTimeNeedsRestore = false; return; }
 
             RefreshCurveTimeOffsets();
         }
@@ -164,6 +175,35 @@ namespace FimpossibleC.AnimationDesigner
                 if (ReferenceEquals(pair.Value.Curve, curve)) return pair.Key;
 
             return null;
+        }
+
+        bool HasCurveSettings => (curveTimeOffsets != null && curveTimeOffsets.Count > 0) || (curveYRanges != null && curveYRanges.Count > 0);
+
+        internal CurveSlot RestoreCurveSlot(string path)
+        {
+            RefreshCurveTimeOffsets();
+            curveTimeSlots.TryGetValue(path, out CurveSlot slot);
+
+            return slot;
+        }
+
+        internal CurveSlot FindCurveSlot(AnimationCurve curve, out string path)
+        {
+            path = FindCurveTimePath(curve);
+            return path == null ? null : curveTimeSlots[path];
+        }
+
+        internal void StoreCurveRange(AnimationCurve curve, ADInlineCurveEditor.CurveRange range)
+        {
+            string path = FindCurveTimePath(curve);
+
+            if (path == null) return;
+
+            UnityEditor.Undo.RecordObject(this, "Change Curve Y Range");
+            range.Path = path;
+            curveYRanges.RemoveAll(previous => previous.Path == path);
+            curveYRanges.Add(range);
+            UnityEditor.EditorUtility.SetDirty(this);
         }
 
         internal void ForgetCurveTimeOffset(AnimationCurve curve)
@@ -202,14 +242,18 @@ namespace FimpossibleC.AnimationDesigner
         public void OnBeforeSerialize()
         {
             // Keep saved paths in step with list reordering, without calling Unity APIs from serialization
-            if (curveTimeOffsets != null && curveTimeOffsets.Count > 0 && !curveTimeNeedsRestore && CurveTimeStructureDirty) RefreshCurveTimeOffsets();
+            if (HasCurveSettings && !curveTimeNeedsRestore && CurveTimeStructureDirty) RefreshCurveTimeOffsets();
         }
 
         public void OnAfterDeserialize()
         {
             if (curveTimeSlots != null)
             {
-                foreach (var pair in curveTimeSlots) ADCurveTime.Bind(pair.Value.Curve, null);
+                foreach (var pair in curveTimeSlots)
+                {
+                    ADCurveTime.Bind(pair.Value.Curve, null);
+                    ADInlineCurveEditor.BindCurveRange(pair.Value.Curve, null);
+                }
             }
 
             curveTimeSlots = null;

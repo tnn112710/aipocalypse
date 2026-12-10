@@ -9,6 +9,7 @@ namespace FimpossibleC.AnimationDesigner
         public override string ModuleTitleName { get { return "Utilities/Add Event Extended"; } }
         public override bool GUIFoldable { get { return false; } }
         public override bool SupportBlending { get { return false; } }
+        public override EScriptableInstanceType InstanceType => EScriptableInstanceType.Preset;
 
         public string DefaultMainTitle = "Event Title";
         public List<string> TitlesToChoose = new List<string>();
@@ -114,7 +115,10 @@ namespace FimpossibleC.AnimationDesigner
             atProgr.DrawGUI("At Animation Progress:");
 
             GUILayout.Space(4);
+            EditorGUILayout.BeginHorizontal();
             EditorGUILayout.HelpBox("Current Animation Progress = " + System.Math.Round(clipProgress, 2).ToString(), MessageType.None);
+            if (GUILayout.Button("Set Current Playhead", GUILayout.ExpandWidth(false))) SetVariableWithUndo(s, atProgr, Mathf.Clamp01(clipProgress), "Set Event Time to Playhead");
+            EditorGUILayout.EndHorizontal();
         }
 
         public override void OnExportFinalizing(AnimationClip originalClip, AnimationClip newGeneratedClip, AnimationDesignerSave s, ADClipSettings_Main anim_MainSet, ADClipSettings_CustomModules customModules, ADClipSettings_CustomModules.CustomModuleSet set, List<AnimationEvent> addingEvents)

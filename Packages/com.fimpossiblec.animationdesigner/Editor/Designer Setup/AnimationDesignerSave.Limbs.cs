@@ -110,7 +110,10 @@ namespace FimpossibleC.AnimationDesigner
 
         public void ChangeLimbsOrder(ADArmatureLimb limb, bool moveRight)
         {
-            int index = limb.Index;
+            int index = Limbs.IndexOf(limb);
+
+            if (index < 0 || Limbs.Count < 2) return;
+
             int targetIndex = index;
             if (moveRight) targetIndex += 1; else targetIndex -= 1;
 
@@ -121,6 +124,37 @@ namespace FimpossibleC.AnimationDesigner
             limb.Index = targetIndex;
             Limbs[index] = swapMemory;
             swapMemory.Index = index;
+
+            foreach (var clip in IKSetupsForClips)
+            {
+                if (clip?.LimbIKSetups == null) continue;
+
+                foreach (var settings in clip.LimbIKSetups)
+                    if (settings != null) settings.Index = SwapLimbIndex(settings.Index, index, targetIndex);
+            }
+
+            foreach (var clip in ElasticnessSetupsForClips)
+            {
+                if (clip?.LimbsSets == null) continue;
+
+                foreach (var settings in clip.LimbsSets)
+                    if (settings != null) settings.Index = SwapLimbIndex(settings.Index, index, targetIndex);
+            }
+
+            foreach (var clip in MorphingSetupsForClips)
+            {
+                if (clip?.Morphs == null) continue;
+
+                foreach (var morph in clip.Morphs) morph?.SwapLimbs(this, index, targetIndex);
+            }
+        }
+
+        internal static int SwapLimbIndex(int current, int first, int second)
+        {
+            if (current == first) return second;
+            if (current == second) return first;
+
+            return current;
         }
 
         public void PrepareAutoLimbs(ADArmatureSetup armature)
@@ -161,6 +195,7 @@ namespace FimpossibleC.AnimationDesigner
 
             limb = new ADArmatureLimb();
             limb.LimbName = "Spine Chain";
+            limb.ExecuteFirst = true;
             limb.Bones.Add(new ADBoneID(armature, HumanBodyBones.Spine));
             if (anim.GetBoneTransform(HumanBodyBones.Chest)) limb.Bones.Add(new ADBoneID(armature, HumanBodyBones.Chest));
             if (anim.GetBoneTransform(HumanBodyBones.UpperChest)) limb.Bones.Add(new ADBoneID(armature, HumanBodyBones.UpperChest));

@@ -40,7 +40,15 @@ namespace FimpossibleC.AnimationDesigner
             string still = "Set IK Still " + channel;
             IKSet clipboard = rotation ? copiedRotationSettings : copiedPositionSettings;
 
-            bool Current() => save && S == save && setup.SettingsForClip == TargetClip && setup.SetIDHash == SelectedSetupHash && save.IKSetupsForClips.Contains(setup) && setup.LimbIKSetups.Contains(target) && save.Limbs.Contains(limb);
+            bool Current()
+            {
+                if (!save || S != save) return false;
+
+                int index = AnimationDesignerSave.FindSetupIndexForClip(save.IKSetupsForClips, TargetClip, SelectedSetupHash);
+                if (index < 0 || !ReferenceEquals(save.IKSetupsForClips[index], setup)) return false;
+
+                return setup.LimbIKSetups.Contains(target) && save.Limbs.Contains(limb);
+            }
             
             var menu = new GenericMenu();
 
@@ -64,6 +72,8 @@ namespace FimpossibleC.AnimationDesigner
                 save.EnsureCurveTimeOffsets();
                 save.ForgetCurveTimeOffset(rotation ? target.IKRotOffEvaluate : target.IKPosOffEvaluate);
                 save.ForgetCurveTimeOffset(rotation ? target.IKRotStillEvaluate : target.IKPosStillEvaluate);
+
+                if (!rotation) save.ForgetCurveTimeOffset(target.AlignToEvaluate);
 
                 CopyIKSection(save, source, target, rotation);
                 if (!rotation) target.AlignTo.InitializeReference(save);
@@ -134,6 +144,7 @@ namespace FimpossibleC.AnimationDesigner
             target.AlignTo = source.AlignTo != null ? source.AlignTo.Copy() : new ADTransformMemory();
             target.AlignTo.DisplayName = "Align To:";
             target.AlignToBlend = source.AlignToBlend;
+            target.AlignToEvaluate = CopyCurve(source.AlignToEvaluate);
             target.AlignRotationToBlend = source.AlignRotationToBlend;
             target.AlignOffset = source.AlignOffset;
             target.OffsetWithPelvisBlend = source.OffsetWithPelvisBlend;

@@ -58,6 +58,7 @@ namespace FimpossibleC.AnimationDesigner
                 ApplyElasticityLimbSettings(save, setup, limb, target, true);
             });
 
+            AddLimbOrderMenu(menu, save, limb);
             menu.ShowAsContext();
         }
 

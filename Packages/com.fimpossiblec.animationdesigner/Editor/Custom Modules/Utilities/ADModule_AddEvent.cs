@@ -27,7 +27,10 @@ namespace FimpossibleC.AnimationDesigner
             atProgr.DrawGUI("At Animation Progress:");
 
             GUILayout.Space(4);
+            EditorGUILayout.BeginHorizontal();
             EditorGUILayout.HelpBox("Current Animation Progress = " + System.Math.Round(clipProgress, 2).ToString(), MessageType.None);
+            if (GUILayout.Button("Set Current Playhead", GUILayout.ExpandWidth(false))) SetVariableWithUndo(s, atProgr, Mathf.Clamp01(clipProgress), "Set Event Time to Playhead");
+            EditorGUILayout.EndHorizontal();
         }
 
 

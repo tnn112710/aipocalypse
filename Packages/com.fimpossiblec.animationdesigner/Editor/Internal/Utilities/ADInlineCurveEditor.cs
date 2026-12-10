@@ -10,10 +10,15 @@ namespace FimpossibleC.AnimationDesigner
 #endif
     internal static class ADInlineCurveEditor
     {
-        sealed class CurveRange
+        [System.Serializable]
+        internal sealed class CurveRange
         {
+            public string Path;
+            public bool SupportsNegative;
             public float Minimum;
             public float Maximum;
+            public bool HasDefaultTangent;
+            public AnimationUtility.TangentMode DefaultTangent;
         }
 
         static readonly ConditionalWeakTable<AnimationCurve, CurveRange> curveRanges = new ConditionalWeakTable<AnimationCurve, CurveRange>();
@@ -23,7 +28,39 @@ namespace FimpossibleC.AnimationDesigner
             if (curve == null) return range;
             if (!curveRanges.TryGetValue(curve, out CurveRange custom)) return range;
 
+            if (range.yMin < 0f) custom.SupportsNegative = true;
+
             return Rect.MinMaxRect(range.xMin, custom.Minimum, range.xMax, custom.Maximum);
+        }
+
+        internal static bool SupportsNegativeRange(AnimationCurve curve, Rect range) => range.yMin < 0f || (curveRanges.TryGetValue(curve, out CurveRange custom) && custom.SupportsNegative);
+
+        internal static AnimationUtility.TangentMode? GetDefaultTangent(AnimationCurve curve)
+        {
+            if (curveRanges.TryGetValue(curve, out CurveRange range) && range.HasDefaultTangent) return range.DefaultTangent;
+
+            return null;
+        }
+
+        internal static void SetCurveRange(AnimationCurve curve, float minimum, float maximum, bool supportsNegative, AnimationDesignerSave save = null, AnimationUtility.TangentMode? defaultTangent = null)
+        {
+            var range = new CurveRange { Minimum = minimum, Maximum = maximum, SupportsNegative = supportsNegative || minimum < 0f };
+
+            defaultTangent = defaultTangent ?? GetDefaultTangent(curve);
+            range.HasDefaultTangent = defaultTangent.HasValue;
+            range.DefaultTangent = defaultTangent.GetValueOrDefault();
+
+            if (save) save.StoreCurveRange(curve, range);
+            BindCurveRange(curve, range);
+        }
+
+        internal static void BindCurveRange(AnimationCurve curve, CurveRange range)
+        {
+            if (curve == null) return;
+            if (curveRanges.TryGetValue(curve, out CurveRange current) && ReferenceEquals(current, range)) return;
+
+            curveRanges.Remove(curve);
+            if (range != null) curveRanges.Add(curve, range);
         }
 
         internal static void CopyCurveRange(AnimationCurve source, AnimationCurve target)
@@ -47,12 +84,14 @@ namespace FimpossibleC.AnimationDesigner
 
         static void AddRangeOption(GenericMenu menu, AnimationCurve curve, Rect range, string label, float minimum, float maximum)
         {
+            var owner = AnimationDesignerWindow.DrawingWindow;
+            var save = owner ? owner.S : null;
+
             menu.AddItem(new GUIContent("Change Ranges/" + label), range.yMin == minimum && range.yMax == maximum, () =>
             {
-                curveRanges.Remove(curve);
-                curveRanges.Add(curve, new CurveRange { Minimum = minimum, Maximum = maximum });
+                SetCurveRange(curve, minimum, maximum, SupportsNegativeRange(curve, range), save);
 
-                if (AnimationDesignerWindow.DrawingWindow) AnimationDesignerWindow.DrawingWindow.Repaint();
+                if (owner) owner.Repaint();
             });
         }
 
@@ -108,7 +147,11 @@ namespace FimpossibleC.AnimationDesigner
             state.RefreshInterpolation(curve);
             range = GetCurveRange(curve, range);
 
-            if (owner is AnimationDesignerWindow curveOwner) progress = curveOwner.GetCurvePlaybackProgress(curve);
+            if (owner is AnimationDesignerWindow curveOwner)
+            {
+                curveOwner.NotifyCurveFieldDrawn(curve);
+                progress = curveOwner.GetCurvePlaybackProgress(curve);
+            }
 
             if (state.ViewMode == EViewMode.Default)
             {
@@ -474,7 +517,7 @@ namespace FimpossibleC.AnimationDesigner
 
             Keyframe key = curve[index];
 
-            if (broken && mode != AnimationUtility.TangentMode.Free) key.weightedMode &= ~sides;
+            if (mode == AnimationUtility.TangentMode.ClampedAuto || (broken && mode != AnimationUtility.TangentMode.Free)) key.weightedMode &= ~sides;
 
             if (!broken && mode == AnimationUtility.TangentMode.Free)
             {
@@ -602,6 +645,7 @@ namespace FimpossibleC.AnimationDesigner
 
         internal static void SetAddedKeyInterpolation(AnimationCurve previous, AnimationCurve edited, AnimationUtility.TangentMode? mode)
         {
+            mode = GetDefaultTangent(previous) ?? mode;
             if (!mode.HasValue) return;
 
             if (edited.length <= previous.length) return;
@@ -686,12 +730,26 @@ namespace FimpossibleC.AnimationDesigner
             return copy;
         }
 
+        internal static Vector2 SnapKeyToGrid(Vector2 point) => new Vector2(Mathf.Round(point.x * 40f) / 40f, Mathf.Round(point.y * 40f) / 40f);
+
+        internal enum EDragAxis { Free, Horizontal, Vertical }
+
+        internal static EDragAxis GetDragAxis(EDragAxis axis, Vector2 motion, bool shift)
+        {
+            if (!shift) return EDragAxis.Free;
+            if (axis != EDragAxis.Free || motion == Vector2.zero) return axis;
+
+            return Mathf.Abs(motion.x) >= Mathf.Abs(motion.y) ? EDragAxis.Horizontal : EDragAxis.Vertical;
+        }
+
         public class State
         {
             public AnimationCurve Curve;
             public int Selected = -1;
             public Keyframe[] OriginalKeys;
             public Vector2 DragOffset;
+            internal Vector2 DragStart;
+            internal EDragAxis DragAxis;
             public bool CompactDragStarted;
             public bool Scrubbing;
             public System.Action<bool> ScrubStateChanged;
@@ -730,14 +788,22 @@ namespace FimpossibleC.AnimationDesigner
 
             EventType type = e.GetTypeForControl(id);
 
-            if (GUI.enabled && type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition) && e.mousePosition.y >= plot.yMin - 3f)
+            if (GUI.enabled && type == EventType.MouseDown && e.button == 0)
             {
-                if (popup && !e.alt && state.Selected >= 0)
+                int keyIndex = FindKey(curve, plot, range, e.mousePosition);
+                bool scrub = popup && e.alt && keyIndex < 0 && onScrub != null;
+                bool inside = rect.Contains(e.mousePosition) && e.mousePosition.y >= plot.yMin - 3f;
+
+                if (!inside && (!popup || keyIndex < 0)) return false;
+
+                bool onMarker = popup && keyIndex >= 0 && KeyMarkerRect(KeyPosition(curve[keyIndex], plot, range)).Contains(e.mousePosition);
+
+                if (popup && !onMarker && !e.alt && state.Selected >= 0)
                 {
                     for (int side = -1; side <= 1; side += 2)
                     {
                         if (!TryGetHandle(curve, state.Selected, side, plot, range, out Vector2 handle)) continue;
-                        if ((handle - e.mousePosition).sqrMagnitude > 36f) continue;
+                        if ((VisibleHandle(handle, plot) - e.mousePosition).sqrMagnitude > 36f) continue;
 
                         state.TangentSide = side;
                         state.OriginalKeys = curve.keys;
@@ -748,9 +814,6 @@ namespace FimpossibleC.AnimationDesigner
                         return false;
                     }
                 }
-
-                bool scrub = popup && e.alt && onScrub != null;
-                int keyIndex = scrub ? -1 : FindKey(curve, plot, range, e.mousePosition);
 
                 if (keyIndex < 0 && e.mousePosition.y < plot.yMin) return false;
 
@@ -775,6 +838,8 @@ namespace FimpossibleC.AnimationDesigner
                 else if (state.Selected >= 0)
                 {
                     state.OriginalKeys = curve.keys;
+                    state.DragStart = e.mousePosition;
+                    state.DragAxis = EDragAxis.Free;
                     state.DragOffset = KeyPosition(curve[state.Selected], plot, range) - e.mousePosition;
                     GUIUtility.hotControl = id;
                 }
@@ -808,20 +873,30 @@ namespace FimpossibleC.AnimationDesigner
                 }
                 else if (state.TangentSide != 0)
                 {
-                    Vector2 value = MouseValue(plot, range, e.mousePosition + state.DragOffset, 0f);
+                    Vector2 pointer = e.mousePosition + state.DragOffset;
+                    Vector2 value = new Vector2(range.xMin + (pointer.x - plot.xMin) * range.width / plot.width, range.yMin + (plot.yMax - pointer.y) * range.height / plot.height);
+
                     MoveHandle(curve, state.Selected, state.TangentSide, value);
                     changed = true;
                 }
                 else if (state.Selected >= 0)
                 {
-                    Vector2 value = MouseValue(plot, range, e.mousePosition + state.DragOffset, snapInterval, popup ? snapOrigin : range.xMin);
+                    bool gridSnap = popup && e.alt;
+                    Vector2 value = MouseValue(plot, range, e.mousePosition + state.DragOffset, gridSnap ? 0f : snapInterval, popup ? snapOrigin : range.xMin);
 
-                    if (e.shift) value.y = Mathf.Clamp(Mathf.Round(value.y / 0.1f) * 0.1f, range.yMin, range.yMax);
+                    if (gridSnap)
+                    {
+                        value = SnapKeyToGrid(value);
+                        value.y = Mathf.Clamp(value.y, range.yMin, range.yMax);
+                    }
+
+                    if (popup) state.DragAxis = GetDragAxis(state.DragAxis, e.mousePosition - state.DragStart, e.shift);
+                    else if (e.shift) value.y = Mathf.Clamp(Mathf.Round(value.y / 0.1f) * 0.1f, range.yMin, range.yMax);
 
                     Keyframe key = curve[state.Selected];
-                    float time = e.control ? key.time : ConstrainTime(curve, state.Selected, value.x, range);
+                    float time = e.control || state.DragAxis == EDragAxis.Vertical ? key.time : ConstrainTime(curve, state.Selected, value.x, range);
 
-                    if (e.alt) value.y = key.value;
+                    if ((!popup && e.alt) || state.DragAxis == EDragAxis.Horizontal) value.y = key.value;
 
                     if (key.time != time || key.value != value.y)
                     {
@@ -1126,6 +1201,8 @@ namespace FimpossibleC.AnimationDesigner
 
         static int AddKey(AnimationCurve curve, float time, float value, AnimationUtility.TangentMode? mode)
         {
+            mode = GetDefaultTangent(curve) ?? mode;
+
             if (!mode.HasValue)
             {
                 mode = GetUniformInterpolation(curve);
@@ -1162,6 +1239,8 @@ namespace FimpossibleC.AnimationDesigner
                 AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Linear);
             }
         }
+
+        static Rect KeyMarkerRect(Vector2 position) => new Rect(position.x - 3f, position.y - 3f, 6f, 6f);
 
         static bool KeyVisible(Keyframe key, Rect range) => key.time >= range.xMin && key.time <= range.xMax && key.value >= range.yMin && key.value <= range.yMax;
 
@@ -1206,13 +1285,15 @@ namespace FimpossibleC.AnimationDesigner
             return true;
         }
 
+        static Vector2 VisibleHandle(Vector2 point, Rect plot) => new Vector2(Mathf.Clamp(point.x, plot.xMin, plot.xMax), Mathf.Clamp(point.y, plot.yMin, plot.yMax));
+
         internal static bool HitsTangent(AnimationCurve curve, int index, Rect plot, Rect range, Vector2 mouse)
         {
             if (index < 0 || index >= curve.length) return false;
 
             for (int side = -1; side <= 1; side += 2)
             {
-                if (TryGetHandle(curve, index, side, plot, range, out Vector2 point) && (point - mouse).sqrMagnitude <= 36f) return true;
+                if (TryGetHandle(curve, index, side, plot, range, out Vector2 point) && (VisibleHandle(point, plot) - mouse).sqrMagnitude <= 36f) return true;
             }
 
             return false;
@@ -1235,6 +1316,7 @@ namespace FimpossibleC.AnimationDesigner
             key = curve[index];
             if (left || linked) key.inTangent = slope;
             if (!left || linked) key.outTangent = slope;
+            key.weightedMode |= left ? WeightedMode.In : WeightedMode.Out;
             if (left) key.inWeight = weight;
             else key.outWeight = weight;
             curve.MoveKey(index, key);
@@ -1242,7 +1324,7 @@ namespace FimpossibleC.AnimationDesigner
         }
 
         /// <summary> Draw matching grid lines and ruler labels at multiples of 1, 2 or 5 </summary>
-        internal static void DrawScale(Rect plot, Rect range, bool horizontal, bool grid)
+        internal static void DrawScale(Rect plot, Rect range, bool horizontal, bool grid, bool endpointLabels = false)
         {
             if (Event.current.type != EventType.Repaint) return;
 
@@ -1274,6 +1356,8 @@ namespace FimpossibleC.AnimationDesigner
                 }
                 else
                 {
+                    if (endpointLabels && (y - plot.yMin < 15f || plot.yMax - y < 15f)) continue;
+
                     Rect label = horizontal ? new Rect(x - 25f, plot.yMax + 9f, 50f, 16f) : new Rect(plot.xMin - 38f, y - 8f, 36f, 16f);
                     GUI.Label(label, value.ToString("G5", System.Globalization.CultureInfo.InvariantCulture), EditorStyles.centeredGreyMiniLabel);
                 }
@@ -1284,8 +1368,9 @@ namespace FimpossibleC.AnimationDesigner
         {
             EditorGUI.DrawRect(rect, new Color(0.12f, 0.12f, 0.12f, 0.85f));
 
-            GUI.BeginClip(plot);
-            plot.position = Vector2.zero;
+            Rect clip = popup ? rect : plot;
+            GUI.BeginClip(clip);
+            plot.position -= clip.position;
 
             if (popup)
             {
@@ -1358,6 +1443,7 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     if (!TryGetHandle(curve, state.Selected, side, plot, range, out Vector2 point)) continue;
 
+                    point = VisibleHandle(point, plot);
                     Handles.DrawLine(key, point);
                     EditorGUI.DrawRect(new Rect(point.x - 3f, point.y - 3f, 6f, 6f), Handles.color);
                 }
@@ -1375,7 +1461,7 @@ namespace FimpossibleC.AnimationDesigner
 
                 Vector2 position = KeyPosition(curve[i], plot, range);
                 Color color = i == state.Selected ? new Color(1f, 0.75f, 0.2f) : Color.cyan;
-                EditorGUI.DrawRect(new Rect(position.x - 3f, position.y - 3f, 6f, 6f), GUI.enabled ? color : Color.gray);
+                EditorGUI.DrawRect(KeyMarkerRect(position), GUI.enabled ? color : Color.gray);
             }
 
             if (!popup && state.Selected >= 0 && state.Selected < curve.length)

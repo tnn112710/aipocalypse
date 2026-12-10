@@ -490,6 +490,18 @@ namespace FimpossibleC.AnimationDesigner
 
             /// <summary> LimbSets[0] is reserved for pelvis! </summary>
             [SerializeField] List<MorphLimbSettings> MorphingLimbSets = new List<MorphLimbSettings>();
+            internal void SwapLimbs(AnimationDesignerSave save, int first, int second)
+            {
+                if (MorphingLimbSets == null || MorphingLimbSets.Count == 0) return;
+
+                RefreshLimbs(save);
+                var moved = MorphingLimbSets[first + 1];
+                MorphingLimbSets[first + 1] = MorphingLimbSets[second + 1];
+                MorphingLimbSets[second + 1] = moved;
+                MorphingLimbSets[first + 1].LimbIndex = first;
+                moved.LimbIndex = second;
+            }
+
             internal void RefreshLimbs(AnimationDesignerSave save)
             {
                 if (MorphingLimbSets.Count != save.Limbs.Count + 1)

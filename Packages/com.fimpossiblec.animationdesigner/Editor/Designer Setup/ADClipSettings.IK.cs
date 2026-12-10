@@ -147,7 +147,7 @@ namespace FimpossibleC.AnimationDesigner
             hipsAutoMotionExpanded = EditorGUILayout.Foldout(hipsAutoMotionExpanded, new GUIContent(" Hips Auto Motion", ADGUIResources.FindIcon("ADPackage/AD_MiniMotion")), true);
             if (!hipsAutoMotionExpanded) return;
 
-            HipsAutoBump = ADFields.Slider(new GUIContent("HipsAutoBump:", "Lower the hips by up to 3% of leg length as a foot takes weight. Negative values lift them instead."), HipsAutoBump, -1f, 1f);
+            HipsAutoBump = ADFields.Slider(new GUIContent("HipsAutoBump:", "Lower the hips as a foot takes weight (up to 3% of leg length at 1, or 6% at 2). Negative values lift them instead."), HipsAutoBump, -1f, 2f);
             BumpsTimeOffset = ADFields.Slider(new GUIContent("BumpsTimeOffset:", "Shift the bump in seconds. Positive values delay it."), BumpsTimeOffset, -0.25f, 0.25f);
             HipsSidesShift = ADFields.Slider(new GUIContent("HipsSidesShift:", "Shift toward the supporting foot by up to 3% of its leg length. Negative values reverse the direction."), HipsSidesShift, -1f, 1f);
             HipsAutoRotate = ADFields.Slider(new GUIContent("HipsAutoRotate:", "Alternate pelvis tilt and twist as support changes sides."), HipsAutoRotate, -1f, 1f);
@@ -391,6 +391,7 @@ namespace FimpossibleC.AnimationDesigner
             public IKSet Copy()
             {
                 IKSet cpy = (IKSet)MemberwiseClone();
+                cpy.AlignToEvaluate = AnimationDesignerWindow.CopyCurve(AlignToEvaluate);
                 cpy.AlignTo = AlignTo != null ? AlignTo.Copy() : new ADTransformMemory();
 
                 return cpy;
@@ -440,6 +441,7 @@ namespace FimpossibleC.AnimationDesigner
 
             public bool UseMultiStillPoints = false;
             [SerializeField] private float inactiveStillPositionBlend = -1f;
+            [SerializeField] private bool hasStoredMultiStillBlend;
             public List<StillPoint> MultiStillPoints = new List<StillPoint>();
             public StillPoint _SelectedStillPoint = null;
             [NonSerialized] private float stillPointGrabOffset;
@@ -451,6 +453,7 @@ namespace FimpossibleC.AnimationDesigner
             float GetStillPositionBlend(bool multi)
             {
                 if (multi == UseMultiStillPoints) return IKPosStillMul;
+                if (multi && !hasStoredMultiStillBlend && inactiveStillPositionBlend == 0f) return 1f;
                 if (inactiveStillPositionBlend >= 0f) return inactiveStillPositionBlend;
 
                 return multi ? 1f : 0f;
@@ -459,6 +462,7 @@ namespace FimpossibleC.AnimationDesigner
             void ToggleMultiStillPoints()
             {
                 float nextBlend = GetStillPositionBlend(!UseMultiStillPoints);
+                if (UseMultiStillPoints) hasStoredMultiStillBlend = true;
                 inactiveStillPositionBlend = IKPosStillMul;
 
                 UseMultiStillPoints = !UseMultiStillPoints;
@@ -469,6 +473,7 @@ namespace FimpossibleC.AnimationDesigner
             {
                 float active = source.GetStillPositionBlend(UseMultiStillPoints);
                 inactiveStillPositionBlend = source.GetStillPositionBlend(!UseMultiStillPoints);
+                hasStoredMultiStillBlend = true;
                 IKPosStillMul = active;
             }
 
@@ -508,6 +513,12 @@ namespace FimpossibleC.AnimationDesigner
 
                     if (hit == null && !timeline.Contains(evt.mousePosition)) return;
 
+                    var owner = save.EditorOwner;
+                    if (owner && EditorWindow.focusedWindow != owner) owner.Focus();
+
+                    GUI.FocusControl(null);
+                    GUIUtility.keyboardControl = 0;
+                    EditorGUIUtility.editingTextField = false;
                     GUIUtility.hotControl = id;
                     _DraggingStillPoint = hit;
                     _DraggingTime = hit == null;
@@ -765,6 +776,7 @@ namespace FimpossibleC.AnimationDesigner
             //public string alignToBoneName = "";
             //public Transform alignTo = null;
             public float AlignToBlend = 1f;
+            public AnimationCurve AlignToEvaluate = AnimationCurve.Constant(0f, 1f, 1f);
             public float AlignRotationToBlend = 0f;
             public Vector3 AlignOffset = Vector3.zero;
 
@@ -932,6 +944,7 @@ namespace FimpossibleC.AnimationDesigner
 
                 to.AlignTo = from.AlignTo != null ? from.AlignTo.Copy() : new ADTransformMemory();
                 to.AlignToBlend = from.AlignToBlend;
+                to.AlignToEvaluate = AnimationDesignerWindow.CopyCurve(from.AlignToEvaluate);
                 to.AlignRotationToBlend = from.AlignRotationToBlend;
                 to.AlignOffset = from.AlignOffset;
 
@@ -2308,7 +2321,9 @@ namespace FimpossibleC.AnimationDesigner
 
                         if (AlignTo.IsSet)
                         {
-                            AnimationDesignerWindow.GUIDrawFloatPercentage(ref AlignToBlend, new GUIContent("Align To Blend:"));
+                            if (AlignToEvaluate == null || AlignToEvaluate.length == 0) AlignToEvaluate = AnimationCurve.Constant(0f, 1f, 1f);
+
+                            DrawParameterCurve(ref AlignToBlend, ref AlignToEvaluate, nameof(AlignToEvaluate), new GUIContent("Align To Blend:"), animProgr, percentage: true);
                             if (IKPosStillMul > 0.6f) if (AlignToBlend > 0.1f)
                                 {
                                     EditorGUILayout.HelpBox("IK Still Position Blend is overriding 'Aling To' feature!", MessageType.None);
@@ -3375,11 +3390,14 @@ namespace FimpossibleC.AnimationDesigner
                 return end > start;
             }
 
-            Vector3 GetAlignedIKPosition(Vector3 position)
+            Vector3 GetAlignedIKPosition(Vector3 position, float progress)
             {
                 if (AlignTo == null || !AlignTo.IsSet || AlignToBlend <= 0f) return position;
 
-                return Vector3.LerpUnclamped(position, AlignTo.Position + AlignTo.TransformDirection(AlignOffset), AlignToBlend);
+                float blend = AlignToBlend;
+                if (AlignToEvaluate != null && AlignToEvaluate.length > 0) blend *= AlignToEvaluate.EvaluateWithTimeOffset(progress);
+
+                return Vector3.LerpUnclamped(position, AlignTo.Position + AlignTo.TransformDirection(AlignOffset), blend);
             }
 
             public Vector3 LastTargetIKPosition { get; private set; }
@@ -3388,7 +3406,7 @@ namespace FimpossibleC.AnimationDesigner
 
                 Vector3 initIk = newIKPos;
 
-                newIKPos = GetAlignedIKPosition(newIKPos);
+                newIKPos = GetAlignedIKPosition(newIKPos, progr);
 
                 if (IKPosStillMul > 0f)
                 {
@@ -3557,7 +3575,7 @@ namespace FimpossibleC.AnimationDesigner
                     bool leaving = progress > release && progress < release + point.blendOutDuration;
                     if (!entering && !leaving) continue;
 
-                    Vector3 source = GetAlignedIKPosition(limb.IKLegProcessor.IKTargetPosition);
+                    Vector3 source = GetAlignedIKPosition(limb.IKLegProcessor.IKTargetPosition, progress);
                     EvaluateMultiStillPosition(source, root, progress, false, out step);
 
                     return step.Load > 0f;
@@ -3583,7 +3601,7 @@ namespace FimpossibleC.AnimationDesigner
             {
                 step = default;
 
-                if (MultiStillPoints == null) return position;
+                if (!UseMultiStillPoints || MultiStillPoints == null) return position;
 
                 foreach (StillPoint point in MultiStillPoints)
                 {
@@ -3653,6 +3671,8 @@ namespace FimpossibleC.AnimationDesigner
 
             public Quaternion ComputeMultiStillRotation(Quaternion newIKRot, Transform root, float progr)
             {
+                if (!UseMultiStillPoints || MultiStillPoints == null) return newIKRot;
+
                 StillPoint targetPoint = null;
 
                 for (int p = 0; p < MultiStillPoints.Count; p++)

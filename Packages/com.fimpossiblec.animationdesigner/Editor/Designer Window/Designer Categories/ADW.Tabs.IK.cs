@@ -111,6 +111,7 @@ namespace FimpossibleC.AnimationDesigner
                 ApplyIKLimbSettings(save, setup, limb, target, true);
             });
 
+            AddLimbOrderMenu(menu, save, limb);
             menu.ShowAsContext();
         }
 

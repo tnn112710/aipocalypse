@@ -11,6 +11,14 @@ namespace FimpossibleC.AnimationDesigner
         AnimationClip clip;
         AnimationDesignerSave save;
 
+        enum EAutoCloseMode { WhenCurveHidden, None, OnUnfocused }
+
+        const string AutoClosePref = "FimpossibleC.AnimationDesigner.CurveWindow.AutoCloseMode";
+        static EAutoCloseMode AutoCloseMode => (EAutoCloseMode)EditorPrefs.GetInt(AutoClosePref, (int)EAutoCloseMode.WhenCurveHidden);
+
+        AnimationDesignerWindow.ECategory visibleCategory;
+        bool closeOnBookmarkChange;
+
         object fieldOwner;
         int fieldFrame;
 
@@ -19,11 +27,21 @@ namespace FimpossibleC.AnimationDesigner
         Action<AnimationCurve> apply;
         AnimationUtility.TangentMode? interpolation;
 
+        enum ERangeEndpoint { None, Minimum, Maximum }
+
+        ERangeEndpoint editingEndpoint;
+        string endpointText;
+
+        AnimationDesignerSave.CurveSlot rangeSlot;
+        string curvePath;
+        Func<AnimationCurve> readCurve;
+        int dragUndoGroup = -1;
         Rect bounds;
         Rect view;
 
         float drawnProgress = float.NaN;
         double nextPlaybackRepaint;
+        bool draggingOffset;
 
         bool playback;
         bool keyboardPlayback;
@@ -35,13 +53,16 @@ namespace FimpossibleC.AnimationDesigner
 
         readonly ADInlineCurveEditor.State graphState = new ADInlineCurveEditor.State();
 
-        internal static void Open(AnimationDesignerWindow owner, AnimationCurve source, Rect range, Action<AnimationCurve> apply, bool enablePlayback = true, AnimationUtility.TangentMode? interpolation = null, int keyIndex = -1, bool unboundedY = false, bool standard = false, object fieldOwner = null, int fieldFrame = -1, bool dockable = false, string curveName = null)
+        internal static void Open(AnimationDesignerWindow owner, AnimationCurve source, Rect range, Action<AnimationCurve> apply, bool enablePlayback = true, AnimationUtility.TangentMode? interpolation = null, int keyIndex = -1, bool unboundedY = false, bool standard = false, object fieldOwner = null, int fieldFrame = -1, bool dockable = false, string curveName = null, Func<AnimationCurve> readCurve = null)
         {
             if (source == null || apply == null) return;
 
             string title = standard ? "Unity Curve" : curveName?.Trim().TrimEnd(':').TrimEnd();
 
+            string displayTitle = string.IsNullOrEmpty(title) ? "Curve" : title;
+            Rect previousPosition = default;
             ADCurveEditorWindow utility = null;
+            ADCurveEditorWindow matching = null;
 
             foreach (var existing in Resources.FindObjectsOfTypeAll<ADCurveEditorWindow>())
             {
@@ -49,7 +70,16 @@ namespace FimpossibleC.AnimationDesigner
 
                 bool sameField = fieldOwner != null && ReferenceEquals(existing.fieldOwner, fieldOwner) && existing.fieldFrame == fieldFrame;
 
-                if (!sameField && !ReferenceEquals(existing.source, source)) continue;
+                if (!sameField && !ReferenceEquals(existing.source, source))
+                {
+                    if (standard || dockable || existing.dockable) continue;
+                    if (existing.titleContent.text != displayTitle) continue;
+
+                    previousPosition = existing.position;
+                    existing.Close();
+
+                    continue;
+                }
 
                 if (dockable && !existing.dockable)
                 {
@@ -57,15 +87,21 @@ namespace FimpossibleC.AnimationDesigner
                     break;
                 }
 
-                if (keyIndex >= 0) existing.graphState.Selected = keyIndex;
+                matching = existing;
+            }
 
-                existing.apply = apply;
-                existing.interpolation = interpolation;
-                existing.openStandard = standard;
-                if (!string.IsNullOrEmpty(title) && existing.titleContent.text != title) existing.titleContent = new GUIContent(title, ADGUIResources.Tex_Curve);
+            if (matching)
+            {
+                if (keyIndex >= 0) matching.graphState.Selected = keyIndex;
 
-                existing.Focus();
-                existing.Repaint();
+                matching.apply = apply;
+                matching.readCurve = readCurve;
+                matching.interpolation = interpolation;
+                matching.openStandard = standard;
+                if (!string.IsNullOrEmpty(title) && matching.titleContent.text != title) matching.titleContent = new GUIContent(title, ADGUIResources.Tex_Curve);
+
+                matching.Focus();
+                matching.Repaint();
 
                 return;
             }
@@ -75,8 +111,18 @@ namespace FimpossibleC.AnimationDesigner
             window.fieldOwner = fieldOwner;
             window.fieldFrame = fieldFrame;
             window.owner = owner;
+            if (owner && !standard && !dockable)
+            {
+                window.visibleCategory = owner.Category;
+                owner.CurveFieldDrawn += window.OnCurveFieldDrawn;
+                owner.BookmarkRepainted += window.OnBookmarkRepainted;
+            }
+
             window.clip = owner ? owner.TargetClip : null;
             window.save = owner ? owner.S : null;
+            window.readCurve = readCurve;
+            if (window.save && !standard && readCurve == null)
+                window.rangeSlot = window.save.FindCurveSlot(source, out window.curvePath);
             window.source = source;
             window.curve = AnimationDesignerWindow.CopyCurve(source);
             window.apply = apply;
@@ -95,7 +141,6 @@ namespace FimpossibleC.AnimationDesigner
 
             Vector2 defaultSize = standard ? new Vector2(460f, 130f) : new Vector2(600f, 280f);
             window.position = new Rect(Vector2.zero, defaultSize);
-            Rect previousPosition = default;
 
             if (utility)
             {
@@ -122,30 +167,165 @@ namespace FimpossibleC.AnimationDesigner
             menu.AddItem(new GUIContent("Open Standard Unity Curve Editor"), false, () => Open(owner, curve, range, apply, false, standard: true));
         }
 
-        internal static void AddDockableOption(GenericMenu menu, AnimationDesignerWindow owner, AnimationCurve source, Rect range, Action<AnimationCurve> apply, bool enablePlayback = true, AnimationUtility.TangentMode? interpolation = null, bool unboundedY = false, object fieldOwner = null, int fieldFrame = -1, string curveName = null)
+        internal static void AddDockableOption(GenericMenu menu, AnimationDesignerWindow owner, AnimationCurve source, Rect range, Action<AnimationCurve> apply, bool enablePlayback = true, AnimationUtility.TangentMode? interpolation = null, bool unboundedY = false, object fieldOwner = null, int fieldFrame = -1, string curveName = null, Func<AnimationCurve> readCurve = null)
         {
             menu.AddSeparator("");
-            menu.AddItem(new GUIContent("Open Dockable AD Curve Window"), false, () => Open(owner, source, range, apply, enablePlayback, interpolation, unboundedY: unboundedY, fieldOwner: fieldOwner, fieldFrame: fieldFrame, dockable: true, curveName: curveName));
+            menu.AddItem(new GUIContent("Open Dockable AD Curve Window"), false, () => Open(owner, source, range, apply, enablePlayback, interpolation, unboundedY: unboundedY, fieldOwner: fieldOwner, fieldFrame: fieldFrame, dockable: true, curveName: curveName, readCurve: readCurve));
         }
 
-        void OnEnable() => Undo.undoRedoPerformed += Close;
+        internal static ADClipSettings_CustomModules.CustomModuleSet ResolveCurveModule(AnimationDesignerWindow window, ADClipSettings_CustomModules.CustomModuleSet previous)
+        {
+            var setups = window.S.CustomModuleSetupsForClips;
+            int index = AnimationDesignerSave.FindSetupIndexForClip(setups, window.TargetClip, window.SelectedSetupHash);
+
+            if (index < 0) return null;
+
+            var modules = setups[index].CustomModules;
+            if (modules.Contains(previous)) return previous;
+            if (previous.Index < 0 || previous.Index >= modules.Count) return null;
+
+            var current = modules[previous.Index];
+
+            return current.ModuleReference == previous.ModuleReference ? current : null;
+        }
+
+        void OnEnable() => Undo.undoRedoPerformed += RefreshAfterUndo;
+
+        void EndCurveDrag()
+        {
+            if (dragUndoGroup < 0) return;
+
+            Undo.FlushUndoRecordObjects();
+            Undo.CollapseUndoOperations(dragUndoGroup);
+            dragUndoGroup = -1;
+        }
+
+        void RefreshAfterUndo()
+        {
+            if (standard || SessionChanged || apply == null)
+            {
+                Close();
+                return;
+            }
+
+            dragUndoGroup = -1;
+            dragMode = DragMode.None;
+            originalKeys = null;
+            graphState.OriginalKeys = null;
+            graphState.TangentSide = 0;
+
+            if (curvePath != null && save) rangeSlot = save.RestoreCurveSlot(curvePath);
+
+            AnimationCurve restored = readCurve != null ? readCurve() : rangeSlot?.Curve;
+            if (restored == null && (curvePath != null || readCurve != null))
+            {
+                Close();
+                return;
+            }
+
+            AnimationCurve previous = curve;
+            source = restored ?? source;
+            curve = AnimationDesignerWindow.CopyCurve(source);
+            graphState.Curve = curve;
+
+            int RestoredIndex(int index)
+            {
+                if (index < 0 || index >= previous.length) return -1;
+                if (previous.length == curve.length) return index;
+
+                float time = previous[index].time;
+                for (int i = 0; i < curve.length; i++) if (curve[i].time == time) return i;
+
+                return -1;
+            }
+
+            previousSelection.Clear();
+            previousSelection.UnionWith(selection);
+            selection.Clear();
+
+            foreach (int index in previousSelection)
+            {
+                int restoredIndex = RestoredIndex(index);
+                if (restoredIndex >= 0) selection.Add(restoredIndex);
+            }
+
+            graphState.Selected = RestoredIndex(graphState.Selected);
+            if (graphState.Selected >= 0) selection.Add(graphState.Selected);
+            SelectPrimary();
+
+            selectionAnchor = RestoredIndex(selectionAnchor);
+            if (selectionAnchor < 0) selectionAnchor = graphState.Selected;
+
+            Repaint();
+            if (owner) owner.Repaint();
+        }
+
+        void ApplyCurveEdit()
+        {
+            if (!save || standard)
+            {
+                apply(curve);
+                return;
+            }
+
+            bool dragging = Event.current != null && Event.current.rawType == EventType.MouseDrag;
+            if (dragUndoGroup < 0)
+            {
+                if (dragging) dragUndoGroup = Undo.GetCurrentGroup();
+                Undo.RegisterCompleteObjectUndo(save, "Edit Animation Curve");
+            }
+
+            AnimationCurve stored = rangeSlot?.Curve;
+            if (stored == null)
+            {
+                apply(curve);
+                return;
+            }
+
+            stored.keys = curve.keys;
+            stored.preWrapMode = curve.preWrapMode;
+            stored.postWrapMode = curve.postWrapMode;
+            EditorUtility.SetDirty(save);
+
+            if (fieldOwner != null && owner) owner.ScrubKeyframe(owner.CurrentKeyframeIndex);
+            if (owner) owner.Repaint();
+        }
 
         void OnDisable()
         {
-            Undo.undoRedoPerformed -= Close;
-            OnLostFocus();
+            EndCurveDrag();
+            Undo.undoRedoPerformed -= RefreshAfterUndo;
+            EditorApplication.delayCall -= ClearSelectionAfterFocusChange;
+            if (scrubbing) SetScrubbing(false);
+
+            if (owner)
+            {
+                owner.CurveFieldDrawn -= OnCurveFieldDrawn;
+                owner.BookmarkRepainted -= OnBookmarkRepainted;
+            }
         }
 
         void OnLostFocus()
         {
+            EndCurveDrag();
             keyboardPlayback = false;
+            draggingOffset = false;
             if (scrubbing) SetScrubbing(false);
+            EditorApplication.delayCall -= ClearSelectionAfterFocusChange;
             if (this) EditorApplication.delayCall += ClearSelectionAfterFocusChange;
         }
 
         void ClearSelectionAfterFocusChange()
         {
-            if (!this || !focusedWindow || focusedWindow == this) return;
+            if (!this || focusedWindow == this) return;
+
+            if (!standard && AutoCloseMode == EAutoCloseMode.OnUnfocused)
+            {
+                Close();
+                return;
+            }
+
+            if (!focusedWindow) return;
 
             ClearSelection();
         }
@@ -166,9 +346,20 @@ namespace FimpossibleC.AnimationDesigner
 
         bool SessionChanged => owner && (owner.TargetClip != clip || owner.S != save);
 
+        void OnCurveFieldDrawn(AnimationCurve drawn)
+        {
+            if (ReferenceEquals(source, drawn)) visibleCategory = owner.Category;
+        }
+
+        void OnBookmarkRepainted()
+        {
+            closeOnBookmarkChange = visibleCategory != owner.Category;
+            if (!closeOnBookmarkChange || AutoCloseMode != EAutoCloseMode.WhenCurveHidden) visibleCategory = owner.Category;
+        }
+
         void OnInspectorUpdate()
         {
-            if (apply == null || (playback && !owner) || SessionChanged) Close();
+            if (apply == null || (playback && !owner) || SessionChanged || (closeOnBookmarkChange && AutoCloseMode == EAutoCloseMode.WhenCurveHidden)) Close();
         }
 
         void Update()
@@ -191,6 +382,9 @@ namespace FimpossibleC.AnimationDesigner
         int selectionAnchor = -1;
         DragMode dragMode;
 
+        ADInlineCurveEditor.EDragAxis moveAxis;
+        Vector2 lastMoveDelta;
+        Vector2 moveSnapAnchor;
         Vector2 dragStart;
         Vector2 dragPoint;
         Vector2 scaleSide;
@@ -311,10 +505,10 @@ namespace FimpossibleC.AnimationDesigner
         void ApplyKeyRemoval()
         {
             ClearSelection();
-            apply(curve);
+            ApplyCurveEdit();
         }
 
-        void HandleSelection(Rect graph, Rect plot, float snap)
+        void HandleSelection(Rect graph, Rect plot, float snap, int hit)
         {
             Event evt = Event.current;
 
@@ -347,11 +541,9 @@ namespace FimpossibleC.AnimationDesigner
                 return;
             }
 
-            if (evt.type == EventType.MouseDown && evt.button == 0 && !evt.alt && graph.Contains(evt.mousePosition))
+            if (evt.type == EventType.MouseDown && evt.button == 0 && (hit >= 0 || (!evt.alt && graph.Contains(evt.mousePosition))))
             {
                 scaleSide = SelectionHandles(plot, evt.mousePosition, false);
-
-                int hit = ADInlineCurveEditor.FindKey(curve, plot, view, evt.mousePosition);
 
                 bool additive = evt.shift || evt.control || evt.command;
 
@@ -376,18 +568,21 @@ namespace FimpossibleC.AnimationDesigner
                         selectionAnchor = graphState.Selected;
                     }
 
-                    GUI.FocusControl(null);
-                    GUIUtility.keyboardControl = id;
-                    evt.Use();
-
-                    return;
+                    if (!evt.shift || evt.control || evt.command)
+                    {
+                        GUI.FocusControl(null);
+                        GUIUtility.keyboardControl = id;
+                        evt.Use();
+                        return;
+                    }
                 }
 
-                if (hit >= 0) selectionAnchor = hit;
+                if (hit >= 0 && !evt.shift) selectionAnchor = hit;
 
                 bool group = selection.Count > 1 && (selection.Contains(hit) || (hit < 0 && SelectionBounds().Contains(new Vector2(view.x + (evt.mousePosition.x - plot.x) * view.width / plot.width, view.yMax - (evt.mousePosition.y - plot.y) * view.height / plot.height))));
                 
-                if (scaleSide != Vector2.zero) dragMode = DragMode.Scale;
+                if (hit >= 0 && evt.shift) dragMode = DragMode.Move;
+                else if (scaleSide != Vector2.zero) dragMode = DragMode.Scale;
                 else if (group) dragMode = DragMode.Move;
                 else if (hit < 0 && evt.clickCount == 1 && !ADInlineCurveEditor.HitsTangent(curve, graphState.Selected, plot, view, evt.mousePosition)) dragMode = DragMode.Select;
                 else
@@ -402,6 +597,8 @@ namespace FimpossibleC.AnimationDesigner
                 GUIUtility.hotControl = GUIUtility.keyboardControl = id;
 
                 dragStart = dragPoint = evt.mousePosition;
+                moveAxis = ADInlineCurveEditor.EDragAxis.Free;
+                lastMoveDelta = Vector2.zero;
                 previousSelection.Clear();
                 previousSelection.UnionWith(selection);
 
@@ -414,6 +611,7 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     originalBounds = SelectionBounds();
                     originalKeys = curve.keys;
+                    moveSnapAnchor = hit >= 0 ? new Vector2(originalKeys[hit].time, originalKeys[hit].value) : originalBounds.min;
                 }
 
                 evt.Use();
@@ -437,6 +635,8 @@ namespace FimpossibleC.AnimationDesigner
                 else
                 {
                     Vector2 delta = dragPoint - dragStart;
+                    if (dragMode == DragMode.Move) moveAxis = ADInlineCurveEditor.GetDragAxis(moveAxis, delta, evt.shift);
+
                     TransformSelection(new Vector2(delta.x * view.width / plot.width, -delta.y * view.height / plot.height), snap);
                 }
 
@@ -455,7 +655,7 @@ namespace FimpossibleC.AnimationDesigner
                     else if (originalKeys != null)
                     {
                         curve.keys = originalKeys;
-                        apply(curve);
+                        ApplyCurveEdit();
                     }
                 }
 
@@ -473,7 +673,11 @@ namespace FimpossibleC.AnimationDesigner
             Vector2 scale = Vector2.one;
             Vector2 pivot = new Vector2(scaleSide.x > 0f ? originalBounds.xMin : originalBounds.xMax, scaleSide.y > 0f ? originalBounds.yMin : originalBounds.yMax);
 
-            if (snap > 0f) delta.x = Mathf.Round(delta.x / snap) * snap;
+            if (Event.current.alt && dragMode == DragMode.Move) delta = ADInlineCurveEditor.SnapKeyToGrid(moveSnapAnchor + delta) - moveSnapAnchor;
+            else if (snap > 0f) delta.x = Mathf.Round(delta.x / snap) * snap;
+
+            if (moveAxis == ADInlineCurveEditor.EDragAxis.Horizontal) delta.y = lastMoveDelta.y;
+            if (moveAxis == ADInlineCurveEditor.EDragAxis.Vertical) delta.x = lastMoveDelta.x;
 
             if (dragMode == DragMode.Scale)
             {
@@ -502,6 +706,7 @@ namespace FimpossibleC.AnimationDesigner
 
             fraction = new Vector2(Mathf.Clamp01(fraction.x), Mathf.Clamp01(fraction.y));
             delta = Vector2.Scale(delta, fraction);
+            lastMoveDelta = delta;
             scale = Vector2.one + Vector2.Scale(scale - Vector2.one, fraction);
 
             Keyframe[] result = (Keyframe[])originalKeys.Clone();
@@ -519,7 +724,12 @@ namespace FimpossibleC.AnimationDesigner
 
             curve.keys = result;
             ADInlineCurveEditor.RefreshTangents(curve);
-            apply(curve);
+            ApplyCurveEdit();
+        }
+
+        static void AddAutoCloseOption(GenericMenu menu, string label, EAutoCloseMode mode)
+        {
+            menu.AddItem(new GUIContent("Auto-Close/" + label), AutoCloseMode == mode, () => EditorPrefs.SetInt(AutoClosePref, (int)mode));
         }
 
         void DrawWrapButton(Rect rect, bool before)
@@ -538,11 +748,158 @@ namespace FimpossibleC.AnimationDesigner
             {
                 curve.preWrapMode = edited.preWrapMode;
                 curve.postWrapMode = edited.postWrapMode;
-                apply(curve);
+                ApplyCurveEdit();
                 Repaint();
             });
 
             menu.ShowAsContext();
+        }
+
+        void SetTimeOffset(string path, float seconds, bool? looped, float start, float end)
+        {
+            if (!this || !owner || !save || SessionChanged) return;
+
+            Undo.RecordObject(save, "Offset Curve Time");
+
+            if (looped.HasValue) save.SetCurveTimeOffset(path, seconds, looped.Value, start, end);
+            else save.ForgetCurveTimeOffset(source);
+
+            save._SetDirty();
+            Repaint();
+        }
+
+        void AddTimeOffsetMenu(GenericMenu menu)
+        {
+            if (!owner || !save || fieldOwner != null) return;
+
+            string path = save.FindCurveTimePath(source);
+
+            if (path == null) return;
+
+            ADCurveTime.Offset offset = save.GetCurveTimeOffset(path);
+            float seconds = offset == null ? 0f : offset.Seconds;
+            float start = offset == null ? bounds.xMin : offset.Start;
+            float end = offset == null ? bounds.xMax : offset.End;
+
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("Curve Time Offset/Off"), offset == null, () => SetTimeOffset(path, 0f, null, start, end));
+            menu.AddItem(new GUIContent("Curve Time Offset/Offset"), offset != null && !offset.Looped, () => SetTimeOffset(path, seconds, false, start, end));
+            menu.AddItem(new GUIContent("Curve Time Offset/Looped Offset"), offset != null && offset.Looped, () => SetTimeOffset(path, seconds, true, start, end));
+        }
+
+        void DrawRangeEndpoint(Rect plot, bool upper)
+        {
+            float value = upper ? view.yMax : view.yMin;
+            Rect label = new Rect(plot.xMin - 38f, (upper ? plot.yMin : plot.yMax) - 8f, 36f, 16f);
+            Rect activation = label;
+            activation.xMin += 8f;
+            activation.xMax -= 8f;
+            ERangeEndpoint endpoint = upper ? ERangeEndpoint.Maximum : ERangeEndpoint.Minimum;
+            Event evt = Event.current;
+
+            bool editable = upper ? value > 0f && Mathf.Approximately(value, bounds.yMax) : Mathf.Approximately(value, bounds.yMin) && ADInlineCurveEditor.SupportsNegativeRange(source, bounds);
+            if (editingEndpoint != endpoint)
+            {
+                if (!editable || evt.type != EventType.MouseDown || evt.button != 0 || !activation.Contains(evt.mousePosition))
+                {
+                    GUI.Label(label, value.ToString("G5", System.Globalization.CultureInfo.InvariantCulture), EditorStyles.centeredGreyMiniLabel);
+                    return;
+                }
+
+                editingEndpoint = endpoint;
+                endpointText = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                evt.Use();
+            }
+
+            label.xMax = activation.xMax;
+
+            bool enter = evt.type == EventType.KeyDown && (evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter);
+            bool escape = evt.type == EventType.KeyDown && evt.keyCode == KeyCode.Escape;
+            bool clickedOutside = evt.rawType == EventType.MouseDown && !label.Contains(evt.mousePosition);
+
+            if (enter || escape || clickedOutside)
+            {
+                if (!escape && float.TryParse(endpointText.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float edited)) SetRangeEndpoint(upper, edited);
+
+                editingEndpoint = ERangeEndpoint.None;
+                GUI.FocusControl(null);
+                if (enter || escape) evt.Use();
+
+                Repaint();
+                return;
+            }
+
+            GUI.SetNextControlName("ADCurveRangeEndpoint");
+            endpointText = EditorGUI.TextField(label, endpointText);
+            if (GUI.GetNameOfFocusedControl() != "ADCurveRangeEndpoint") EditorGUI.FocusTextInControl("ADCurveRangeEndpoint");
+        }
+
+        void SetRangeEndpoint(bool upper, float edited)
+        {
+            if (float.IsNaN(edited) || float.IsInfinity(edited)) return;
+
+            bool negative = ADInlineCurveEditor.SupportsNegativeRange(source, bounds);
+            float min = upper ? bounds.yMin : edited;
+            float max = upper ? edited : bounds.yMax;
+
+            if (max <= min || float.IsInfinity(max - min)) return;
+            if (upper && edited <= 0f) return;
+            if (!upper && (!negative || edited > 0f)) return;
+
+            if (upper)
+            {
+                bounds.yMax = edited;
+                view.yMax = edited;
+            }
+            else
+            {
+                bounds.yMin = edited;
+                view.yMin = edited;
+            }
+
+            if (view.height <= 0f)
+            {
+                view.yMin = min;
+                view.yMax = max;
+            }
+
+            AnimationCurve target = rangeSlot?.Curve ?? source;
+            ADInlineCurveEditor.SetCurveRange(target, min, max, negative, save);
+            ADInlineCurveEditor.CopyCurveRange(target, source);
+            ADInlineCurveEditor.CopyCurveRange(target, curve);
+
+            if (owner) owner.Repaint();
+        }
+
+        bool DrawTangentButton(string label, string modeName, GUIStyle style, AnimationUtility.TangentMode mode, bool selected)
+        {
+            var content = new GUIContent(label, modeName + ": Click to apply to selected keys. Right-click to apply to all keys and set the default for new keys.");
+            Rect rect = GUILayoutUtility.GetRect(content, style, GUILayout.Width(21f));
+            Event evt = Event.current;
+
+            if (GUI.enabled && rect.Contains(evt.mousePosition) && evt.type == EventType.MouseDown && evt.button == 1)
+            {
+                AnimationCurve target = rangeSlot?.Curve ?? source;
+                bool negative = ADInlineCurveEditor.SupportsNegativeRange(target, bounds);
+                ADInlineCurveEditor.SetCurveRange(target, bounds.yMin, bounds.yMax, negative, save, mode);
+                ADInlineCurveEditor.CopyCurveRange(target, source);
+                ADInlineCurveEditor.CopyCurveRange(target, curve);
+
+                bool broken = mode == AnimationUtility.TangentMode.Linear || mode == AnimationUtility.TangentMode.Free;
+                for (int i = 0; i < curve.length; i++) ADInlineCurveEditor.SetTangentMode(curve, i, mode, WeightedMode.Both, broken);
+
+                ApplyCurveEdit();
+                evt.Use();
+                Repaint();
+            }
+
+            Color previousBackground = GUI.backgroundColor;
+            if (ADInlineCurveEditor.GetDefaultTangent(curve) == mode) GUI.backgroundColor = previousBackground * new Color(0.76f, 1f, 0.76f);
+
+            bool clicked = GUI.Button(rect, content, style);
+            GUI.backgroundColor = previousBackground;
+
+            return clicked && selected;
         }
 
         void OnGUI()
@@ -559,7 +916,7 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     ADInlineCurveEditor.SetAddedKeyInterpolation(curve, edited, interpolation);
                     curve = edited;
-                    apply(curve);
+                    ApplyCurveEdit();
                 }
 
                 if (openStandard && Event.current.type == EventType.Repaint)
@@ -575,6 +932,8 @@ namespace FimpossibleC.AnimationDesigner
             }
 
             Event evt = Event.current;
+            if (evt.rawType == EventType.MouseUp || evt.rawType == EventType.MouseDown) EndCurveDrag();
+
             if (evt.type == EventType.MouseDown || (evt.type == EventType.KeyDown && (evt.keyCode == KeyCode.Escape || evt.keyCode == KeyCode.Tab))) keyboardPlayback = false;
             if (playback && keyboardPlayback && owner) owner.HandlePlaybackShortcuts(this);
 
@@ -600,7 +959,7 @@ namespace FimpossibleC.AnimationDesigner
             {
                 selection.Clear();
                 graphState.Selected = ADInlineCurveEditor.AddPlaybackKey(curve, keyTime, interpolation);
-                if (graphState.Selected >= 0) apply(curve);
+                if (graphState.Selected >= 0) ApplyCurveEdit();
             }
 
             int index = graphState.Selected;
@@ -616,13 +975,44 @@ namespace FimpossibleC.AnimationDesigner
             float value = EditorGUILayout.FloatField("Value", key.value);
             bool editedKey = EditorGUI.EndChangeCheck();
             GUILayout.Space(4f);
-            bool auto = GUILayout.Button(new GUIContent("A", "Switch selected keys to Auto tangent mode"), EditorStyles.miniButtonLeft, GUILayout.Width(21f));
-            bool linear = GUILayout.Button(new GUIContent("L", "Set both tangents of the selected keys to Linear"), EditorStyles.miniButtonMid, GUILayout.Width(21f));
-            bool free = GUILayout.Button(new GUIContent("F", "Set both tangents of the selected keys to Free"), EditorStyles.miniButtonRight, GUILayout.Width(21f));
+            GUI.enabled = previouslyEnabled;
+            bool auto = DrawTangentButton("A", "Auto", EditorStyles.miniButtonLeft, AnimationUtility.TangentMode.Auto, selected);
+            bool linear = DrawTangentButton("L", "Linear", EditorStyles.miniButtonMid, AnimationUtility.TangentMode.Linear, selected);
+            bool free = DrawTangentButton("F", "Free", EditorStyles.miniButtonMid, AnimationUtility.TangentMode.Free, selected);
+            bool clamped = DrawTangentButton("C", "Clamped Auto", EditorStyles.miniButtonRight, AnimationUtility.TangentMode.ClampedAuto, selected);
             EditorGUILayout.EndHorizontal();
 
             EditorGUIUtility.labelWidth = previousWidth;
             GUI.enabled = previouslyEnabled;
+
+            if (owner && save && fieldOwner == null)
+            {
+                ADCurveTime.Offset offset = ADCurveTime.Get(source);
+
+                if (!ReferenceEquals(ADCurveTime.Get(curve), offset)) ADCurveTime.Bind(curve, offset);
+
+                if (offset != null && !string.IsNullOrEmpty(offset.Path))
+                {
+                    float duration = offset.End - offset.Start;
+
+                    GUILayout.Space(3);
+                    EditorGUI.BeginChangeCheck();
+                    float seconds = ADFields.Slider("Curve Time Offset", offset.Seconds, -duration, duration);
+
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        if (!draggingOffset) Undo.RegisterCompleteObjectUndo(save, "Offset Curve Time");
+
+                        draggingOffset = GUIUtility.hotControl != 0;
+                        offset.Seconds = seconds;
+                        EditorUtility.SetDirty(save);
+
+                        Repaint();
+                    }
+
+                    if (GUIUtility.hotControl == 0) draggingOffset = false;
+                }
+            }
 
             if (selected && editedKey)
             {
@@ -630,22 +1020,25 @@ namespace FimpossibleC.AnimationDesigner
                 key.value = unboundedY ? value : Mathf.Clamp(value, bounds.yMin, bounds.yMax);
                 graphState.Selected = curve.MoveKey(index, key);
                 ADInlineCurveEditor.RefreshTangents(curve);
-                apply(curve);
+                ApplyCurveEdit();
             }
 
-            if (selected && (auto || linear || free))
+            if (selected && (auto || linear || free || clamped))
             {
-                var mode = auto ? AnimationUtility.TangentMode.Auto : linear ? AnimationUtility.TangentMode.Linear : AnimationUtility.TangentMode.Free;
+                var mode = AnimationUtility.TangentMode.Free;
+                if (auto) mode = AnimationUtility.TangentMode.Auto;
+                else if (linear) mode = AnimationUtility.TangentMode.Linear;
+                else if (clamped) mode = AnimationUtility.TangentMode.ClampedAuto;
 
                 if (selection.Count > 1)
                 {
-                    foreach (int i in selection) ADInlineCurveEditor.SetTangentMode(curve, i, mode, WeightedMode.Both, !auto);
+                    foreach (int i in selection) ADInlineCurveEditor.SetTangentMode(curve, i, mode, WeightedMode.Both, linear || free);
                 }
                 else
                 {
-                    ADInlineCurveEditor.SetTangentMode(curve, index, mode, WeightedMode.Both, !auto);
+                    ADInlineCurveEditor.SetTangentMode(curve, index, mode, WeightedMode.Both, linear || free);
                 }
-                apply(curve);
+                ApplyCurveEdit();
             }
 
             GUILayout.Space(4f);
@@ -672,6 +1065,9 @@ namespace FimpossibleC.AnimationDesigner
             if (vertical) view.y = -GUI.VerticalScrollbar(yScrollbar, -view.yMax, view.height, -extent.yMax, -extent.yMin) - view.height;
 
             Rect plot = ADInlineCurveEditor.GetPlot(graph, 7f);
+            bool minimumFirst = editingEndpoint == ERangeEndpoint.Minimum;
+            DrawRangeEndpoint(plot, !minimumFirst);
+            DrawRangeEndpoint(plot, minimumFirst);
             DrawWrapButton(new Rect(graph.xMin - 22f, plot.yMax + 8f, 20f, 18f), true);
             DrawWrapButton(new Rect(graph.xMax, plot.yMax + 8f, 18f, 18f), false);
 
@@ -717,12 +1113,18 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     Open(owner, source, bounds, edited =>
                     {
-                        if (!this || SessionChanged) return;
+                        if (!this)
+                        {
+                            apply(edited);
+                            return;
+                        }
+
+                        if (SessionChanged) return;
 
                         curve.keys = edited.keys;
                         curve.preWrapMode = edited.preWrapMode;
                         curve.postWrapMode = edited.postWrapMode;
-                        apply(curve);
+                        ApplyCurveEdit();
                         Repaint();
                     }, false, interpolation, standard: true, fieldOwner: fieldOwner, fieldFrame: fieldFrame);
                 });
@@ -745,29 +1147,37 @@ namespace FimpossibleC.AnimationDesigner
 
                     ADInlineCurveEditor.AddTangentMenu(menu, curve, hit, () =>
                     {
-                        apply(curve);
+                        ApplyCurveEdit();
                         Repaint();
                     }, selection);
                 }
+
+                AddTimeOffsetMenu(menu);
+                menu.AddSeparator("");
+                AddAutoCloseOption(menu, "No Auto-Close AD Window", EAutoCloseMode.None);
+                AddAutoCloseOption(menu, "Auto-Close When Curve Is Hidden", EAutoCloseMode.WhenCurveHidden);
+                AddAutoCloseOption(menu, "Auto-Close on Unfocused", EAutoCloseMode.OnUnfocused);
 
                 menu.ShowAsContext();
                 evt.Use();
             }
 
             ADInlineCurveEditor.DrawScale(plot, view, true, false);
-            ADInlineCurveEditor.DrawScale(plot, view, false, false);
+            ADInlineCurveEditor.DrawScale(plot, view, false, false, endpointLabels: true);
 
             float snap = playback && owner ? owner.GetNormalizedCurveSnap() : 0f;
             float interval = snap > 0f ? 1f / snap : 0f;
-            if (evt.type == EventType.MouseDown && evt.button == 0 && !plot.Contains(evt.mousePosition) && GUIUtility.hotControl == 0 && !EditorGUIUtility.editingTextField) ClearSelection();
+            int hitKey = evt.type == EventType.MouseDown && evt.button == 0 ? ADInlineCurveEditor.FindKey(curve, plot, view, evt.mousePosition) : -1;
 
-            HandleSelection(graph, plot, interval);
+            if (evt.type == EventType.MouseDown && evt.button == 0 && hitKey < 0 && !graph.Contains(evt.mousePosition) && GUIUtility.hotControl == 0 && !EditorGUIUtility.editingTextField) ClearSelection();
+
+            HandleSelection(graph, plot, interval, hitKey);
             int previousCount = curve.length;
 
             if (ADInlineCurveEditor.Draw(graph, curve, view, progress, interval, onScrub: playback && owner ? (Action<float>)owner.PreviewAnimationProgress : null, newKeyInterpolation: interpolation, onScrubStateChanged: SetScrubbing, playbackOwner: playback ? owner : null, popup: true, snapOrigin: bounds.xMin, playbackSource: source, windowState: graphState))
             {
                 if (curve.length != previousCount) selection.Clear();
-                apply(curve);
+                ApplyCurveEdit();
             }
 
             if (selection.Count <= 1 && dragMode == DragMode.None)
@@ -776,12 +1186,14 @@ namespace FimpossibleC.AnimationDesigner
                 if (graphState.Selected >= 0) selection.Add(graphState.Selected);
             }
 
+            if (evt.rawType == EventType.KeyDown && evt.keyCode == KeyCode.Escape) EndCurveDrag();
+
             DrawSelection(graph, plot);
 
             if (playback && plot.width >= 170f && plot.height >= 40f)
             {
                 Rect hint = new Rect(plot.x, plot.y + 2f, plot.width, 16f);
-                GUI.Label(hint, new GUIContent("Alt + drag to scrub", "After scrubbing, use Space to play or pause and the arrow keys to step one frame."), EditorStyles.centeredGreyMiniLabel);
+                GUI.Label(hint, new GUIContent("Alt + drag background to scrub", "Alt-drag a key to snap time and value in steps of 0.025. After scrubbing, use Space to play or pause and the arrow keys to step one frame."), EditorStyles.centeredGreyMiniLabel);
             }
         }
     }

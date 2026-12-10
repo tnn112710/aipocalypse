@@ -395,8 +395,9 @@ namespace FimpossibleC.AnimationDesigner
         bool _triggerSkeletonRefresh = false;
         bool _switchingReferences = false;
         bool _showTip1 = true;
-        GUIStyle _style_horScroll = null;
-        GUIStyle _style_vertScroll = null;
+        Rect scrollViewport;
+        float scrollContentHeight;
+        float scrollGrabOffset;
         Animation selectionLegacyAnimation = null;
         Animation latestLegacyAnimationComponent = null;
 
@@ -415,6 +416,55 @@ namespace FimpossibleC.AnimationDesigner
 
         readonly FimpossibleC.AnimationDesignerInternal.ADSearchable.SelectionResult dropdownSelection = new FimpossibleC.AnimationDesignerInternal.ADSearchable.SelectionResult();
 
+        internal event System.Action<AnimationCurve> CurveFieldDrawn;
+        internal event System.Action BookmarkRepainted;
+
+        internal void NotifyCurveFieldDrawn(AnimationCurve curve)
+        {
+            if (Event.current.type == EventType.Repaint) CurveFieldDrawn?.Invoke(curve);
+        }
+
+        Rect GetScrollThumb()
+        {
+            float height = Mathf.Clamp(scrollViewport.height * scrollViewport.height / scrollContentHeight, 16f, scrollViewport.height);
+            float progress = Mathf.Clamp01(scroll.y / (scrollContentHeight - scrollViewport.height));
+            float y = scrollViewport.y + (scrollViewport.height - height) * progress;
+
+            return new Rect(scrollViewport.xMax - 3f, y, 3f, height);
+        }
+
+        void HandleVerticalScroll()
+        {
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            Event evt = Event.current;
+
+            if (GUIUtility.hotControl == id && evt.rawType == EventType.MouseUp)
+            {
+                GUIUtility.hotControl = 0;
+                evt.Use();
+                return;
+            }
+
+            if (scrollViewport.height <= 16f || scrollContentHeight <= scrollViewport.height) return;
+
+            Rect thumb = GetScrollThumb();
+            Rect track = new Rect(scrollViewport.xMax - 7f, scrollViewport.y, 7f, scrollViewport.height);
+
+            if (evt.type == EventType.MouseDown && evt.button == 0 && track.Contains(evt.mousePosition))
+            {
+                GUIUtility.hotControl = id;
+                scrollGrabOffset = Mathf.Clamp(evt.mousePosition.y - thumb.y, 0f, thumb.height);
+                if (evt.mousePosition.y < thumb.yMin || evt.mousePosition.y > thumb.yMax) scrollGrabOffset = thumb.height * 0.5f;
+            }
+            else if (GUIUtility.hotControl != id || evt.type != EventType.MouseDrag) return;
+
+            float progress = Mathf.InverseLerp(track.y, track.yMax - thumb.height, evt.mousePosition.y - scrollGrabOffset);
+            scroll.y = progress * (scrollContentHeight - track.height);
+
+            evt.Use();
+            Repaint();
+        }
+
         protected void OnGUI()
         {
             var previousSelection = FimpossibleC.AnimationDesignerInternal.ADSearchable.Current;
@@ -423,6 +473,8 @@ namespace FimpossibleC.AnimationDesigner
             try
             {
                 DrawWindowGUI();
+
+                if (Event.current.type == EventType.Repaint) BookmarkRepainted?.Invoke();
             }
             finally
             {
@@ -502,14 +554,6 @@ namespace FimpossibleC.AnimationDesigner
                 _serializationChanges = false;
                 _switchingReferences = false;
             }
-
-            if (_style_horScroll == null)
-            {
-                _style_horScroll = GUI.skin.horizontalScrollbar;
-                _style_vertScroll = new GUIStyle(GUI.skin.verticalScrollbar);
-                _style_vertScroll.fixedWidth = 5;
-            }
-
 
             #endregion
 
@@ -925,6 +969,7 @@ namespace FimpossibleC.AnimationDesigner
 
 
             EditorGUIUtility.wideMode = true;
+            HandleVerticalScroll();
             scroll = GUILayout.BeginScrollView(scroll, GUIStyle.none, GUIStyle.none);
 
 
@@ -1240,7 +1285,21 @@ namespace FimpossibleC.AnimationDesigner
 
             GUILayout.Space(3);
 
+            if (Event.current.type == EventType.Repaint) scrollContentHeight = GUILayoutUtility.GetLastRect().yMax;
+
             GUILayout.EndScrollView();
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                scrollViewport = GUILayoutUtility.GetLastRect();
+
+                if (scrollViewport.height > 16f && scrollContentHeight > scrollViewport.height)
+                {
+                    Color thumbColor = EditorGUIUtility.isProSkin ? new Color(0.5f, 0.5f, 0.5f) : new Color(0.15f, 0.15f, 0.15f);
+                    thumbColor.a = EditorGUIUtility.isProSkin ? 0.75f : 0.25f;
+                    EditorGUI.DrawRect(GetScrollThumb(), thumbColor);
+                }
+            }
 
 
             #region Draw Hourglass On Top when reloading

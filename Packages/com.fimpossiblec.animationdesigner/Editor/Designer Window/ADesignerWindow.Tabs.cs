@@ -650,6 +650,8 @@ namespace FimpossibleC.AnimationDesigner
 
         internal static void CaptureTimelineControl(int id, AnimationDesignerWindow window, bool scrub)
         {
+            GUI.FocusControl(null);
+            EditorGUIUtility.editingTextField = false;
             GUIUtility.hotControl = id;
             if (!window) return;
 
@@ -1147,25 +1149,52 @@ namespace FimpossibleC.AnimationDesigner
         readonly Dictionary<AnimationClip, ADClipSettings_Main> mainClipSetups = new Dictionary<AnimationClip, ADClipSettings_Main>();
 
         bool showDesignedClips;
+        string designedClipSearch = "";
+        string activeDesignedClipSearch = "";
+        readonly Dictionary<AnimationClip, int> searchVariantIndices = new Dictionary<AnimationClip, int>();
         readonly HashSet<AnimationClip> expandedDesignedClips = new HashSet<AnimationClip>();
         readonly HashSet<AnimationClip> clipsWithVariants = new HashSet<AnimationClip>();
         readonly HashSet<AnimationClip> displayedDesignedClips = new HashSet<AnimationClip>();
 
         void DrawDesignedClipsList()
         {
-            DrawExternalClipFolder();
+            if (Event.current.type == EventType.Layout) activeDesignedClipSearch = designedClipSearch.Trim();
+
+            bool searching = activeDesignedClipSearch.Length > 0;
+            if (!searching) DrawExternalClipFolder();
+
             GUILayout.Space(6);
 
             Rect listArea = EditorGUILayout.BeginVertical();
-            if (designedClipsView == EDesignedClipsView.Folders) HandleModelFolderDrop(listArea);
+            if (!searching && designedClipsView == EDesignedClipsView.Folders) HandleModelFolderDrop(listArea);
 
             Rect listHeader = EditorGUILayout.BeginHorizontal();
-            if (designedClipsView == EDesignedClipsView.All) HandleModelFolderDrop(listHeader);
+            if (!searching && designedClipsView == EDesignedClipsView.All) HandleModelFolderDrop(listHeader);
 
             DrawProjectAnimationClipsFoldDownButton();
-            GUILayout.FlexibleSpace();
-            GUILayout.Label(designedClipsView == EDesignedClipsView.Folders ? "Manage folders for designed clips:" : "Designed Clips List:", ADGUIResources.HeaderStyle, GUILayout.ExpandWidth(false));
-            GUILayout.FlexibleSpace();
+            GUIContent title = new GUIContent(!searching && designedClipsView == EDesignedClipsView.Folders ? "Manage folders for designed clips:" : "Designed Clips List:");
+            Rect available = GUILayoutUtility.GetRect(0f, 18f, GUILayout.ExpandWidth(true));
+            float titleWidth = Mathf.Min(ADGUIResources.HeaderStyle.CalcSize(title).x, Mathf.Max(0f, available.width - 45f));
+            float titleX = Mathf.Clamp(listHeader.center.x - titleWidth * 0.5f, available.xMin, available.xMax - titleWidth);
+
+            Rect searchRect = available;
+            searchRect.x += 5f;
+            searchRect.y += 3;
+            searchRect.width = Mathf.Max(0f, titleX - searchRect.x - 12f);
+
+            designedClipSearch = EditorGUI.TextField(searchRect, designedClipSearch, EditorStyles.toolbarSearchField);
+
+            GUI.Label(new Rect(titleX, available.y, titleWidth, available.height), title, ADGUIResources.HeaderStyle);
+
+            if (searching)
+            {
+                EditorGUILayout.EndHorizontal();
+                GUILayout.Space(6);
+                DrawDesignedClipSearchResults(activeDesignedClipSearch);
+                EditorGUILayout.EndVertical();
+
+                return;
+            }
 
             Color background = GUI.backgroundColor;
             
@@ -1372,34 +1401,11 @@ namespace FimpossibleC.AnimationDesigner
 
             if (select || variant)
             {
-                TargetClip = clip;
-                SelectedSetupHash = variant ? GetNewVariantHash(clip) : 0;
+                SelectDesignedClip(clip, variant ? GetNewVariantHash(clip) : 0);
                 showDesignedClips = select && ADInspectorGUI.IsRightMouseButton();
             }
 
-            if (remove)
-            {
-                AnimationDesignerSave save = S;
-                string prompt = "Remove \"" + clip.name + "\" from this Designer Save? Any settings and variants for this clip in this Animation Designer Save (" + S.name + ") will be removed.";
-
-                if (!save.OwnsEmptyClip(clip)) prompt += "\n\nThe animation file in the Project will be kept.";
-
-                if (EditorUtility.DisplayDialog("Remove Clip Design", prompt, "Remove", "Cancel"))
-                {
-                    QueueEditorEvent(() =>
-                    {
-                        if (TargetClip == clip)
-                        {
-                            TargetClip = null;
-                            SelectedSetupHash = 0;
-                        }
-
-                        save.RemoveSaveDataForClip(clip);
-                        InvalidateMorphClipCache();
-                        Repaint();
-                    });
-                }
-            }
+            if (remove) ConfirmRemoveDesignedClip(clip);
 
             if (!expanded) return;
 
@@ -1414,7 +1420,9 @@ namespace FimpossibleC.AnimationDesigner
 
                 EditorGUILayout.BeginHorizontal();
                 GUILayout.Space(36f);
-                DrawDesignedClipName(version, "Version " + variantIndex);
+                string prefix = GetVariantLabelPrefix(version, variantIndex);
+                GUILayout.Label(prefix, GUILayout.ExpandWidth(false));
+                DrawDesignedClipName(version, string.Empty);
                 bool selectVersion = GUILayout.Button("Select", GUILayout.Width(48f));
                 ADInspectorGUI.RedGUIBackground();
                 bool removeVersion = GUILayout.Button(ADGUIResources.GUIC_Remove, ADGUIResources.ButtonStyle, GUILayout.Width(22f), GUILayout.Height(18f));
@@ -1423,13 +1431,118 @@ namespace FimpossibleC.AnimationDesigner
 
                 if (selectVersion)
                 {
-                    TargetClip = clip;
-                    SelectedSetupHash = version.SetIDHash;
+                    SelectDesignedClip(clip, version.SetIDHash);
                     showDesignedClips = ADInspectorGUI.IsRightMouseButton();
                 }
 
                 if (removeVersion) QueueRemoveVariant(clip, version.SetIDHash);
             }
+        }
+
+        void ConfirmRemoveDesignedClip(AnimationClip clip)
+        {
+            AnimationDesignerSave save = S;
+            string prompt = "Remove \"" + clip.name + "\" from this Designer Save? Any settings and variants for this clip in this Animation Designer Save (" + S.name + ") will be removed.";
+
+            if (!save.OwnsEmptyClip(clip)) prompt += "\n\nThe animation file in the Project will be kept.";
+
+            if (EditorUtility.DisplayDialog("Remove Clip Design", prompt, "Remove", "Cancel"))
+            {
+                QueueEditorEvent(() =>
+                {
+                    if (TargetClip == clip)
+                    {
+                        TargetClip = null;
+                        SelectedSetupHash = 0;
+                    }
+
+                    save.RemoveSaveDataForClip(clip);
+                    InvalidateMorphClipCache();
+                    Repaint();
+                });
+            }
+        }
+
+        static string GetDesignedClipSearchLabel(ADClipSettings_Main set, int index, string query)
+        {
+            string sourceName = set.SettingsForClip.name;
+            string label = sourceName;
+
+            if (set.SetIDHash != 0) label = GetVariantMenuLabel(set, index) + " (variant)";
+            else if (!string.IsNullOrEmpty(set.AlternativeName) && set.AlternativeName != label) label += "  -  " + set.AlternativeName;
+
+            if (sourceName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return label;
+            if (label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return label;
+            if (set.AlternativeName != null && set.AlternativeName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return label;
+
+            return null;
+        }
+
+        void DrawDesignedClipSearchResults(string query)
+        {
+            searchVariantIndices.Clear();
+            bool found = false;
+
+            foreach (var set in S.MainSetupsForClips)
+            {
+                if (set == null || !set.SettingsForClip) continue;
+
+                AnimationClip clip = set.SettingsForClip;
+                int index = 0;
+
+                if (set.SetIDHash != 0)
+                {
+                    searchVariantIndices.TryGetValue(clip, out index);
+                    searchVariantIndices[clip] = ++index;
+                }
+
+                string label = GetDesignedClipSearchLabel(set, index, query);
+
+                if (label == null) continue;
+
+                found = true;
+                Color previousBackground = GUI.backgroundColor;
+                EditorGUILayout.BeginHorizontal();
+                ADClipImporterUtilities.ClipField(GUIContent.none, clip, false, GUILayout.Width(55f));
+                bool nameClicked = GUILayout.Button(new GUIContent(label, label), EditorStyles.label, GUILayout.MinWidth(30f), GUILayout.ExpandWidth(true));
+
+                if (TargetClip == clip && SelectedSetupHash == set.SetIDHash) GUI.backgroundColor = Color.green;
+
+                bool select = GUILayout.Button("Select", GUILayout.Width(48f));
+                ADInspectorGUI.RedGUIBackground();
+                bool remove = GUILayout.Button(ADGUIResources.GUIC_Remove, ADGUIResources.ButtonStyle, GUILayout.Width(22f), GUILayout.Height(18f));
+                GUI.backgroundColor = previousBackground;
+                EditorGUILayout.EndHorizontal();
+
+                if (nameClicked || select)
+                {
+                    if (nameClicked)
+                    {
+                        designedClipSearch = string.Empty;
+                        GUI.FocusControl(null);
+                    }
+
+                    SelectDesignedClip(clip, set.SetIDHash);
+                    showDesignedClips = ADInspectorGUI.IsRightMouseButton();
+                }
+
+                if (remove)
+                {
+                    if (set.SetIDHash == 0) ConfirmRemoveDesignedClip(clip);
+                    else QueueRemoveVariant(clip, set.SetIDHash);
+                }
+            }
+
+            if (!found) EditorGUILayout.LabelField("No matching clips or variants.", EditorStyles.centeredGreyMiniLabel);
+        }
+
+        void SelectDesignedClip(AnimationClip clip, int variantHash)
+        {
+            TargetClip = clip;
+
+            if (_validate_lastClipSwitch != clip) OnClipSwitch();
+
+            SelectedSetupHash = variantHash;
         }
 
         void DrawDesignedClipFolders()
@@ -2003,6 +2116,29 @@ namespace FimpossibleC.AnimationDesigner
             });
         }
 
+        static string GetVariantLabelPrefix(ADClipSettings_Main set, int index) => "Version " + index + (string.IsNullOrEmpty(set.AlternativeName) ? "" : " -");
+
+        static string GetVariantMenuLabel(ADClipSettings_Main set, int index)
+        {
+            if (set.SetIDHash == 0) return "Main Animation Design";
+
+            string label = GetVariantLabelPrefix(set, index);
+            if (!string.IsNullOrEmpty(set.AlternativeName)) label += " " + set.AlternativeName.Replace('/', '\uFF0F');
+
+            return label;
+        }
+
+        void DuplicateAndSelectVariant(AnimationDesignerSave save, AnimationClip clip, int sourceHash)
+        {
+            if (!save || S != save || TargetClip != clip) return;
+
+            if (EnableUndo) Undo.RegisterCompleteObjectUndo(save, "Duplicate Designer Set");
+
+            int hash = save.DuplicateDesignerSet(clip, sourceHash);
+            SelectDesignedClip(clip, hash);
+            Repaint();
+        }
+
         void DrawAdditionalClipSetupButton()
         {
             if (GUILayout.Button(new GUIContent(ADGUIResources.Tex_Add, "If you want to create more animation clips variants out of this one source animation clip or select ones already added"), EditorStyles.label, GUILayout.Width(20), GUILayout.Height(18)))
@@ -2028,13 +2164,8 @@ namespace FimpossibleC.AnimationDesigner
                             AnimationClip clip = TargetClip;
                             int sourceHash = SelectedSetupHash;
 
-                            QueueEditorEvent(() =>
-                            {
-                                if (EnableUndo) Undo.RegisterCompleteObjectUndo(save, "Duplicate Designer Set");
-
-                                SelectedSetupHash = save.DuplicateDesignerSet(clip, sourceHash);
-                                Repaint();
-                            });
+                            QueueEditorEvent(() => DuplicateAndSelectVariant(save, clip, sourceHash));
+                            Repaint();
                         });
 
                         if (_CopyFrom_Clip == null || _CopyFrom_Clip != TargetClip)
@@ -2075,10 +2206,8 @@ namespace FimpossibleC.AnimationDesigner
                         for (int i = 0; i < allVersions.Count; i++)
                         {
                             ADClipSettings_Main set = allVersions[i];
-                            string display = "Version " + i;
-                            if (!string.IsNullOrEmpty(set.AlternativeName)) display = set.AlternativeName;
-                            if (set.SetIDHash == 0 || allVersions.Count == 1) display = "Main Animation Design";
-                            draftsMenu.AddItem(new GUIContent(display), _anim_MainSet.SetIDHash == set.SetIDHash, () => { if (set.SetIDHash != SelectedSetupHash) SelectedSetupHash = set.SetIDHash; });
+                            string display = GetVariantMenuLabel(set, i);
+                            draftsMenu.AddItem(new GUIContent(display), SelectedSetupHash == set.SetIDHash, () => SelectDesignedClip(set.SettingsForClip, set.SetIDHash));
                         }
 
                         draftsMenu.AddItem(GUIContent.none, false, () => { });
@@ -2112,9 +2241,7 @@ namespace FimpossibleC.AnimationDesigner
                             var set = allVersions[i];
                             if (_anim_MainSet.SetIDHash == set.SetIDHash) continue;
 
-                            string display = "Version " + i;
-                            if (!string.IsNullOrEmpty(set.AlternativeName)) display = set.AlternativeName;
-                            if (set.SetIDHash == 0 || i == 0 || allVersions.Count == 1) display = "Main Animation Design";
+                            string display = GetVariantMenuLabel(set, i);
 
                             int fromId = set.SetIDHash;
                             int toId = _anim_MainSet.SetIDHash;

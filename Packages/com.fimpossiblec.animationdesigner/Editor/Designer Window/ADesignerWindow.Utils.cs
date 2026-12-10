@@ -273,6 +273,7 @@ namespace FimpossibleC.AnimationDesigner
             if (!string.IsNullOrEmpty(_curvGC.text)) curveClickRect.xMin += EditorGUIUtility.labelWidth;
             if (DrawingWindow)
             {
+                DrawingWindow.NotifyCurveFieldDrawn(curve);
                 DrawingWindow.ScrubDefaultCurve(curve, curveClickRect, startTime, endTime);
                 ADInlineCurveEditor.DrawCompactKeyDrag(curve, curveClickRect, curveRange, DrawingWindow.GetCurvePlaybackProgress(curve), newKeyInterpolation, DrawingWindow.EnableUndo ? DrawingWindow.S : null);
                 DrawingWindow.CurveOptionsMenu(ref curve, curveClickRect, curveRange, newKeyInterpolation, enablePlayback, unboundedY, curveName ?? label);
@@ -864,11 +865,10 @@ namespace FimpossibleC.AnimationDesigner
             if( isReady == false ) return;
             if( Ar.BonesSetup.Count == 0 ) return;
 
-            if( _validate_lastClipSwitch != TargetClip ) OnClipSwitch();
+            bool clipChanged = _validate_lastClipSwitch != TargetClip;
 
             if( latestAnimator != _validated_anim )
             {
-                _validate_lastClipSwitch = null;
 
                 Ar.LatestAnimator = latestAnimator;
 
@@ -902,19 +902,24 @@ namespace FimpossibleC.AnimationDesigner
                 }
 
                 _validated_anim = latestAnimator;
+
+                if (!clipChanged) RefreshClipSwitch(SelectedSetupHash);
             }
+
+            if (clipChanged) OnClipSwitch();
         }
 
 
         private AnimationClip _validate_lastClipSwitch = null;
         private AnimationClipSettings _lastClipSettings = null;
         private bool _lastClipLooping = false;
-        public void OnClipSwitch()
-        {
-            if( TargetClip == null ) return;
+        public void OnClipSwitch() => RefreshClipSwitch(0);
 
-            //_toSet_AdditionalDesignerSetSwitchTo = "";
-            SelectedSetupHash = 0;
+        void RefreshClipSwitch(int variantHash)
+        {
+            if (!TargetClip) return;
+
+            SelectedSetupHash = variantHash;
 
             var main = S.GetSetupForClip( S.MainSetupsForClips, TargetClip, SelectedSetupHash );
             S.GetSetupForClip( S.ElasticnessSetupsForClips, TargetClip, SelectedSetupHash ).RefreshSetsWith( S );

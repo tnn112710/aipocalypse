@@ -154,7 +154,7 @@ namespace FimpossibleC.AnimationDesigner
             });
 
             menu.AddSeparator("");
-            menu.AddItem(new GUIContent("Duplicate"), false, () => DuplicateClipElement(save, setup, setup.Morphs, target, ref _sel_morph_index, (item, index) => item.Index = index, "Duplicate Morph"));
+            menu.AddItem(new GUIContent("Duplicate"), false, () => DuplicateClipElement(save, save.MorphingSetupsForClips, setup, setup.Morphs, target, ref _sel_morph_index, (item, index) => item.Index = index, "Duplicate Morph"));
             menu.AddItem(new GUIContent("Remove"), false, () =>
             {
                 if (!save) return;

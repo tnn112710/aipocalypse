@@ -65,7 +65,7 @@ namespace FimpossibleC.AnimationDesigner
             else menu.AddDisabledItem(new GUIContent("Move left in order"));
 
             menu.AddSeparator("");
-            menu.AddItem(new GUIContent("Duplicate"), false, () => DuplicateClipElement(save, setup, setup.BonesModificators, target, ref _sel_mod_index, (item, index) => item.Index = index, "Duplicate Modifier"));
+            menu.AddItem(new GUIContent("Duplicate"), false, () => DuplicateClipElement(save, save.ModificatorsSetupsForClips, setup, setup.BonesModificators, target, ref _sel_mod_index, (item, index) => item.Index = index, "Duplicate Modifier"));
             menu.AddItem(new GUIContent("Remove"), false, () =>
             {
                 if (!save) return;

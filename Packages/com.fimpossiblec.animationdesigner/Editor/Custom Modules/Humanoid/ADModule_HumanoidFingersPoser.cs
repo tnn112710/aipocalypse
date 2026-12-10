@@ -104,6 +104,14 @@ namespace FimpossibleC.AnimationDesigner
         }
 
         public EDisplayMode Display = EDisplayMode.Thumb;
+        [System.NonSerialized] private EDisplayMode? sessionDisplay;
+
+        private EDisplayMode ActiveDisplay
+        {
+            get => sessionDisplay ?? Display;
+            set => sessionDisplay = value;
+        }
+
 
 
         #region Editor GUI Related Code
@@ -162,17 +170,24 @@ namespace FimpossibleC.AnimationDesigner
 
             EditorGUILayout.BeginHorizontal();
 
-            if (Display == EDisplayMode.Thumb) GUI.backgroundColor = Color.green;
-            if (GUILayout.Button("Thumb")) { Display = EDisplayMode.Thumb; }
-            if (Display == EDisplayMode.Index) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Index")) { Display = EDisplayMode.Index; }
-            if (Display == EDisplayMode.Middle) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Middle")) { Display = EDisplayMode.Middle; }
-            if (Display == EDisplayMode.Ring) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Ring")) { Display = EDisplayMode.Ring; }
-            if (Display == EDisplayMode.Pinky) GUI.backgroundColor = Color.green; else GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Pinky")) { Display = EDisplayMode.Pinky; }
-            GUI.backgroundColor = Color.white;
+            Color previousBackground = GUI.backgroundColor;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Thumb ? Color.green : previousBackground;
+            if (GUILayout.Button("Thumb")) ActiveDisplay = EDisplayMode.Thumb;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Index ? Color.green : previousBackground;
+            if (GUILayout.Button("Index")) ActiveDisplay = EDisplayMode.Index;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Middle ? Color.green : previousBackground;
+            if (GUILayout.Button("Middle")) ActiveDisplay = EDisplayMode.Middle;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Ring ? Color.green : previousBackground;
+            if (GUILayout.Button("Ring")) ActiveDisplay = EDisplayMode.Ring;
+
+            GUI.backgroundColor = ActiveDisplay == EDisplayMode.Pinky ? Color.green : previousBackground;
+            if (GUILayout.Button("Pinky")) ActiveDisplay = EDisplayMode.Pinky;
+
+            GUI.backgroundColor = previousBackground;
 
             EditorGUILayout.EndHorizontal();
 
@@ -204,7 +219,7 @@ namespace FimpossibleC.AnimationDesigner
 
         void DisplayFinderGUI(ADVariable vTh, EDisplayMode disp, float animProgr, bool v3p = true)
         {
-            if (Display == disp)
+            if (ActiveDisplay == disp)
             {
                 EditorGUILayout.BeginHorizontal();
                 Vector4 v4 = vTh.GetVector4Value();

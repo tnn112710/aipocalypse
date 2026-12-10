@@ -7,10 +7,12 @@ namespace FimpossibleC.AnimationDesigner
 {
     public partial class AnimationDesignerWindow
     {
-        private void DuplicateClipElement<T>(AnimationDesignerSave save, IADSettings setup, List<T> elements, T source, ref int selection, Action<T, int> setIndex, string undoName) where T : class, INameAndIndex
+        private void DuplicateClipElement<T, TSetup>(AnimationDesignerSave save, List<TSetup> setups, TSetup setup, List<T> elements, T source, ref int selection, Action<T, int> setIndex, string undoName) where T : class, INameAndIndex where TSetup : class, IADSettings
         {
             if (!save || save != S) return;
-            if (setup.SettingsForClip != TargetClip || setup.SetIDHash != SelectedSetupHash) return;
+
+            int activeIndex = AnimationDesignerSave.FindSetupIndexForClip(setups, TargetClip, SelectedSetupHash);
+            if (activeIndex < 0 || !ReferenceEquals(setups[activeIndex], setup)) return;
 
             int index = elements.IndexOf(source);
             if (index < 0) return;

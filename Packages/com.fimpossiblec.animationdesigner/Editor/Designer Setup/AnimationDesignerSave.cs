@@ -165,32 +165,25 @@ namespace FimpossibleC.AnimationDesigner
         #region Effects Settings Containers Handling
 
 
-        public T GetSetupForClip<T>(List<T> list, AnimationClip clip, int hash) where T : IADSettings, new()
+        internal static int FindSetupIndexForClip<T>(List<T> list, AnimationClip clip, int hash) where T : IADSettings
         {
-
-            CheckForNulls(list);
-
-            bool wasFirst = false;
-            T first = default;
             for (int i = 0; i < list.Count; i++)
-                if (list[i].SettingsForClip == clip) { first = list[i]; wasFirst = true; break; }
-
-
-            #region Multiple Animation Design Sets Support
-
-            if (wasFirst)
             {
-                if (hash == 0) return first;
-                else
-                {
-                    for (int i = 0; i < list.Count; i++)
-                        if (list[i].SettingsForClip == clip)
-                            if (list[i].SetIDHash == hash) { return list[i]; }
-                }
+                T setup = list[i];
+
+                if (setup == null || setup.SettingsForClip != clip) continue;
+                if (hash == 0 || setup.SetIDHash == hash) return i;
             }
 
-            #endregion
+            return -1;
+        }
 
+        public T GetSetupForClip<T>(List<T> list, AnimationClip clip, int hash) where T : IADSettings, new()
+        {
+            CheckForNulls(list);
+
+            int index = FindSetupIndexForClip(list, clip, hash);
+            if (index >= 0) return list[index];
 
             T newSet = new T();
             if (list.Count == 0) hash = 0; // Initial preset is zero hash

@@ -1,7 +1,7 @@
 __________________________________________________________________________________________
 
 Package "Animation Designer"
-Version 2.0
+Version 2.0.1
 
 Made by FImpossible Creations - Filip Moeglich
 https://www.FilipMoeglich.pl
@@ -64,7 +64,24 @@ MAIN FEATURES:
 
 __________________________________________________________________________________________
 
-Version 2.0
+Version 2.0.1:
+- Fix for Animation Variants selector (variants with the same names was not visible)
+- Search box in clips list view
+- Improvements for AD Curve Window:
+ Auto Close Mode (RMB on empty space to choose auto close mode)
+ Ability to change curve clamp range by clicking '1' value in left up corner (if there os -1 range you can also change -1 value)
+ Better keyframes rects drag-handling
+ Auto Clamped 'C' mode for keyframes tangents
+ Clicking RMB on keyframe tangents mode enabled the mode for all keys in displayed curve
+ Curve time offset slider if using curve's evaluation time offset
+ Undo support for curve's keyframes edited with the AD curve window
+- Added thin slider on the right side of AD window
+- Align Mode for IK Coords Keyframes
+- Added curve control for 'Align To Blend'
+- Right mouse button on the limb gives ability to change order of limbs
+- Multi Still IK Points has its own blend slider instead of using base Still IK Point blend value
+
+Version 2.0.0:
 - Moved Animation Designer to a Unity Package Manager package, with an editor-only assembly and built-in module setups included
 - Moved the default location for Designer Saves and user-created module setups to Assets/FImpossible Creations/Editor/ADesigner Saves Directory. Added an Animation Designer Migration window to scan older installations and preview migration findings
 - Added the Designed Clips List with custom folders for clean management over edited animations with ability to mass export all clips from the AD Designer Clips Folders

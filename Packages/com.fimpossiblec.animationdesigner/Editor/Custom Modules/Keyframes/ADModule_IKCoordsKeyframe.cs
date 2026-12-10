@@ -16,12 +16,14 @@ namespace FimpossibleC.AnimationDesigner
         const string LimbNameVariable = "IK Limb Name";
         const string KeysVariable = "IK Coordinate Keys";
 
-        public enum EIKKeyframeMode { None = 0, Set = 1, Additive = 2, SetWorldSpace = 3 }
+        public enum EIKKeyframeMode { None = 0, Set = 1, Additive = 2, SetWorldSpace = 3, AlignTo = 4 }
 
         [Serializable]
         struct Key
         {
             public int Frame;
+            public string AlignReference;
+            [NonSerialized] public ADTransformMemory AlignTarget;
             public Vector3 Position;
             public Vector3 Rotation;
             public float Blend;
@@ -49,6 +51,8 @@ namespace FimpossibleC.AnimationDesigner
         [NonSerialized] Rect transitionCurveRect;
 
         [NonSerialized] ADTimelineGUI.KeyframeDrag keyDrag;
+        [NonSerialized] CustomModuleSet cachedSet;
+        [NonSerialized] Transform cachedRoot;
         [NonSerialized] string cachedStorage;
         [NonSerialized] KeyList cachedKeys;
 
@@ -95,14 +99,26 @@ namespace FimpossibleC.AnimationDesigner
             return multipleMatches ? null : match;
         }
 
+        static ADTransformMemory ReadAlignTarget(Key key, AnimationDesignerSave save)
+        {
+            var target = string.IsNullOrEmpty(key.AlignReference) ? new ADTransformMemory() : JsonUtility.FromJson<ADTransformMemory>(key.AlignReference);
+            target.Allocate(save, "IK Align " + key.Frame, "Align To:", "Target for this key's aligned position and rotation.");
+            if (target.HasRememberedReference) target.InitializeReference(save);
+
+            return target;
+        }
+
         List<Key> Keys(CustomModuleSet set)
         {
             string storage = GetVariable(KeysVariable, set)?.GetStringValue();
 
-            if (cachedKeys == null || cachedStorage != storage)
+            Transform root = S ? S.LatestAnimator : null;
+            if (cachedKeys == null || cachedStorage != storage || cachedSet != set || cachedRoot != root)
             {
                 cachedKeys = string.IsNullOrEmpty(storage) ? new KeyList { Version = 1 } : JsonUtility.FromJson<KeyList>(storage);
                 cachedStorage = storage;
+                cachedSet = set;
+                cachedRoot = root;
 
                 if (cachedKeys.Version < 1)
                 {
@@ -131,13 +147,22 @@ namespace FimpossibleC.AnimationDesigner
                     cachedKeys.Version = 2;
                 }
 
+                string previousTarget = null;
+                if (cachedKeys.Version < 3)
+                {
+                    var shared = set.TransformsMemory?.Find(memory => memory.ID == "IK Align Target");
+                    if (shared != null && shared.HasRememberedReference) previousTarget = JsonUtility.ToJson(shared);
+                    cachedKeys.Version = 3;
+                }
+
                 for (int i = 0; i < cachedKeys.Keys.Count; i++)
                 {
                     Key key = cachedKeys.Keys[i];
 
-                    if (key.Transition != null && key.Transition.length > 0) continue;
+                    if (previousTarget != null && (key.PositionMode == EIKKeyframeMode.AlignTo || key.RotationMode == EIKKeyframeMode.AlignTo)) key.AlignReference = previousTarget;
+                    if (!string.IsNullOrEmpty(key.AlignReference)) key.AlignTarget = ReadAlignTarget(key, S);
 
-                    key.Transition = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+                    if (key.Transition == null || key.Transition.length == 0) key.Transition = AnimationCurve.Linear(0f, 0f, 1f, 1f);
                     cachedKeys.Keys[i] = key;
                 }
             }
@@ -387,6 +412,7 @@ namespace FimpossibleC.AnimationDesigner
                 if (!window) return;
 
                 Key key = CopyKey((Key)data);
+                key.AlignTarget = string.IsNullOrEmpty(key.AlignReference) ? null : ReadAlignTarget(key, window.S);
                 key.Frame = destination;
                 StoreKey(window, set, key);
             }, () =>
@@ -467,7 +493,7 @@ namespace FimpossibleC.AnimationDesigner
 
             EditorGUILayout.BeginHorizontal();
             EditorGUIUtility.labelWidth = 80f;
-            selected.PositionMode = (EIKKeyframeMode)EditorGUILayout.EnumPopup(new GUIContent(" Position:", ADGUIResources.Tex_Movement, "None leaves the input IK target unchanged. Set uses a target relative to the character root. Additive offsets the input target in root space. Set World Space fixes the target at world coordinates."), selected.PositionMode);
+            selected.PositionMode = (EIKKeyframeMode)EditorGUILayout.EnumPopup(new GUIContent(" Position:", ADGUIResources.Tex_Movement, "None leaves the input IK target unchanged. Set uses a target relative to the character root. Additive offsets the input target in root space. Set World Space fixes the target at world coordinates. Align To follows the selected transform with a local offset."), selected.PositionMode);
             EditorGUIUtility.labelWidth = 40f;
             GUILayout.Space(8);
             EditorGUIUtility.fieldWidth = 24;
@@ -481,7 +507,9 @@ namespace FimpossibleC.AnimationDesigner
 
             if (selected.PositionMode != EIKKeyframeMode.None)
             {
-                GUIContent positionLabel = new GUIContent(selected.PositionMode == EIKKeyframeMode.Additive ? "Position Offset:" : "Target Position:");
+                if (selected.PositionMode == EIKKeyframeMode.AlignTo) DrawAlignTarget();
+
+                GUIContent positionLabel = new GUIContent(selected.PositionMode == EIKKeyframeMode.AlignTo ? "Align Position Offset:" : selected.PositionMode == EIKKeyframeMode.Additive ? "Position Offset:" : "Target Position:");
                 EditorGUIUtility.labelWidth = EditorStyles.label.CalcSize(positionLabel).x + 6f;
 
                 EditorGUILayout.BeginHorizontal();
@@ -501,7 +529,7 @@ namespace FimpossibleC.AnimationDesigner
             EditorGUILayout.BeginHorizontal();
             EditorGUIUtility.labelWidth = 80f;
 
-            selected.RotationMode = (EIKKeyframeMode)EditorGUILayout.EnumPopup(new GUIContent(" Rotation:", ADGUIResources.Tex_Rotation, "None leaves the input IK rotation unchanged. Set uses a rotation relative to the character root. Additive rotates the input target around root-space axes. Set World Space uses an absolute world rotation."), selected.RotationMode);
+            selected.RotationMode = (EIKKeyframeMode)EditorGUILayout.EnumPopup(new GUIContent(" Rotation:", ADGUIResources.Tex_Rotation, "None leaves the input IK rotation unchanged. Set uses a rotation relative to the character root. Additive rotates the input target around root-space axes. Set World Space uses an absolute world rotation. Align To follows the selected transform rotation with a local offset."), selected.RotationMode);
             EditorGUIUtility.labelWidth = 40f;
             GUILayout.Space(8);
             EditorGUIUtility.fieldWidth = 24;
@@ -516,7 +544,9 @@ namespace FimpossibleC.AnimationDesigner
 
             if (selected.RotationMode != EIKKeyframeMode.None)
             {
-                GUIContent rotationLabel = new GUIContent(selected.RotationMode == EIKKeyframeMode.Additive ? "Rotation Offset:" : "Target Rotation:");
+                if (selected.RotationMode == EIKKeyframeMode.AlignTo) DrawAlignTarget();
+
+                GUIContent rotationLabel = new GUIContent(selected.RotationMode == EIKKeyframeMode.AlignTo || selected.RotationMode == EIKKeyframeMode.Additive ? "Rotation Offset:" : "Target Rotation:");
                 EditorGUIUtility.labelWidth = EditorStyles.label.CalcSize(rotationLabel).x + 6f;
 
                 EditorGUILayout.BeginHorizontal();
@@ -556,11 +586,29 @@ namespace FimpossibleC.AnimationDesigner
             }
 
             DrawTransitionCurve(window, set, selectedFrame);
+
+            void DrawAlignTarget()
+            {
+                if (selected.AlignTarget == null)
+                {
+                    selected.AlignTarget = ReadAlignTarget(selected, window.S);
+                    Key cached = keys[index];
+                    cached.AlignTarget = selected.AlignTarget;
+                    keys[index] = cached;
+                }
+
+                if (selected.AlignTarget.DrawGUI())
+                {
+                    selected.AlignReference = selected.AlignTarget.HasRememberedReference ? JsonUtility.ToJson(selected.AlignTarget) : null;
+                    GUI.changed = true;
+                }
+            }
         }
 
         static Key CopyKey(Key source)
         {
             source.Transition = AnimationDesignerWindow.CopyCurve(source.Transition);
+            source.AlignTarget = null;
 
             return source;
         }
@@ -592,6 +640,18 @@ namespace FimpossibleC.AnimationDesigner
             {
                 key.Transition = AnimationCurve.Linear(0f, 0f, 1f, 1f);
                 keys[index] = key;
+            }
+
+            AnimationCurve ReadCurve()
+            {
+                set = ADCurveEditorWindow.ResolveCurveModule(window, set);
+                if (set == null) return null;
+
+                var current = Keys(set);
+                int currentIndex = current.FindIndex(item => item.Frame == frame);
+                if (currentIndex < 0) return null;
+
+                return current[currentIndex].Transition ?? AnimationCurve.Linear(0f, 0f, 1f, 1f);
             }
 
             AnimationCurve storedCurve = key.Transition;
@@ -635,7 +695,7 @@ namespace FimpossibleC.AnimationDesigner
                     float progress = Mathf.InverseLerp(frame, keys[index + 1].Frame, window.CurrentKeyframeIndex);
                     GenericMenu menu = new GenericMenu();
                     AnimationDesignerWindow.AddCurveMenuItems(menu, storedCurve, range, progress, false, apply, enableTimeOffset: false);
-                    ADCurveEditorWindow.AddDockableOption(menu, window, storedCurve ?? curve, range, apply, enablePlayback: false, fieldOwner: set, fieldFrame: frame, curveName: label.text);
+                    ADCurveEditorWindow.AddDockableOption(menu, window, storedCurve ?? curve, range, apply, enablePlayback: false, fieldOwner: set, fieldFrame: frame, curveName: label.text, readCurve: ReadCurve);
                     menu.ShowAsContext();
                 }
                 else if (evt.type == EventType.MouseDown && evt.button == 1)
@@ -647,7 +707,7 @@ namespace FimpossibleC.AnimationDesigner
                     GUIUtility.keyboardControl = 0;
                     evt.Use();
 
-                    ADCurveEditorWindow.Open(window, storedCurve ?? curve, range, apply, enablePlayback: false, fieldOwner: set, fieldFrame: frame, curveName: label.text);
+                    ADCurveEditorWindow.Open(window, storedCurve ?? curve, range, apply, enablePlayback: false, fieldOwner: set, fieldFrame: frame, curveName: label.text, readCurve: ReadCurve);
                 }
             }
 
@@ -673,7 +733,7 @@ namespace FimpossibleC.AnimationDesigner
 
             Transform root = window.S.LatestAnimator;
             Vector3 position = root.TransformPoint(previewInput.position);
-            key.Position = EncodePosition(key.PositionMode, root, position, position);
+            key.Position = EncodePosition(key, root, position, position);
 
             return true;
         }
@@ -691,7 +751,7 @@ namespace FimpossibleC.AnimationDesigner
 
             Transform root = window.S.LatestAnimator;
             Quaternion rotation = root.rotation * previewInput.rotation;
-            key.Rotation = EncodeRotation(key.RotationMode, root, rotation, rotation).eulerAngles;
+            key.Rotation = EncodeRotation(key, root, rotation, rotation).eulerAngles;
 
             return true;
         }
@@ -699,8 +759,12 @@ namespace FimpossibleC.AnimationDesigner
         /// <summary> Re-express a key against its freshly sampled input target without changing the resolved pose </summary>
         void ConvertKeyModes(AnimationDesignerWindow window, CustomModuleSet set, EIKKeyframeMode previousPositionMode, EIKKeyframeMode previousRotationMode, ref Key key)
         {
-            bool convertPosition = previousPositionMode != key.PositionMode && previousPositionMode != EIKKeyframeMode.None && key.PositionMode != EIKKeyframeMode.None;
-            bool convertRotation = previousRotationMode != key.RotationMode && previousRotationMode != EIKKeyframeMode.None && key.RotationMode != EIKKeyframeMode.None;
+            if (previousPositionMode != key.PositionMode && key.PositionMode == EIKKeyframeMode.AlignTo) key.Position = Vector3.zero;
+
+            bool convertPosition = previousPositionMode != key.PositionMode && previousPositionMode != EIKKeyframeMode.None && key.PositionMode != EIKKeyframeMode.None && key.PositionMode != EIKKeyframeMode.AlignTo;
+            if (previousRotationMode != key.RotationMode && key.RotationMode == EIKKeyframeMode.AlignTo) key.Rotation = Vector3.zero;
+
+            bool convertRotation = previousRotationMode != key.RotationMode && previousRotationMode != EIKKeyframeMode.None && key.RotationMode != EIKKeyframeMode.None && key.RotationMode != EIKKeyframeMode.AlignTo;
 
             if (!convertPosition && !convertRotation) return;
 
@@ -725,7 +789,7 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     Vector3 input = root.TransformPoint(previewInput.position);
                     Vector3 position = ResolvePosition(previous, root, input);
-                    key.Position = EncodePosition(key.PositionMode, root, input, position);
+                    key.Position = EncodePosition(key, root, input, position);
                 }
                 else
                 {
@@ -739,7 +803,7 @@ namespace FimpossibleC.AnimationDesigner
                 {
                     Quaternion input = root.rotation * previewInput.rotation;
                     Quaternion rotation = ResolveRotation(previous, root, input);
-                    key.Rotation = EncodeRotation(key.RotationMode, root, input, rotation).eulerAngles;
+                    key.Rotation = EncodeRotation(key, root, input, rotation).eulerAngles;
                 }
                 else
                 {
@@ -820,18 +884,34 @@ namespace FimpossibleC.AnimationDesigner
             };
         }
 
-        static Vector3 ResolvePosition(Key key, Transform root, Vector3 input)
+        Vector3 ResolvePosition(Key key, Transform root, Vector3 input)
         {
             if (key.PositionMode == EIKKeyframeMode.None) return input;
+            if (key.PositionMode == EIKKeyframeMode.AlignTo)
+            {
+                ADTransformMemory target = key.AlignTarget;
+                if (target == null || !target.IsSet) return input;
+
+                return target.Position + target.TransformDirection(key.Position);
+            }
+
             if (key.PositionMode == EIKKeyframeMode.SetWorldSpace) return key.Position;
             if (key.PositionMode == EIKKeyframeMode.Additive) return input + root.TransformVector(key.Position);
 
             return root.TransformPoint(key.Position);
         }
 
-        static Quaternion ResolveRotation(Key key, Transform root, Quaternion input)
+        Quaternion ResolveRotation(Key key, Transform root, Quaternion input)
         {
             if (key.RotationMode == EIKKeyframeMode.None) return input;
+            if (key.RotationMode == EIKKeyframeMode.AlignTo)
+            {
+                ADTransformMemory target = key.AlignTarget;
+                if (target == null || !target.IsSet) return input;
+
+                return target.Rotation * Quaternion.Euler(key.Rotation);
+            }
+
             if (key.RotationMode == EIKKeyframeMode.SetWorldSpace) return Quaternion.Euler(key.Rotation);
 
             Quaternion rotation = root.rotation * Quaternion.Euler(key.Rotation);
@@ -840,26 +920,42 @@ namespace FimpossibleC.AnimationDesigner
             return rotation;
         }
 
-        static Vector3 EncodePosition(EIKKeyframeMode mode, Transform root, Vector3 input, Vector3 position)
+        Vector3 EncodePosition(Key key, Transform root, Vector3 input, Vector3 position)
         {
-            if (mode == EIKKeyframeMode.SetWorldSpace) return position;
-            if (mode == EIKKeyframeMode.Additive) return root.InverseTransformVector(position - input);
+            if (key.PositionMode == EIKKeyframeMode.AlignTo)
+            {
+                ADTransformMemory target = key.AlignTarget;
+                if (target == null || !target.IsSet) return Vector3.zero;
+
+                return Quaternion.Inverse(target.Rotation) * (position - target.Position);
+            }
+
+            if (key.PositionMode == EIKKeyframeMode.SetWorldSpace) return position;
+            if (key.PositionMode == EIKKeyframeMode.Additive) return root.InverseTransformVector(position - input);
 
             return root.InverseTransformPoint(position);
         }
 
-        static Quaternion EncodeRotation(EIKKeyframeMode mode, Transform root, Quaternion input, Quaternion rotation)
+        Quaternion EncodeRotation(Key key, Transform root, Quaternion input, Quaternion rotation)
         {
-            if (mode == EIKKeyframeMode.SetWorldSpace) return rotation;
+            if (key.RotationMode == EIKKeyframeMode.AlignTo)
+            {
+                ADTransformMemory target = key.AlignTarget;
+                if (target == null || !target.IsSet) return Quaternion.identity;
+
+                return Quaternion.Inverse(target.Rotation) * rotation;
+            }
+
+            if (key.RotationMode == EIKKeyframeMode.SetWorldSpace) return rotation;
 
             Quaternion local = Quaternion.Inverse(root.rotation) * rotation;
-            if (mode == EIKKeyframeMode.Additive) local *= Quaternion.Inverse(input) * root.rotation;
+            if (key.RotationMode == EIKKeyframeMode.Additive) local *= Quaternion.Inverse(input) * root.rotation;
 
             return local;
         }
 
         /// <summary> Blend resolved endpoint poses against the same input so changes between modes remain continuous </summary>
-        static void BlendTarget(Key from, Key to, float t, Transform root, float weight, EADIKTargetChannels channels, ref Pose target)
+        void BlendTarget(Key from, Key to, float t, Transform root, float weight, EADIKTargetChannels channels, ref Pose target)
         {
             if ((channels & EADIKTargetChannels.Position) != 0)
             {
@@ -1073,12 +1169,12 @@ namespace FimpossibleC.AnimationDesigner
 
             if (positionChanged)
             {
-                keyframe.Position = EncodePosition(keyframe.PositionMode, root, inputPosition, handlePosition);
+                keyframe.Position = EncodePosition(keyframe, root, inputPosition, handlePosition);
             }
 
             if (rotationChanged)
             {
-                keyframe.Rotation = EncodeRotation(keyframe.RotationMode, root, inputRotation, handleRotation).eulerAngles;
+                keyframe.Rotation = EncodeRotation(keyframe, root, inputRotation, handleRotation).eulerAngles;
             }
 
             StoreKey(window, set, keyframe);
