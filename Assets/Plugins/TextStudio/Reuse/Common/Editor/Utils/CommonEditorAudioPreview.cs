@@ -15,6 +15,7 @@ namespace ImpossibleRobert.Common
     {
         static MethodInfo _playMethod;
         static MethodInfo _stopAllMethod;
+        static MethodInfo _isPlayingMethod;
         static bool _initialized;
 
         public static bool IsAvailable
@@ -32,6 +33,30 @@ namespace ImpossibleRobert.Common
                 return false;
 
             _playMethod.Invoke(null, new object[] { clip, 0, false });
+            return true;
+        }
+
+        public static bool IsPreviewPlaying
+        {
+            get
+            {
+                EnsureInitialized();
+                return _isPlayingMethod?.Invoke(null, Array.Empty<object>()) is true;
+            }
+        }
+
+        /// <summary>Starts a one-shot native audition while Unity reports the preview service is idle.</summary>
+        public static bool TryPlayIfIdle(AudioClip clip, int startSample)
+        {
+            if (clip == null || clip.samples <= 0 || !IsAvailable || _isPlayingMethod == null ||
+                CommonEditorAudioSettings.IsDisabled)
+                return false;
+
+            int frame = Mathf.Clamp(startSample, 0, clip.samples - 1);
+            if (IsPreviewPlaying)
+                return false;
+
+            _playMethod.Invoke(null, new object[] { clip, frame, false });
             return true;
         }
 
@@ -60,6 +85,11 @@ namespace ImpossibleRobert.Common
                     audioUtilType,
                     "StopAllPreviewClips",
                     "StopAllClips",
+                    Type.EmptyTypes);
+                _isPlayingMethod = FindMethod(
+                    audioUtilType,
+                    "IsPreviewClipPlaying",
+                    "IsClipPlaying",
                     Type.EmptyTypes);
             }
 

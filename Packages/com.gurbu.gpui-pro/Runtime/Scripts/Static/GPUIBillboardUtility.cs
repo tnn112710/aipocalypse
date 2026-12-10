@@ -224,10 +224,14 @@ namespace GPUInstancerPro
                     //sample.transform.rotation = Quaternion.AngleAxis(rotateAngle * -f, Vector3.up);
                     billboardCameraPivot.transform.rotation = Quaternion.AngleAxis(rotateAngle * f, Vector3.up);
 
+#pragma warning disable CS0618 // Type or member is obsolete
                     billboardCamera.RenderWithShader(billboardAlbedoBakeShader, string.Empty);
+#pragma warning restore CS0618 // Type or member is obsolete
                     GPUITextureUtility.CopyTextureWithComputeShader(frameTarget, billboard.albedoAtlasRT, f * frameResolution, 0, 0);
 
+#pragma warning disable CS0618 // Type or member is obsolete
                     billboardCamera.RenderWithShader(billboardNormalBakeShader, string.Empty);
+#pragma warning restore CS0618 // Type or member is obsolete
                     GPUITextureUtility.CopyTextureWithComputeShader(frameTarget, billboard.normalAtlasRT, f * frameResolution, 0, 0);
                 }
 

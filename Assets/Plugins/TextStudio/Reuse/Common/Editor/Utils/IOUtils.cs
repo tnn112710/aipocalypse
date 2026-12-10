@@ -1086,7 +1086,12 @@ namespace ImpossibleRobert.Common
         /// <returns></returns>
         public static string PathCombine(params string[] path)
         {
-            return Path.GetFullPath(Path.Combine(path));
+            string combined = Path.Combine(path);
+#if UNITY_EDITOR_WIN
+            // Extended Windows paths bypass separator normalization in GetFullPath.
+            combined = combined.Replace('/', '\\');
+#endif
+            return Path.GetFullPath(combined);
         }
 
         /// <summary>
@@ -1263,15 +1268,13 @@ namespace ImpossibleRobert.Common
         /// <returns>The depth level, or 0 for root paths or invalid paths</returns>
         public static int GetPathDepth(string path)
         {
-            if (string.IsNullOrEmpty(path)) return 0;
+            // Check bare drive roots before normalization resolves them against the drive's current directory.
+            if (string.IsNullOrEmpty(path) || IsRootPath(path)) return 0;
 
             try
             {
                 string normalized = NormalizePath(path);
                 if (string.IsNullOrEmpty(normalized)) return 0;
-
-                // Check if root
-                if (IsRootPath(normalized)) return 0;
 
                 // Get the root to calculate relative depth
                 string root = Path.GetPathRoot(normalized);

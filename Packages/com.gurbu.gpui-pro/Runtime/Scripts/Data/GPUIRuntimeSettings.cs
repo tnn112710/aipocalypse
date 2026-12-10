@@ -377,7 +377,7 @@ namespace GPUInstancerPro
 
         public void SetRuntimeSettings()
         {
-#if GPUI_VR
+#if GPUI_XR
             IsVREnabled = UnityEngine.XR.XRSettings.enabled;
 #else
             IsVREnabled = false;

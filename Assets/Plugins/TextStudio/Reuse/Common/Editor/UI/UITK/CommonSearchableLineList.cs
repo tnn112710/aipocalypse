@@ -95,7 +95,7 @@ namespace ImpossibleRobert.Common
             _statusLabel = CommonUITK.CreateLabel(string.Empty, StatusClass);
             _statusLabel.style.marginLeft = 8f;
             _statusLabel.style.flexShrink = 0f;
-            _statusLabel.style.width = 62f;
+            _statusLabel.style.whiteSpace = WhiteSpace.NoWrap;
             _statusLabel.style.unityTextAlign = TextAnchor.MiddleRight;
             toolbar.Add(_statusLabel);
 

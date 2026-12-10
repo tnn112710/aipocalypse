@@ -7,10 +7,6 @@ using System.IO;
 using Unity.Collections;
 using UnityEngine;
 using UnityEditor;
-#if UNITY_EDITOR_WIN && NET_4_6
-using System.Drawing;
-#endif
-using Color = UnityEngine.Color;
 
 namespace ImpossibleRobert.Common
 {
@@ -212,10 +208,6 @@ namespace ImpossibleRobert.Common
                 result.hideFlags = readable.hideFlags;
 
                 Color32[] pixels = readable.GetPixels32();
-                Color32[] outPixels = new Color32[pixels.Length];
-
-                // copy all first
-                Array.Copy(pixels, outPixels, pixels.Length);
 
                 // helper to clear outside a quarter circle
                 void ClearCorner(int startX, int startY, int cx, int cy)
@@ -231,9 +223,7 @@ namespace ImpossibleRobert.Common
                             if (dx * dx + dy * dy > r2)
                             {
                                 int idx = py * width + px;
-                                Color32 c = outPixels[idx];
-                                c.a = 0;
-                                outPixels[idx] = c;
+                                pixels[idx].a = 0;
                             }
                         }
                     }
@@ -248,7 +238,7 @@ namespace ImpossibleRobert.Common
                 // bottom-right
                 ClearCorner(width - r, 0, width - r, r - 1);
 
-                result.SetPixels32(outPixels);
+                result.SetPixels32(pixels);
                 result.Apply();
 
                 return result;
@@ -379,9 +369,14 @@ namespace ImpossibleRobert.Common
             return fraction <= maxFractionDifferent;
         }
 
-        /// <summary>
-        /// Parameters for image resize operations, calculated by CalculateResizeParams.
-        /// </summary>
+        /// <summary>Creates a PNG preview on any thread. All backends share the same per-image decode limit.</summary>
+        public static bool ResizeImage(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize = true, string typeOverride = null)
+        {
+            ImageHeader header = ReadDecodeHeader(originalFile, typeOverride);
+            if (header.SkipDecode(originalFile)) return false;
+            return ResizeImageForPlatform(originalFile, outputFile, maxSize, scaleBeyondSize, typeOverride, header);
+        }
+
         internal struct ResizeParams
         {
             public int OriginalWidth;
@@ -403,6 +398,7 @@ namespace ImpossibleRobert.Common
         /// <param name="typeOverride">Optional file type override</param>
         /// <param name="loadDimensionsFallback">Platform-specific fallback to load dimensions when header parsing fails. Return null to indicate failure.</param>
         /// <param name="fileCopied">Set to true if the file was copied directly (no resize needed)</param>
+        /// <param name="readHeaderOnly">Skip a separate dimension probe when the backend can reuse the image loaded by its fallback.</param>
         /// <returns>ResizeParams if resize is needed, null otherwise</returns>
         internal static ResizeParams? CalculateResizeParams(
             string originalFile,
@@ -411,26 +407,24 @@ namespace ImpossibleRobert.Common
             bool scaleBeyondSize,
             string typeOverride,
             Func<(int width, int height)?> loadDimensionsFallback,
-            out bool fileCopied)
+            out bool fileCopied,
+            bool readHeaderOnly = false)
+        {
+            return CalculateResizeParams(originalFile, outputFile, maxSize, scaleBeyondSize, typeOverride, loadDimensionsFallback,
+                out fileCopied, ReadDecodeHeader(originalFile, typeOverride), readHeaderOnly);
+        }
+
+        private static ResizeParams? CalculateResizeParams(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize,
+            string typeOverride, Func<(int width, int height)?> loadDimensionsFallback, out bool fileCopied, ImageHeader header, bool readHeaderOnly = true)
         {
             fileCopied = false;
-
-            // Determine file type from override or extension
-            string ext = !string.IsNullOrEmpty(typeOverride) ? "." + typeOverride : Path.GetExtension(originalFile);
-
-            // Try to get dimensions from header first (fast path)
-            Tuple<int, int> dimensions = GetDimensions(originalFile, true, ext);
-            int originalWidth, originalHeight;
-
-            if (dimensions != null)
+            if (header.SkipDecode(originalFile)) return null;
+            int originalWidth = header.Width;
+            int originalHeight = header.Height;
+            if (originalWidth == 0)
             {
-                originalWidth = dimensions.Item1;
-                originalHeight = dimensions.Item2;
-            }
-            else
-            {
-                // Use platform-specific fallback to load dimensions
-                (int width, int height)? fallbackDimensions = loadDimensionsFallback?.Invoke();
+                Tuple<int, int> identified = readHeaderOnly ? null : GetDimensions(originalFile, true, typeOverride);
+                (int width, int height)? fallbackDimensions = identified != null ? (identified.Item1, identified.Item2) : loadDimensionsFallback?.Invoke();
                 if (fallbackDimensions == null)
                 {
                     return null;
@@ -439,19 +433,7 @@ namespace ImpossibleRobert.Common
                 originalHeight = fallbackDimensions.Value.height;
             }
 
-            // Calculate the scaling
-            double ratioX = (double)maxSize / originalWidth;
-            double ratioY = (double)maxSize / originalHeight;
-            double ratio = Math.Min(ratioX, ratioY);
-
-            int newWidth = Math.Max(1, (int)(originalWidth * ratio));
-            int newHeight = Math.Max(1, (int)(originalHeight * ratio));
-
-            if (!scaleBeyondSize && (newWidth > originalWidth || newHeight > originalHeight))
-            {
-                newWidth = originalWidth;
-                newHeight = originalHeight;
-            }
+            (int newWidth, int newHeight) = CalculateTargetSize(originalWidth, originalHeight, maxSize, scaleBeyondSize);
 
             // Ensure output directory exists
             string dir = Path.GetDirectoryName(outputFile);
@@ -460,9 +442,8 @@ namespace ImpossibleRobert.Common
                 Directory.CreateDirectory(dir);
             }
 
-            // If no resize needed and source is PNG, just copy the file
-            bool isPng = ext.Equals(".png", StringComparison.OrdinalIgnoreCase);
-            if (isPng && newWidth == originalWidth && newHeight == originalHeight)
+            // Copy only a proven PNG. A file named .png may actually be another format.
+            if (header.Type == "png" && newWidth == originalWidth && newHeight == originalHeight && GetResizeType(originalFile, typeOverride, header) == "png")
             {
                 File.Copy(IOUtils.ToLongPath(originalFile), IOUtils.ToLongPath(outputFile), true);
                 fileCopied = true;
@@ -475,8 +456,18 @@ namespace ImpossibleRobert.Common
                 OriginalHeight = originalHeight,
                 NewWidth = newWidth,
                 NewHeight = newHeight,
-                Extension = ext
+                Extension = !string.IsNullOrEmpty(typeOverride) ? "." + typeOverride : Path.GetExtension(originalFile)
             };
+        }
+
+        /// <summary>Fits the image into a square of <paramref name="maxSize"/>, keeping its aspect ratio. Without <paramref name="scaleBeyondSize"/> a smaller image keeps its size.</summary>
+        internal static (int width, int height) CalculateTargetSize(int originalWidth, int originalHeight, int maxSize, bool scaleBeyondSize)
+        {
+            double ratio = Math.Min((double)maxSize / originalWidth, (double)maxSize / originalHeight);
+            int newWidth = Math.Max(1, (int)(originalWidth * ratio));
+            int newHeight = Math.Max(1, (int)(originalHeight * ratio));
+            if (!scaleBeyondSize && (newWidth > originalWidth || newHeight > originalHeight)) return (originalWidth, originalHeight);
+            return (newWidth, newHeight);
         }
 
         public static Color FromHex(string hex)
@@ -521,9 +512,10 @@ namespace ImpossibleRobert.Common
 
             Color32[] texColors = source.GetPixels32();
             int total = texColors.Length;
-            int r = 0;
-            int g = 0;
-            int b = 0;
+            // 64 bits, as a channel sum passes the 32-bit range from about 8.4 million pixels on
+            long r = 0;
+            long g = 0;
+            long b = 0;
             int count = 0;
             byte alphaThreshold = (byte)(0.15f * 255f);
 
@@ -757,72 +749,9 @@ namespace ImpossibleRobert.Common
         {
             try
             {
-                string path = IOUtils.ToLongPath(file);
-
-                string ext = extOverride != null ? extOverride : Path.GetExtension(file).ToLowerInvariant();
-                if (ext == ".png")
-                {
-                    using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        // PNG header: 8 bytes signature, 4 bytes length, 4 bytes "IHDR"
-                        // Then the IHDR chunk: width (4 bytes, big-endian) and height (4 bytes, big-endian)
-                        fs.Position = 16;
-                        Span<byte> buffer = stackalloc byte[8];
-                        if (fs.Read(buffer) == 8)
-                        {
-                            int width = (buffer[0] << 24) | (buffer[1] << 16) | (buffer[2] << 8) | buffer[3];
-                            int height = (buffer[4] << 24) | (buffer[5] << 16) | (buffer[6] << 8) | buffer[7];
-                            return Tuple.Create(width, height);
-                        }
-                    }
-                }
-                else if (ext == ".jpg" || ext == ".jpeg")
-                {
-                    using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        // Validate JPEG SOI marker (0xFFD8)
-                        if (fs.ReadByte() != 0xFF || fs.ReadByte() != 0xD8)
-                        {
-                            Debug.LogWarning($"Not a valid JPEG file: {file}. Trying fallback.");
-                        }
-                        else
-                        {
-                            while (fs.Position < fs.Length)
-                            {
-                                if (fs.ReadByte() != 0xFF) break;
-                                int marker = fs.ReadByte();
-                                int length = (fs.ReadByte() << 8) | fs.ReadByte();
-                                // SOF markers: 0xC0 to 0xC3
-                                if (marker >= 0xC0 && marker <= 0xC3)
-                                {
-                                    fs.ReadByte(); // sample precision
-                                    int height = (fs.ReadByte() << 8) | fs.ReadByte();
-                                    int width = (fs.ReadByte() << 8) | fs.ReadByte();
-                                    return Tuple.Create(width, height);
-                                }
-                                fs.Position += length - 2;
-                            }
-                        }
-                    }
-                }
-
-#if UNITY_EDITOR_WIN && NET_4_6
-                using (Image originalImage = Image.FromFile(path))
-                {
-                    return Tuple.Create(originalImage.Width, originalImage.Height);
-                }
-#else
-                if (TryGetRegisteredImageDimensions(path, out int registeredWidth, out int registeredHeight))
-                {
-                    return Tuple.Create(registeredWidth, registeredHeight);
-                }
-
-                if (!ignoreErrors && LogImageOperations)
-                {
-                    Debug.LogWarning($"Could not determine image dimensions for '{file}': no optional imaging backend is registered.");
-                }
-                return null;
-#endif
+                ImageHeader header = ReadImageHeader(file, extOverride ?? Path.GetExtension(file), true);
+                if (header.HasValidDimensions) return Tuple.Create(header.Width, header.Height);
+                return header.ExceedsDecodeBudget ? null : ReadFallbackDimensions(IOUtils.ToLongPath(file), ignoreErrors);
             }
             catch (Exception e)
             {
@@ -862,8 +791,8 @@ namespace ImpossibleRobert.Common
                 }
 
                 // Build tEXt chunk data
-                byte[] keywordBytes = System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(keyword);
-                byte[] valueBytes = System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(value);
+                byte[] keywordBytes = Latin1.GetBytes(keyword);
+                byte[] valueBytes = Latin1.GetBytes(value);
                 
                 // Chunk data: keyword + null separator + value
                 int dataLength = keywordBytes.Length + 1 + valueBytes.Length;
@@ -933,7 +862,7 @@ namespace ImpossibleRobert.Common
                         return null; // Not a valid PNG
                     }
 
-                    byte[] keywordBytes = System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(keyword);
+                    byte[] keywordBytes = Latin1.GetBytes(keyword);
                     byte[] lengthBuffer = new byte[4];
                     byte[] typeBuffer = new byte[4];
 
@@ -984,9 +913,7 @@ namespace ImpossibleRobert.Common
                                         int valueLength = chunkData.Length - nullIndex - 1;
                                         if (valueLength > 0)
                                         {
-                                            byte[] valueBytes = new byte[valueLength];
-                                            Array.Copy(chunkData, nullIndex + 1, valueBytes, 0, valueLength);
-                                            return System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(valueBytes);
+                                            return Latin1.GetString(chunkData, nullIndex + 1, valueLength);
                                         }
                                     }
                                 }

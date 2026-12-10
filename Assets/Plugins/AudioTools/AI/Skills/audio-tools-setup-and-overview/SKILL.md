@@ -4,7 +4,7 @@ description: "Use this skill whenever the user asks to 'open Audio Tools', 'edit
 metadata:
   asset: "Audio Tools"
   publisher: "Impossible Robert"
-  asset-version: "1.3.0"
+  asset-version: "1.4.0"
   skill-version: "1.0.0"
   unity: "2022.3"
   render-pipelines: "Not applicable"

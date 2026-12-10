@@ -41,7 +41,7 @@ namespace GPUInstancerPro
         public const string FILE_DEBUGGER_CANVAS = "GPUIDebuggerCanvas";
 
         public const string FILE_CS_CameraVisibility = "GPUICameraVisibilityCS";
-#if GPUI_VR
+#if GPUI_XR
         public const string FILE_CS_CameraVisibilityXR = "GPUICameraVisibilityXRCS";
 #endif
         public const string FILE_CS_CommandBufferUtility = "GPUICommandBufferUtilityCS";
@@ -273,7 +273,7 @@ namespace GPUInstancerPro
                 return _CS_CameraVisibility;
             }
         }
-#if GPUI_VR
+#if GPUI_XR
         private static ComputeShader _CS_CameraVisibilityXR;
         public static ComputeShader CS_CameraVisibilityXR
         {

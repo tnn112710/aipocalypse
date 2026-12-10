@@ -1,4 +1,4 @@
-#if UNITY_EDITOR_WIN && NET_4_6
+#if UNITY_EDITOR_WIN && NET_4_6 && !UNITY_6000_7_OR_NEWER
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,6 +14,12 @@ namespace ImpossibleRobert.Common
 {
     public static partial class ImageUtils
     {
+        private static Tuple<int, int> ReadFallbackDimensions(string path, bool ignoreErrors)
+        {
+            using Image image = Image.FromFile(path);
+            return Tuple.Create(image.Width, image.Height);
+        }
+
         public static bool HasDominantColor(Bitmap bmp, Color target, float marginPercent = 0.02f, float coverageThreshold = 0.3f)
         {
             int w = bmp.Width, h = bmp.Height;
@@ -129,9 +135,23 @@ namespace ImpossibleRobert.Common
             return fraction <= maxFractionDifferent;
         }
 
-        public static bool ResizeImage(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize = true, string typeOverride = null)
+        /// <summary>System.Drawing resizes only the system types, which the Unity decoder covers as well; the registered backend is not consulted here.</summary>
+        private static bool CanResizeWithPlatformBackend(string type)
         {
-            Image originalImage = null; // leave here as otherwise temp files will be created by FromFile() for yet unknown reasons 
+            return false;
+        }
+
+        private static bool ResizeImageForPlatform(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize, string typeOverride, ImageHeader header)
+        {
+            // For its own formats System.Drawing decodes and scales natively and was measured slightly faster than the Unity decoder in Mono editors; the decoder takes everything else and is the fallback.
+            string type = GetResizeType(originalFile, typeOverride, header);
+            return (SYSTEM_IMAGE_TYPES.Contains(type) && ResizeWithSystemDrawing(originalFile, outputFile, maxSize, scaleBeyondSize, typeOverride, header))
+                || TryResizeWithUnityDecoder(originalFile, outputFile, maxSize, scaleBeyondSize, typeOverride, header);
+        }
+
+        private static bool ResizeWithSystemDrawing(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize, string typeOverride, ImageHeader header)
+        {
+            Image originalImage = null; // leave here as otherwise temp files will be created by FromFile() for yet unknown reasons
             try
             {
                 // Always output as PNG (consistent with non-Windows platforms)
@@ -147,7 +167,7 @@ namespace ImpossibleRobert.Common
                         originalImage = Image.FromFile(IOUtils.ToLongPath(originalFile));
                         return (originalImage.Width, originalImage.Height);
                     },
-                    out bool fileCopied);
+                    out bool fileCopied, header);
 
                 if (fileCopied) return true;
 

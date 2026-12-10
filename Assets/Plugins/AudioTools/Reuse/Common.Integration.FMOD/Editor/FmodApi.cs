@@ -125,7 +125,7 @@ namespace ImpossibleRobert.Common.Integration.FMOD
         {
             int infoSize = system.HeaderVersion >= HeaderWithResampler
                 ? Marshal.SizeOf<FmodCreateSoundInfo>()
-                : Marshal.OffsetOf<FmodCreateSoundInfo>(nameof(FmodCreateSoundInfo.ResamplerMethod)).ToInt32();
+                : checked((int)Marshal.OffsetOf<FmodCreateSoundInfo>(nameof(FmodCreateSoundInfo.ResamplerMethod)).ToInt64());
             FmodCreateSoundInfo info = new FmodCreateSoundInfo
             {
                 Size = infoSize,

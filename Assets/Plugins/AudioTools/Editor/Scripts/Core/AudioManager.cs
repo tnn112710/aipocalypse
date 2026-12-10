@@ -36,6 +36,7 @@ namespace AudioTool
         /// <summary>Plays a materialized file using the project's available audio backend.</summary>
         public static async Task<bool> PlayFileAsync(string path, bool loop = false, CancellationToken token = default)
         {
+            if (token.IsCancellationRequested) return false;
             StopAudio();
             int version = _requestVersion;
             try
@@ -144,19 +145,40 @@ namespace AudioTool
         /// <param name="filePath">Path to the audio file</param>
         /// <param name="allowStreaming">If true, uses streaming for better performance. Set to false to access raw sample data.</param>
         /// <returns>The loaded AudioClip, or null if loading failed</returns>
-        public static async Task<AudioClip> LoadAudioFromFile(string filePath, bool allowStreaming = true)
+        public static Task<AudioClip> LoadAudioFromFile(string filePath, bool allowStreaming = true)
+            => LoadAudioFromFile(filePath, allowStreaming, CancellationToken.None);
+
+        internal static async Task<AudioClip> LoadAudioFromFile(string filePath, bool allowStreaming, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             if (!File.Exists(filePath)) return null;
             if (CommonEditorAudioSettings.WarnIfDisabled()) return null;
 
-            // workaround for Unity not supporting loading local files with # or + or unicode chars in the name
-            if (filePath.Contains("#") || filePath.Contains("+") || filePath.IsUnicode())
-            {
-                string newName = Path.Combine(Application.temporaryCachePath, "AudioToolPreview" + Path.GetExtension(filePath));
-                File.Copy(filePath, newName, true);
-                filePath = newName;
-            }
+            if (!filePath.Contains("#") && !filePath.Contains("+") && !filePath.IsUnicode())
+                return await RequestAudioClip(filePath, allowStreaming, token);
 
+            // Unity needs a simple URI for these names. Each load owns its copy until its native request closes.
+            string temporaryPath = Path.Combine(Application.temporaryCachePath, "AudioToolPreview-" + Guid.NewGuid().ToString("N") + Path.GetExtension(filePath));
+            try
+            {
+                await Task.Run(async () =>
+                {
+                    const int bufferSize = 81920;
+                    using FileStream source = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, useAsync: true);
+                    using FileStream copy = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize, useAsync: true);
+                    await source.CopyToAsync(copy, bufferSize, token);
+                }, token);
+                return await RequestAudioClip(temporaryPath, allowStreaming, token);
+            }
+            finally
+            {
+                if (!await IOUtils.TryDeleteFileAsync(temporaryPath))
+                    Debug.LogWarning($"Could not remove temporary audio preview file '{temporaryPath}'.");
+            }
+        }
+
+        private static async Task<AudioClip> RequestAudioClip(string filePath, bool allowStreaming, CancellationToken token)
+        {
             // use uri form to support network shares
             filePath = IOUtils.ToShortPath(filePath);
             string fileUri;
@@ -200,6 +222,7 @@ namespace AudioTool
 
             foreach (AudioType type in fallbackChain)
             {
+                token.ThrowIfCancellationRequested();
                 using (UnityWebRequest uwr = UnityWebRequestMultimedia.GetAudioClip(fileUri, type))
                 {
                     // Streaming is a performance boost, but tracker formats (MOD, IT, S3M, XM) don't support streaming
@@ -211,7 +234,12 @@ namespace AudioTool
                     ((DownloadHandlerAudioClip)uwr.downloadHandler).streamAudio = shouldStream;
                     uwr.timeout = 30;
                     UnityWebRequestAsyncOperation request = uwr.SendWebRequest();
-                    while (!request.isDone) await Task.Yield();
+                    while (!request.isDone && !token.IsCancellationRequested) await Task.Yield();
+                    if (token.IsCancellationRequested)
+                    {
+                        uwr.Abort();
+                        token.ThrowIfCancellationRequested();
+                    }
 
                     if (uwr.result != UnityWebRequest.Result.Success)
                     {

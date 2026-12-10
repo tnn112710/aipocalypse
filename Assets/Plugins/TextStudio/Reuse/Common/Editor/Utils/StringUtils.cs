@@ -537,13 +537,27 @@ namespace ImpossibleRobert.Common
             return value;
         }
 
+        /// <summary>Formats a count with English digit grouping (e.g., "2,931"), so English UI text does not follow the system culture.</summary>
+        public static string FormatCount(long count) => count.ToString("N0", CultureInfo.InvariantCulture);
+
+        /// <summary>Formats a date in English as day, abbreviated month and year (e.g., "31 Oct 2026"), independent of the system culture.</summary>
+        public static string FormatDate(DateTime date) => date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+        /// <summary>Formats a date with its 24-hour time in English (e.g., "31 Oct 2026, 14:05"), independent of the system culture.</summary>
+        public static string FormatDateTime(DateTime date) => date.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+
         /// <summary>
-        /// Formats bytes into a human-readable string (e.g., "1.5 MB", "256 KB").
+        /// Formats bytes into a human-readable string using invariant separators (e.g., "1.5 MB", "256 KB").
         /// Thread-safe alternative to EditorUtility.FormatBytes.
         /// </summary>
         /// <param name="bytes">Number of bytes to format</param>
         /// <returns>Formatted string with appropriate unit (B, KB, MB, GB, TB)</returns>
-        public static string FormatBytes(long bytes)
+        public static string FormatBytes(long bytes) => FormatBytes(bytes, CultureInfo.InvariantCulture, "0", "0.0");
+
+        /// <summary>Formats bytes using the specified culture's digit grouping and decimal separator.</summary>
+        public static string FormatBytes(long bytes, IFormatProvider formatProvider) => FormatBytes(bytes, formatProvider, "N0", "N1");
+
+        private static string FormatBytes(long bytes, IFormatProvider formatProvider, string integerFormat, string fractionalFormat)
         {
             if (bytes < 0) return "0 B";
 
@@ -558,7 +572,7 @@ namespace ImpossibleRobert.Common
             }
 
             // Format with up to 1 decimal place, but drop .0
-            string formatted = len.ToString(len % 1 == 0 ? "0" : "0.0", CultureInfo.InvariantCulture);
+            string formatted = len.ToString(len % 1 == 0 ? integerFormat : fractionalFormat, formatProvider);
             return $"{formatted} {sizes[order]}";
         }
     }

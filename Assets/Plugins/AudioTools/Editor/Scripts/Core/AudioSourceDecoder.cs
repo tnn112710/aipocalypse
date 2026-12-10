@@ -47,7 +47,7 @@ namespace AudioTool
                 return new AudioDecodedSource(decoded.Samples, decoded.Metadata, null);
             }
 
-            AudioClip clip = TakeOwnership(await AudioManager.LoadAudioFromFile(path, false));
+            AudioClip clip = TakeOwnership(await AudioManager.LoadAudioFromFile(path, false, token));
             try
             {
                 token.ThrowIfCancellationRequested();

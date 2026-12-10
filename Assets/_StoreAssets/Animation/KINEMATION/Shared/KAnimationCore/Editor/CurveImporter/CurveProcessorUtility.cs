@@ -19,7 +19,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
         public string propertyName;
         public string targetTypeName;
 
-        public CustomEditorCurveData(string relativePath, string propertyName, string targetTypeName, 
+        public CustomEditorCurveData(string relativePath, string propertyName, string targetTypeName,
             AnimationCurve curve)
         {
             this.relativePath = relativePath;
@@ -28,15 +28,18 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
             this.curve = curve;
         }
     }
-    
+
     public class CurveProcessorUtility
     {
         public const string CustomCurvePrefix = "Curve";
-        private const string LegacyCustomCurvePrefix = "CustomCurve";
         private const string StableCurvePrefix = "CurveId";
         private const string QuerySeparator = "~";
+
         private static readonly FieldInfo ClipInternalIdField = typeof(ModelImporterClipAnimation).GetField(
             "internalID", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static readonly MethodInfo MakeLocalFileIdWithHashMethod = typeof(AssetImporter).GetMethod(
+            "MakeLocalFileIDWithHash", BindingFlags.Static | BindingFlags.NonPublic);
 
         private readonly struct CurveQuery
         {
@@ -54,7 +57,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
                 this.curveData = curveData;
             }
         }
-        
+
         public static bool ApplyCurvesFromImporter(AnimationClip clip, ModelImporter importer)
         {
             if (clip == null || importer == null)
@@ -63,7 +66,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
             }
 
             if (!importer.importAnimatedCustomProperties) return false;
-            
+
             bool appliedAny = false;
             foreach (CustomEditorCurveData curveData in GetCurvesForClip(clip, importer).Values)
             {
@@ -152,7 +155,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
 
             return changed;
         }
-        
+
         public static void WriteCurvesToImporter(AnimationClip clip, ModelImporter importer,
             List<CustomEditorCurveData> customCurves)
         {
@@ -162,7 +165,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
             }
 
             List<CustomEditorCurveData> validCustomCurves = customCurves
-                .Where(curveData => IsValidCurveData(curveData, true))
+                .Where(curveData => IsValidCurveData(curveData, false))
                 .ToList();
 
             bool hasLocalFileId = TryGetClipLocalFileId(clip, importer, out long localFileId);
@@ -175,12 +178,14 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
                 .Where(property => !ShouldRemoveCurveQuery(property, clip.name, hasLocalFileId,
                     localFileId, rewrittenBindings, isSingleClipImporter, false))
                 .ToList();
-            
+
             foreach (CustomEditorCurveData curveData in validCustomCurves)
             {
+                // A null curve removes the saved binding without adding a replacement.
+                if (curveData.curve == null) continue;
                 extraUserProperties.Add(CreateCurveQuery(clip.name, hasLocalFileId, localFileId, curveData));
             }
-            
+
             string[] newProperties = extraUserProperties.ToArray();
 
             if (!existingProperties.SequenceEqual(newProperties))
@@ -191,7 +196,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
             if (!importer.importAnimatedCustomProperties) importer.importAnimatedCustomProperties = true;
             importer.SaveAndReimport();
         }
-        
+
         public static bool TrySavingToFBX(AnimationClip clip, List<CustomEditorCurveData> customCurves)
         {
             if (!TryGetModelImporter(clip, out ModelImporter importer))
@@ -217,7 +222,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
 
             return importer != null;
         }
-        
+
         private static bool TryParseCurveQuery(string property, out CurveQuery curveQuery)
         {
             curveQuery = default;
@@ -240,9 +245,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
 
             string prefix = property.Substring(0, firstSeparator);
             bool usesLocalFileId = string.Equals(prefix, StableCurvePrefix, StringComparison.Ordinal);
-            if (!usesLocalFileId &&
-                !string.Equals(prefix, CustomCurvePrefix, StringComparison.Ordinal) &&
-                !string.Equals(prefix, LegacyCustomCurvePrefix, StringComparison.Ordinal))
+            if (!usesLocalFileId && !prefix.Contains(CustomCurvePrefix, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -404,20 +407,49 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
             out long localFileId)
         {
             localFileId = 0;
-            int matches = 0;
+            ModelImporterClipAnimation matchedClip = null;
+            ModelImporterClipAnimation[] clips = importer.clipAnimations;
+            bool hasExplicitClips = clips != null && clips.Length > 0;
 
-            foreach (ModelImporterClipAnimation clipAnimation in GetImporterClipAnimations(importer))
+            foreach (ModelImporterClipAnimation clipAnimation in
+                     hasExplicitClips
+                         ? clips
+                         : importer.defaultClipAnimations ?? Array.Empty<ModelImporterClipAnimation>())
             {
                 if (!string.Equals(clipAnimation.name, clipName, StringComparison.Ordinal)) continue;
 
-                matches++;
-                if (TryGetClipAnimationInternalId(clipAnimation, out long candidateId))
-                {
-                    localFileId = candidateId;
-                }
+                if (matchedClip != null) return false;
+                matchedClip = clipAnimation;
             }
 
-            return matches == 1 && localFileId != 0;
+            if (matchedClip == null) return false;
+            if (TryGetClipAnimationInternalId(matchedClip, out localFileId)) return true;
+
+            // Clip settings can omit internalID even when the importer has a persistent clip ID.
+            using var serializedImporter = new SerializedObject(importer);
+            SerializedProperty table = serializedImporter.FindProperty("m_InternalIDToNameTable");
+            if (table == null) return false;
+
+            string importedName = hasExplicitClips ? matchedClip.name : matchedClip.takeName;
+            int matches = 0;
+            for (int i = 0; i < table.arraySize; i++)
+            {
+                SerializedProperty entry = table.GetArrayElementAtIndex(i);
+                SerializedProperty key = entry.FindPropertyRelative("first");
+                if (key.FindPropertyRelative("first").intValue != 74 ||
+                    !string.Equals(entry.FindPropertyRelative("second").stringValue, importedName,
+                        StringComparison.Ordinal)) continue;
+
+                matches++;
+                localFileId = key.FindPropertyRelative("second").longValue;
+            }
+
+            if (matches > 0) return matches == 1 && localFileId != 0;
+            if (hasExplicitClips || MakeLocalFileIdWithHashMethod == null) return false;
+
+            // Default takes use a generated ID when no mapping has been serialized yet.
+            localFileId = (long)MakeLocalFileIdWithHashMethod.Invoke(null, new object[] { 74, importedName, 0L });
+            return localFileId != 0;
         }
 
         private static ModelImporterClipAnimation[] GetImporterClipAnimations(ModelImporter importer)
@@ -449,7 +481,7 @@ namespace KINEMATION.Shared.KAnimationCore.Editor.CurveImporter
                 return false;
             }
         }
-        
+
         private static bool IsValidCurveData(CustomEditorCurveData curveData, bool requireCurve)
         {
             if (requireCurve && curveData.curve == null)

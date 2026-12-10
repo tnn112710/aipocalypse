@@ -148,6 +148,14 @@ namespace ImpossibleRobert.Common
 #pragma warning restore CS0618
         }
 
+        /// <summary>Forces per-pixel lighting in Built-in and favors this light at the URP Forward per-object limit.</summary>
+        public static void PrioritizeForRendering(this Light light)
+        {
+#pragma warning disable CS0618 // Unity has no replacement for this per-light priority setting.
+            light.renderMode = LightRenderMode.ForcePixel;
+#pragma warning restore CS0618
+        }
+
         /// <summary>
         /// Returns the realtime indirect-emission flag under its current Unity API name.
         /// </summary>

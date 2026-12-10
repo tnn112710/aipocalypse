@@ -17,21 +17,19 @@ namespace ImpossibleRobert.Common.Editor.Packages
     /// stores names the TMP shader, which is then found by its stable shader name.
     /// </summary>
     /// <remarks>
-    /// Scans the folders of <c>com.wetzold.*</c> package manifests once per editor session and then the first-party assets
-    /// Unity imports. Repairs are saved only where <see cref="PackageAssetOwnership.IsProjectOwned"/> allows; other repairs
+    /// Package editor initializers register the GUIDs of the actual shipped assets that use these shaders.
+    /// Repairs are saved only where <see cref="PackageAssetOwnership.IsProjectOwned"/> allows. Other repairs
     /// stay in memory and are applied again after domain reloads and scene loads, which can unload the assets.
     /// </remarks>
-    [InitializeOnLoad]
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
     public static class TmpShaderReferenceRepair
     {
-        const string PackagePrefix = "com.wetzold.";
         const string ErrorShaderName = "Hidden/InternalErrorShader";
         const string ProbeShaderName = "TextMeshPro/Mobile/Distance Field";
-        const string ScannedKey = "ImpossibleRobert.Common.TmpShaderReferenceRepair.Scanned";
-        const string UnsavedKey = "ImpossibleRobert.Common.TmpShaderReferenceRepair.Unsaved";
+        const string CacheKey = "ImpossibleRobert.Common.TmpShaderReferenceRepair.Asset.";
+        const string MemoryPrefix = "memory:";
 
         // Shader name, then its GUIDs in earlier TextMesh Pro releases, TMP Essential Resources and uGUI 7, as listed in
         // uGUI 7's PackageConversionData.json. The Surface shaders have no uGUI 7 counterpart.
@@ -61,44 +59,50 @@ namespace ImpossibleRobert.Common.Editor.Packages
             new[] { "TextMeshPro/SRP/TMP_SDF-HDRP UNLIT", "f63d574838ccfb44f84acc05fed0af48", "f22099489d7f4a14a13a8e2fdb12691c" }
         };
 
-        // A FindAssets filter naming several of these types matched only the materials, so each type is queried on its own.
-        static readonly string[] s_candidateFilters = { "t:Material", "t:TMP_FontAsset", "t:TMP_SpriteAsset" };
         static readonly Dictionary<string, string> s_shaderNamesByGuid = CreateShaderNamesByGuid();
-        static readonly HashSet<string> s_shaderNames = new HashSet<string>(s_shaderNamesByGuid.Values, StringComparer.Ordinal);
-        static readonly List<string> s_includedFolders = new List<string>();
-        static readonly HashSet<string> s_pendingFolders = new HashSet<string>(StringComparer.Ordinal);
-        static readonly HashSet<string> s_pendingPaths = new HashSet<string>(StringComparer.Ordinal);
-        static List<string> s_roots;
+        static readonly HashSet<string> s_shaderNames = CreateShaderNames();
+        static readonly Dictionary<string, List<string>> s_authoredShaders = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        static readonly Dictionary<string, string> s_registeredPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_missingAssets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_memoryBindings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_shaderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_knownFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_missingShaderNames = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Queue<string> s_work = new Queue<string>();
+        static readonly HashSet<string> s_pendingGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> s_forcedGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static bool s_shaderPathsResolved;
+        static bool s_waitingForShaders;
         static bool s_queued;
 
         /// <summary>Raised for each repaired material so editors that know TextMesh Pro can rebuild text rendered with it.</summary>
         public static event Action<Material> MaterialRepaired;
 
-        static TmpShaderReferenceRepair()
+        /// <summary>Registers shipped material or font/sprite asset GUIDs that reference this authored TMP shader GUID.
+        /// Register an asset for each distinct TMP shader it stores.</summary>
+        public static void RegisterAssets(string authoredShaderGuid, params string[] assetGuids)
         {
-            EditorSceneManager.sceneOpened -= HandleSceneOpened;
-            EditorSceneManager.sceneOpened += HandleSceneOpened;
-            AddPendingPaths(LoadUnsavedPaths());
-            Queue();
-        }
-
-        /// <summary>
-        /// Includes a first-party folder without a <c>com.wetzold.*</c> package manifest, such as an optional integration.
-        /// </summary>
-        public static void IncludeFolder(string assetFolder)
-        {
-            if (string.IsNullOrEmpty(assetFolder)) return;
-
-            assetFolder = assetFolder.Replace('\\', '/').TrimEnd('/');
-            if (!s_includedFolders.Contains(assetFolder))
+            if (!IsKnownShaderGuid(authoredShaderGuid) || assetGuids == null) return;
+            authoredShaderGuid = authoredShaderGuid.ToLowerInvariant();
+            foreach (string assetGuid in assetGuids)
             {
-                s_includedFolders.Add(assetFolder);
-                s_roots = null;
+                if (string.IsNullOrEmpty(assetGuid)) continue;
+                string guid = assetGuid.ToLowerInvariant();
+                if (!s_authoredShaders.TryGetValue(guid, out List<string> shaders))
+                {
+                    shaders = new List<string>();
+                    s_authoredShaders.Add(guid, shaders);
+                }
+                if (shaders.Contains(authoredShaderGuid)) continue;
+                shaders.Add(authoredShaderGuid);
+                shaders.Sort(StringComparer.Ordinal);
+                Enqueue(guid);
             }
-
-            s_pendingFolders.Add(assetFolder);
-            Queue();
+            Schedule();
         }
+
+        /// <summary>True for serialized shader GUIDs with a known equivalent in other TextMesh Pro resource versions.</summary>
+        public static bool IsKnownShaderGuid(string guid) => !string.IsNullOrEmpty(guid) && s_shaderNamesByGuid.ContainsKey(guid);
 
         /// <summary>
         /// Assigns the TextMesh Pro shader that the material's saved, unresolved shader reference names. Returns false when
@@ -106,11 +110,21 @@ namespace ImpossibleRobert.Common.Editor.Packages
         /// </summary>
         public static bool RepairMaterial(Material material)
         {
+            return RepairMaterial(material, out _);
+        }
+
+        static bool RepairMaterial(Material material, out string missingShaderName)
+        {
+            missingShaderName = null;
             if (material == null || !IsShaderMissing(material)) return false;
             if (!TryGetSavedShaderName(material, out string shaderName)) return false;
 
             Shader shader = Shader.Find(shaderName);
-            if (shader == null) return false;
+            if (shader == null)
+            {
+                missingShaderName = shaderName;
+                return false;
+            }
 
             // The material keeps its saved properties and keywords while the shader is missing, so it renders as authored.
             material.shader = shader;
@@ -129,25 +143,162 @@ namespace ImpossibleRobert.Common.Editor.Packages
             }
         }
 
-        internal static void HandleAssetChanges(string[] importedAssets, string[] deletedAssets, string[] movedAssets)
+        internal static void HandleAssetChanges(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths = null)
         {
-            if (ContainsManifest(importedAssets) || ContainsManifest(deletedAssets) || ContainsManifest(movedAssets))
-                s_roots = null;
+            if (s_authoredShaders.Count == 0) return;
 
-            bool added = AddPendingPaths(importedAssets);
-            added |= AddPendingPaths(movedAssets);
-            if (added) Queue();
+            bool shaderChanged = ForgetPaths(deletedAssets);
+            shaderChanged |= ForgetPaths(movedFromAssetPaths);
+            bool shaderImported = false;
+            bool candidateImported = false;
+            int changedCount = (importedAssets?.Length ?? 0) + (movedAssets?.Length ?? 0);
+            // An optional font may be absent indefinitely. Use the smaller set for GUID lookups.
+            bool lookupIncoming = changedCount <= s_missingAssets.Count;
+            shaderChanged |= CollectPaths(importedAssets, false, lookupIncoming, ref shaderImported, ref candidateImported);
+            shaderChanged |= CollectPaths(movedAssets, true, lookupIncoming, ref shaderImported, ref candidateImported);
+            if (candidateImported && !lookupIncoming)
+            {
+                foreach (string guid in s_missingAssets)
+                    if (GetCandidatePath(guid) != null) Enqueue(guid, true);
+            }
+
+            // A project may supply a shader with a familiar TMP name and its own GUID.
+            if (shaderImported && !shaderChanged)
+            {
+                if (s_waitingForShaders)
+                    shaderChanged = HasAvailableShader();
+                else
+                {
+                    foreach (string name in s_missingShaderNames)
+                    {
+                        if (Shader.Find(name) == null) continue;
+                        shaderChanged = true;
+                        break;
+                    }
+                }
+            }
+
+            if (shaderChanged)
+            {
+                s_waitingForShaders = false;
+                s_shaderPathsResolved = false;
+                s_missingShaderNames.Clear();
+                foreach (string guid in s_authoredShaders.Keys) Enqueue(guid, true);
+            }
+            Schedule();
         }
+
+        static bool CollectPaths(string[] paths, bool moved, bool lookupIncoming, ref bool shaderImported, ref bool candidateImported)
+        {
+            if (paths == null) return false;
+            bool shaderChanged = false;
+            foreach (string path in paths)
+            {
+                if (string.IsNullOrEmpty(path)) continue;
+                if (IsCandidatePath(path))
+                {
+                    candidateImported = true;
+                    if (s_registeredPaths.TryGetValue(path, out string guid))
+                        Enqueue(guid, true);
+                    else if (lookupIncoming)
+                    {
+                        guid = AssetDatabase.AssetPathToGUID(path);
+                        if (s_missingAssets.Contains(guid)) Enqueue(guid, true);
+                    }
+                }
+                else if (IsShaderPath(path))
+                {
+                    shaderImported = true;
+                    shaderChanged |= s_shaderPaths.Contains(path) || IsKnownShaderGuid(AssetDatabase.AssetPathToGUID(path));
+                }
+                else if (moved && AssetDatabase.IsValidFolder(path))
+                {
+                    // Unity can report only the folder move. Re-resolve registered identities, including its children.
+                    foreach (string guid in s_authoredShaders.Keys)
+                        if (IsUnder(AssetDatabase.GUIDToAssetPath(guid), path)) Enqueue(guid, true);
+                }
+            }
+            return shaderChanged;
+        }
+
+        static bool ForgetPaths(string[] paths)
+        {
+            if (paths == null || paths.Length == 0) return false;
+            bool shaderChanged = false;
+            foreach (string path in paths)
+            {
+                if (string.IsNullOrEmpty(path)) continue;
+                if (s_registeredPaths.TryGetValue(path, out string guid))
+                {
+                    s_registeredPaths.Remove(path);
+                    s_missingAssets.Add(guid);
+                    ForgetResult(guid);
+                }
+                if (IsShaderPath(path))
+                    shaderChanged |= s_shaderPaths.Remove(path) || IsKnownShaderGuid(AssetDatabase.AssetPathToGUID(path));
+                if (s_knownFolders.Remove(path))
+                {
+                    s_knownFolders.RemoveWhere(oldFolder => IsUnder(oldFolder, path));
+                    foreach (string oldPath in new List<string>(s_registeredPaths.Keys))
+                    {
+                        if (!IsUnder(oldPath, path)) continue;
+                        string oldGuid = s_registeredPaths[oldPath];
+                        s_registeredPaths.Remove(oldPath);
+                        s_missingAssets.Add(oldGuid);
+                        ForgetResult(oldGuid);
+                    }
+                    shaderChanged |= s_shaderPaths.RemoveWhere(oldPath => IsUnder(oldPath, path)) > 0;
+                }
+            }
+            return shaderChanged;
+        }
+
+        // A folder move or deletion may be Unity's only notification about all of its children.
+        static void RememberFolders(string path)
+        {
+            int slash = path.LastIndexOf('/');
+            while (slash > 0)
+            {
+                path = path.Substring(0, slash);
+                if (!s_knownFolders.Add(path)) break;
+                slash = path.LastIndexOf('/');
+            }
+        }
+
+        static bool IsUnder(string path, string folder) =>
+            !string.IsNullOrEmpty(path) && path.Length > folder.Length && path[folder.Length] == '/' &&
+            path.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+
+        static bool IsCandidatePath(string path) =>
+            path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase);
+
+        static string GetCandidatePath(string guid)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path) || !IsCandidatePath(path)) return null;
+            string existingGuid = AssetDatabase.AssetPathToGUID(path, AssetPathToGUIDOptions.OnlyExistingAssets);
+            return string.Equals(existingGuid, guid, StringComparison.OrdinalIgnoreCase) ? path : null;
+        }
+
+        static bool IsShaderPath(string path) =>
+            path.EndsWith(".shader", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".shadergraph", StringComparison.OrdinalIgnoreCase);
 
         static void HandleSceneOpened(Scene scene, OpenSceneMode mode)
         {
-            if (AddPendingPaths(LoadUnsavedPaths())) Queue();
+            foreach (string guid in s_memoryBindings) Enqueue(guid);
+            Schedule();
         }
 
-        static void Queue()
+        static void Enqueue(string guid, bool force = false)
         {
-            if (s_queued) return;
+            if (string.IsNullOrEmpty(guid)) return;
+            if (force) s_forcedGuids.Add(guid);
+            if (s_pendingGuids.Add(guid)) s_work.Enqueue(guid);
+        }
 
+        static void Schedule()
+        {
+            if (s_queued || s_waitingForShaders || s_work.Count == 0) return;
             s_queued = true;
             EditorApplication.delayCall += Run;
         }
@@ -156,105 +307,306 @@ namespace ImpossibleRobert.Common.Editor.Packages
         {
             EditorApplication.delayCall -= Run;
             s_queued = false;
-
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
-            {
-                Queue();
-                return;
-            }
-
-            RepairPending();
+            if (!EditorApplication.isCompiling && !EditorApplication.isUpdating)
+                RepairPending(EditorApplication.timeSinceStartup + 0.008);
+            Schedule();
         }
 
-        /// <summary>Runs the queued scan and repairs now; returns the number of repaired assets.</summary>
-        internal static int RepairPending()
+        /// <summary>Checks queued assets until the deadline, returning the number of files repaired.</summary>
+        internal static int RepairPending(double deadline = double.PositiveInfinity)
         {
-            // Without TMP shaders in the project there is nothing to bind to; TextMesh Pro asks for its resources itself.
-            if (Shader.Find(ProbeShaderName) == null) return 0;
-
-            List<string> roots = Roots();
-            if (!SessionState.GetBool(ScannedKey, false))
+            if (s_work.Count == 0) return 0;
+            if (!HasAvailableShader())
             {
-                SessionState.SetBool(ScannedKey, true);
-                AddCandidates(roots.ToArray());
+                s_waitingForShaders = true;
+                return 0;
             }
 
-            foreach (string folder in s_pendingFolders)
-                AddCandidates(new[] { folder });
-            s_pendingFolders.Clear();
-
-            string[] paths = new string[s_pendingPaths.Count];
-            s_pendingPaths.CopyTo(paths);
-            s_pendingPaths.Clear();
-
+            s_waitingForShaders = false;
+            if (!s_shaderPathsResolved)
+            {
+                foreach (string shaderGuid in s_shaderNamesByGuid.Keys)
+                {
+                    string shaderPath = AssetDatabase.GUIDToAssetPath(shaderGuid);
+                    if (!string.IsNullOrEmpty(shaderPath)) RememberShader(shaderPath);
+                }
+                s_shaderPathsResolved = true;
+            }
             int repaired = 0;
-            for (int i = 0; i < paths.Length; i++)
+            while (s_work.Count > 0)
             {
-                if (IsUnderRoot(paths[i], roots) && RepairAsset(paths[i]))
-                    repaired++;
+                string guid = s_work.Dequeue();
+                s_pendingGuids.Remove(guid);
+                try
+                {
+                    if (CheckAsset(guid, s_forcedGuids.Remove(guid))) repaired++;
+                }
+                catch (Exception exception)
+                {
+                    SessionState.EraseString(CacheKey + guid);
+                    Debug.LogException(new InvalidOperationException("Could not check the registered TextMesh Pro asset " + guid + ".", exception));
+                }
+                if (EditorApplication.timeSinceStartup >= deadline) break;
             }
-
-            if (repaired > 0)
-                InternalEditorUtility.RepaintAllViews();
+            VerificationCache.Flush();
+            if (repaired > 0) InternalEditorUtility.RepaintAllViews();
             return repaired;
         }
 
-        static bool RepairAsset(string path)
+        static bool HasAvailableShader()
         {
-            if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
-                return false;
+            if (Shader.Find(ProbeShaderName) != null) return true;
+            // Individual shader variants can be installed independently of the usual mobile SDF shader.
+            foreach (string[] entry in s_shaderGuids)
+                if (Shader.Find(entry[0]) != null) return true;
+            return false;
+        }
 
-            // Resolved shader references are answered from the asset database, so their large font assets are not loaded.
-            if (HasShaderDependency(path))
+        static bool CheckAsset(string guid, bool force)
+        {
+            string path = GetCandidatePath(guid);
+            if (path == null)
             {
-                RemoveUnsavedPath(path);
+                s_missingAssets.Add(guid);
+                ForgetResult(guid);
                 return false;
+            }
+            s_registeredPaths[path] = guid;
+            s_missingAssets.Remove(guid);
+            RememberFolders(path);
+
+            string key = CacheKey + guid;
+            List<string> authored = s_authoredShaders[guid];
+            string declaration = string.Join(",", authored);
+            string hash = AssetDatabase.GetAssetDependencyHash(path) + declaration;
+            string prior = SessionState.GetString(key, string.Empty);
+            if (!force && prior == hash) return false;
+
+            // On a normal install every declared shader is a direct dependency. Prove that each actual GUID
+            // resolves before loading the font's embedded atlas. Changed assets and prior in-memory repairs need
+            // inspection of the individual materials, including user edits beyond the shipped declaration.
+            string[] dependencies = null;
+            if (prior.Length == 0 || prior == hash)
+            {
+                dependencies = AssetDatabase.GetDependencies(path, false);
+                if (AuthoredShadersResolve(authored, dependencies))
+                {
+                    SessionState.SetString(key, hash);
+                    SetMemoryBinding(guid, false);
+                    return false;
+                }
             }
 
             bool projectOwned = PackageAssetOwnership.IsProjectOwned(path);
+            // A saved repair has a different shader GUID from its original registration. The same project-owned
+            // file can reuse a previous full verification after restart, including files with mixed submaterials.
+            if (projectOwned && !prior.StartsWith(MemoryPrefix, StringComparison.Ordinal) &&
+                VerificationCache.Matches(guid, hash, path))
+            {
+                SessionState.SetString(key, hash);
+                SetMemoryBinding(guid, false);
+                return false;
+            }
             bool repaired = false;
-            bool usesTmpShader = false;
-            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
-            for (int i = 0; i < assets.Length; i++)
+            bool needsBinding = false;
+            bool unavailable = false;
+            bool hasTmpMaterial = false;
+            bool allMaterialsHealthy = true;
+            bool hasAlternateShader = false;
+            bool dirtyMaterial = false;
+            HashSet<string> boundShaderPaths = projectOwned ? new HashSet<string>(StringComparer.Ordinal) : null;
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
             {
-                Material material = assets[i] as Material;
-                if (material == null) continue;
-
-                if (RepairMaterial(material))
+                if (!(asset is Material material)) continue;
+                if (RepairMaterial(material, out string missingShaderName))
                 {
-                    if (projectOwned)
-                    {
-                        EditorUtility.SetDirty(material);
-                    }
-                    else
-                    {
-                        // Keep project-wide saves from writing this editor's shader GUID into a shared or read-only package.
-                        EditorUtility.ClearDirty(material);
-                    }
-
+                    if (projectOwned) EditorUtility.SetDirty(material);
+                    else EditorUtility.ClearDirty(material);
                     repaired = true;
-                    MaterialRepaired?.Invoke(material);
+                    needsBinding = true;
+                    NotifyMaterialRepaired(material);
                 }
+                else if (missingShaderName != null)
+                {
+                    s_missingShaderNames.Add(missingShaderName);
+                    unavailable = true;
+                    allMaterialsHealthy = false;
+                    continue;
+                }
+                if (IsShaderMissing(material)) allMaterialsHealthy = false;
+                if (projectOwned && EditorUtility.IsDirty(material)) dirtyMaterial = true;
+                Shader bound = material.shader;
+                if (bound == null || !s_shaderNames.Contains(bound.name)) continue;
+                hasTmpMaterial = true;
+                string shaderPath = AssetDatabase.GetAssetPath(bound);
+                if (string.IsNullOrEmpty(shaderPath)) continue;
+                RememberShader(shaderPath);
+                if (projectOwned && boundShaderPaths.Add(shaderPath) && !authored.Contains(AssetDatabase.AssetPathToGUID(shaderPath)))
+                    hasAlternateShader = true;
+                if (needsBinding) continue;
 
-                usesTmpShader |= material.shader != null && s_shaderNames.Contains(material.shader.name);
+                // Another editor callback may already have bound this material in memory. Check its actual shader,
+                // after inspecting each material, so a healthy sibling cannot hide a missing reference.
+                if (dependencies == null) dependencies = AssetDatabase.GetDependencies(path, false);
+                needsBinding = Array.IndexOf(dependencies, shaderPath) < 0;
             }
 
-            // The saved reference does not resolve, so a binding made in memory, here or by another repair, must be kept.
-            if (!usesTmpShader) return repaired;
-
-            if (projectOwned)
+            bool memoryOnly = !projectOwned && (needsBinding || (hasTmpMaterial && prior == MemoryPrefix + hash));
+            SetMemoryBinding(guid, memoryOnly);
+            if (needsBinding && projectOwned)
             {
-                Object mainAsset = AssetDatabase.LoadMainAssetAtPath(path);
-                EditorUtility.SetDirty(mainAsset);
-                AssetDatabase.SaveAssetIfDirty(mainAsset);
+                Object main = AssetDatabase.LoadMainAssetAtPath(path);
+                EditorUtility.SetDirty(main);
+                AssetDatabase.SaveAssetIfDirty(main);
+                hash = AssetDatabase.GetAssetDependencyHash(path) + declaration;
+                dirtyMaterial = EditorUtility.IsDirty(main);
+                dependencies = null;
             }
-            else
+            if (projectOwned && allMaterialsHealthy && !dirtyMaterial && hasTmpMaterial && (repaired || hasAlternateShader))
             {
-                // Nothing is saved, so the binding is needed again after Unity unloads the asset.
-                AddUnsavedPath(path);
+                if (dependencies == null) dependencies = AssetDatabase.GetDependencies(path, false);
+                if (boundShaderPaths.IsSubsetOf(dependencies)) VerificationCache.Record(guid, hash, path);
             }
-
+            if (unavailable && !memoryOnly) SessionState.EraseString(key);
+            else SessionState.SetString(key, memoryOnly ? MemoryPrefix + hash : hash);
             return repaired;
+        }
+
+        static bool AuthoredShadersResolve(List<string> authored, string[] dependencies)
+        {
+            foreach (string shaderGuid in authored)
+            {
+                string shaderPath = AssetDatabase.GUIDToAssetPath(shaderGuid);
+                if (string.IsNullOrEmpty(shaderPath) || !IsShaderPath(shaderPath) || Array.IndexOf(dependencies, shaderPath) < 0)
+                    return false;
+            }
+            return true;
+        }
+
+        static void NotifyMaterialRepaired(Material material)
+        {
+            Action<Material> listeners = MaterialRepaired;
+            if (listeners == null) return;
+            foreach (Action<Material> listener in listeners.GetInvocationList())
+            {
+                try
+                {
+                    listener(material);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, material);
+                }
+            }
+        }
+
+        static void SetMemoryBinding(string guid, bool needed)
+        {
+            if (needed)
+            {
+                if (s_memoryBindings.Add(guid) && s_memoryBindings.Count == 1)
+                    EditorSceneManager.sceneOpened += HandleSceneOpened;
+            }
+            else if (s_memoryBindings.Remove(guid) && s_memoryBindings.Count == 0)
+            {
+                EditorSceneManager.sceneOpened -= HandleSceneOpened;
+            }
+        }
+
+        static void RememberShader(string path)
+        {
+            if (s_shaderPaths.Add(path)) RememberFolders(path);
+        }
+
+        static void ForgetResult(string guid)
+        {
+            SessionState.EraseString(CacheKey + guid);
+            SetMemoryBinding(guid, false);
+        }
+
+        // Only persisted conversions need cross-session storage. Healthy authored assets use their normal direct
+        // dependencies and read-only packages must always re-establish their bindings in memory.
+        [Serializable]
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+        sealed class VerificationCache
+        {
+            const string FileName = "Library/Wetzold.TmpShaderBindings.cache";
+            static VerificationCache s_instance;
+            static bool s_dirty;
+
+            [Serializable]
+            sealed class Entry
+            {
+                public string guid;
+                public string signature;
+            }
+
+            [SerializeField] string version;
+            [SerializeField] List<Entry> entries = new List<Entry>();
+
+            static VerificationCache Load()
+            {
+                if (s_instance != null) return s_instance;
+                string currentVersion = "1/" + Application.unityVersion;
+                try
+                {
+                    if (File.Exists(FileName))
+                    {
+                        VerificationCache loaded = JsonUtility.FromJson<VerificationCache>(File.ReadAllText(FileName));
+                        if (loaded != null && loaded.version == currentVersion && loaded.entries != null)
+                        {
+                            loaded.entries.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.guid));
+                            return s_instance = loaded;
+                        }
+                    }
+                }
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException || exception is ArgumentException)
+                {
+                    Debug.LogWarning("Could not read the TMP shader verification cache. " + exception.Message);
+                }
+                return s_instance = new VerificationCache { version = currentVersion };
+            }
+
+            public static bool Matches(string guid, string hash, string path)
+            {
+                Entry entry = Load().entries.Find(item => item.guid == guid);
+                return entry != null && entry.signature == hash + "|" + path;
+            }
+
+            public static void Record(string guid, string hash, string path)
+            {
+                VerificationCache cache = Load();
+                Entry entry = cache.entries.Find(item => item.guid == guid);
+                string signature = hash + "|" + path;
+                if (entry != null && entry.signature == signature) return;
+                if (entry == null)
+                {
+                    entry = new Entry { guid = guid };
+                    cache.entries.Add(entry);
+                }
+                entry.signature = signature;
+                s_dirty = true;
+            }
+
+            public static void Flush()
+            {
+                if (!s_dirty) return;
+                s_dirty = false;
+                s_instance.entries.RemoveAll(entry => !s_authoredShaders.ContainsKey(entry.guid));
+                try
+                {
+                    string temporary = FileName + ".tmp";
+                    File.WriteAllText(temporary, JsonUtility.ToJson(s_instance));
+                    if (File.Exists(FileName)) File.Replace(temporary, FileName, null);
+                    else File.Move(temporary, FileName);
+                }
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("Could not write the TMP shader verification cache. " + exception.Message);
+                }
+            }
         }
 
         static bool IsShaderMissing(Material material)
@@ -263,130 +615,23 @@ namespace ImpossibleRobert.Common.Editor.Packages
             return shader == null || string.Equals(shader.name, ErrorShaderName, StringComparison.Ordinal);
         }
 
-        static bool HasShaderDependency(string path)
+        static HashSet<string> CreateShaderNames()
         {
-            string[] dependencies = AssetDatabase.GetDependencies(path, false);
-            for (int i = 0; i < dependencies.Length; i++)
+            const string tmpPrefix = "TextMeshPro/";
+            HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string[] entry in s_shaderGuids)
             {
-                if (dependencies[i].EndsWith(".shader", StringComparison.OrdinalIgnoreCase) ||
-                    dependencies[i].EndsWith(".shadergraph", StringComparison.OrdinalIgnoreCase))
-                    return true;
+                string name = entry[0];
+                names.Add(name);
+                // uGUI 7 retains the old lookup aliases, while Shader.name reports the packaged name.
+                names.Add(name.Insert(tmpPrefix.Length, "Default/"));
             }
-
-            return false;
-        }
-
-        static void AddCandidates(string[] folders)
-        {
-            // An included folder can be deleted later in the session.
-            folders = Array.FindAll(folders, AssetDatabase.IsValidFolder);
-            if (folders.Length == 0) return;
-
-            for (int i = 0; i < s_candidateFilters.Length; i++)
-            {
-                foreach (string guid in AssetDatabase.FindAssets(s_candidateFilters[i], folders))
-                    s_pendingPaths.Add(AssetDatabase.GUIDToAssetPath(guid));
-            }
-        }
-
-        static bool AddPendingPaths(IEnumerable<string> paths)
-        {
-            if (paths == null) return false;
-
-            bool added = false;
-            foreach (string path in paths)
-            {
-                if (!string.IsNullOrEmpty(path))
-                    added |= s_pendingPaths.Add(path);
-            }
-
-            return added;
-        }
-
-        static List<string> Roots()
-        {
-            if (s_roots != null) return s_roots;
-
-            s_roots = new List<string>(s_includedFolders);
-
-            foreach (string guid in AssetDatabase.FindAssets("package t:TextAsset"))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (!path.EndsWith("/package.json", StringComparison.OrdinalIgnoreCase)) continue;
-
-                TextAsset manifest = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
-                if (manifest == null || !IsFirstPartyManifest(manifest.text)) continue;
-
-                s_roots.Add(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            }
-
-            return s_roots;
-        }
-
-        static bool IsFirstPartyManifest(string json)
-        {
-            try
-            {
-                PackageManifest manifest = JsonUtility.FromJson<PackageManifest>(json);
-                return manifest?.name != null && manifest.name.StartsWith(PackagePrefix, StringComparison.Ordinal);
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-        }
-
-        static bool IsUnderRoot(string path, List<string> roots)
-        {
-            for (int i = 0; i < roots.Count; i++)
-            {
-                string root = roots[i];
-                if (path.Length > root.Length && path[root.Length] == '/' &&
-                    path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
-            return false;
-        }
-
-        static bool ContainsManifest(string[] paths)
-        {
-            if (paths == null) return false;
-
-            for (int i = 0; i < paths.Length; i++)
-            {
-                if (paths[i].EndsWith("/package.json", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
-            return false;
-        }
-
-        static List<string> LoadUnsavedPaths()
-        {
-            string value = SessionState.GetString(UnsavedKey, string.Empty);
-            return value.Length == 0 ? new List<string>() : new List<string>(value.Split('\n'));
-        }
-
-        static void AddUnsavedPath(string path)
-        {
-            List<string> paths = LoadUnsavedPaths();
-            if (paths.Contains(path)) return;
-
-            paths.Add(path);
-            SessionState.SetString(UnsavedKey, string.Join("\n", paths));
-        }
-
-        static void RemoveUnsavedPath(string path)
-        {
-            List<string> paths = LoadUnsavedPaths();
-            if (paths.Remove(path))
-                SessionState.SetString(UnsavedKey, string.Join("\n", paths));
+            return names;
         }
 
         static Dictionary<string, string> CreateShaderNamesByGuid()
         {
-            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < s_shaderGuids.Length; i++)
             {
                 for (int j = 1; j < s_shaderGuids[i].Length; j++)
@@ -396,11 +641,6 @@ namespace ImpossibleRobert.Common.Editor.Packages
             return names;
         }
 
-        [Serializable]
-        sealed class PackageManifest
-        {
-            public string name;
-        }
     }
 
     sealed class TmpShaderReferenceRepairPostprocessor : AssetPostprocessor
@@ -411,7 +651,7 @@ namespace ImpossibleRobert.Common.Editor.Packages
             string[] movedAssets,
             string[] movedFromAssetPaths)
         {
-            TmpShaderReferenceRepair.HandleAssetChanges(importedAssets, deletedAssets, movedAssets);
+            TmpShaderReferenceRepair.HandleAssetChanges(importedAssets, deletedAssets, movedAssets, movedFromAssetPaths);
         }
     }
 }

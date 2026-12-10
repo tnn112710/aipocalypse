@@ -285,7 +285,7 @@ namespace ImpossibleRobert.Common
         /// Attempts to resize an image using native CoreGraphics.
         /// Returns true on success, false if fallback should be used.
         /// </summary>
-        internal static bool TryResizeImageNative(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize, string typeOverride)
+        private static bool TryResizeImageNative(string originalFile, string outputFile, int maxSize, bool scaleBeyondSize, string typeOverride, ImageHeader header)
         {
             IntPtr dataBuffer = IntPtr.Zero;
 
@@ -303,7 +303,7 @@ namespace ImpossibleRobert.Common
                             return ((int)CGImageGetWidth(sourceImage.Ptr), (int)CGImageGetHeight(sourceImage.Ptr));
                         }
                     },
-                    out bool fileCopied);
+                    out bool fileCopied, header);
 
                 if (fileCopied) return true;
                 if (paramsResult == null) return false;

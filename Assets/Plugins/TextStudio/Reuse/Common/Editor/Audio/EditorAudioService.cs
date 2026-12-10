@@ -109,6 +109,19 @@ namespace ImpossibleRobert.Common
             Debug.LogWarning(failure.Message);
         }
 
+        /// <summary>Opens an isolated, initially stopped preview of an imported clip.</summary>
+        public static IEditorAudioPlayback OpenClipPreview(AudioClip clip)
+        {
+            if (clip == null || clip.samples <= 0 || clip.channels <= 0 || clip.frequency <= 0)
+                throw new EditorAudioUnavailableException("Assign a valid audio clip to preview.");
+            if (CommonEditorAudioSettings.IsDisabled)
+                throw new EditorAudioUnavailableException(CommonEditorAudioSettings.DisabledMessage);
+            if (clip.loadState == AudioDataLoadState.Failed)
+                throw new EditorAudioUnavailableException("Unity could not load this audio clip. Check its import settings.");
+
+            return new EditorAudioClipPlayback(clip);
+        }
+
         public static IEditorAudioBackend GetBackend()
         {
             bool disabled = CommonEditorAudioSettings.IsDisabled;

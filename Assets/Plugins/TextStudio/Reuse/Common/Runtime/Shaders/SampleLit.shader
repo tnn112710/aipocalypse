@@ -75,13 +75,16 @@ Shader "Impossible Robert/Common/Sample Lit"
         [HideInInspector] _SupportDecals ("Support Decals", Float) = 1
     }
 
+    // Reuse the installed URP Lit passes. Deferred rendering skips opaque objects without a GBuffer pass,
+    // so each URP band lists every Lit pass its versions ship: motion vectors from URP 16, XR from URP 17.
     SubShader
     {
-        PackageRequirements { "com.unity.render-pipelines.universal" }
+        PackageRequirements { "com.unity.render-pipelines.universal": "17.0.0" }
         Tags
         {
             "RenderPipeline" = "UniversalPipeline"
             "RenderType" = "Opaque"
+            "UniversalMaterialType" = "Lit"
             "Queue" = "Geometry"
             "IgnoreProjector" = "True"
         }
@@ -91,6 +94,58 @@ Shader "Impossible Robert/Common/Sample Lit"
         ZTest LEqual
 
         UsePass "Universal Render Pipeline/Lit/ForwardLit"
+        UsePass "Universal Render Pipeline/Lit/GBuffer"
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        UsePass "Universal Render Pipeline/Lit/Meta"
+        UsePass "Universal Render Pipeline/Lit/MotionVectors"
+        UsePass "Universal Render Pipeline/Lit/XRMotionVectors"
+    }
+
+    SubShader
+    {
+        PackageRequirements { "com.unity.render-pipelines.universal": "[16.0.0,17.0.0)" }
+        Tags
+        {
+            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+            "UniversalMaterialType" = "Lit"
+            "Queue" = "Geometry"
+            "IgnoreProjector" = "True"
+        }
+        LOD 200
+        Cull [_Cull]
+        ZWrite On
+        ZTest LEqual
+
+        UsePass "Universal Render Pipeline/Lit/ForwardLit"
+        UsePass "Universal Render Pipeline/Lit/GBuffer"
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        UsePass "Universal Render Pipeline/Lit/Meta"
+        UsePass "Universal Render Pipeline/Lit/MotionVectors"
+    }
+
+    SubShader
+    {
+        PackageRequirements { "com.unity.render-pipelines.universal": "[14.0.0,16.0.0)" }
+        Tags
+        {
+            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+            "UniversalMaterialType" = "Lit"
+            "Queue" = "Geometry"
+            "IgnoreProjector" = "True"
+        }
+        LOD 200
+        Cull [_Cull]
+        ZWrite On
+        ZTest LEqual
+
+        UsePass "Universal Render Pipeline/Lit/ForwardLit"
+        UsePass "Universal Render Pipeline/Lit/GBuffer"
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
         UsePass "Universal Render Pipeline/Lit/DepthNormals"
@@ -131,6 +186,7 @@ Shader "Impossible Robert/Common/Sample Lit"
 
     SubShader
     {
+        PackageRequirements { "unity": "[2022.3,6000.8)" }
         Tags
         {
             "RenderType" = "Opaque"
@@ -142,32 +198,96 @@ Shader "Impossible Robert/Common/Sample Lit"
         ZWrite On
         ZTest LEqual
 
-        CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows
-        #pragma target 3.0
-
-        sampler2D _BaseMap;
-        fixed4 _BaseColor;
-        fixed4 _EmissionColor;
-        half _Metallic;
-        half _Smoothness;
-
-        struct Input
+        Pass
         {
-            float2 uv_BaseMap;
-        };
+            Name "FORWARD"
+            Tags { "LightMode" = "ForwardBase" }
 
-        void surf(Input input, inout SurfaceOutputStandard output)
-        {
-            fixed4 albedo = tex2D(_BaseMap, input.uv_BaseMap) * _BaseColor;
-            output.Albedo = albedo.rgb;
-            output.Metallic = _Metallic;
-            output.Smoothness = _Smoothness;
-            output.Emission = _EmissionColor.rgb;
-            output.Alpha = albedo.a;
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertForwardBase
+            #pragma fragment fragForwardBase
+            #pragma multi_compile_fwdbase
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+
+            #include "SampleLitBuiltIn.cginc"
+            #include "UnityStandardCore.cginc"
+            ENDCG
         }
-        ENDCG
+
+        Pass
+        {
+            Name "FORWARD_DELTA"
+            Tags { "LightMode" = "ForwardAdd" }
+            Blend One One
+            ZWrite Off
+
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertForwardAdd
+            #pragma fragment fragForwardAdd
+            #pragma multi_compile_fwdadd_fullshadows
+            #pragma multi_compile_fog
+
+            #include "SampleLitBuiltIn.cginc"
+            #include "UnityStandardCore.cginc"
+            ENDCG
+        }
+
+        Pass
+        {
+            Name "DEFERRED"
+            Tags { "LightMode" = "Deferred" }
+
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma exclude_renderers nomrt
+            #pragma vertex vertDeferred
+            #pragma fragment fragDeferred
+            #pragma multi_compile_prepassfinal
+            #pragma multi_compile_instancing
+
+            // Unity's deferred fragment only reads emission when this keyword is defined.
+            #define _EMISSION 1
+            #include "SampleLitBuiltIn.cginc"
+            #include "UnityStandardCore.cginc"
+            ENDCG
+        }
+
+        Pass
+        {
+            Name "SHADOWCASTER"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertShadowCaster
+            #pragma fragment fragShadowCaster
+            #pragma multi_compile_shadowcaster
+            #pragma multi_compile_instancing
+
+            #include "UnityStandardShadow.cginc"
+            ENDCG
+        }
+
+        Pass
+        {
+            Name "META"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert_meta
+            #pragma fragment frag_meta
+            #pragma shader_feature EDITOR_VISUALIZATION
+
+            #include "SampleLitBuiltIn.cginc"
+            #include "UnityStandardMeta.cginc"
+            ENDCG
+        }
     }
 
-    FallBack "Standard"
+    FallBack Off
 }

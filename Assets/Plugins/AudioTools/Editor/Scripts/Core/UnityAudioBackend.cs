@@ -29,7 +29,7 @@ namespace AudioTool
                 return new EditorAudioMetadata(header.Channels, header.SampleRate,
                     (long)Math.Round((double)header.Duration * header.SampleRate));
 
-            AudioClip clip = await AudioManager.LoadAudioFromFile(path);
+            AudioClip clip = await AudioManager.LoadAudioFromFile(path, true, token);
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -45,7 +45,7 @@ namespace AudioTool
         public async Task<EditorAudioSamples> DecodeAsync(string path, long maxFrames, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            AudioClip clip = await AudioManager.LoadAudioFromFile(path, false);
+            AudioClip clip = await AudioManager.LoadAudioFromFile(path, false, token);
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -70,7 +70,7 @@ namespace AudioTool
         public async Task<IEditorAudioPlayback> PlayFileAsync(string path, long startFrame, long endFrameExclusive, bool loop, CancellationToken token)
         {
 #if !AUDIO_TOOL_NOAUDIO
-            AudioClip clip = await AudioManager.LoadAudioFromFile(path);
+            AudioClip clip = await AudioManager.LoadAudioFromFile(path, true, token);
             if (token.IsCancellationRequested)
             {
                 if (clip != null) UnityEngine.Object.DestroyImmediate(clip);
