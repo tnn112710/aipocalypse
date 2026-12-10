@@ -51,6 +51,7 @@ public static class PerfSuite
         (ProfilerCategory.Render, "Triangles Count"),
         (ProfilerCategory.Render, "Shadow Casters Count"),
         (ProfilerCategory.Memory, "GC Allocated In Frame"),
+        (ProfilerCategory.Memory, "Gfx Used Memory"),
     };
 
     sealed class Seg
@@ -822,6 +823,56 @@ public static class PerfSuite
             .Concat(Object.FindObjectsByType<MB13.Aipocalypse.Core.AnimalSystem.Animal>().Select(c => c.gameObject))
             .Concat(Object.FindObjectsByType<MB13.Aipocalypse.Core.RobotSystem.Robot>().Select(c => c.gameObject)).ToArray();
         restore.Add(() => { foreach (var go in home) if (go) go.SetActive(true); });
+        // Unity 6.7 trials (AO mode, upscaler, Surface Cache GI): overrides go on a temporary top-priority global volume.
+        GameObject abVolume = null;
+        VolumeProfile abProfile = null;
+        T AbOverride<T>(T copyFrom = null) where T : VolumeComponent
+        {
+            if (abVolume == null)
+            {
+                abVolume = new GameObject("PerfSuite AB Volume");
+                var vol = abVolume.AddComponent<Volume>();
+                vol.isGlobal = true;
+                vol.priority = 10000f;
+                vol.sharedProfile = abProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            }
+            if (!abProfile.TryGet(out T c))
+            {
+                c = copyFrom != null ? Object.Instantiate(copyFrom) : abProfile.Add<T>(true);
+                if (copyFrom != null) abProfile.components.Add(c);
+            }
+            c.active = true;
+            return c;
+        }
+        restore.Add(() => { if (abProfile != null) foreach (var c in abProfile.components) c.active = false; });
+        var defaultAo = GraphicsSettings.GetRenderPipelineSettings<URPDefaultVolumeProfileSettings>()?.volumeProfile is VolumeProfile dvp
+            && dvp.TryGet(out ScreenSpaceAmbientOcclusionVolumeOverride ao) ? ao : null;
+        void Ao(ScreenSpaceAmbientOcclusionMode mode, ScreenSpaceAmbientOcclusionQuality quality)
+        {
+            var o = AbOverride(defaultAo);
+            o.mode = mode;
+            o.quality = quality;
+        }
+        Keep(() => SoGet("m_ScalingMode"), v => SoProp("m_ScalingMode", v));
+        void Upscale(float scale) { SoProp("m_ScalingMode", 1); rp.renderScale = scale; }
+        SurfaceCacheGIRendererFeature giFeature = null;
+        restore.Add(() =>
+        {
+            if (giFeature == null) return;
+            rd.rendererFeatures.Remove(giFeature);
+            rd.SetDirty();
+            giFeature.Dispose();
+            Object.DestroyImmediate(giFeature);
+            giFeature = null;
+        });
+        void SurfaceCacheGI()
+        {
+            giFeature = ScriptableObject.CreateInstance<SurfaceCacheGIRendererFeature>();
+            giFeature.name = "Surface Cache GI (A/B)";
+            rd.rendererFeatures.Add(giFeature);
+            rd.SetDirty();
+            AbOverride<SurfaceCacheGIVolumeOverride>();
+        }
 
         var configs = new List<(string name, Action apply)>
         {
@@ -873,8 +924,29 @@ public static class PerfSuite
             ("dust particles off", () => Particles(p => p.name.StartsWith("TEM_Dust"))),
             ("all particles off", () => Particles(_ => true)),
             ("home life off", () => { foreach (var go in home) go.SetActive(false); }),
+            ("ao ssao high", () => Ao(ScreenSpaceAmbientOcclusionMode.SSAO, ScreenSpaceAmbientOcclusionQuality.High)),
+            ("ao gtao medium", () => Ao(ScreenSpaceAmbientOcclusionMode.GTAO, ScreenSpaceAmbientOcclusionQuality.Medium)),
+            ("ao gtao high", () => Ao(ScreenSpaceAmbientOcclusionMode.GTAO, ScreenSpaceAmbientOcclusionQuality.High)),
+            ("upscale 100%", () => Upscale(1f)),
+            ("upscale 77%", () => Upscale(0.77f)),
+            ("upscale 67%", () => Upscale(0.67f)),
+            ("surface cache gi", SurfaceCacheGI),
             ("baseline again", () => { }),
         };
+        // GPU time per render pass (UnityEngine.Profiling.Recorder): FrameTiming and FrameTime.GPU read ~0 in this editor.
+        string[] gpuMarkers = { "UniversalRenderPipeline.RenderSingleCameraInternal: PlayerCamera", "SSAO", "GTAOPass", "DLSS", "SurfaceCacheWorldPass", "SurfaceCacheCameraPass" };
+        string[] gpuLabels = { "cam", "ssao", "gtao", "dlss", "scWorld", "scCam" };
+        var gpuRecs = gpuMarkers.Select(UnityEngine.Profiling.Recorder.Get).ToArray();
+        foreach (var r in gpuRecs) r.enabled = true;
+        var gpuSums = new double[gpuMarkers.Length];
+        int gpuFrames = 0, lastGpuFrame = -1;
+        void GpuTick()
+        {
+            if (Time.frameCount == lastGpuFrame) return;
+            lastGpuFrame = Time.frameCount;
+            for (int k = 0; k < gpuRecs.Length; k++) gpuSums[k] += gpuRecs[k].gpuElapsedNanoseconds / 1e6;
+            gpuFrames++;
+        }
         var wanted = only.Length == 0 ? null : only.Split(',').Select(x => x.Trim()).ToHashSet();
         sb.AppendLine($"at {pos:F0}; per config: loop/gpu(ms) at yaw 0/90/180/270; Δ vs baseline");
         double baseLoop = 0, baseGpu = 0, baseRt = 0;
@@ -887,23 +959,33 @@ public static class PerfSuite
                 apply();
                 await Frames(30);
                 var row = new StringBuilder();
-                double loop = 0, gpu = 0, rt = 0, draws = 0;
+                double loop = 0, gpu = 0, rt = 0, draws = 0, gfxMb = 0;
+                Array.Clear(gpuSums, 0, gpuSums.Length);
+                gpuFrames = 0;
+                EditorApplication.update += GpuTick;
                 foreach (var yaw in new[] { 0f, 90f, 180f, 270f })
                 {
                     Teleport(player, pos, yaw, 0f);
                     await Frames(20);
                     var m = await MeasureFrames(name, s, frames);
-                    float l = Median(m.Loop), g = Median(m.Gpu), r = Median(m.Render);
+                    float l = Median(m.Loop), g = m.GpuCounter.Length > 0 ? Median(m.GpuCounter) : Median(m.Gpu), r = Median(m.Render);
                     loop += l / 4; gpu += g / 4; rt += r / 4; draws += Median(m.Counters[0]) / 4.0;
+                    gfxMb += (m.Counters[6].Length > 0 ? m.Counters[6].Max() : 0) / (4.0 * 1024 * 1024);
                     row.Append($" {l,5:F2}/{g,4:F2}");
                 }
+                EditorApplication.update -= GpuTick;
+                string passes = string.Join(" ", gpuLabels.Select((l, k) => gpuSums[k] > 0 ? $"{l} {gpuSums[k] / Math.Max(1, gpuFrames):F2}" : null).Where(x => x != null));
+                row.Append($" | gpu passes ms: {passes}");
                 if (name == "baseline") { baseLoop = loop; baseGpu = gpu; baseRt = rt; }
-                sb.AppendLine($"{name,-26} loop {loop,5:F2} ({loop - baseLoop:+0.00;-0.00})  rt {rt,5:F2} ({rt - baseRt:+0.00;-0.00})  gpu {gpu,5:F2} ({gpu - baseGpu:+0.00;-0.00})  draws {draws,5:F0} |{row}");
+                sb.AppendLine($"{name,-26} loop {loop,5:F2} ({loop - baseLoop:+0.00;-0.00})  rt {rt,5:F2} ({rt - baseRt:+0.00;-0.00})  gpu {gpu,5:F2} ({gpu - baseGpu:+0.00;-0.00})  draws {draws,5:F0}  gfx {gfxMb,5:F0}MB  {(RenderPipelineManager.currentPipeline as UniversalRenderPipeline)?.activeUpscalerName} |{row}");
             }
         }
         finally
         {
             foreach (var r in restore) r();
+            if (abVolume != null) { Object.DestroyImmediate(abVolume); Object.DestroyImmediate(abProfile); }
+            EditorApplication.update -= GpuTick;
+            foreach (var r in gpuRecs) r.enabled = false;
             if (hour >= 0f) clock?.Release("PerfSuite");
         }
         return Finish("ab", sb);

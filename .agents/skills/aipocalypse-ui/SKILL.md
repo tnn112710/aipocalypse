@@ -39,6 +39,7 @@ The entry point to `docs/technicals/UI.md` (long: read only the section for the 
 
 - The CanvasScaler keeps every 16:9 resolution identical. Fixed-size full-screen layouts (inventory, pause `Page` / `Slots`, main menu `Page` / `Slots`) carry `ShrinkToFit`: below 1920×1080 in either axis it scales the layout down uniformly and widens its rect; it never grows and runs in Play only. **A new full-screen layout of fixed panels gets one too.**
 - Check at 1920×1080, 3440×1440 (21:9), 2560×1600 (16:10) and 1280×800 (Steam Deck).
+- **Reading a size after a layout change:** a popup placed in the same frame (`ItemTooltipView`, `ItemContextMenu`) calls `LayoutRebuilder.ForceRebuildLayoutImmediate` first. In an async flow, `await layoutGroup.WaitForLayoutAsync(ct)` (or `MarkAndWaitForLayoutRebuildAsync`, uGUI 2.7) replaces "wait a frame, then read". Never `UniTask.Yield` / `DelayFrame` for layout.
 
 ## Text
 
