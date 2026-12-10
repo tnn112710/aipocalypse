@@ -229,6 +229,8 @@ MonoBehaviour:
   m_DefaultStencilState:
     overrideStencilState: 0
     stencilReference: 1
+    stencilReadMask: 15
+    stencilWriteMask: 15
     stencilCompareFunction: 3
     passOperation: 2
     failOperation: 0
@@ -239,6 +241,7 @@ MonoBehaviour:
   m_CopyDepthMode: 0
   m_DepthAttachmentFormat: 0
   m_DepthTextureFormat: 0
+  m_ShadowmapStencil: 0
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
@@ -311,6 +314,16 @@ MonoBehaviour:
     BlurQuality: 1
     Falloff: 100
     SampleCount: -1
+    Mode: 0
+    GTAOMinimumRadiusInPixels: 40
+    UseComputeShader: 0
+    GTAOTemporalFilterEnabled: 0
+    GTAOGhostingMitigation: 0.5
+    GTAOHistoryLength: 0.9
+    GTAODirectionCount: 2
+    GTAOStepCount: 4
+    GTAOSpatialFilter: 0
+    GTAODepthSampling: 0
 --- !u!114 &8352460418464058780
 MonoBehaviour:
   m_ObjectHideFlags: 1

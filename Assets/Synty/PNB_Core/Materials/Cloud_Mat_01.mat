@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -27,7 +27,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _EMISSION
-  m_LightmapFlags: 2
+  m_LightmapFlags: 10
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
@@ -89,6 +89,7 @@ Material:
     - _ReceiveShadows: 1
     - _Scattering_Edge_Dist: 0
     - _Scattering_Multiplier: 0
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _SmoothnessTextureChannel: 0
     - _Specular: 0.876
     - _SpecularHighlights: 1
@@ -107,6 +108,7 @@ Material:
     - _WindNoiseScale1: 0.662
     - _WindWorldScale: 0.02
     - _WindWorldScale1: 2.47
+    - _WritesColor: 1
     - _X_Multiplier: 2
     - _Y_Multi: 0
     - _Y_Multiplier: 0

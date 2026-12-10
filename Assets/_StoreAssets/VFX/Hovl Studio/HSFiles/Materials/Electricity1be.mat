@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11
 --- !u!114 &-5754885707362964976
 MonoBehaviour:
   m_ObjectHideFlags: 11
@@ -38,11 +38,11 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _ENABLE_FOG_ON_TRANSPARENT
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords:
   - _EMISSION
-  m_LightmapFlags: 3
+  - _ENABLE_FOG_ON_TRANSPARENT
+  m_LightmapFlags: 11
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 3000
@@ -189,6 +189,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _RenderQueueType: 3
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 5
@@ -216,6 +217,7 @@ Material:
     - _Usedepth: 1
     - _Uspeed: 0.189
     - _Vspeed: 0.225
+    - _WritesColor: 1
     - _ZTest: 4
     - _ZTestDepthEqualForOpaque: 4
     - _ZTestTransparent: 4
