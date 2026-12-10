@@ -41,14 +41,34 @@ namespace SunfishCreations.Controller.Mobile
         private readonly List<SuppressedBinding> suppressedBindings = new List<SuppressedBinding>();
         private Rect appliedSafeArea;
 
-        /// <summary>True while any touch controls are shown. Other systems use it to hide keyboard and gamepad prompts.</summary>
-        public static bool AreControlsActive { get; private set; }
+        private static bool areOwnControlsShown;
+        private static int otherControlsCount;
 
-        // Play mode can be entered without a domain reload, which would keep the flag from the previous run.
+        /// <summary>True while any touch controls are shown. Other systems use it to hide keyboard and gamepad prompts.</summary>
+        public static bool AreControlsActive => areOwnControlsShown || otherControlsCount > 0;
+
+        // Play mode can be entered without a domain reload, which would keep the flags from the previous run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetControlsActive()
         {
-            AreControlsActive = false;
+            areOwnControlsShown = false;
+            otherControlsCount = 0;
+        }
+
+        /// <summary>
+        /// Reports touch controls that are not this component (for example another controller's), so
+        /// <see cref="AreControlsActive"/> is true and prompts switch to their touch versions. Call
+        /// <see cref="RemoveOtherControls"/> once for every call when those controls hide.
+        /// </summary>
+        public static void AddOtherControls()
+        {
+            otherControlsCount++;
+        }
+
+        /// <summary>Withdraws one <see cref="AddOtherControls"/>.</summary>
+        public static void RemoveOtherControls()
+        {
+            otherControlsCount = Mathf.Max(0, otherControlsCount - 1);
         }
 
         /// <summary>True when the controls are currently shown.</summary>
@@ -58,7 +78,7 @@ namespace SunfishCreations.Controller.Mobile
         {
             bool shouldShow = forceShow || Application.isMobilePlatform;
             controlsRoot.gameObject.SetActive(shouldShow);
-            AreControlsActive = shouldShow;
+            areOwnControlsShown = shouldShow;
 
             if (shouldShow)
             {
@@ -70,7 +90,7 @@ namespace SunfishCreations.Controller.Mobile
         private void OnDisable()
         {
             RestorePointerBindings();
-            AreControlsActive = false;
+            areOwnControlsShown = false;
         }
 
         private void Update()

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
@@ -24,22 +26,45 @@ namespace SunfishCreations.Common.Editor
             return defaultState != null ? ApplyOverride(FirstClip(defaultState.motion), overrides) : null;
         }
 
-        /// <summary>Finds a clip used by the animator by its exact name. Override controllers return their replacement clip.</summary>
+        /// <summary>
+        /// Finds a clip used by the animator by its exact name. Override controllers return their replacement clip. Clips
+        /// the character plays outside its controller are found through every <see cref="IPoseClipSource"/>.
+        /// </summary>
         /// <param name="animator">Animator of the character.</param>
         /// <param name="clipName">Clip name to look for.</param>
         public static AnimationClip FindClipByName(Animator animator, string clipName)
         {
             AnimatorController controller = GetController(animator, out AnimatorOverrideController overrides);
-            if (controller == null)
+            if (controller != null)
             {
-                return null;
+                foreach (AnimationClip clip in controller.animationClips)
+                {
+                    if (clip != null && clip.name == clipName)
+                    {
+                        return ApplyOverride(clip, overrides);
+                    }
+                }
             }
 
-            foreach (AnimationClip clip in controller.animationClips)
+            return animator != null ? FindClipInSources(animator, clipName) : null;
+        }
+
+        private static AnimationClip FindClipInSources(Animator animator, string clipName)
+        {
+            foreach (Type sourceType in TypeCache.GetTypesDerivedFrom<IPoseClipSource>())
             {
-                if (clip != null && clip.name == clipName)
+                if (sourceType.IsAbstract || sourceType.GetConstructor(Type.EmptyTypes) == null)
                 {
-                    return ApplyOverride(clip, overrides);
+                    continue;
+                }
+
+                var source = (IPoseClipSource)Activator.CreateInstance(sourceType);
+                foreach (AnimationClip clip in source.GetClips(animator))
+                {
+                    if (clip != null && clip.name == clipName)
+                    {
+                        return clip;
+                    }
                 }
             }
 

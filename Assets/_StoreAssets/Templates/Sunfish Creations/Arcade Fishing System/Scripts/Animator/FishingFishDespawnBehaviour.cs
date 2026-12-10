@@ -42,7 +42,7 @@ namespace SunfishCreations.Fishing
         public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
             // Safety net: an interrupted state still despawns the fish so it never stays in the hand.
-            if (!hasTriggered && animator.GetCurrentAnimatorStateInfo(layerIndex).fullPathHash != stateInfo.fullPathHash)
+            if (!hasTriggered && !FishingStateMachineUtility.IsReenteringState(animator, stateInfo, layerIndex))
             {
                 Trigger();
             }

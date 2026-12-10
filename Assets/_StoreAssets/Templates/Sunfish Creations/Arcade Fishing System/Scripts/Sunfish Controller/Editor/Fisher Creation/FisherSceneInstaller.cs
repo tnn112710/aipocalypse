@@ -176,16 +176,17 @@ namespace SunfishCreations.Fishing.SunfishController
         }
 
         // The collider that stands for the fisher's body: a CapsuleCollider (Sunfish controller) or, when there is
-        // none, a CharacterController (for example Unity's Starter Assets).
+        // none, a CharacterController (for example Unity's Starter Assets). Null when the fisher has neither (for example
+        // Game Creator 2, which adds its controller at runtime). TryGetComponent never returns the Editor's placeholder
+        // for a missing component, which a type pattern would still match.
         private static Collider GetBodyCollider(Transform fisher)
         {
-            CapsuleCollider capsule = fisher.GetComponent<CapsuleCollider>();
-            if (capsule != null)
+            if (fisher.TryGetComponent(out CapsuleCollider capsule))
             {
                 return capsule;
             }
 
-            return fisher.GetComponent<CharacterController>();
+            return fisher.TryGetComponent(out CharacterController characterController) ? characterController : null;
         }
 
         // Local radius, height and center of the fisher's body collider. Both supported colliders are upright capsules.

@@ -53,7 +53,7 @@ namespace SunfishCreations.Fishing
         public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
             // Self-transitions re-enter the same state, which must not count as leaving it.
-            if (animator.GetCurrentAnimatorStateInfo(layerIndex).fullPathHash == stateInfo.fullPathHash)
+            if (FishingStateMachineUtility.IsReenteringState(animator, stateInfo, layerIndex))
             {
                 return;
             }

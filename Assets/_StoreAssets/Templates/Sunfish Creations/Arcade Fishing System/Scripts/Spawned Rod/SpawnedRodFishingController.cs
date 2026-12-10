@@ -493,6 +493,12 @@ namespace SunfishCreations.Fishing
 
             FishingRod rod = spawnedRod;
             spawnedRod = null;
+            // The rod is destroyed without its drop notification, so the hold pose is released here.
+            if (characterBridge != null)
+            {
+                characterBridge.SetAnimationBool(FishingAnimationParameters.HoldingRodHash, false);
+            }
+
             DestroyRod(rod);
         }
 

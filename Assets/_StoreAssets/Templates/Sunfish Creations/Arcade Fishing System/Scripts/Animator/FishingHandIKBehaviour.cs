@@ -55,7 +55,7 @@ namespace SunfishCreations.Fishing
         public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
             // Skip when the same state is re-entered.
-            if (animator.GetCurrentAnimatorStateInfo(layerIndex).fullPathHash == stateInfo.fullPathHash)
+            if (FishingStateMachineUtility.IsReenteringState(animator, stateInfo, layerIndex))
             {
                 return;
             }
