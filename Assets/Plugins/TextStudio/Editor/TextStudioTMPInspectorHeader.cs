@@ -104,9 +104,6 @@ namespace TextStudio.Editor
             "Add TextStudioText hubs to selected TextMeshPro objects that do not have one yet.");
 
         static readonly GUIContent s_drivenTextContent = new GUIContent("Displayed Text");
-        static readonly GUIContent s_rightToLeftContent = new GUIContent(
-            "Right To Left",
-            "Use TextMeshPro's right-to-left text layout.");
         static readonly GUIContent s_textStyleContent = new GUIContent(
             "Text Style",
             "Apply a TextMeshPro style from the assigned style sheet.");
@@ -152,7 +149,6 @@ namespace TextStudio.Editor
 
         internal static bool DrawDrivenTextInput(
             SerializedProperty text,
-            SerializedProperty rightToLeft,
             SerializedProperty styleHash,
             GUIContent[] styleNames,
             IReadOnlyList<TMP_Style> styles,
@@ -167,7 +163,7 @@ namespace TextStudio.Editor
             using (new EditorGUI.DisabledScope(true))
                 EditorGUILayout.PropertyField(text, GUIContent.none);
 
-            EditorGUILayout.PropertyField(rightToLeft, s_rightToLeftContent);
+            // Unity 6.7 TMP replaced the right-to-left toggle with Text Direction, drawn in Extra Settings.
             if (styleHash == null || styleNames == null || styles == null || styles.Count == 0)
                 return false;
 

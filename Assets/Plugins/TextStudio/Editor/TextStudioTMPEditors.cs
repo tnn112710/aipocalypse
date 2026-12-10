@@ -23,7 +23,7 @@ namespace TextStudio.Editor
 
             serializedObject.Update();
             bool styleChanged = TextStudioTMPInspectorHeader.DrawDrivenTextInput(
-                m_TextProp, m_IsRightToLeftProp, m_TextStyleHashCodeProp,
+                m_TextProp, m_TextStyleHashCodeProp,
                 m_StyleNames, m_Styles, m_TextStyleIndexLookup, provider);
             m_HavePropertiesChanged |= styleChanged;
             DrawMainSettings();
@@ -57,7 +57,7 @@ namespace TextStudio.Editor
 
             serializedObject.Update();
             bool styleChanged = TextStudioTMPInspectorHeader.DrawDrivenTextInput(
-                m_TextProp, m_IsRightToLeftProp, m_TextStyleHashCodeProp,
+                m_TextProp, m_TextStyleHashCodeProp,
                 m_StyleNames, m_Styles, m_TextStyleIndexLookup, provider);
             m_HavePropertiesChanged |= styleChanged;
             DrawMainSettings();
