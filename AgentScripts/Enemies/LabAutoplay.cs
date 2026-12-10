@@ -25,7 +25,8 @@ using Object = UnityEngine.Object;
 // enemies' moves; it stands closer so they notice it).
 public static class LabAutoplay
 {
-    const float StandZ = -8f;
+    // Metres inside the fight area's open side the bot starts.
+    const float StandIn = 1f;
 
     static IObjectResolver Container => LifetimeScope.Find<GameLifetimeScope>().Container;
     static Player Player => Object.FindAnyObjectByType<Player>();
@@ -64,7 +65,8 @@ public static class LabAutoplay
         telemetry.Abandon();
         lab.GiveKit();
         Player player = Player;
-        player.Teleport(new Vector3(0f, 0.05f, item == "Watch" ? StandZ + 14f : StandZ), 0f);
+        float standZ = lab.Area.min.z + StandIn;
+        player.Teleport(new Vector3(0f, 0.05f, item == "Watch" ? standZ + 14f : standZ), 0f);
         lab.State.Count = count;
         var settings = container.Resolve<EnemySystemSettings>();
         int fights = telemetry.Reports.Count;

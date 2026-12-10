@@ -16,13 +16,14 @@ MonoBehaviour:
   - key: 0
     value: 1500
   - key: 1
-    value: 0.75
+    value: 1
   - key: 2
     value: 30
   _targets:
   - key: 0
     value: 1
   SpeedVariance: 0.12
+  SizeRange: {x: 1, y: 1}
   StopDistance: 0.3
   Size: 1
   TurnSpeed: 140
@@ -34,6 +35,7 @@ MonoBehaviour:
   Threat: 8
   KillTime: {x: 5, y: 10}
   SpotRange: 20
+  NightSpotRange: 15
   SightAngle: 130
   FeelRange: 2.5
   SideSpotShare: 0.35
@@ -48,6 +50,7 @@ MonoBehaviour:
   GuessError: {x: 0.35, y: 0.2}
   MaxGuessError: 10
   LoseSightTime: 6
+  LostSightLead: 0.8
   SearchTime: 8
   RecheckDelay: {x: 15, y: 30}
   SightBlockers:

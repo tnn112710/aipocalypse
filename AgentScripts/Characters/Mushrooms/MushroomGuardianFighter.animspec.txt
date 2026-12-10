@@ -1,0 +1,57 @@
+# Mushroom Guardian Fighter (NHance Nature Bundle, MushroomGuardian prefabs, Humanoid rig, its own clips): a heavy brawler, the "Unarmed" set.
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Mushrooms/MushroomGuardianFighter.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/MushroomGuardianFighter/MushroomGuardianFighter.controller
+# Speeds of the unscaled model (EnemyAnimator feeds ground speed / body scale), measured from the feet with
+# AgentScripts/Characters/ClipStride.cs: walk 0.66 m/s, run 2.62 m/s (back 0.81 / 2.18, left 0.66 / 2.30, right 0.66 / 2.60).
+# The body is scaled 0.94 (1.7 m tall). Gait bands: walk 0.5-0.9, run 2.0-3.7; EnemyGaitTests checks the kind's speeds
+# stay inside them.
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#idle @ 0
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Forward @ 0.5 x 0.76
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Forward @ 0.66
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Forward @ 0.9 x 1.36
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Forward @ 1.99 x 0.76
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Forward @ 2.62
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Forward @ 3.69 x 1.41
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Backwards @ 0.62 x 0.76
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Backwards @ 0.81
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Backwards @ 1.1 x 1.36
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Backwards @ 1.66 x 0.76
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Backwards @ 2.18
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Backwards @ 3.07 x 1.41
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Left @ 0.5 x 0.76
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Left @ 0.66
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Left @ 0.9 x 1.36
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Left @ 1.75 x 0.76
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Left @ 2.3
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Left @ 3.24 x 1.41
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Right @ 0.5 x 0.76
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Right @ 0.66
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Walk_Right @ 0.9 x 1.36
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Right @ 1.98 x 0.76
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Right @ 2.6
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Run_Right @ 3.67 x 1.41
+fidget = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Idle01
+fidget = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Idle02
+
+hit.front = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Hit
+hit.back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Hit
+hit.left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Hit
+hit.right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Hit
+hit.mask = upper
+death = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Death
+# A heavy hit staggers it: its own dazed stun (1.67 s, looping) on the whole body.
+stagger = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Stun
+
+# Attacks by AttackIndex (MushroomGuardianFighter_Melee.asset -> Attacks, Clip; timings: MushroomClips.cs): 0 hook (1 s,
+# blow 0.32 s), 1 backhand (1 s, blow 0.35 s), 2 uppercut (1 s, blow 0.28 s; also the lunging uppercut), 3 two-handed smash
+# (1 s, both fists reach the ground at 0.40 s), 4 ground pound (1 s, lands 0.76 s: hits all round it).
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Attack
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Attack01
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Attack02
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Attack03
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Spell_Unarmed_Ground_Start
+combatIdle = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Combat_Unarmed_Ready
+# Spotted: it raises its fists (sped up to the spotted beat, EnemyAnimator.Appear).
+appear = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Spell_Unarmed_Up_Start
+celebrate = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Spell_Unarmed_Up_Start
+fall = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomGuardian/MushroomGuardian.fbx#Jump_Loop

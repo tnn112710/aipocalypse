@@ -16,7 +16,7 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void GaitBands_KeepTheirStrideAcrossTheBand()
         {
-            foreach ((string path, List<(Motion clip, float lo, float hi, float stride)> bands, _) in Kinds())
+            foreach ((string path, List<(Motion clip, float lo, float hi, float stride)> bands, _, _) in Kinds())
                 foreach (var band in bands)
                     Assert.That(band.stride, Is.Not.NaN, $"{path}: {band.clip.name} changes stride inside its band ({band.lo}-{band.hi} m/s): rate must be speed / the clip's speed");
         }
@@ -25,12 +25,14 @@ namespace MB13.Aipocalypse.Tests
         public void EnemySpeeds_StayInsideTheirGaitBands()
         {
             int checkedKinds = 0;
-            foreach ((string path, List<(Motion clip, float lo, float hi, float stride)> bands, EnemyDefinition definition) in Kinds())
+            foreach ((string path, List<(Motion clip, float lo, float hi, float stride)> bands, EnemyDefinition definition, float scale) in Kinds())
             {
                 checkedKinds++;
                 float walk = definition.BaseStat(EnemyStat.MoveSpeed);
-                // Each life varies its speed; an elite is faster but also bigger, so its strides are longer (EnemyAnimator).
-                float low = 1f - definition.SpeedVariance, high = 1f + definition.SpeedVariance;
+                // The legs see speed ÷ body scale (EnemyAnimator): the prefab's scale times each life's size roll. Each life also
+                // varies its speed; an elite is faster but also bigger, so its strides are longer.
+                Vector2 size = definition.SizeRange.x > 0f && definition.SizeRange.y > 0f ? definition.SizeRange : Vector2.one;
+                float low = (1f - definition.SpeedVariance) / (scale * size.y), high = (1f + definition.SpeedVariance) / (scale * size.x);
                 if (definition.Elite != null)
                 {
                     float elite = definition.Elite.SpeedMultiplier / definition.Elite.Scale;
@@ -63,7 +65,7 @@ namespace MB13.Aipocalypse.Tests
         // Enemy prefabs whose Locomotion tree has bands: runs of one clip at two or more speeds (the 1D thresholds, or the
         // forward Speed tree under a direction tree with side and back moves). A band's stride is speed / rate, the same for each entry (NaN
         // when they differ by more than 3%).
-        static IEnumerable<(string, List<(Motion, float, float, float)>, EnemyDefinition)> Kinds()
+        static IEnumerable<(string, List<(Motion, float, float, float)>, EnemyDefinition, float)> Kinds()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Content/Enemies" }))
             {
@@ -100,7 +102,7 @@ namespace MB13.Aipocalypse.Tests
                     i = j + 1;
                 }
                 if (bands.Count > 0)
-                    yield return (path, bands, brain.Definition);
+                    yield return (path, bands, brain.Definition, prefab.transform.localScale.y);
             }
         }
     }

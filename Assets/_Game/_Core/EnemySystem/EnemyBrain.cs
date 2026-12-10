@@ -54,6 +54,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _nextSense;
         SpawnOrders _orders;
         Vector3 _restScale = Vector3.one;
+        // This life's size: the prefab's scale times its kind's SizeRange roll (elites scale on top of it).
+        Vector3 _lifeScale = Vector3.one;
         // Sources of the flinch's and the elite tier's modifiers.
         static readonly object FlinchSource = new();
         static readonly object HoldSource = new();
@@ -958,7 +960,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void MakeElite(EliteSettings elite)
         {
             IsElite = true;
-            transform.localScale = _restScale * elite.Scale;
+            transform.localScale = _lifeScale * elite.Scale;
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MaxHealth, EliteSource, multiply: elite.HealthMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.AttackDamage, EliteSource, multiply: elite.DamageMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, EliteSource, multiply: elite.SpeedMultiplier));
@@ -969,7 +971,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void ClearElite()
         {
             IsElite = false;
-            transform.localScale = _restScale;
+            transform.localScale = _lifeScale;
             Stats.RemoveModifiers(EliteSource);
             if (_eyes != null)
                 _eyes.SetMaterial(null);
@@ -1067,7 +1069,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _lastSenseAt = 0f;
             _nextSense = Time.time + Random.value * SenseInterval;
             IsElite = false;
-            transform.localScale = _restScale;
+            Vector2 size = _definition.SizeRange;
+            _lifeScale = _restScale * (size.x > 0f && size.y > 0f ? Mathf.Lerp(size.x, size.y, Roll()) : 1f);
+            transform.localScale = _lifeScale;
             if (_eyes != null)
             {
                 _eyes.SetMaterial(null);

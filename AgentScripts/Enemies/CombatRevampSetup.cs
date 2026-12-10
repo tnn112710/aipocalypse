@@ -153,11 +153,16 @@ public static class CombatRevampSetup
 
         melee.Leads = true;
         melee.RoutTime = 5f;
+        melee.ApproachSpeedMultiplier = 4.6f;
+        melee.ChaseSpeedMultiplier = 4.6f;
         EditorUtility.SetDirty(melee);
         AssetDatabase.SaveAssetIfDirty(melee);
 
         definition.SetBaseStat(EnemyStat.MaxHealth, 1500f);
         definition.SetBaseStat(EnemyStat.AttackDamage, 30f);
+        // At 1.35 scale its legs see speed / 1.35: a 1 m/s walk and a 4.6 m/s run keep them inside the Knight's gait bands
+        // (EnemyGaitTests).
+        definition.SetBaseStat(EnemyStat.MoveSpeed, 1f);
         definition.Threat = 8f;
         definition.Melee = melee;
         definition.Boss = boss;

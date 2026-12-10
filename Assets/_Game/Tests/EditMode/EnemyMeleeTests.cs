@@ -41,8 +41,8 @@ namespace MB13.Aipocalypse.Tests
             }
         }
 
-        // Prefabs on the Melee subtree need Melee settings; humanoids hold a weapon in the right hand, and nothing in either
-        // hand has a collider (it would catch the hits meant for the body), except armour that means to: a shield (ArmorPlate).
+        // Prefabs on the Melee subtree need Melee settings, and nothing in a humanoid's hands has a collider (it would catch the
+        // hits meant for the body), except armour that means to: a shield (ArmorPlate). Bare hands are fine (the Mushroom brawlers).
         [Test]
         public void MeleeEnemyPrefabs_HaveSettings_AndColliderlessWeaponsInHand()
         {
@@ -66,7 +66,6 @@ namespace MB13.Aipocalypse.Tests
                     continue;
                 Transform right = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.RightHand);
                 Transform left = enemyAnimator.Animator.GetBoneTransform(HumanBodyBones.LeftHand);
-                Assert.That(right.GetComponentsInChildren<Renderer>(true), Is.Not.Empty, $"{path}: nothing held in the right hand");
                 Assert.That(right.GetComponentsInChildren<Collider>(true).Where(c => !c.TryGetComponent(out ArmorPlate _)), Is.Empty,
                     $"{path}: a weapon in the right hand would catch the hits meant for the body");
                 Assert.That(left.GetComponentsInChildren<Collider>(true).Where(c => !c.TryGetComponent(out ArmorPlate _)), Is.Empty,

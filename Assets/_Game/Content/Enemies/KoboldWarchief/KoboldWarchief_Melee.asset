@@ -21,8 +21,8 @@ MonoBehaviour:
   GapSpacing: 6
   GapNear: 8
   EngageRadius: 6
-  ApproachSpeedMultiplier: 5.33
-  ChaseSpeedMultiplier: 5.33
+  ApproachSpeedMultiplier: 4.6
+  ChaseSpeedMultiplier: 4.6
   RepathDistance: 0.5
   HoldDistance: 3.2
   HoldShuffleTime: 4
@@ -118,12 +118,19 @@ MonoBehaviour:
   CircleBand: {x: 0, y: 0}
   Hesitation: {x: 0.3, y: 0.9}
   CircleStep: 50
+  FlankPreference: 0.6
+  CoverWhenShot: 0
   CircleSpeedMultiplier: 1.4
   DodgeChance: 0
   DodgeCooldown: 3
   AimedAngle: 8
   RetreatTime: 1.6
+  PressTime: 0
   PersonalSpace: 1.1
+  OutOfReachDelay: 1.5
+  OutOfReachBackOff: {x: 8, y: 12}
+  OutOfReachGiveUp: 15
+  OutOfReachIgnore: 20
   FleeBelow: 0
   FleeTime: 3
   Leads: 1

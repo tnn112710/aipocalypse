@@ -18,6 +18,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         Dictionary<TargetKind, float> _targets = new() { { TargetKind.Player, 1f } };
         [Range(0f, 0.5f), Tooltip("Each life's MoveSpeed is scaled by a random 1 ± this, so a group strings out instead of moving in step")]
         public float SpeedVariance = 0.12f;
+        [Tooltip("Each life's body size is the prefab's scale times a random factor in this range (1, 1 = always the same), so a " +
+            "group of small ones isn't a row of clones. Elites scale on top")]
+        public Vector2 SizeRange = Vector2.one;
         [Min(0.05f), Tooltip("Metres from a destination that count as arrived")] public float StopDistance = 0.3f;
         [Tooltip("How wide it is for the ground it fits through: Large and Huge path on graphs of their own (EnemySystemSettings." +
             "BodyRadius), so a giant doesn't squeeze between trees. Its FollowerEntity radius should match")]

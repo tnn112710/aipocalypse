@@ -1,0 +1,51 @@
+# Mushroom Minion Archer (NHance Nature Bundle, MushroomMinion Archer prefabs, Humanoid rig, its own clips): a bow, the "Bow" set.
+# Build: unity command script run --file .agents/skills/aipocalypse-characters/scripts/CharacterKit.cs --entry CharacterKit.BuildLocomotionController --args '["AgentScripts/Characters/Mushrooms/MushroomMinionArcher.animspec.txt"]'
+controller = Assets/_Game/Content/Enemies/MushroomMinionArcher/MushroomMinionArcher.controller
+# Speeds of the unscaled model (EnemyAnimator feeds ground speed / body scale), measured from the feet with
+# AgentScripts/Characters/ClipStride.cs: walk 1.43 m/s, run 6.06 m/s (back, left and right about the same). The body is
+# scaled 0.756 x a 0.92-1.08 roll per life (1.2-1.4 m to the top of the cap), so in the world it walks about 1.1 m/s and
+# runs about 4.6. Gait bands: walk 1.0-1.95, run 4.2-7.6 (x rate = speed / measured speed, so the stride matches the
+# ground); EnemyGaitTests checks every speed of the kind (wander, circle, chase) stays inside one, across the size roll.
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#idle @ 0
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Forward @ 1 x 0.7
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Forward @ 1.43
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Forward @ 1.94 x 1.36
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Forward @ 4.18 x 0.69
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Forward @ 6.06
+move = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Forward @ 7.57 x 1.25
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Backwards @ 1.01 x 0.7
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Backwards @ 1.44
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Backwards @ 1.96 x 1.36
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Backwards @ 4.23 x 0.69
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Backwards @ 6.13
+back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Backwards @ 7.66 x 1.25
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Left @ 1 x 0.7
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Left @ 1.43
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Left @ 1.94 x 1.36
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Left @ 4.12 x 0.69
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Left @ 5.97
+left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Left @ 7.46 x 1.25
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Right @ 1.01 x 0.7
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Right @ 1.44
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Walk_Right @ 1.96 x 1.36
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Right @ 4.2 x 0.69
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Right @ 6.08
+right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Run_Right @ 7.6 x 1.25
+fidget = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Idle01
+
+hit.front = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Hit
+hit.back = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Hit
+hit.left = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Hit
+hit.right = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Hit
+hit.mask = upper
+death = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Death
+stagger = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Hit
+
+# Attacks by AttackIndex (MushroomMinionArcher_Melee.asset -> Attacks, Clip; timings: MushroomClips.cs): 0 bow shot
+# (1.1 s, the arrow leaves at 0.62 s), 1 dodge (1.73 s, in place: the body hops).
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Attack
+attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Dodge
+combatIdle = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Ready
+appear = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
+celebrate = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
+fall = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Jump_Loop

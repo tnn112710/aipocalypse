@@ -69,23 +69,36 @@ public static class PrototypeFunctionalitiesSetup
     // The range's dummies, in metres from its origin.
     static readonly int[] Distances = { 10, 25, 50, 75, 100 };
 
-    // The pedestals by region, groups left to right: label, model prefab, scale (the fighting size), spawn card (null =
-    // display only), the controller whose clips it plays (null = the model's own controller, else every clip in the FBX files
-    // of the model's folder). Front row nearest the armoury, back row behind it. The Kobolds are BuildKobolds'
-    // (AgentScripts/Characters/Kobolds/); the old goblins and creatures were deleted (user, 2026-12-09: the enemy system
-    // starts again from them).
-    static readonly (string region, (string, string, float, string, string)[] front, (string, string, float, string, string)[] back)[] Groups =
+    // The pedestals by family (creatures that look alike stand together; user, 2026-12-11), groups left to right: label, model
+    // prefab, scale (the fighting size: the entity prefab's), spawn card (null = display only), the controller whose idle it
+    // plays (null = the model's own controller, else the FBX files of the model's folder), and the plate's notes (role, size,
+    // group; then what it does). Front row nearest the armoury, back row behind it. The Kobolds are BuildKobolds', the
+    // Mushrooms BuildMushrooms' (AgentScripts/Characters/).
+    static readonly (string region, (string, string, float, string, string, string)[] front, (string, string, float, string, string, string)[] back)[] Groups =
     {
         ("KOBOLDS", new[]
         {
-            Kind("Kobold Knight", "KoboldKnight"),
-            Kind("Kobold Warrior", "KoboldWarrior"),
-            Kind("Kobold Thief", "KoboldThief"),
-        }, new (string, string, float, string, string)[0]),
+            Kind("Kobold Knight", "KoboldKnight", "Tank · squad lead",
+                "Walks in behind its shield and waits its turn: jab, stepping slash, shield-bash charge, overhead smash. Break the shield and it swings faster; its death routs the others."),
+            Kind("Kobold Warrior", "KoboldWarrior", "Melee lancer · pairs",
+                "Circles at 4.5-6.5 m and dodges when aimed at; lunges 3 m from range, thrusts and sweeps up close and presses an exchange."),
+            Kind("Kobold Thief", "KoboldThief", "Skirmisher · pairs",
+                "Circles fast at 6-10 m, throws daggers from 7-16 m, darts in to slash, then turns and runs. Dodges your aim; flees when badly hurt."),
+        }, new (string, string, float, string, string, string)[0]),
+        ("MUSHROOMS", new[]
+        {
+            Kind("Mushroom Minion Fighter", "MushroomMinionFighter", "Melee rusher · 1.2-1.4 m · pairs",
+                "Circles close, darts in for a hook, a cross or a lunging punch and presses a short exchange; dodges when aimed at."),
+            Kind("Mushroom Minion Archer", "MushroomMinionArcher", "Ranged pinner · 1.2-1.4 m · behind fighters",
+                "Keeps 12-18 m away and shoots arrows, arcing over cover; backs off and dodges when rushed, ducks into cover when shot."),
+            Kind("Mushroom Guardian Fighter", "MushroomGuardianFighter", "Heavy melee · 1.7 m · leads",
+                "Walks straight in and keeps swinging: hook, backhand, uppercut, two-handed smash, a ground pound all round it, a lunging uppercut. Its cap is armoured: aim at the face. Its death routs the minions."),
+        }, new (string, string, float, string, string, string)[0]),
     };
 
-    static (string, string, float, string, string) Kind(string label, string name, float scale = 1f) =>
-        (label, $"{Enemies}{name}/Model/{name}_Model.prefab", scale, $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller");
+    static (string, string, float, string, string, string) Kind(string label, string name, string role, string does) =>
+        (label, $"{Enemies}{name}/Model/{name}_Model.prefab", AssetDatabase.LoadAssetAtPath<GameObject>($"{Enemies}{name}/{name}.prefab")?.transform.localScale.y ?? 1f,
+            $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller", role + "\n" + does);
 
     // Ground: 100 x 230 m, from the range's backstop to the fight area's back wall. The navigation grid (0.5 m nodes) covers
     // only the lab part, armoury to back wall: enemies never go near the range.
@@ -107,9 +120,13 @@ public static class PrototypeFunctionalitiesSetup
     // between groups.
     const float PedestalSize = 2.4f, PedestalGap = 2.6f, RowGap = 3.5f, GroupPad = 2f, GroupGap = 6f;
     const float PlateScale = 0.6f;
-    // The fight area: 40 x 40 m (user, 2026-12-07), its open side (-Z) at z = -9, 2 m behind the groups.
+    // The fight area: 40 x 40 m (user, 2026-12-07), its open side (-Z) AreaGap behind the deepest group (user, 2026-12-11:
+    // closer to the pedestals).
     public static readonly Vector2 AreaSize = new(40f, 40f);
-    static readonly Vector3 AreaCentre = new(0f, 0f, 11f);
+    const float AreaGap = 2f;
+    static Vector3? _areaCentre;
+    static Vector3 AreaCentre => _areaCentre ??= new Vector3(0f, 0f,
+        GroupsFront + Groups.Max(g => 2f * GroupPad + RowDepth(g.front) + (RowDepth(g.back) > 0f ? RowGap + RowDepth(g.back) : 0f)) + AreaGap + AreaSize.y * 0.5f);
     // The ledge (3 m up, its ramp on the -Z side) and how far its drop links land out from its edge.
     static readonly Vector3 LedgeOffset = new(14f, 0f, 6f);
     const float LedgeSize = 5f, LedgeHeight = 3f, DropOut = 1.6f;
@@ -137,6 +154,7 @@ public static class PrototypeFunctionalitiesSetup
     static string BuildScene()
     {
         Directory.CreateDirectory(AssetsDir);
+        _areaCentre = null;
         Material ground = GroundMaterial();
         Material block = Colour("Block", new Color(0.55f, 0.57f, 0.6f), 0f, 0.15f);
         Material post = Colour("Post", new Color(0.3f, 0.3f, 0.32f), 0f, 0.15f);
@@ -488,7 +506,7 @@ public static class PrototypeFunctionalitiesSetup
     // The pause menu's dev tools (DevToolsPanel), user 2026-12-08. Dev text, not localized, like the console. A tool: label,
     // the console statement that names its current option (null = the panel remembers), whether its first option runs at
     // start, its options (name, statements split by ';'). One option = a one-shot button.
-    static readonly (string label, string state, bool atStart, (string name, string statement)[] options)[] Tools =
+    static (string label, string state, bool atStart, (string name, string statement)[] options)[] Tools => new (string, string, bool, (string, string)[])[]
     {
         Toggle("Gun stats", "dev.gunstats", true),
         Toggle("Aim path", "dev.aimpath", true),
@@ -510,8 +528,8 @@ public static class PrototypeFunctionalitiesSetup
         ("Spawn variant", "lab.variant", false, new[] { ("normal", "lab.variant normal"), ("elite", "lab.variant elite"), ("champion", "lab.variant champion") }),
         Once("Go: start (L)", "lab.home"),
         Once("Go: firing line", "cheat.tp 0,0.05,-51 180"),
-        Once("Go: fight area", "cheat.tp 0,0.05,-6 0"),
-        Once("Go: ledge top", "cheat.tp 14,3.05,17 0"),
+        Once("Go: fight area", Teleport(AreaCentre + new Vector3(0f, 0.05f, 3f - AreaSize.y * 0.5f))),
+        Once("Go: ledge top", Teleport(AreaCentre + LedgeOffset + new Vector3(0f, LedgeHeight + 0.05f, 0f))),
         Once("Go: interactions", "cheat.tp 36,0.05,-49 0"),
         Once("Give test kit", "lab.kit"),
         Once("Add ammo", "cheat.ammo"),
@@ -521,6 +539,9 @@ public static class PrototypeFunctionalitiesSetup
         Once("Reset lab", "lab.reset"),
         Once("Reset range board", "range.reset"),
     };
+
+    static string Teleport(Vector3 at) =>
+        string.Format(System.Globalization.CultureInfo.InvariantCulture, "cheat.tp {0:0.##},{1:0.##},{2:0.##} 0", at.x, at.y, at.z);
 
     // An off / on tool on a command taking on / off; readable = its no-argument form answers on / off.
     static (string, string, bool, (string, string)[]) Toggle(string label, string command, bool readable) =>
@@ -658,12 +679,12 @@ public static class PrototypeFunctionalitiesSetup
         }
     }
 
-    static float RowWidth((string, string, float, string, string)[] row) =>
+    static float RowWidth((string, string, float, string, string, string)[] row) =>
         row.Length == 0 ? 0f : row.Sum(Footprint) + PedestalGap * (row.Length - 1);
 
-    static float RowDepth((string, string, float, string, string)[] row) => row.Length == 0 ? 0f : row.Max(Footprint);
+    static float RowDepth((string, string, float, string, string, string)[] row) => row.Length == 0 ? 0f : row.Max(Footprint);
 
-    static void Row(Transform group, (string, string, float, string, string)[] row, float centreX, float z, TMP_FontAsset font, Material post,
+    static void Row(Transform group, (string, string, float, string, string, string)[] row, float centreX, float z, TMP_FontAsset font, Material post,
         System.Collections.Generic.List<CreatureShowcase> showcases)
     {
         float x = centreX - RowWidth(row) * 0.5f;
@@ -746,7 +767,7 @@ public static class PrototypeFunctionalitiesSetup
     }
 
     // How wide a creature's pedestal is: its footprint at its fighting size, with a margin.
-    static float Footprint((string label, string model, float scale, string card, string clips) entry)
+    static float Footprint((string label, string model, float scale, string card, string clips, string notes) entry)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(entry.model) ?? throw new Exception("missing " + entry.model);
         Bounds bounds = default;
@@ -766,7 +787,7 @@ public static class PrototypeFunctionalitiesSetup
         return Mathf.Max(PedestalSize, size);
     }
 
-    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips) entry, TMP_FontAsset font, float size)
+    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size)
     {
         GameObject model = Instance(entry.model, slot, slot.position + new Vector3(0f, 0.5f, 0f), slot.rotation);
         model.name = "Model";
@@ -791,18 +812,21 @@ public static class PrototypeFunctionalitiesSetup
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-        // The nameplate: a dark board standing in front of the pedestal, leaning back, the sign on its face.
-        // 60% of the first boards' size (user, 2026-12-07).
-        float plateWidth = Mathf.Min(size, 3.4f) * PlateScale;
-        Quaternion lean = Quaternion.Euler(-15f, 0f, 0f);
-        Vector3 platePosition = slot.position + new Vector3(0f, 0.55f * PlateScale, -size * 0.5f - 0.45f);
-        GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, 0.9f * PlateScale, 0.06f), PlateMaterial());
+        // The plate: a low dark board in front of the pedestal, leaning well back like a lectern so the creature stands clear
+        // above it, the sign on its face: name, role, stats and what it does (user, 2026-12-11).
+        float plateWidth = Mathf.Max(Mathf.Min(size, 3.4f), 3f);
+        const float plateHeight = 1f;
+        // Positive: the face tips up towards whoever stands in front (negative tips it at the floor).
+        Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
+        Vector3 platePosition = slot.position + new Vector3(0f, 0.5f, -size * 0.5f - 0.9f);
+        GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, plateHeight, 0.06f), PlateMaterial());
         board.transform.rotation = lean;
-        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 2.6f * PlateScale, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
-            new Vector2(plateWidth - 0.1f, 0.85f * PlateScale));
+        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.6f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
+            new Vector2(plateWidth - 0.16f, plateHeight - 0.1f));
         sign.enableAutoSizing = true;
-        sign.fontSizeMin = 0.6f;
-        sign.fontSizeMax = 2.6f * PlateScale;
+        sign.fontSizeMin = 0.4f;
+        sign.fontSizeMax = 1.6f;
+        sign.alignment = TextAlignmentOptions.Top;
         // E from any side: a trigger round the pedestal and its creature (the models have no colliders).
         Bounds reach = new(slot.position + Vector3.up * 1f, new Vector3(size, 2f, size));
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
@@ -823,13 +847,22 @@ public static class PrototypeFunctionalitiesSetup
         so.FindProperty("_card").objectReferenceValue = entry.card != null ? AssetDatabase.LoadAssetAtPath<ScriptableObject>(entry.card) : null;
         so.FindProperty("_label").stringValue = entry.label;
         so.FindProperty("_sign").objectReferenceValue = sign;
-        so.FindProperty("_details").stringValue = Details(entry.card);
+        so.FindProperty("_details").stringValue = Details(entry.card, entry.notes);
+        so.FindProperty("_pause").floatValue = 0f;
         so.ApplyModifiedPropertiesWithoutUndo();
         return showcase;
     }
 
-    // Health, damage per hit and chase speed from the card's first variant (base values; elites ×2 health, ×1.5 damage).
-    static string Details(string cardPath)
+    // The plate's lines under the name: role, size and group; health, damage per hit, chase speed and how long the reference
+    // rifle takes on body hits (base values from the card's first variant; elites hit harder and last longer); what it does.
+    static string Details(string cardPath, string notes)
+    {
+        string[] parts = (notes ?? "").Split('\n');
+        string stats = Stats(cardPath);
+        return $"<b>{parts[0]}</b>\n{stats}" + (parts.Length > 1 ? $"\n<size=44%><alpha=#CC>{parts[1]}</size>" : "");
+    }
+
+    static string Stats(string cardPath)
     {
         var card = cardPath != null ? AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySpawnCard>(cardPath) : null;
         var prefab = card != null ? card.PickVariant(0f) : null;
@@ -837,7 +870,13 @@ public static class PrototypeFunctionalitiesSetup
         if (definition == null)
             return "";
         float speed = definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.MoveSpeed) * (definition.Melee != null ? definition.Melee.ChaseSpeedMultiplier : 1f);
-        return $"{definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.MaxHealth):0} HP · {definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.AttackDamage):0} per hit · {speed:0.#} m/s";
+        float health = definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.MaxHealth);
+        var settings = AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySystemSettings>("Assets/_Game/Data/Enemies/EnemySystemSettings.asset");
+        var gun = settings != null ? settings.ReferenceGun : null;
+        string kill = gun != null && gun.Fire.Damage > 0f
+            ? $" · {gun.name}: {(Mathf.Ceil(health / gun.Fire.Damage) - 1f) * gun.Fire.SecondsPerShot:0.0} s"
+            : "";
+        return $"{health:0} HP · {definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.AttackDamage):0} per hit · runs {speed:0.#} m/s{kill}";
     }
 
     static Material PlateMaterial() => Colour("Nameplate", new Color(0.08f, 0.1f, 0.13f), 0f);
@@ -905,8 +944,8 @@ public static class PrototypeFunctionalitiesSetup
         return copy;
     }
 
-    // The clips a pedestal plays, by name, without masks, previews or the root-motion and zero-root copies.
-    static AnimationClip[] Clips((string label, string model, float scale, string card, string clips) entry, Animator animator)
+    // The clip a pedestal plays: the kind's idle (without masks, previews or the root-motion and zero-root copies).
+    static AnimationClip[] Clips((string label, string model, float scale, string card, string clips, string notes) entry, Animator animator)
     {
         System.Collections.Generic.IEnumerable<AnimationClip> clips;
         if (entry.clips != null)
@@ -919,9 +958,13 @@ public static class PrototypeFunctionalitiesSetup
             clips = AssetDatabase.FindAssets("t:Model", new[] { folder })
                 .SelectMany(guid => AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid)).OfType<AnimationClip>());
         }
-        return clips.Where(c => c != null && !c.name.StartsWith("__preview__") && !c.name.Contains("Mask") && !c.name.Contains("RootMotion")
+        AnimationClip[] usable = clips.Where(c => c != null && !c.name.StartsWith("__preview__") && !c.name.Contains("Mask") && !c.name.Contains("RootMotion")
                 && !AssetDatabase.GetAssetPath(c).Contains("/Zero/"))
-            .GroupBy(c => c.name).Select(g => g.First()).OrderBy(c => c.name).Take(24).ToArray();
+            .GroupBy(c => c.name).Select(g => g.First()).OrderBy(c => c.name).ToArray();
+        // Only its idle, looping (user, 2026-12-11: the showcase plays nothing else).
+        AnimationClip idle = usable.FirstOrDefault(c => c.name.Equals("idle", StringComparison.OrdinalIgnoreCase))
+            ?? usable.FirstOrDefault(c => c.name.IndexOf("idle", StringComparison.OrdinalIgnoreCase) >= 0) ?? usable.FirstOrDefault();
+        return idle != null ? new[] { idle } : Array.Empty<AnimationClip>();
     }
 
     // The Navigation prefab's grid is a 48 m test patch; here it covers the lab, armoury to back wall.
