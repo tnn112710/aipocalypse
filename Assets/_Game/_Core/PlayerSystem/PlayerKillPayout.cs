@@ -3,6 +3,7 @@ using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.WeaponSystem;
 using MessagePipe;
+using Unity.Profiling;
 
 namespace MB13.Aipocalypse.Core.PlayerSystem
 {
@@ -21,8 +22,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _subscription = dealt.Subscribe(OnDealt, e => e.Result.Killed && e.Info.Source == player.gameObject && !ReferenceEquals(e.Target, player));
         }
 
+        static readonly ProfilerMarker KillMarker = new("Aipocalypse.PlayerKillPayout.OnKill");
+
         void OnDealt(DamageDealt hit)
         {
+            using var _ = KillMarker.Auto();
             if (hit.Info.Type == DamageType.Finisher)
                 _player.Health?.Heal(_tuning.FinisherHeal);
             else if (hit.Info.Type is DamageType.Melee or DamageType.Shove && _tuning.MeleeKillAmmo > 0 && AmmoFor() is { } ammo)

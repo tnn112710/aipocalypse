@@ -36,8 +36,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         void ITickable.Tick()
         {
-            if (_settings == null || !_settings.CombatMusic.IsValid() || Time.time < _nextCheck)
+            if (_settings == null || Time.time < _nextCheck)
                 return;
+            if (!_settings.CombatMusicOn || !_settings.CombatMusic.IsValid())
+            {
+                if (_music != null)
+                    Stop(_settings.CombatMusicFadeOut);
+                return;
+            }
             _nextCheck = Time.time + Interval;
             IPlayer player = _players?.Current;
             int hunting = player != null && !player.IsDead ? Hunting(player.Transform.position) : 0;

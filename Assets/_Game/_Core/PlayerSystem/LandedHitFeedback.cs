@@ -3,6 +3,7 @@ using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Events;
 using MessagePipe;
 using MoreMountains.Feedbacks;
+using Unity.Profiling;
 using UnityEngine;
 using VContainer;
 
@@ -37,8 +38,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _subscription = dealt.Subscribe(OnDealt, e => _self != null && e.Info.Source == _self);
         }
 
+        static readonly ProfilerMarker HitMarker = new("Aipocalypse.LandedHitFeedback.OnHit");
+
         void OnDealt(DamageDealt hit)
         {
+            using var _ = HitMarker.Auto();
             // Every landed shot nudges the view (one a frame: a shotgun blast is one kick).
             if (hit.Info.Type == DamageType.Gunshot && _player != null && _kickFrame != Time.frameCount && hit.Result.Applied > 0f)
             {

@@ -59,10 +59,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             "2026-12-11): seconds per unit of stagger power above HitStopPowerFloor, at most HitStopPowerMax. A rifle round ~1.5, a " +
             "Desert Eagle 2.4, a full shotgun blast ~3, later rockets far more")]
         public float HitStopPerPower = 0.03f;
+        [Tooltip("Off: gunshots freeze the pose only on criticals and kills, however heavy")] public bool WeaponHitStop = true;
         [Min(0f)] public float HitStopPowerFloor = 1.2f;
         [Min(0f)] public float HitStopPowerMax = 0.12f;
 
         [Header("Point blank (a shotgun's close-range bonus)")]
+        [Tooltip("Off: no point-blank stagger or extra push")] public bool PointBlank = true;
         [Min(0f), Tooltip("Metres from the shooter within which a heavy enough blast staggers it outright")] public float PointBlankRange = 3f;
         [Min(0f), Tooltip("Stagger power of one frame's gunshots (a shotgun blast's pellets added up) that staggers it point blank")]
         public float PointBlankPower = 2.6f;
@@ -85,6 +87,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public PooledEffect CorpseEffect;
 
         [Header("Tumble (a heavy kill throws the body off its feet; user, 2026-12-11)")]
+        [Tooltip("Off: every death plays its clip where it stands")] public bool Tumble = true;
         [Min(0f), Tooltip("Power of the killing hit (its stagger power, a shotgun blast's pellets added up, times the square root of the " +
             "kind's push scale) from which the body is thrown up and tipped back: a rifle round never, a Desert Eagle or a shotgun " +
             "blast on light and medium kinds, a heavy kind only to something like a rocket, a boss never")]

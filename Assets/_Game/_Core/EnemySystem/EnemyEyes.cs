@@ -76,7 +76,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (head == null)
                 return $"{name}: no head bone found, set Head";
 
-            UnityEditor.Undo.RecordObject(this, "Place Eyes");
+            if (Undoable)
+                UnityEditor.Undo.RecordObject(this, "Place Eyes");
             RemoveEyes();
             Vector3 right = transform.right, up = transform.up, forward = transform.forward;
             Transform leftBone = _head == null ? HumanBone(animator, "LeftEye") : null;
@@ -101,13 +102,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return $"{name}: eyes placed from {from}";
         }
 
+        // Undo only from the Inspector's buttons (a scene or Prefab Mode). A prefab a builder script loaded (LoadPrefabContents)
+        // lives in a preview scene, and undo steps there mark the open scene as changed.
+        bool Undoable => UnityEditor.SceneManagement.PrefabStageUtility.GetPrefabStage(gameObject) != null
+                         || !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewSceneObject(this);
+
         [Button, PropertySpace]
         public void RemoveEyes()
         {
-            UnityEditor.Undo.RecordObject(this, "Remove Eyes");
+            bool undoable = Undoable;
+            if (undoable)
+                UnityEditor.Undo.RecordObject(this, "Remove Eyes");
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
                 if (t != null && t.name.StartsWith(EyeName + "_") && !UnityEditor.PrefabUtility.IsPartOfPrefabInstance(t))
-                    UnityEditor.Undo.DestroyObjectImmediate(t.gameObject);
+                {
+                    if (undoable)
+                        UnityEditor.Undo.DestroyObjectImmediate(t.gameObject);
+                    else
+                        DestroyImmediate(t.gameObject);
+                }
             _eyes = Array.Empty<MeshRenderer>();
             UnityEditor.EditorUtility.SetDirty(this);
         }
@@ -115,7 +128,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         MeshRenderer MakeEye(Transform head, Vector3 position, string side)
         {
             var go = new GameObject($"{EyeName}_{side}") { layer = gameObject.layer };
-            UnityEditor.Undo.RegisterCreatedObjectUndo(go, "Place Eyes");
+            if (Undoable)
+                UnityEditor.Undo.RegisterCreatedObjectUndo(go, "Place Eyes");
             go.transform.SetParent(head, false);
             go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(transform.forward, transform.up));
             go.transform.localScale = Vector3.one * (EyeScale / Mathf.Max(head.lossyScale.x, 0.0001f));

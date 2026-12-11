@@ -30,11 +30,16 @@ namespace MB13.Aipocalypse.Core.UI
             "stays while health is low. A quiet stretch at low health falls silent (user, 2026-12-11: it seemed to loop forever)")]
         public float BeatFor = 6f;
         [BoxGroup("Sound"), Min(0.1f), Tooltip("Seconds at the end of BeatFor the beat fades out over")] public float BeatFade = 2f;
+        [BoxGroup("Sound"), Tooltip("Off: sound stays clear at low health")] public bool Muffle = true;
         [BoxGroup("Sound"), Min(0f), Tooltip("Low-pass on every sound effect (Hz) while the heartbeat beats at full strength, rising to " +
             "clear at the threshold; 0 = no muffle")]
         public float MuffleFrequency = 1600f;
 
         [BoxGroup("When"), Range(0f, 1f), Tooltip("Strength just under the threshold (1 = full)")] public float StartStrength = 0.2f;
+
+        // 1 while the player was hurt within BeatFor - BeatFade seconds, fading to 0 at BeatFor: how much the beat and the
+        // muffle play.
+        public float Danger(float sinceHurt) => Mathf.Clamp01((BeatFor - sinceHurt) / Mathf.Max(BeatFade, 0.01f));
 
         // 0 at the threshold and above; StartStrength just under it, 1 at FullAt and below.
         public float Strength(float healthShare)

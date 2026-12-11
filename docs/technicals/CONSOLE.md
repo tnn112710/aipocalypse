@@ -59,6 +59,7 @@ With nothing typed, the line under the input lists this scene's command groups (
 | `cheat.give <item> [count=1]` | Put an item in the inventory where a pickup would go (`cheat.give tokens 500`, `cheat.give medic`): the start of any loaded item's asset or display name |
 | `cheat.take <item>` | Pick up the first item lying in the scene whose name starts with it (`cheat.take ak47`), wherever it is |
 | `cheat.killall` | Kill every enemy in play with a real hit (scenes with an `EnemyInstaller` only) |
+| `cheat.pierce [n]` | Every bullet goes on through `n` more enemies, on top of its ammo's and parts' (`BulletSystem.CheatPierce`; 0 = off): try piercing before any piercing ammo can be loaded |
 | `cheat.autopilot [on/off]` | The player fights by itself: aims at the nearest enemy in sight, fires, reloads, swaps guns (`RaidAutopilot`; scenes with an `EnemyInstaller` only) |
 | `stat.list`, `stat.set <stat> <multiply> [add]`, `stat.remove <stat>`, `stat.clear` | The stat modifier layer (`StatModifiers`): every modifier in play; set, remove or clear the console's own (`stat.set SprintSpeedScale 1.5`, `stat.set MaxHealth 1 50`). Saved with the game like any modifier |
 | `player.pos` | Where the player stands |

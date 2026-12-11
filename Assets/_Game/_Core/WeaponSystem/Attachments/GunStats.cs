@@ -23,6 +23,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             Gun = gun;
             float partsWeight = 0f;
             float loudness = 1f;
+            AmmoType ammo = gun.Magazine.AmmoType;
+            int pierce = ammo != null ? ammo.Pierce : 0;
             if (parts != null)
             {
                 foreach (ItemInstance part in parts)
@@ -38,6 +40,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                         Muzzle = attachment;
                     HidesFlash |= attachment.HidesFlash;
                     loudness *= attachment.Loudness;
+                    pierce += attachment.Pierce;
                 }
             }
 
@@ -59,6 +62,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             AimZoom = Optic != null ? Mathf.Min(gun.Handling.AimZoom, 1f / Optic.Optic.Magnification) : gun.Handling.AimZoom;
             Weight = gun.Weight + partsWeight;
             Loudness = loudness;
+            Pierce = pierce;
+            PierceDamage = ammo != null ? ammo.PierceDamage : 0.7f;
         }
 
         public GunDefinition Gun { get; }
@@ -69,6 +74,9 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         public bool HidesFlash { get; }
         // How far its shots carry, as a share of the bare gun's (ShotFired.Loudness).
         public float Loudness { get; }
+        // Enemies its rounds go on through after the first (its ammo's, plus its parts'), keeping PierceDamage each time.
+        public int Pierce { get; }
+        public float PierceDamage { get; }
 
         // The shot sound and its tail: a suppressor's, else the gun's own.
         public SoundID FireSound => Muzzle != null && Muzzle.FireSound.IsValid() ? Muzzle.FireSound : Gun.Sounds.Fire;

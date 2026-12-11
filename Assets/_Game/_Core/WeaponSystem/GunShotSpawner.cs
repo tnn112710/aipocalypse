@@ -114,6 +114,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                     Falloff = stats.Falloff,
                     Layers = bullet.HitLayers,
                     Forgiveness = bullet.Forgiveness,
+                    Pierce = stats.Pierce,
+                    PierceDamage = stats.PierceDamage,
                     Ignore = _user.Root,
                     Source = _user.Root.gameObject,
                     Effects = effects,

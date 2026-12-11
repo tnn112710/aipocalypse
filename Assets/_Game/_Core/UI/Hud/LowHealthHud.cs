@@ -77,7 +77,7 @@ namespace MB13.Aipocalypse.Core.UI
             }
             // The beat and the muffle last BeatFor after the last hit, fading over its end; the vignette stays.
             float since = now - _lastHurtAt;
-            float danger = target > 0f ? Mathf.Clamp01((_style.BeatFor - since) / Mathf.Max(_style.BeatFade, 0.01f)) : 0f;
+            float danger = target > 0f ? _style.Danger(since) : 0f;
             Muffle(danger * target);
             _strength = Mathf.MoveTowards(_strength, target, deltaTime / _style.Ease);
             if (_strength <= 0f)
@@ -111,8 +111,11 @@ namespace MB13.Aipocalypse.Core.UI
         // Low-pass on the sound effects, from barely muffled near 0 to MuffleFrequency at 1; touches the mixer only when it moves.
         void Muffle(float amount)
         {
-            if (_audio == null || _style.MuffleFrequency <= 0f)
+            if (_audio == null || !_style.Muffle || _style.MuffleFrequency <= 0f)
+            {
+                Unmuffle(0.8f);
                 return;
+            }
             if (amount <= 0.01f)
             {
                 Unmuffle(0.8f);

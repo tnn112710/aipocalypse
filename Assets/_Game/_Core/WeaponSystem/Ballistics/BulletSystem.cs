@@ -30,6 +30,10 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         public LayerMask Layers;
         // Metres a near miss on an enemy may be off and still hit (BulletSettings.Forgiveness).
         public float Forgiveness;
+        // Enemies it goes on through after the first it hits (GunStats.Pierce); 0 = it stops in the first.
+        public int Pierce;
+        // Share of its damage, push and stagger it keeps through each enemy it passes.
+        public float PierceDamage;
         // Anything under this is never hit (the shooter, its gun).
         public Transform Ignore;
         // Who fired it, for DamageInfo.Source.
@@ -60,6 +64,10 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             public DamageFalloff Falloff;
             public int Layers;
             public float Forgiveness;
+            public int Pierce;
+            public float PierceDamage;
+            // The enemy (or the shield) it just went through: never hit again.
+            public Transform Pierced;
             public Transform Ignore;
             public GameObject Source;
             public BulletEffects Effects;
@@ -79,6 +87,9 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         readonly RaycastHit[] _hits = new RaycastHit[64];
         // Where near misses are forgiven (BulletSettings.Forgiveness).
         readonly int _enemyLayers = LayerMask.GetMask("Enemy");
+
+        // Enemies every bullet goes through on top of its own (set only by the cheat.pierce console command).
+        public int CheatPierce { get; set; }
 
         public BulletSystem(EffectPool effects, DamageService damage, SurfaceService surfaces)
         {
@@ -110,6 +121,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
                 Falloff = shot.Falloff,
                 Layers = shot.Layers,
                 Forgiveness = shot.Forgiveness,
+                Pierce = Mathf.Max(0, shot.Pierce + CheatPierce),
+                PierceDamage = Mathf.Clamp01(shot.PierceDamage),
                 Ignore = shot.Ignore,
                 Source = shot.Source,
                 Effects = shot.Effects,
@@ -182,19 +195,29 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             }
 
             Vector3 direction = step / distance;
-            bool struck = TryHit(bullet.Position, direction, distance, bullet.Layers, bullet.Ignore, out RaycastHit hit);
-            // A near miss on a creature: the thick bullet takes it, unless something solid stopped the bullet first.
-            if (bullet.Forgiveness > 0f && (!struck || !IsDamageable(hit.collider))
-                && TryGraze(bullet.Position, direction, struck ? hit.distance : distance, bullet.Forgiveness, bullet.Layers, bullet.Ignore, out RaycastHit graze))
+            // A piercing round goes on through the enemies it hits, weaker each time, until something else stops it.
+            Vector3 from = bullet.Position;
+            float left = distance;
+            while (left > 0.001f)
             {
-                hit = graze;
-                struck = true;
-            }
-            if (struck)
-            {
-                Impact(bullet, hit, bullet.Travelled + hit.distance);
-                bullet.Position = hit.point;
-                return false;
+                bool struck = TryHit(from, direction, left, bullet.Layers, bullet.Ignore, bullet.Pierced, out RaycastHit hit);
+                // A near miss on a creature: the thick bullet takes it, unless something solid stopped the bullet first.
+                if (bullet.Forgiveness > 0f && (!struck || !IsDamageable(hit.collider))
+                    && TryGraze(from, direction, struck ? hit.distance : left, bullet.Forgiveness, bullet.Layers, bullet.Ignore, bullet.Pierced, out RaycastHit graze))
+                {
+                    hit = graze;
+                    struck = true;
+                }
+                if (!struck)
+                    break;
+                IDamageable target = Impact(bullet, hit, bullet.Travelled + (distance - left) + hit.distance);
+                if (!PassesThrough(ref bullet, hit, target))
+                {
+                    bullet.Position = hit.point;
+                    return false;
+                }
+                from = hit.point;
+                left -= hit.distance;
             }
 
             bullet.Position += step;
@@ -212,21 +235,52 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             return !lastStep;
         }
 
+        // A piercing round that hit an enemy (or its shield) goes on: one pierce used, its damage, push and stagger cut to
+        // PierceDamage, and that enemy (or only the shield, so the body behind it is hit next) never hit again.
+        bool PassesThrough(ref Bullet bullet, in RaycastHit hit, IDamageable target)
+        {
+            if (bullet.Pierce <= 0 || target is not Component struck || (_enemyLayers & (1 << hit.collider.gameObject.layer)) == 0)
+                return false;
+            bullet.Pierce--;
+            bullet.Damage *= bullet.PierceDamage;
+            bullet.Knockback *= bullet.PierceDamage;
+            bullet.Stagger *= bullet.PierceDamage;
+            bool shield = hit.collider.TryGetComponent(out Hitbox hitbox) && hitbox.Zone == HitZone.Armor && hit.collider.transform != struck.transform;
+            bullet.Pierced = shield ? hit.collider.transform : struck.transform;
+            return true;
+        }
+
         // A capped pool recycles its oldest effect: once the tracer was handed to a newer bullet, this one stops moving it.
         static bool OwnsTracer(in Bullet bullet) =>
             bullet.Tracer != null && bullet.Tracer.IsSpawned && bullet.Tracer.SpawnId == bullet.TracerSpawnId;
 
         // Nearest hit that isn't the shooter. Triggers (pickups) are ignored. Also what aiming uses to find the crosshair point.
-        public bool TryHit(Vector3 origin, Vector3 direction, float distance, int layers, Transform ignore, out RaycastHit nearest)
+        public bool TryHit(Vector3 origin, Vector3 direction, float distance, int layers, Transform ignore, out RaycastHit nearest) =>
+            TryHit(origin, direction, distance, layers, ignore, null, out nearest);
+
+        bool TryHit(Vector3 origin, Vector3 direction, float distance, int layers, Transform ignore, Transform pierced, out RaycastHit nearest)
         {
             int count = Physics.RaycastNonAlloc(origin, direction, _hits, distance, layers, QueryTriggerInteraction.Ignore);
-            return PhysicsQueries.Nearest(_hits, count, ignore, out nearest);
+            if (pierced == null)
+                return PhysicsQueries.Nearest(_hits, count, ignore, out nearest);
+            nearest = default;
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _hits[i];
+                Transform t = hit.collider.transform;
+                if (hit.distance >= best || (ignore != null && t.IsChildOf(ignore)) || t.IsChildOf(pierced))
+                    continue;
+                nearest = hit;
+                best = hit.distance;
+            }
+            return best < float.MaxValue;
         }
 
         static bool IsDamageable(Collider collider) => collider.GetComponentInParent<IDamageable>() != null;
 
         // Nearest enemy within `radius` of the path (a sphere cast on the Enemy layer); never one the sphere starts inside.
-        bool TryGraze(Vector3 origin, Vector3 direction, float distance, float radius, int layers, Transform ignore, out RaycastHit nearest)
+        bool TryGraze(Vector3 origin, Vector3 direction, float distance, float radius, int layers, Transform ignore, Transform pierced, out RaycastHit nearest)
         {
             nearest = default;
             if (_enemyLayers == 0)
@@ -236,7 +290,8 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = _hits[i];
-                if (candidate.distance <= 0f || candidate.distance >= best || (ignore != null && candidate.transform.IsChildOf(ignore)) || !IsDamageable(candidate.collider))
+                if (candidate.distance <= 0f || candidate.distance >= best || (ignore != null && candidate.transform.IsChildOf(ignore))
+                    || (pierced != null && candidate.transform.IsChildOf(pierced)) || !IsDamageable(candidate.collider))
                     continue;
                 best = candidate.distance;
                 nearest = candidate;
@@ -244,7 +299,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             return best < float.MaxValue;
         }
 
-        void Impact(in Bullet bullet, in RaycastHit hit, float travelled)
+        IDamageable Impact(in Bullet bullet, in RaycastHit hit, float travelled)
         {
             Vector3 normal = hit.normal != Vector3.zero ? hit.normal : -bullet.Velocity.normalized;
 
@@ -255,7 +310,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
 
             BulletEffects effects = bullet.Effects;
             if (effects == null)
-                return;
+                return target;
 
             // Armour (a shield) sparks like the surface it is; flesh bleeds.
             if (target is IShowsOwnHits && !(hit.collider.TryGetComponent(out Hitbox hitbox) && hitbox.Zone == HitZone.Armor))
@@ -266,6 +321,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
             // Things that take damage move and die; a hole would float in the air.
             if (target == null && (effects.BulletHoleLayers.value & (1 << hit.collider.gameObject.layer)) != 0)
                 SpawnBulletHole(effects, hit, normal);
+            return target;
         }
 
         // URP decal projectors project along their forward, so the hole faces into the surface.

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.AudioSystem;
 using MB13.Aipocalypse.Core.Combat;
+using MB13.Aipocalypse.Core.Debugging;
 using MB13.Aipocalypse.Core.Effects;
+using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.SurfaceSystem;
 using MB13.Aipocalypse.Core.WeaponSystem;
 using MessagePipe;
@@ -269,6 +271,84 @@ namespace MB13.Aipocalypse.Tests
 
             _bullets.Advance(1.5f);
             Assert.AreEqual(0, LiveTracers().Count, "the first bullet ending doesn't take it back early; the second returns it at its range");
+        }
+
+        // A damageable box on the Enemy layer (a TargetDummy, woken by hand: edit mode doesn't call Awake).
+        GameObject Enemy(Vector3 position)
+        {
+            GameObject box = Box(position, Vector3.one);
+            box.layer = LayerMask.NameToLayer("Enemy");
+            var dummy = box.AddComponent<TargetDummy>();
+            typeof(TargetDummy).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(dummy, null);
+            return box;
+        }
+
+        List<(GameObject target, float amount)> Hits()
+        {
+            var hits = new List<(GameObject, float)>();
+            _resolver.Resolve<ISubscriber<DamageDealt>>().Subscribe(e => hits.Add((((Component)e.Target).gameObject, e.Info.Amount)));
+            return hits;
+        }
+
+        void FirePiercing(int pierce, float keep) => _bullets.Fire(new BulletShot
+        {
+            Origin = Far,
+            VisualOrigin = Far,
+            Direction = Vector3.forward,
+            Speed = 100f,
+            Range = 50f,
+            Damage = 10f,
+            Layers = Physics.DefaultRaycastLayers,
+            Pierce = pierce,
+            PierceDamage = keep,
+            Effects = _bulletEffects,
+            NoTracer = true,
+        });
+
+        [Test]
+        public void Pierce_GoesOnThroughEnemies_WeakerEachTime()
+        {
+            GameObject first = Enemy(new Vector3(0f, 0f, 5f));
+            GameObject second = Enemy(new Vector3(0f, 0f, 10f));
+            GameObject third = Enemy(new Vector3(0f, 0f, 15f));
+            var hits = Hits();
+            FirePiercing(pierce: 1, keep: 0.5f);
+            _bullets.Advance(1f);
+            Assert.AreEqual(2, hits.Count, "through the first, stopped in the second");
+            Assert.AreEqual(first, hits[0].target);
+            Assert.AreEqual(10f, hits[0].amount, 1e-4f);
+            Assert.AreEqual(second, hits[1].target);
+            Assert.AreEqual(5f, hits[1].amount, 1e-4f, "half its damage left");
+            Assert.IsFalse(hits.Exists(h => h.target == third));
+        }
+
+        [Test]
+        public void Pierce_StopsAtWalls_AndPlainRoundsStopInTheFirstEnemy()
+        {
+            Enemy(new Vector3(0f, 0f, 5f));
+            Box(new Vector3(0f, 0f, 8f), Vector3.one);
+            GameObject behind = Enemy(new Vector3(0f, 0f, 11f));
+            var hits = Hits();
+            FirePiercing(pierce: 3, keep: 0.7f);
+            _bullets.Advance(1f);
+            Assert.AreEqual(1, hits.Count, "the wall stops it");
+            FirePiercing(pierce: 0, keep: 0.7f);
+            _bullets.Advance(1f);
+            Assert.AreEqual(2, hits.Count, "a plain round stops in the first");
+            Assert.IsFalse(hits.Exists(h => h.target == behind));
+        }
+
+        [Test]
+        public void CheatPierce_AddsToEveryBullet()
+        {
+            Enemy(new Vector3(0f, 0f, 5f));
+            Enemy(new Vector3(0f, 0f, 10f));
+            var hits = Hits();
+            _bullets.CheatPierce = 1;
+            FirePiercing(pierce: 0, keep: 1f);
+            _bullets.Advance(1f);
+            _bullets.CheatPierce = 0;
+            Assert.AreEqual(2, hits.Count);
         }
     }
 }

@@ -34,6 +34,14 @@ namespace MB13.Aipocalypse.Core.EquipmentSystem
             }
         }
 
+        // Every item it can drop that is collected by touch (Tokens): what bursts out of a body as pickups.
+        public void AutoCollectItems(List<ItemDefinition> results)
+        {
+            foreach (WeightedEntry<LootDrop> entry in _drops.Entries)
+                if (entry.Value?.Item != null && entry.Value.Item.AutoCollect && !results.Contains(entry.Value.Item))
+                    results.Add(entry.Value.Item);
+        }
+
 #if UNITY_EDITOR
         // Setup scripts and tests only: runtime code never writes definitions.
         public WeightedTable<LootDrop> Drops => _drops;

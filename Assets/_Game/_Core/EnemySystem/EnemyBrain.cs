@@ -74,12 +74,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         bool _engaged;
         // Shot at, hit or heard a shot: hunts the player even outside its territory until it forgets them.
         bool _provoked;
-        float _searchEnd;
+        readonly EnemySearch _search = new();
+        readonly AttackCooldowns _cooldowns = new();
+        readonly CorpseWatch _corpses = new();
+        EnemyBodyManager _bodies;
         float _lastSenseAt;
-        // A search that ran out brings it back once, later, to check the spot (RecheckDelay); 0 = none planned.
-        float _recheckAt;
-        Vector3 _recheckPoint;
-        bool _rechecking;
         float _lastHitAt = float.NegativeInfinity;
         // Time.time its "spotted you" beat ends (0: none): it stands, faces the player and roars, and the tree waits.
         float _spottedEnd;
@@ -131,37 +130,31 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Knows the player is there (spotted, hit or alarmed); until then it goes for its objective or roams.
         public bool Alerted => _awareness.Alerted;
         // Where it last saw the player, or heard their shot (EnemyHearing), or felt their hit: where a search goes.
-        public Vector3 LastKnown { get; private set; }
+        public Vector3 LastKnown
+        {
+            get => _search.LastKnown;
+            private set => _search.LastKnown = value;
+        }
         // Lost the player a moment ago and looking for them (SearchLastKnown) until SearchTime runs out.
-        public bool Searching => _searchEnd > 0f && Time.time < _searchEnd;
+        public bool Searching => _search.IsActive(Time.time);
         // Searching hurriedly (shot at, hit, a neighbour's call): it runs to the spot instead of walking.
-        public bool SearchUrgent { get; private set; }
+        public bool SearchUrgent => _search.Urgent;
         // Bumped each time LastKnown moves during a search (a new noise), so SearchLastKnown sets off again.
-        public int SearchVersion { get; private set; }
+        public int SearchVersion => _search.Version;
         // Time.time until which it stands and stares towards a fresh noise before going to search it.
-        public float StareUntil { get; private set; }
+        public float StareUntil => _search.StareUntil;
         // How far it got towards spotting the player (0..1), for debug views.
         public float Spotting => _awareness.Spotting;
 
-        public void EndSearch()
-        {
-            _searchEnd = 0f;
-            SearchUrgent = false;
-        }
+        public void EndSearch() => _search.End();
 
         // The search ran out without finding the player: it goes back to its own business, and comes back once later to check
         // the spot (RecheckDelay; not after a recheck).
         public void GiveUpSearch()
         {
-            EndSearch();
             Vector2 delay = _definition.RecheckDelay;
-            if (_rechecking || delay.y <= 0f)
-            {
-                _rechecking = false;
-                return;
-            }
-            _recheckAt = Time.time + Mathf.Lerp(delay.x, delay.y, Roll());
-            _recheckPoint = LastKnown;
+            bool comeBack = !_search.Rechecking && delay.y > 0f;
+            _search.GiveUp(Time.time, comeBack, comeBack ? Mathf.Lerp(delay.x, delay.y, Roll()) : 0f);
         }
 
         // Hit within the last `seconds`, or the player aims at it within `range`: it is under fire (ChaseTarget looks for cover).
@@ -229,6 +222,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             resolver.TryResolve(out _grassBending);
             resolver.TryResolve(out _projectiles);
             resolver.TryResolve(out _hazards);
+            resolver.TryResolve(out _bodies);
             PrewarmEffects(effects);
             if (_gate.OnConstructed(isActiveAndEnabled))
                 Activate();
@@ -256,10 +250,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void OnDisable() => StopActing();
 
         // Killed (EnemyBody): stops thinking and walking; the body stays until it disables itself, and enabling revives it.
+        static readonly Unity.Profiling.ProfilerMarker DieMarker = new("Aipocalypse.EnemyBrain.Die");
+        static readonly Unity.Profiling.ProfilerMarker StopMarker = new("Aipocalypse.EnemyBrain.StopTree");
+        static readonly Unity.Profiling.ProfilerMarker HazardMarker = new("Aipocalypse.EnemyBrain.DeathHazard");
+
         public void Die()
         {
+            using var _ = DieMarker.Auto();
             if (_definition.DeathHazard != null)
-                LeaveHazard(_definition.DeathHazard, transform.position);
+                using (HazardMarker.Auto())
+                    LeaveHazard(_definition.DeathHazard, transform.position);
             Rout();
             StopActing();
             Mover.StopAvoiding();
@@ -300,7 +300,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_orders.NeverElite && IsElite)
                 ClearElite();
             Appear();
-            if (_orders.Alerted)
+            // A fresh instance (no mover yet) is told in Activate; its first activation can't play the spotted beat.
+            if (_orders.Alerted && Mover != null)
                 Notice(false);
         }
 
@@ -323,7 +324,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Parts broken this life (BreakablePart), and the attacks they took away.
         public int PartsBroken { get; private set; }
-        readonly System.Collections.Generic.HashSet<string> _lostAttacks = new();
 
         // A part broke: it reels (PartBreak.Stagger), limps for the rest of its life (SpeedMultiplier) and can't make the
         // attacks that needed the part.
@@ -335,14 +335,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, part, multiply: effect.SpeedMultiplier));
             if (effect.DisablesAttacks != null && effect.DisablesAttacks.Length > 0)
             {
-                foreach (string name in effect.DisablesAttacks)
-                    _lostAttacks.Add(name);
-                MeleeSettings melee = _definition.Melee;
-                if (melee != null)
-                    for (int i = 0; i < melee.Attacks.Count && i < _attackReady.Length; i++)
-                        if (_lostAttacks.Contains(melee.Attacks[i].Name))
-                            _attackReady[i] = float.PositiveInfinity;
-                if (PendingAttack != null && _lostAttacks.Contains(PendingAttack.Name))
+                _cooldowns.Lose(effect.DisablesAttacks, _definition.Melee);
+                if (PendingAttack != null && _cooldowns.IsLost(PendingAttack.Name))
                 {
                     PendingAttack = null;
                     ReleaseToken();
@@ -465,16 +459,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_awareness.Alerted || _definition.SearchTime <= 0f)
                 return;
             float now = Time.time;
-            bool fresh = !Searching;
             if (_orders.Leashed)
                 point = _orders.ClampToTerritory(point);
-            LastKnown = point;
-            _searchEnd = now + _definition.SearchTime;
-            SearchUrgent = urgent || (!fresh && SearchUrgent);
-            SearchVersion++;
-            if (!fresh)
-                return;
-            StareUntil = now + Mathf.Lerp(_definition.ReactTime.x, _definition.ReactTime.y, Roll()) * (urgent ? 0.7f : 1f);
+            float stare = _search.IsActive(now) ? 0f : Mathf.Lerp(_definition.ReactTime.x, _definition.ReactTime.y, Roll()) * (urgent ? 0.7f : 1f);
+            _search.Begin(point, urgent, now, _definition.SearchTime, stare);
         }
 
         Vector3 Guess(Vector3 source, float errorPerMetre) =>
@@ -528,15 +516,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             if (now >= _nextSense)
                 Sense(now);
-            if (_recheckAt > 0f && now >= _recheckAt)
-            {
-                _recheckAt = 0f;
-                if (!_awareness.Alerted && !Searching)
-                {
-                    _rechecking = true;
-                    Investigate(_recheckPoint, urgent: false);
-                }
-            }
+            if (_search.TakeRecheck(now, !_awareness.Alerted && !Searching, out Vector3 recheck))
+                Investigate(recheck, urgent: false);
             if (_spottedEnd > 0f)
             {
                 if (now < _spottedEnd && _targetRegistry.Player is { } player)
@@ -672,12 +653,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             CurrentPhase = boss.Phases[index];
             MeleeSettings melee = _definition.Melee;
             if (melee != null)
-                for (int i = 0; i < melee.Attacks.Count && i < _attackReady.Length; i++)
-                {
-                    bool allowed = (CurrentPhase.Attacks.Count == 0 || CurrentPhase.Attacks.Contains(melee.Attacks[i].Name))
-                                   && !_lostAttacks.Contains(melee.Attacks[i].Name);
-                    _attackReady[i] = allowed ? Mathf.Min(_attackReady[i], Time.time) : float.PositiveInfinity;
-                }
+                _cooldowns.Gate(melee, CurrentPhase.Attacks, Time.time);
             PendingAttack = null;
             ReleaseToken();
             if (!announce)
@@ -694,22 +670,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     .WithTag(new SpawnOrders(null, false, neverElite: true, alerted: true, territory: _orders.Territory)));
         }
 
-        float[] _attackReady = System.Array.Empty<float>();
-
         // Time.time each of its kind's attacks is off its cooldown (AttackChoice).
-        public System.Collections.Generic.IReadOnlyList<float> AttackReadyTimes => _attackReady;
+        public System.Collections.Generic.IReadOnlyList<float> AttackReadyTimes => _cooldowns.ReadyTimes;
 
         // 0..1 from the game's "enemies" stream: its gameplay rolls (which attack, when to dodge).
         public float NextRoll() => Roll();
 
         // Attack `index` of its kind's list is off its cooldown.
-        public bool AttackReady(int index) => index >= _attackReady.Length || Time.time >= _attackReady[index];
+        public bool AttackReady(int index) => _cooldowns.IsReady(index, Time.time);
 
-        public void UsedAttack(int index, float cooldown)
-        {
-            if (index < _attackReady.Length)
-                _attackReady[index] = Time.time + cooldown / Mathf.Max(0.1f, FightRate);
-        }
+        public void UsedAttack(int index, float cooldown) => _cooldowns.Use(index, Time.time + cooldown / Mathf.Max(0.1f, FightRate));
 
         // An AttackDirector token on its target for `token` kind (held until ReleaseToken or the target changes).
         public bool TryTakeToken(AttackToken token) =>
@@ -809,6 +779,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float deltaTime = _lastSenseAt > 0f ? Mathf.Min(now - _lastSenseAt, 0.5f) : SenseInterval;
             _lastSenseAt = now;
             _nextSense = now + SenseInterval;
+            if (!_awareness.Alerted && _bodies != null && _corpses.Look(transform, Body, _bodies.Corpses, _definition, _system, now) is { } body)
+                FoundBody(body);
             ITargetable player = _targetRegistry.Player;
             // It killed them (or saw them die): nothing to search for. It drops them and celebrates (TargetDefeated) where it
             // stands, instead of walking onto the body.
@@ -872,7 +844,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 Forgot();
                 if (_definition.SearchTime > 0f)
-                    _searchEnd = now + _definition.SearchTime;
+                    _search.Extend(now, _definition.SearchTime);
             }
         }
 
@@ -921,7 +893,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _awareness.Reset();
             Forgot();
             if (_definition.SearchTime > 0f)
-                _searchEnd = Time.time + _definition.SearchTime;
+                _search.Extend(Time.time, _definition.SearchTime);
         }
 
         // Spotted the player: it shouts, hunts them, and with `alarm` calls the unaware enemies within AlertRadius to search
@@ -929,9 +901,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void Noticed(bool alarm)
         {
             _nextRetarget = 0f;
-            _recheckAt = 0f;
-            _rechecking = false;
-            float beat = Mathf.Lerp(_definition.SpottedTime.x, _definition.SpottedTime.y, Roll()) * (SearchUrgent ? 0.6f : 1f);
+            bool urgent = SearchUrgent;
+            _search.Found();
+            float beat = Mathf.Lerp(_definition.SpottedTime.x, _definition.SpottedTime.y, Roll()) * (urgent ? 0.6f : 1f);
             if (beat > 0f)
             {
                 _spottedEnd = Time.time + beat;
@@ -939,8 +911,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (Animation != null)
                     Animation.Appear(beat);
             }
-            EndSearch();
-            StareUntil = 0f;
             if (_targetRegistry != null && _targetRegistry.Player is { } player)
             {
                 LastKnown = player.Transform.position;
@@ -954,9 +924,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 CallNeighbours(Guess(LastKnown, _definition.GuessError.y));
         }
 
-        // Lost the player: drops them as a target and chooses again at once (its objective, or nothing).
+        // Found a body (CorpseWatch): it searches round it in a hurry and calls its neighbours there. They still have to find
+        // the killer.
+        void FoundBody(EnemyBody body)
+        {
+            Vector3 at = body.transform.position;
+            Investigate(at, urgent: true);
+            CallNeighbours(at);
+        }
+
+        // Lost the player: drops them as a target and chooses again at once (its objective, or nothing). The bodies that fell
+        // round it meanwhile are no news.
         void Forgot()
         {
+            if (_bodies != null && _system != null)
+                _corpses.FoundAllWithin(transform.position, Body, _bodies.Corpses, _definition.SpotRange * _system.BodySightShare);
             _provoked = false;
             _nextRetarget = 0f;
             if (_target != null && _target.Kind == TargetKind.Player)
@@ -1028,7 +1010,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_grassBending != null)
                 _grassBending.Remove(transform);
             if (Tree != null)
-                Tree.StopBehavior(false);
+                using (StopMarker.Auto())
+                    Tree.StopBehavior(false);
             if (Mover != null)
                 Mover.Halt();
         }
@@ -1046,11 +1029,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             RetreatDistance = 0f;
             Fled = false;
             NextDodgeAt = 0f;
-            int attacks = _definition.Melee != null ? _definition.Melee.Attacks.Count : 0;
-            if (_attackReady.Length != attacks)
-                _attackReady = new float[attacks];
-            else
-                System.Array.Clear(_attackReady, 0, attacks);
+            _cooldowns.Reset(_definition.Melee != null ? _definition.Melee.Attacks.Count : 0);
             _invulnerableUntil = 0f;
             CurrentPhase = null;
             PhaseIndex = -1;
@@ -1066,18 +1045,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _staggerEnd = 0f;
             _awareness.Reset();
             _provoked = false;
-            EndSearch();
-            StareUntil = 0f;
+            _search.Reset();
+            _corpses.Reset(Time.time + Random.value);
             _spottedEnd = 0f;
-            _recheckAt = 0f;
-            _rechecking = false;
             _seesPlayer = false;
             _seenVelocity = Vector3.zero;
             _ignoreUntil = 0f;
             _lastHitAt = float.NegativeInfinity;
-            _lostAttacks.Clear();
             PartsBroken = 0;
-            SearchVersion = 0;
             _lastSenseAt = 0f;
             _nextSense = Time.time + Random.value * SenseInterval;
             IsElite = false;

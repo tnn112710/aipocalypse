@@ -17,6 +17,7 @@ namespace MB13.Aipocalypse.Core.UI
         [SerializeField, Tooltip("Off = no enemy health bars (the whole feature)")] bool _show = true;
         [SerializeField, Tooltip("Inactive template (Back image, Fill child: a Filled image), cloned once per bar")] RectTransform _template;
         [SerializeField, Min(1f), Tooltip("Metres from the camera")] float _range = 25f;
+        [SerializeField, Tooltip("Off: a hurt enemy's bar stays while it lives (in range and sight)")] bool _hideWhenCalm = true;
         [SerializeField, Min(0.5f), Tooltip("Seconds a bar stays after the enemy's last hit; it fades over the last FadeTime")] float _showFor = 6f;
         [SerializeField, Min(0.05f)] float _fadeTime = 1f;
         [SerializeField, Min(0.5f), Tooltip("Metres within which a bar is full size; farther it shrinks like the enemy does (1 / distance)")]
@@ -90,8 +91,8 @@ namespace MB13.Aipocalypse.Core.UI
                 // Unhurt enemies have no bar: it shows from the first hit.
                 if (body == null || body.Health == null || enemy.IsDead || body.Health.Current >= body.Health.Max)
                     continue;
-                float shown = now - body.LastHurtAt;
-                if (shown > _showFor)
+                float alpha = _hideWhenCalm ? Alpha(now - body.LastHurtAt, _showFor, _fadeTime) : 1f;
+                if (alpha <= 0f)
                     continue;
                 Vector3 top = enemy.transform.position + Vector3.up * (body.Height + _headroom);
                 float distance = Vector3.Distance(top, eye);
@@ -100,11 +101,18 @@ namespace MB13.Aipocalypse.Core.UI
                 Vector3 screen = view.WorldToScreenPoint(top);
                 if (screen.z <= 0f || !InSight(eye, enemy.transform.position, body.Height))
                     continue;
-                Show(used, screen, distance, body.Health, enemy.IsElite, Mathf.Clamp01((_showFor - shown) / _fadeTime));
+                Show(used, screen, distance, body.Health, enemy.IsElite, alpha);
                 used++;
             }
             HideFrom(used);
         }
+
+        // A bar's opacity `sinceHurt` seconds after the enemy's last hit: full, then fading over the last `fadeTime` of `showFor`.
+        public static float Alpha(float sinceHurt, float showFor, float fadeTime) =>
+            sinceHurt > showFor ? 0f : Mathf.Clamp01((showFor - sinceHurt) / Mathf.Max(fadeTime, 0.01f));
+
+        // A bar's size at `distance`: full within `fullSize` metres, then shrinking like the enemy does, never below `smallest`.
+        public static float Scale(float distance, float fullSize, float smallest) => Mathf.Clamp(fullSize / Mathf.Max(distance, 0.01f), smallest, 1f);
 
         // The camera sees its head or its middle (a low wall can hide the legs and still show the bar).
         bool InSight(Vector3 eye, Vector3 feet, float height) =>
@@ -117,7 +125,7 @@ namespace MB13.Aipocalypse.Core.UI
             if (!bar.gameObject.activeSelf)
                 bar.gameObject.SetActive(true);
             bar.position = new Vector3(screen.x, screen.y, 0f);
-            bar.localScale = Vector3.one * Mathf.Clamp(_fullSizeDistance / Mathf.Max(distance, 0.01f), _farScale, 1f);
+            bar.localScale = Vector3.one * Scale(distance, _fullSizeDistance, _farScale);
             if (!Mathf.Approximately(_groups[index].alpha, alpha))
                 _groups[index].alpha = alpha;
             float fill = health.Max > 0f ? Mathf.Clamp01(health.Current / health.Max) : 0f;

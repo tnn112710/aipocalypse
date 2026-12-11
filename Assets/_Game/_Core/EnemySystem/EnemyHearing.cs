@@ -7,9 +7,10 @@ using VContainer.Unity;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
 {
-    // What enemies hear (one listener for all of them). A gunshot within an enemy's HearingRange (× the shot's loudness)
-    // makes it search roughly where the shot came from; a shot whose line passes close to it (ShotAtRadius: a bullet flying
-    // past, an impact beside it) makes it run there. The player's steps carry a share of HearingRange (sprinting far, walking
+    // What enemies hear (one listener for all of them). A gunshot within an enemy's HearingRange (× the shot's loudness, which
+    // a suppressor lowers) makes it search roughly where the shot came from, whichever way it was fired; within CloseShotShare
+    // of that reach it runs there. A shot whose line passes close to it (ShotAtRadius: a bullet flying past, an impact beside
+    // it) makes it run there too. The player's steps carry a share of HearingRange (sprinting far, walking
     // near, sneaking not at all). None of it gives the player away: the enemy still has to spot them (EnemyBrain).
     public sealed class EnemyHearing : IInitializable, ITickable, IDisposable
     {
@@ -90,7 +91,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 if (IsShotAt(at, shot, definition.ShotAtRadius))
                     enemy.Provoke(shot.Source);
                 else if (Hears(at, shot, definition.HearingRange))
-                    enemy.Hear(from, urgent: false);
+                    enemy.Hear(from, urgent: IsClose(at, shot, definition.HearingRange, _settings != null ? _settings.CloseShotShare : 0f));
             }
         }
 
@@ -102,6 +103,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float reach = hearing * shot.Loudness;
             return (at - shot.Position).sqrMagnitude <= reach * reach;
         }
+
+        // Heard from close by: within `closeShare` of the shot's reach.
+        public static bool IsClose(Vector3 at, in ShotFired shot, float hearing, float closeShare) => Hears(at, shot, hearing * closeShare);
 
         public static bool IsShotAt(Vector3 at, in ShotFired shot, float shotAt)
         {

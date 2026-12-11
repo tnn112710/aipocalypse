@@ -1,13 +1,14 @@
 using System;
+using Ami.BroAudio;
+using DamageNumbersPro;
+using DG.Tweening;
 using MB13.Aipocalypse.Core.AudioSystem;
 using MB13.Aipocalypse.Core.Combat;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.PlayerSystem;
-using Ami.BroAudio;
-using DamageNumbersPro;
-using DG.Tweening;
 using MessagePipe;
 using Sirenix.OdinInspector;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -84,8 +85,11 @@ namespace MB13.Aipocalypse.Core.UI
             base.OnDestroy();
         }
 
+        static readonly ProfilerMarker HitMarker = new("Aipocalypse.HitFeedbackHud.OnHit");
+
         void OnDamageDealt(DamageDealt hit)
         {
+            using var _ = HitMarker.Auto();
             IPlayer player = Player;
             if (player == null || hit.Info.Source != player.Transform.gameObject || ReferenceEquals(hit.Target, player))
                 return;

@@ -62,7 +62,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 // A varied beat (golden-ratio steps through the jitter), so a group doesn't strike like a metronome.
                 pressure.Started++;
                 float jitter = pressure.Started * 0.618034f % 1f;
-                pressure.NextMelee = now + _settings.MeleeAttackGap * (1f + _settings.MeleeGapJitter * jitter);
+                pressure.NextMelee = _settings.AttackRhythm ? now + _settings.MeleeAttackGap * (1f + _settings.MeleeGapJitter * jitter) : now;
             }
             pressure.Recent.Enqueue(now);
             while (pressure.Recent.Count > 0 && now - pressure.Recent.Peek() > _settings.BurstWindow)

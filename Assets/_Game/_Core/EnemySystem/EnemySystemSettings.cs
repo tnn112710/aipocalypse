@@ -33,6 +33,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Range(0f, 1f), Tooltip("Walking or running")] public float WalkNoise = 0.12f;
         [Range(0f, 1f), Tooltip("Sneaking (crouched)")] public float CrouchNoise = 0f;
         [Min(0.05f), Tooltip("Seconds between two checks of the player's steps")] public float StepNoiseInterval = 0.4f;
+        [Range(0f, 1f), Tooltip("A gunshot heard within this share of its reach (HearingRange × the shot's loudness) is close: the " +
+            "enemy runs to search where it came from instead of walking (user, 2026-12-11)")]
+        public float CloseShotShare = 0.4f;
 
         [Header("Big bodies (BodySizeGraphs)")]
         [SerializeField, Tooltip("Body radius (m) of each size class past Normal: the scene gets a graph for each, walkable for that " +
@@ -66,6 +69,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Sideways speed of the burst (m/s)")] public float LootBurstSpeed = 2.5f;
         [Min(0f), Tooltip("Upward speed of the burst (m/s)")] public float LootBurstLift = 4f;
         [Min(0f), Tooltip("Height above the body's feet the burst starts (m)")] public float LootBurstHeight = 0.9f;
+        [Min(0), Tooltip("Pooled pickups of each burst item (Tokens) made when the scene starts, so kills don't instantiate them")]
+        public int LootPrewarm = 25;
 
         [Header("Attack director (AttackDirector): who may start an attack on one target")]
         [Min(0), Tooltip("Melee attacks under way on one target at once (a heavy counts as 2)")] public int MeleeTokens = 2;
@@ -76,8 +81,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Seconds between two melee or charge attacks starting on one target (user, 2026-12-11: a group strikes one " +
             "after another, a beat apart, so each can be read and dodged); each gap is longer by up to MeleeGapJitter of itself")]
         public float MeleeAttackGap = 0.8f;
+        [Tooltip("Off: melee attacks on one target are only MinAttackGap apart (no beat between them)")] public bool AttackRhythm = true;
+        [Range(0f, 1f)] public float MeleeGapJitter = 0.3f;
+        [Min(0), Tooltip("This many attacks started within BurstWindow give the target a breather; 0 = never")] public int BurstAttacks = 4;
+        [Min(0.1f), Tooltip("Seconds the burst is counted over")] public float BurstWindow = 5f;
+        [Min(0f), Tooltip("Seconds of the breather: no new attack starts on that target")] public float Breather = 1.5f;
+
+        [Header("Bodies (an unaware enemy that sees a fresh body searches round it in a hurry and calls its neighbours; user, 2026-12-11)")]
+        [Tooltip("Off: enemies ignore bodies")] public bool NoticeBodies = true;
+        [Min(0f), Tooltip("Share of its kind's SpotRange within which it sees a body (in its view cone or within FeelRange)")]
+        public float BodySightShare = 1f;
+        [Min(0.1f), Tooltip("Seconds between two looks for bodies")] public float BodyLookInterval = 0.5f;
 
         [Header("Combat music (CombatMusic; user, 2026-12-11)")]
+        [Tooltip("Off: no combat music")] public bool CombatMusicOn = true;
         [Tooltip("Loops while enemies hunt the player, louder the more; empty = no combat music")] public Ami.BroAudio.SoundID CombatMusic;
         [Min(1f), Tooltip("Metres from the player an alerted enemy counts")] public float CombatMusicRange = 40f;
         [Range(0f, 1f), Tooltip("Volume with one enemy hunting; full from CombatMusicFullAt")] public float CombatMusicLow = 0.45f;
@@ -85,10 +102,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Seconds with none hunting before it fades out")] public float CombatMusicCalmDelay = 4f;
         [Min(0.1f)] public float CombatMusicFadeIn = 1.5f;
         [Min(0.1f)] public float CombatMusicFadeOut = 3f;
-        [Range(0f, 1f)] public float MeleeGapJitter = 0.3f;
-        [Min(0), Tooltip("This many attacks started within BurstWindow give the target a breather; 0 = never")] public int BurstAttacks = 4;
-        [Min(0.1f), Tooltip("Seconds the burst is counted over")] public float BurstWindow = 5f;
-        [Min(0f), Tooltip("Seconds of the breather: no new attack starts on that target")] public float Breather = 1.5f;
 
         [Header("Last kill of a fight (KillSlowMotion)")]
         [Range(0.05f, 1f), Tooltip("Time scale for a moment when the player kills the last enemy in play; 1 = off")]

@@ -41,8 +41,13 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         [SerializeField, ShowIf(nameof(IsMuzzle)), Tooltip("The shot's tail while Fire Sound replaces the shot. Unset = no tail")]
         SoundID _fireTailSound;
 
-        [SerializeField, ShowIf(nameof(IsMuzzle)), Range(0f, 2f), Tooltip("How far shots carry, as a share of the gun's own " +
-            "(who reacts to them: animals' scare radius). 1 = unchanged")]
+        [SerializeField, Min(0), Tooltip("Enemies the gun's rounds go on through, added to its ammo's own (AmmoType.Pierce): an " +
+            "upgrade that makes rounds pierce more")]
+        int _pierce;
+
+        [SerializeField, ShowIf(nameof(IsMuzzle)), Range(0f, 2f), Tooltip("How far shots carry, as a share of the gun's own: how " +
+            "far enemies hear them and animals take fright. 1 = unchanged; suppressors 0.5 down to 0.25 (50-75 % less, better " +
+            "ones quieter; user, 2026-12-11)")]
         float _loudness = 1f;
 
         [SerializeField, ShowIf(nameof(IsTactical)), Tooltip("Played when the gun light key switches its light or laser")]
@@ -60,6 +65,7 @@ namespace MB13.Aipocalypse.Core.WeaponSystem
         public SoundID FireSound => _fireSound;
         public SoundID FireTailSound => _fireTailSound;
         public float Loudness => _loudness;
+        public int Pierce => _pierce;
         public SoundID SwitchSound => _switchSound;
 
         public override ItemCategory Category => ItemCategory.Attachment;
