@@ -3,6 +3,7 @@ using System.Threading;
 using MB13.Aipocalypse.Core.Events;
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.PlayerSystem;
+using MB13.Aipocalypse.Input;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using MessagePipe;
@@ -18,12 +19,14 @@ namespace MB13.Aipocalypse.Core.UI
         [SerializeField] DeathScreenView _view;
 
         IDisposable _subscriptions;
+        InputService _input;
         bool _open;
 
         [Inject]
         void Construct(IAsyncSubscriber<PlayerRespawnFading> fading, IAsyncSubscriber<PlayerRespawning> respawning,
-            ISubscriber<RespawnStageChanged> stageChanged)
+            ISubscriber<RespawnStageChanged> stageChanged, InputService input)
         {
+            _input = input;
             _subscriptions = DisposableBag.Create(
                 fading.Subscribe(OnFadingAsync),
                 respawning.Subscribe(OnRespawningAsync),
@@ -44,7 +47,11 @@ namespace MB13.Aipocalypse.Core.UI
                 return;
             _open = true;
             Tween eyes = _view.CloseEyes();
-            await UniTask.WaitWhile(() => eyes.IsActive() && eyes.IsPlaying(), cancellationToken: cancellation);
+            // Space cuts the eyes closing short (a press from a later frame: the one that skipped the fall doesn't count twice).
+            int from = Time.frameCount;
+            await UniTask.WaitWhile(() => eyes.IsActive() && eyes.IsPlaying() && !Skipped(from), cancellationToken: cancellation);
+            if (eyes.IsActive())
+                eyes.Complete(true);
             if (!_open || this == null)
                 return;
             _view.SetStatus(_view.Style.LoadingText.Text(), pulse: false);
@@ -52,9 +59,18 @@ namespace MB13.Aipocalypse.Core.UI
             _view.FillBar(_view.Style.BarBeforeReady, _view.Style.MinLoadingTime, Ease.InOutSine);
         }
 
-        UniTask OnRespawningAsync(PlayerRespawning _, CancellationToken cancellation) => _open
-            ? UniTask.Delay(TimeSpan.FromSeconds(_view.Style.MinLoadingTime), cancellationToken: cancellation)
-            : UniTask.CompletedTask;
+        // At least MinLoadingTime, unless Space skips it.
+        async UniTask OnRespawningAsync(PlayerRespawning _, CancellationToken cancellation)
+        {
+            if (!_open)
+                return;
+            float until = Time.time + _view.Style.MinLoadingTime;
+            int from = Time.frameCount;
+            await UniTask.WaitUntil(() => Time.time >= until || Skipped(from), cancellationToken: cancellation);
+        }
+
+        // A skip pressed after `frame`.
+        bool Skipped(int frame) => Time.frameCount > frame && _input != null && _input.SkipPressed;
 
         void OnStageChanged(RespawnStageChanged change)
         {

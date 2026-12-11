@@ -30,7 +30,68 @@ public static class HitJuiceSetup
 
     static readonly Color BloodColor = new(0.55f, 0.04f, 0.03f, 1f);
 
-    public static string All() => string.Join("\n", Blood(), Spores(), Feedback());
+    public static string All() => string.Join("\n", Blood(), Spores(), Corpses(), Feedback());
+
+    // What lingers on a body until it sinks (EnemyReactionSettings.CorpseEffect; user, 2026-12-11): blood drips on every shared
+    // reaction (the Kobolds), spore wisps on the Mushrooms' (BuildMushrooms sets those).
+    public static string Corpses()
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(BloodMaterialPath) ?? throw new Exception("run Blood first");
+        PooledEffect drips = Lingering("BloodDrip", material, BloodColor, rate: 5f, size: new Vector2(0.04f, 0.08f), speed: new Vector2(0f, 0.2f),
+            gravity: 1.2f, lifetime: new Vector2(0.4f, 0.8f), seconds: 4f, radius: 0.25f, height: 0.6f);
+        Lingering("SporeWisps", material, new Color(SporeColor.r, SporeColor.g, SporeColor.b, 0.6f), rate: 4f, size: new Vector2(0.15f, 0.35f),
+            speed: new Vector2(0.1f, 0.35f), gravity: -0.05f, lifetime: new Vector2(1.5f, 2.5f), seconds: 12f, radius: 0.35f, height: 0.4f);
+        int set = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:EnemyReactionSettings", new[] { "Assets/_Game/Data/Enemies" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (path.Contains("_Mushroom_"))
+                continue;
+            var reaction = AssetDatabase.LoadAssetAtPath<EnemyReactionSettings>(path);
+            reaction.CorpseEffect = drips;
+            Save(reaction);
+            set++;
+        }
+        return $"corpses: BloodDrip on {set} reactions, SporeWisps (Mushrooms)";
+    }
+
+    // A slow emitter lingering for `seconds` round a point a little above the ground (parented to the body: it sinks with it).
+    static PooledEffect Lingering(string name, Material material, Color color, float rate, Vector2 size, Vector2 speed, float gravity,
+        Vector2 lifetime, float seconds, float radius, float height)
+    {
+        var root = new GameObject(name);
+        try
+        {
+            var pooled = root.AddComponent<PooledEffect>();
+            var so = new SerializedObject(pooled);
+            so.FindProperty("_lifetime").floatValue = seconds;
+            so.FindProperty("_maxActive").intValue = 20;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            ParticleSystem particles = Particles("Particles", root.transform, material, color);
+            particles.transform.localPosition = Vector3.up * height;
+            var main = particles.main;
+            main.duration = seconds;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+            main.gravityModifier = gravity;
+            main.maxParticles = 40;
+            var emission = particles.emission;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, rate, 1f, 0f));
+            var shape = particles.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = radius;
+            string path = $"{EffectsDir}/{name}.prefab";
+            PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
+            if (!saved)
+                throw new Exception("failed to save " + path);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<PooledEffect>();
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
 
     // The Mushroom folk's "blood": yellow-green spore puffs that drift instead of falling (Spore_Hit / _Headshot / _Kill), and the
     // spore clouds their GroundHazards show (SporeCloud_Small: a minion's death burst, SporeCloud_Large: the Guardian's ground

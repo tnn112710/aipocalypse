@@ -55,6 +55,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("A critical hit (headshot, weak spot)")] public float HitStopCritical = 0.05f;
         [Min(0f), Tooltip("A melee blow")] public float HitStopMelee = 0.08f;
         [Min(0f), Tooltip("The killing hit")] public float HitStopKill = 0.08f;
+        [Min(0f), Tooltip("Gunshots freeze the pose longer the harder the frame's hits were (all of a shotgun blast's pellets add up; user, " +
+            "2026-12-11): seconds per unit of stagger power above HitStopPowerFloor, at most HitStopPowerMax. A rifle round ~1.5, a " +
+            "Desert Eagle 2.4, a full shotgun blast ~3, later rockets far more")]
+        public float HitStopPerPower = 0.03f;
+        [Min(0f)] public float HitStopPowerFloor = 1.2f;
+        [Min(0f)] public float HitStopPowerMax = 0.12f;
+
+        [Header("Point blank (a shotgun's close-range bonus)")]
+        [Min(0f), Tooltip("Metres from the shooter within which a heavy enough blast staggers it outright")] public float PointBlankRange = 3f;
+        [Min(0f), Tooltip("Stagger power of one frame's gunshots (a shotgun blast's pellets added up) that staggers it point blank")]
+        public float PointBlankPower = 2.6f;
+        [Min(1f), Tooltip("The point-blank blast also pushes this many times harder")] public float PointBlankPush = 1.6f;
 
         [Min(0f), Tooltip("Push speed (m/s) at which a hit plays the heavy reaction instead of the light one")]
         public float HeavyHitSpeed = 4f;
@@ -69,6 +81,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Tooltip("At the hit point, facing back along the shot")] public PooledEffect HitEffect;
         [Tooltip("A hit on a critical hitbox (headshot); empty = HitEffect")] public PooledEffect CriticalEffect;
         [Tooltip("Added on the killing hit")] public PooledEffect KillEffect;
+        [Tooltip("Lingers on the body until it sinks (a Mushroom's spore wisps, a Kobold's drips; user, 2026-12-11); empty = none")]
+        public PooledEffect CorpseEffect;
+
+        [Header("Tumble (a heavy kill throws the body off its feet; user, 2026-12-11)")]
+        [Min(0f), Tooltip("Power of the killing hit (its stagger power, a shotgun blast's pellets added up, times the square root of the " +
+            "kind's push scale) from which the body is thrown up and tipped back: a rifle round never, a Desert Eagle or a shotgun " +
+            "blast on light and medium kinds, a heavy kind only to something like a rocket, a boss never")]
+        public float TumblePower = 1.6f;
+        [Min(0f), Tooltip("Upward m/s per unit of that power, at most TumbleMaxLift")] public float TumbleLift = 1.3f;
+        [Min(0f)] public float TumbleMaxLift = 4f;
+        [Range(0f, 90f), Tooltip("Degrees it tips back at the top of the arc (upright again as it lands into its death clip)")]
+        public float TumbleTilt = 40f;
         [Min(0), Tooltip("Copies of each effect made with each enemy of the kind (prewarmed before a raid), so a fight's " +
             "first hits don't instantiate them")]
         public int EffectPrewarm = 12;

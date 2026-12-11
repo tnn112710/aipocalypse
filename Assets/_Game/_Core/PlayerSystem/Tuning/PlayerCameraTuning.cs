@@ -35,6 +35,16 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _hurtKickPerDamage = 0.15f;
         [SerializeField, Min(0f), Tooltip("Most degrees of flinch, however hard or often it's hit")] float _hurtKickMax = 5f;
         [SerializeField, Min(1f), Tooltip("Higher = the view settles back faster")] float _hurtKickStiffness = 150f;
+        [SerializeField, Min(0f), Tooltip("Degrees the view rolls and turns away from the side a hit came from, per point of damage " +
+            "(user, 2026-12-11: you feel where it came from)")]
+        float _hurtSidePerDamage = 0.3f;
+        [SerializeField, Min(0f), Tooltip("Most degrees of that sideways jerk")] float _hurtSideMax = 7f;
+
+        [Header("Aim and hit punch"), SerializeField, Range(0f, 0.2f), Tooltip("Share of the field of view the view overshoots by when " +
+            "aiming down sights starts, springing back (user, 2026-12-11)")]
+        float _aimPunch = 0.05f;
+        [SerializeField, Min(1f), Tooltip("Higher = the aim punch settles faster")] float _aimPunchStiffness = 140f;
+        [SerializeField, Min(0f), Tooltip("Degrees the view kicks up on each landed shot (one a frame)")] float _hitKick = 0.12f;
 
         [Header("Hurt shake (trauma: 0-1, shake = trauma squared, rotation only)"), SerializeField, Min(0f), Tooltip("Trauma per point of damage taken (20 damage at 0.025 = 0.5)")]
         float _traumaPerDamage = 0.025f;
@@ -77,5 +87,10 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float HurtKickPerDamage => _hurtKickPerDamage;
         public float HurtKickMax => _hurtKickMax;
         public float HurtKickStiffness => _hurtKickStiffness;
+        public float HurtSidePerDamage => _hurtSidePerDamage;
+        public float HurtSideMax => _hurtSideMax;
+        public float AimPunch => _aimPunch;
+        public float AimPunchStiffness => _aimPunchStiffness;
+        public float HitKick => _hitKick;
     }
 }

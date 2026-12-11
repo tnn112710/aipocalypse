@@ -43,6 +43,7 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void Director_GivesEachTokenKindUpToItsCount_AndSpacesStarts()
         {
+            _settings.MeleeAttackGap = 0f;
             var director = new AttackDirector(_settings);
             var target = new Target();
             object a = new(), b = new(), c = new();
@@ -53,6 +54,19 @@ namespace MB13.Aipocalypse.Tests
             director.Release(a);
             Assert.That(director.TryTake(c, target, AttackToken.Melee, 1, 0.8f), Is.True, "a released token is free again");
             Assert.That(director.Out(target, AttackToken.Melee), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Director_MeleeAttacksStartABeatApart_RangedShotsDont()
+        {
+            _settings.MeleeAttackGap = 0.8f;
+            _settings.MeleeGapJitter = 0.3f;
+            var director = new AttackDirector(_settings);
+            var target = new Target();
+            Assert.That(director.TryTake(new object(), target, AttackToken.Melee, 1, 0f), Is.True);
+            Assert.That(director.TryTake(new object(), target, AttackToken.Melee, 1, 0.5f), Is.False, "a second blow waits its beat");
+            Assert.That(director.TryTake(new object(), target, AttackToken.Ranged, 1, 0.5f), Is.True, "a shot needs only MinAttackGap");
+            Assert.That(director.TryTake(new object(), target, AttackToken.Melee, 1, 0.8f * 1.3f + 0.01f), Is.True, "after the beat (and its jitter)");
         }
 
         [Test]
@@ -67,6 +81,7 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void Director_ABurstOfAttacksGivesTheTargetABreather()
         {
+            _settings.MeleeAttackGap = 0f;
             var director = new AttackDirector(_settings);
             var target = new Target();
             for (int i = 0; i < 3; i++)

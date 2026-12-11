@@ -17,9 +17,29 @@ MonoBehaviour:
   KnockbackDrag: 8
   MaxKnockbackSpeed: 8
   KillPushScale: 2.6
+  KillPushRandom: {x: 0.85, y: 1.25}
+  MaxKillKnockbackSpeed: 14
   HitFlashTime: 0.07
   HitFlashColor: {r: 1.4, g: 1.4, b: 1.4, a: 1}
   HitFlashProperty: _EmissionColor
+  StaggerGlowColor: {r: 0.25, g: 0.55, b: 1.6, a: 1}
+  KillPushFloor: 0.6
+  FlinchDegrees: 9
+  FlinchPowerCap: 3
+  FlinchHeadScale: 1.6
+  FlinchMaxDegrees: 28
+  FlinchFrequency: 3.5
+  FlinchDamping: 0.45
+  FlinchBones: []
+  HitStopCritical: 0.05
+  HitStopMelee: 0.08
+  HitStopKill: 0.08
+  HitStopPerPower: 0.03
+  HitStopPowerFloor: 1.2
+  HitStopPowerMax: 0.12
+  PointBlankRange: 3
+  PointBlankPower: 2.6
+  PointBlankPush: 1.6
   HeavyHitSpeed: 4
   CorpseTime: 6
   SinkTime: 2
@@ -27,4 +47,9 @@ MonoBehaviour:
   HitEffect: {fileID: 152920135963789514, guid: 0027a8c25bdb1f64dbdd479cb15139b7, type: 3}
   CriticalEffect: {fileID: 4710379820819754907, guid: 171be4ca7ad348143bb762bec7adb5a6, type: 3}
   KillEffect: {fileID: 1706834626804205720, guid: 02dc16fe998ffe842aa86c7690653bdf, type: 3}
+  CorpseEffect: {fileID: 9148149544833475917, guid: edc91357e6705924f96fd6c95e3b97ce, type: 3}
+  TumblePower: 1.6
+  TumbleLift: 1.3
+  TumbleMaxLift: 4
+  TumbleTilt: 40
   EffectPrewarm: 12

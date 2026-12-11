@@ -156,6 +156,15 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             }
         }
 
+        // Jumps to the settled pose and ends at once (a skipped death), without the cues in between.
+        public void SkipToEnd()
+        {
+            if (_sequence == null || _ended)
+                return;
+            _time = _settleTime + Mathf.Max(0f, _sequence.EndAfter);
+            _cuedTo = _time;
+        }
+
         // Pauses the music while time is stopped.
         public void SetPaused(bool paused)
         {

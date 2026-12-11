@@ -68,6 +68,8 @@ namespace MB13.Aipocalypse.Core.Effects
 
             PooledEffect effect = pool.Objects.Get();
             effect.transform.SetParent(parent != null ? parent : _root, false);
+            // A recycled effect may have been parented under something scaled (a stuck arrow): back to its own size.
+            effect.transform.localScale = prefab.transform.localScale;
             effect.transform.SetPositionAndRotation(position, rotation);
             effect.SpawnId = ++_nextSpawnId;
             effect.IsSpawned = true;

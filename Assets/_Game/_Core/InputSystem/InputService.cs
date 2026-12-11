@@ -99,6 +99,10 @@ namespace MB13.Aipocalypse.Input
 
         // UI map (while a UI request is held): a click, or Submit (Enter, gamepad south), to confirm a full-screen menu.
         public bool UiConfirmPressed => _actions.UI.Click.WasPressedThisFrame() || _actions.UI.Submit.WasPressedThisFrame();
+        // Skips a death sequence or screen (user, 2026-12-11: Space): Jump in gameplay, Submit in the UI map, or the space bar
+        // in either (the UI map holds the death screen, and Space isn't one of its Submit keys).
+        public bool SkipPressed => _actions.Player.Jump.WasPressedThisFrame() || _actions.UI.Submit.WasPressedThisFrame()
+            || (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
         // UI map: Cancel (Esc, gamepad east) closes a menu.
         public bool UiCancelPressed => _actions.UI.Cancel.WasPressedThisFrame();
         // The inventory key (Tab), in gameplay to open the inventory and in the UI to close it.

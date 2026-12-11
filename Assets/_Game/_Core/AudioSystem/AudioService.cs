@@ -63,6 +63,10 @@ namespace MB13.Aipocalypse.Core.AudioSystem
             return player;
         }
 
+        // Every sound effect muffled through a low-pass at `frequency` Hz (badly hurt), or back to clear.
+        public void MuffleEffects(float frequency, float fadeTime) => BroAudio.SetEffect(Effect.LowPass(frequency, fadeTime), BroAudioType.SFX);
+        public void ClearEffects(float fadeTime) => BroAudio.SetEffect(Effect.ResetLowPass(fadeTime), BroAudioType.SFX);
+
         // 3D one-shot at a point in the world.
         public void PlayAt(SoundID id, Vector3 position, float volume = 1f)
         {

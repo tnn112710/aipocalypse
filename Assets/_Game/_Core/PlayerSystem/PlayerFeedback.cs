@@ -52,7 +52,14 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
 
         void OnHurt(DamageInfo info, float applied)
         {
-            _headBob.OnHurt(applied);
+            // Where it came from: the attacker, else the hit point; -1 left to 1 right of where the body faces.
+            Vector3 from = info.Source != null ? info.Source.transform.position : info.Point;
+            Vector3 local = _body.InverseTransformDirection(from - _body.position);
+            local.y = 0f;
+            float side = local.sqrMagnitude > 0.0001f ? local.normalized.x : 0f;
+            _headBob.OnHurt(applied, side);
+            // A body thud on every hit, louder for a bigger one (the grunt below is rationed).
+            _audio.Play(_sounds.HitTakenSound, Mathf.Clamp01(_sounds.HitTakenVolume * (0.5f + applied / 30f)));
             if (Time.time < _nextHurtSound)
                 return;
             _nextHurtSound = Time.time + _sounds.HurtSoundCooldown;

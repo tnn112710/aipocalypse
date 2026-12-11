@@ -9,7 +9,8 @@ using VContainer;
 namespace MB13.Aipocalypse.Core.UI
 {
     // The active player badly hurt: a red vignette that pulses, stronger and faster the lower the health, with a heartbeat
-    // at the top of every pulse. Real time, frozen while the game is paused; nothing while dead.
+    // at the top of every pulse and the sound effects muffled for a while after each hit (LowHealthStyle.BeatFor). Real time,
+    // frozen while the game is paused; nothing while dead.
     public sealed class LowHealthHud : PlayerHudView
     {
         const int TextureSize = 128;
@@ -26,6 +27,9 @@ namespace MB13.Aipocalypse.Core.UI
         // Radians into the pulse; the beat falls on its peak, a quarter turn in.
         float _phase;
         bool _beaten;
+        float _lastHealth = -1f;
+        float _lastHurtAt = float.NegativeInfinity;
+        float _muffledAt = -1f;
 
         [Inject]
         void Construct(TimeService time, AudioService audio)
@@ -39,11 +43,18 @@ namespace MB13.Aipocalypse.Core.UI
             _vignette.enabled = false;
         }
 
-        protected override void Unbind(IPlayer player) => Hide();
+        protected override void Unbind(IPlayer player)
+        {
+            Hide();
+            _lastHealth = -1f;
+        }
+
+        void OnDisable() => Unmuffle(0f);
 
         protected override void OnDestroy()
         {
             base.OnDestroy();
+            Unmuffle(0f);
             if (_texture != null)
                 Destroy(_texture);
         }
@@ -56,6 +67,18 @@ namespace MB13.Aipocalypse.Core.UI
             IPlayer player = Player;
             float target = player != null && !player.Health.IsDead ? _style.Strength(player.Health.Normalized) : 0f;
             float deltaTime = Time.unscaledDeltaTime;
+            float now = Time.unscaledTime;
+            if (player != null)
+            {
+                float health = player.Health.Current;
+                if (_lastHealth >= 0f && health < _lastHealth - 0.01f)
+                    _lastHurtAt = now;
+                _lastHealth = health;
+            }
+            // The beat and the muffle last BeatFor after the last hit, fading over its end; the vignette stays.
+            float since = now - _lastHurtAt;
+            float danger = target > 0f ? Mathf.Clamp01((_style.BeatFor - since) / Mathf.Max(_style.BeatFade, 0.01f)) : 0f;
+            Muffle(danger * target);
             _strength = Mathf.MoveTowards(_strength, target, deltaTime / _style.Ease);
             if (_strength <= 0f)
             {
@@ -75,7 +98,8 @@ namespace MB13.Aipocalypse.Core.UI
             if (!_beaten && _phase >= FullCircle * 0.25f && target > 0f)
             {
                 _beaten = true;
-                _audio?.Play(_style.Heartbeat, Mathf.Lerp(_style.MinVolume, 1f, _strength));
+                if (danger > 0f)
+                    _audio?.Play(_style.Heartbeat, Mathf.Lerp(_style.MinVolume, 1f, _strength) * danger);
             }
 
             float pulse = Mathf.Lerp(_style.PulseFloor, 1f, 0.5f + 0.5f * Mathf.Sin(_phase));
@@ -84,8 +108,35 @@ namespace MB13.Aipocalypse.Core.UI
             _vignette.canvasRenderer.SetAlpha(_style.MaxAlpha * _strength * pulse);
         }
 
+        // Low-pass on the sound effects, from barely muffled near 0 to MuffleFrequency at 1; touches the mixer only when it moves.
+        void Muffle(float amount)
+        {
+            if (_audio == null || _style.MuffleFrequency <= 0f)
+                return;
+            if (amount <= 0.01f)
+            {
+                Unmuffle(0.8f);
+                return;
+            }
+            float frequency = Mathf.Lerp(8000f, _style.MuffleFrequency, amount);
+            if (_muffledAt < 0f || Mathf.Abs(frequency - _muffledAt) > 150f)
+            {
+                _audio.MuffleEffects(frequency, 0.25f);
+                _muffledAt = frequency;
+            }
+        }
+
+        void Unmuffle(float fadeTime)
+        {
+            if (_muffledAt < 0f || _audio == null)
+                return;
+            _audio.ClearEffects(fadeTime);
+            _muffledAt = -1f;
+        }
+
         void Hide()
         {
+            Unmuffle(0.5f);
             _strength = 0f;
             _phase = 0f;
             _beaten = false;

@@ -20,6 +20,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // Degrees, negative = up.
         float _flinch;
         float _flinchVelocity;
+        // Sideways jerk away from where a hit came from: roll and yaw degrees, one spring.
+        float _flinchSide;
+        float _flinchSideVelocity;
         float _trauma;
         float _shakeTime;
 
@@ -49,8 +52,10 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // Shaken by the ground (a giant's step): `trauma` 0..1 added to the shake.
         public void AddTrauma(float trauma) => _trauma = Mathf.Min(1f, _trauma + Mathf.Max(0f, trauma));
 
-        public void OnHurt(float damage)
+        // `side`: where the hit came from, -1 left to 1 right (0 = ahead or behind).
+        public void OnHurt(float damage, float side = 0f)
         {
+            _flinchSide = Mathf.Clamp(_flinchSide - side * damage * _tuning.HurtSidePerDamage, -_tuning.HurtSideMax, _tuning.HurtSideMax);
             _flinch = Mathf.Max(_flinch - damage * _tuning.HurtKickPerDamage, -_tuning.HurtKickMax);
             _trauma = Mathf.Min(1f, _trauma + damage * _tuning.TraumaPerDamage);
         }
@@ -89,8 +94,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             float springStep = Mathf.Min(deltaTime, MaxSpringStep);
             UpdateDip(springStep);
             Spring.Step(ref _flinch, ref _flinchVelocity, 0f, _tuning.HurtKickStiffness, 1f, springStep);
+            Spring.Step(ref _flinchSide, ref _flinchSideVelocity, 0f, _tuning.HurtKickStiffness, 1f, springStep);
 
-            _rig.SetHeadMotion(bob + Vector3.up * _dip, -_dip * _tuning.LandingDipPitch + _flinch, Shake(deltaTime));
+            // Hit from the right: the head turns and rolls left, away from it.
+            _rig.SetHeadMotion(bob + Vector3.up * _dip, -_dip * _tuning.LandingDipPitch + _flinch,
+                Shake(deltaTime) + new Vector3(0f, _flinchSide * 0.6f, -_flinchSide));
         }
 
         // Trauma shake (pitch, yaw, roll degrees): trauma squared on slow noise, so small hits barely move it and big ones rattle.

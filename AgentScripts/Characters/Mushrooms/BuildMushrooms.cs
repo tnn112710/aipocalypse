@@ -64,6 +64,8 @@ public static class BuildMushrooms
         public Vector3 FaceOffset;
         public float FaceRadius, LegRadius;
         public string CapBone;
+        // The minions' hat renderer: shot off, it flies away (a BreakablePart on the cap with CapHealth, the prop CapProp builds).
+        public string Hat;
         public Vector3 CapCentre, CapSize;
         // Cap hits: Body (the minions': their cap is the biggest thing to hit, so the small face is the only critical) or Armor
         // (the Guardian's cap shrugs bullets off).
@@ -147,6 +149,7 @@ public static class BuildMushrooms
         reaction.HitEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Hit.prefab");
         reaction.CriticalEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Headshot.prefab");
         reaction.KillEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Kill.prefab");
+        reaction.CorpseEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "SporeWisps.prefab");
         if (reaction.HitEffect == null)
             throw new Exception("no spore effects (HitJuiceSetup.Spores)");
         EditorUtility.SetDirty(reaction);
@@ -169,7 +172,7 @@ public static class BuildMushrooms
             Name = "MushroomMinionFighter", Vendor = Pack + "Prefabs/MushroomMinion/MushroomMinion_Fighter_Rd.prefab",
             BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1.077f), HideBow = true,
             BodyBottom = 0.55f, BodyTop = 1.05f, BodyRadius = 0.26f, FaceOffset = new Vector3(0f, 0.08f, 0.1f), FaceRadius = 0.2f, LegRadius = 0.08f,
-            CapBone = "hat", CapCentre = new Vector3(0f, -0.08f, 0f), CapSize = new Vector3(0.95f, 0.36f, 0.9f),
+            CapBone = "hat", CapCentre = new Vector3(0f, -0.08f, 0f), CapSize = new Vector3(0.95f, 0.36f, 0.9f), Hat = "Hat_02",
             AgentRadius = 0.32f, TurnSpeed = 540f, TurnInPlace = 300f,
             // Medium reactions (not Light): a rusher whose every flinch stalls it never reaches a steady shooter (lab bot, 2026-12-11).
             DeathHazard = "SporeBurst",
@@ -205,7 +208,7 @@ public static class BuildMushrooms
             Name = "MushroomMinionArcher", Vendor = Pack + "Prefabs/MushroomMinion/MushroomMinion_Archer_Gn.prefab",
             BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1.077f),
             BodyBottom = 0.55f, BodyTop = 1.05f, BodyRadius = 0.26f, FaceOffset = new Vector3(0f, 0.08f, 0.1f), FaceRadius = 0.2f, LegRadius = 0.08f,
-            CapBone = "hat", CapCentre = new Vector3(0f, 0.05f, 0f), CapSize = new Vector3(0.9f, 0.6f, 0.9f),
+            CapBone = "hat", CapCentre = new Vector3(0f, 0.05f, 0f), CapSize = new Vector3(0.9f, 0.6f, 0.9f), Hat = "Hat_01",
             AgentRadius = 0.32f, TurnSpeed = 450f, TurnInPlace = 300f,
             Health = 160f, Speed = 1f, Damage = 14f, Threat = 1.5f, KillTime = new Vector2(0.5f, 1f), LootRolls = 1,
             Reaction = "Light", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 2, Voice = "MushroomMinion",
@@ -681,8 +684,83 @@ public static class BuildMushrooms
             capBox = cap.gameObject.AddComponent<Hitbox>();
         capBox.Configure(k.CapZone, k.CapMultiplier, k.CapZone == HitZone.Head);
         cap.gameObject.layer = root.layer;
+        string shotOff = "";
+        if (k.Hat != null)
+        {
+            // Shot off (user, 2026-12-11): after CapHealth on the cap it flies away, the minion reels a moment, and shots pass
+            // where it was.
+            var hat = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == k.Hat) ?? throw new Exception($"{k.Name}: no {k.Hat}");
+            if (!cap.TryGetComponent(out BreakablePart part))
+                part = cap.gameObject.AddComponent<BreakablePart>();
+            part.Configure(CapHealth, hat.gameObject, new PartBreak { Stagger = 0.8f }, CapProp(k, root, hat), colliderOff: true);
+            shotOff = $", cap shot off after {CapHealth}";
+        }
         EditorUtility.SetDirty(root);
-        return $"face ×{HeadMultiplier}, cap {k.CapZone} ×{k.CapMultiplier}, legs ×{LimbMultiplier}";
+        return $"face ×{HeadMultiplier}, cap {k.CapZone} ×{k.CapMultiplier}{shotOff}, legs ×{LimbMultiplier}";
+    }
+
+    const float CapHealth = 45f;
+
+    // The flying cap: the hat mesh baked in the bind pose round its own centre (in the unscaled model's metres: ThrowOff scales
+    // it to the body), a Rigidbody and a box, pooled for 6 s.
+    static PooledEffect CapProp(Kind k, GameObject root, SkinnedMeshRenderer hat)
+    {
+        string folder = $"{Enemies}/{k.Name}/";
+        var baked = new Mesh();
+        hat.BakeMesh(baked, true);
+        Vector3[] vertices = baked.vertices;
+        for (int i = 0; i < vertices.Length; i++)
+            vertices[i] = root.transform.InverseTransformPoint(hat.transform.position + hat.transform.rotation * vertices[i]);
+        Vector3 centre = Vector3.zero;
+        foreach (Vector3 v in vertices)
+            centre += v;
+        centre /= Mathf.Max(1, vertices.Length);
+        for (int i = 0; i < vertices.Length; i++)
+            vertices[i] -= centre;
+        baked.vertices = vertices;
+        baked.RecalculateBounds();
+        baked.RecalculateNormals();
+        baked.name = k.Name + "_Cap";
+        string meshPath = folder + "Model/" + k.Name + "_Cap.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+        if (mesh == null)
+            AssetDatabase.CreateAsset(baked, meshPath);
+        else
+        {
+            EditorUtility.CopySerialized(baked, mesh);
+            mesh.name = k.Name + "_Cap";
+            Object.DestroyImmediate(baked);
+            baked = mesh;
+        }
+        AssetDatabase.SaveAssetIfDirty(baked);
+
+        string prefabPath = folder + k.Name + "_Cap.prefab";
+        var prop = new GameObject(k.Name + "_Cap");
+        try
+        {
+            var pooled = prop.AddComponent<PooledEffect>();
+            var so = new SerializedObject(pooled);
+            so.FindProperty("_lifetime").floatValue = 6f;
+            so.FindProperty("_maxActive").intValue = 12;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var body = prop.AddComponent<Rigidbody>();
+            body.mass = 0.4f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            var box = prop.AddComponent<BoxCollider>();
+            box.center = baked.bounds.center;
+            box.size = baked.bounds.size * 0.8f;
+            var look = new GameObject("Cap", typeof(MeshFilter), typeof(MeshRenderer));
+            look.transform.SetParent(prop.transform, false);
+            look.GetComponent<MeshFilter>().sharedMesh = baked;
+            look.GetComponent<MeshRenderer>().sharedMaterials = hat.sharedMaterials;
+            PrefabUtility.SaveAsPrefabAsset(prop, prefabPath);
+        }
+        finally
+        {
+            Object.DestroyImmediate(prop);
+        }
+        return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath).GetComponent<PooledEffect>();
     }
 
     // A capsule along `bone` to `end` (the next joint), on the bone so it follows the pose; radius in the model's metres.
@@ -781,6 +859,14 @@ public static class BuildMushrooms
             model.transform.localRotation = Quaternion.FromToRotation(axis, Vector3.forward);
             model.transform.localScale = Vector3.one * scale;
             model.transform.localPosition = -(model.transform.localRotation * (b.center * scale));
+            // A trail long enough to read where it came from (user, 2026-12-11: arrow warning).
+            TrailRenderer trail = root.GetComponentInChildren<TrailRenderer>(true);
+            if (trail != null)
+            {
+                trail.time = 0.45f;
+                trail.startWidth = 0.07f;
+                trail.endWidth = 0f;
+            }
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             report.Append($"arrow: mesh {length:0.00} long on {axis}, scale {scale:0.00}; ");
         }
@@ -796,6 +882,9 @@ public static class BuildMushrooms
         projectile.Visual = AssetDatabase.LoadAssetAtPath<PooledEffect>(prefabPath);
         projectile.Radius = 0.08f;
         projectile.Knockback = 0.8f;
+        // Its whistle a little earlier and wider than the spear's, so a shot from behind is heard in time.
+        projectile.FlyByRadius = 6f;
+        projectile.FlyByLead = 0.8f;
         var projectileSo = new SerializedObject(projectile);
         Sound(projectileSo, "FlyBy", "Enemies/FlyBy_Arrow");
         projectileSo.ApplyModifiedPropertiesWithoutUndo();

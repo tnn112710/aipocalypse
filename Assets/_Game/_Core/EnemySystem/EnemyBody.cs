@@ -42,6 +42,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemyEyes _eyes;
         LootContainer _loot;
         Vector3 _visualRest;
+        float _tumbleLeft, _tumbleAir, _tumbleLift, _killPower;
+        Vector3 _tumbleAxis;
+        Quaternion _tumbleRotation;
         float _deadFor;
         SkinnedMeshRenderer[] _flashRenderers;
         ArmorPlate[] _plates = System.Array.Empty<ArmorPlate>();
@@ -55,6 +58,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         bool _flinchBuilt;
         float _flashLeft;
         float _glowLeft;
+
+        int _powerFrame = -1;
+        float _framePower;
+        bool _pointBlankDone;
+
+        // When it last lost health (Time.time): the HUD shows its bar for a while after.
+        public float LastHurtAt { get; private set; } = float.NegativeInfinity;
 
         public bool IsDead { get; private set; }
         public Health Health => _health;
@@ -164,6 +174,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 c.enabled = true;
             if (_visual != null)
                 _visual.localPosition = _visualRest;
+            if (_tumbleLeft > 0f && _visual != null)
+                _visual.localRotation = _tumbleRotation;
+            _tumbleLeft = 0f;
             if (_eyes != null)
                 _eyes.SetLit(true);
         }
@@ -181,12 +194,26 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return default;
             }
             float applied = _health.Damage(info.Amount);
+            if (applied > 0f)
+                LastHurtAt = Time.time;
             bool killed = _health.IsDead;
             // The player's hit makes it notice the player (and alarm its neighbours), even the one that kills it.
             _brain.NoticeHitFrom(info.Source);
 
+            // This frame's gunshot power, all pellets of a blast added up (hit stop and point blank read it).
+            if (_powerFrame != Time.frameCount)
+            {
+                _powerFrame = Time.frameCount;
+                _framePower = 0f;
+                _pointBlankDone = false;
+            }
+            if (info.Type == DamageType.Gunshot)
+                _framePower += info.StaggerPower;
             Vector3 push = info.Force;
             StaggerProfile weight = _settings != null ? _settings.Stagger : null;
+            bool pointBlank = !killed && PointBlank(info, weight);
+            if (pointBlank)
+                push *= _settings.PointBlankPush;
             float pushScale = weight != null ? weight.PushScale : 1f;
             if (killed)
             {
@@ -197,11 +224,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             else
                 _knockback?.Add(push * pushScale);
             HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
+            if (pointBlank)
+                reaction = HitReaction.Stagger;
             if (push.sqrMagnitude < 0.0001f)
                 push = transform.position - info.Point;
             bool heavy = reaction == HitReaction.Stagger || (_knockback != null && _knockback.Speed >= _settings.HeavyHitSpeed);
             if (killed)
+            {
+                // Heavier kinds take more to throw: the square root of their push scale (Medium 0.71, Heavy 0.39, a boss never).
+                _killPower = (info.Type == DamageType.Gunshot ? _framePower : info.StaggerPower) * Mathf.Sqrt(weight != null ? weight.PushScale : 1f);
                 Die(push);
+            }
             else
             {
                 if (reaction == HitReaction.Stagger)
@@ -234,7 +267,23 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return new DamageResult(applied, killed, reaction == HitReaction.Stagger && !killed);
         }
 
-        // Every hit rocks the struck part (HitFlinch); a critical, melee or killing hit also freezes its pose for an instant.
+        // A blast from up close (this frame's gunshots past PointBlankPower within PointBlankRange of the shooter) staggers it
+        // outright, once a frame; never a boss.
+        bool PointBlank(in DamageInfo info, StaggerProfile weight)
+        {
+            if (_pointBlankDone || _settings == null || info.Type != DamageType.Gunshot || info.Source == null || weight == null
+                || weight.StaggerTime <= 0f || _brain.Definition.Boss != null || _framePower < _settings.PointBlankPower)
+                return false;
+            Vector3 offset = transform.position - info.Source.transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > _settings.PointBlankRange * _settings.PointBlankRange)
+                return false;
+            _pointBlankDone = true;
+            return true;
+        }
+
+        // Every hit rocks the struck part (HitFlinch); a critical, melee or killing hit also freezes its pose for an instant, and
+        // a gunshot for longer the heavier the frame's hits.
         void Recoil(in DamageInfo info, Vector3 push, bool killed)
         {
             if (_settings == null)
@@ -248,6 +297,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             float stop = killed ? _settings.HitStopKill : info.Critical ? _settings.HitStopCritical
                 : info.Type is DamageType.Melee or DamageType.Shove ? _settings.HitStopMelee : 0f;
+            if (info.Type == DamageType.Gunshot)
+                stop = Mathf.Max(stop, Mathf.Min((_framePower - _settings.HitStopPowerFloor) * _settings.HitStopPerPower, _settings.HitStopPowerMax));
             if (stop > 0f)
             {
                 _brain.Animation.HitStop(stop);
@@ -290,7 +341,29 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _brain.BreakPart(part);
             if (part.Effect.Stagger > 0f)
                 Glow(part.Effect.Stagger);
+            ThrowOff(part);
             _brain.Voice?.Hurt();
+        }
+
+        // The broken part's prop flies off where it was: up, back from where the body faces, spinning; at this body's size.
+        void ThrowOff(BreakablePart part)
+        {
+            if (part.FlyOff == null || _effects == null)
+                return;
+            PooledEffect prop = _effects.Spawn(part.FlyOff, part.BrokenAt, transform.rotation);
+            if (prop == null)
+                return;
+            prop.transform.localScale = part.FlyOff.transform.localScale * transform.lossyScale.y;
+            // In the colours the part wore (an elite's).
+            Renderer worn = part.Visual != null ? part.Visual.GetComponent<Renderer>() : null;
+            Renderer shown = prop.GetComponentInChildren<MeshRenderer>();
+            if (worn != null && shown != null)
+                shown.sharedMaterials = worn.sharedMaterials;
+            if (!prop.TryGetComponent(out Rigidbody body))
+                return;
+            Vector3 away = -transform.forward * Random.Range(1.5f, 3f) + transform.right * Random.Range(-1.2f, 1.2f);
+            body.linearVelocity = away + Vector3.up * Random.Range(3f, 4.5f);
+            body.angularVelocity = Random.insideUnitSphere * 12f;
         }
 
         // Staggered by fire and still up: a finisher can take it (its body glows meanwhile).
@@ -354,6 +427,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             IsDead = true;
             _deadFor = 0f;
+            StartTumble();
+            if (_settings != null && _settings.CorpseEffect != null && _effects != null && _visual != null)
+                _effects.Spawn(_settings.CorpseEffect, transform.position, transform.rotation, _visual, _settings.CorpseTime + _settings.SinkTime);
             foreach (Collider c in _colliders)
                 c.enabled = false;
             if (_eyes != null)
@@ -363,6 +439,39 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _brain.Animation.Die(push);
             _brain.Voice?.Death();
             RollLoot();
+        }
+
+        // A heavy kill (knockback past TumbleSpeed) throws the body up on an arc and tips it away from the shot (the visual only:
+        // the agent slides with the knockback below it).
+        void StartTumble()
+        {
+            _tumbleLeft = 0f;
+            if (_settings == null || _visual == null || _knockback == null || !_knockback.Active || _killPower < _settings.TumblePower)
+                return;
+            float lift = Mathf.Min(_killPower * _settings.TumbleLift, _settings.TumbleMaxLift);
+            _tumbleLift = lift;
+            _tumbleAir = 2f * lift / Mathf.Abs(Physics.gravity.y);
+            _tumbleLeft = _tumbleAir;
+            Vector3 along = transform.InverseTransformDirection(_knockback.Velocity.normalized);
+            _tumbleAxis = Vector3.Cross(Vector3.up, along).normalized;
+            _tumbleRotation = _visual.localRotation;
+        }
+
+        void Tumble(float deltaTime)
+        {
+            if (_tumbleLeft <= 0f)
+                return;
+            _tumbleLeft = Mathf.Max(0f, _tumbleLeft - deltaTime);
+            float t = _tumbleAir - _tumbleLeft;
+            float height = Mathf.Max(0f, _tumbleLift * t - 0.5f * Mathf.Abs(Physics.gravity.y) * t * t);
+            float tilt = Mathf.Sin(Mathf.PI * t / _tumbleAir) * _settings.TumbleTilt;
+            _visual.localPosition = _visualRest + Vector3.up * (height / Mathf.Max(transform.lossyScale.y, 0.01f));
+            _visual.localRotation = Quaternion.AngleAxis(tilt, _tumbleAxis) * _tumbleRotation;
+            if (_tumbleLeft <= 0f)
+            {
+                _visual.localPosition = _visualRest;
+                _visual.localRotation = _tumbleRotation;
+            }
         }
 
         void RollLoot()
@@ -489,6 +598,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return (_knockback != null && _knockback.Active) || _flashLeft > 0f || lunging || _glowLeft > 0f;
 
             _deadFor += deltaTime;
+            Tumble(deltaTime);
             if (HoldsLoot)
             {
                 // Its death clip has played out by CorpseTime: the Animator stops (it was set to animate off screen too).

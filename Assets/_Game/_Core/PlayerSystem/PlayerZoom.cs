@@ -38,6 +38,12 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // World lens over held lens (tan of half fields of view): the same angle lands this much further out on the held
         // layer, so the model turns further by it to keep its sights on the crosshair (PlayerAim.ModelRotation).
         public float ModelScale { get; private set; } = 1f;
+        // The aim punch: an overshoot of the field of view when aiming starts, on a spring (Punch settings from the camera tuning).
+        public float AimPunch { get; set; }
+        public float AimPunchStiffness { get; set; } = 140f;
+        float _punch;
+        float _punchVelocity;
+        bool _aimed;
 
         // `zoom` multiplies the base field of view: 1 = none, 0.85 = 15% narrower, above 1 wider (the death sequence).
         // `heldZoom` does the same for the held model's lens (aiming only).
@@ -48,7 +54,14 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             float baseFov = BaseFieldOfView;
             if (!Mathf.Approximately(baseFov, _baseFov))
                 SetBase(baseFov);
-            float fov = _baseFov * Mathf.Clamp(zoom, MinScale, MaxScale);
+            // Aiming in starts: kick the field of view narrower, then spring back (real time).
+            bool aimed = heldZoom < 0.98f;
+            if (aimed && !_aimed && AimPunch > 0f)
+                _punchVelocity -= AimPunch * AimPunchStiffness * 0.12f;
+            _aimed = aimed;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.033f);
+            Spring.Step(ref _punch, ref _punchVelocity, 0f, AimPunchStiffness, 0.6f, dt);
+            float fov = _baseFov * Mathf.Clamp(zoom * (1f + _punch), MinScale, MaxScale);
             _camera.Lens.FieldOfView = fov;
             TanHalfFov = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
             LookScale = Mathf.Min(1f, TanHalfFov / _baseTan);

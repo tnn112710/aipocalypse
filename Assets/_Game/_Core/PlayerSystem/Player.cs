@@ -204,7 +204,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _look = new PlayerLook(transform, _cameraRig, _tuning.Camera);
             _headBob = new PlayerHeadBob(_cameraRig, _tuning.Camera);
             _heldSway = new HeldItemSway(_tuning.HeldItem.HeldSway, _tuning.HeldItem.AimSway, stats);
-            _zoom = new PlayerZoom(_camera, _firstPersonView, controls);
+            _zoom = new PlayerZoom(_camera, _firstPersonView, controls)
+            {
+                AimPunch = _tuning.Camera.AimPunch,
+                AimPunchStiffness = _tuning.Camera.AimPunchStiffness,
+            };
             _aim = new PlayerAim(_equipmentRig, _zoom);
             _interactor = new PlayerInteractor(_cameraPitch, gameObject, _tuning.Interaction);
             // Optional: scenes without the dog have no whistle fallback.
@@ -340,6 +344,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             // After the held item, so the sequence's camera and field of view win over its kick and zoom.
             if (inSequence)
             {
+                // Space skips the death sequence to the death screen.
+                if (IsDead && _input.SkipPressed)
+                    _sequence.SkipToEnd();
                 _sequence.Tick(deltaTime);
                 _zoom.Tick(_sequence.FovScale);
             }
@@ -422,6 +429,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             if (_life != null)
                 _motor.Teleport(_life.SpawnPosition, _life.SpawnRotation);
         }
+
+        // A small upward kick of the view on a landed shot (LandedHitFeedback; PlayerCameraTuning.HitKick).
+        public void KickView() => _headBob?.Punch(_tuning.Camera.HitKick);
 
         // Hands the camera and body to a scripted moment (dying, resting…).
         public void PlaySequence(PoseSequence sequence, Transform anchor = null)

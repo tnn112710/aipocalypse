@@ -82,7 +82,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             cancellation.ThrowIfCancellationRequested();
 
             SetStage(RespawnStage.Ready);
-            await UniTask.WaitUntil(() => _input.UiConfirmPressed, cancellationToken: cancellation);
+            // A fresh press: the Space that skipped the screen doesn't also revive.
+            int ready = Time.frameCount;
+            await UniTask.WaitUntil(() => Time.frameCount > ready && (_input.UiConfirmPressed || _input.SkipPressed), cancellationToken: cancellation);
             // Revive publishes PlayerRevived, which ends the flow.
             player.Revive();
         }

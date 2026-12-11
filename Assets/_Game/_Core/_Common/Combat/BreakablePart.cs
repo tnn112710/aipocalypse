@@ -12,6 +12,11 @@ namespace MB13.Aipocalypse.Core.Combat
         [SerializeField, Min(1f), Tooltip("Damage on this part (after its hitbox's multiplier) that breaks it")] float _maxHealth = 200f;
         [SerializeField, Tooltip("Hidden when it breaks (the horn mesh); empty = nothing hides")] GameObject _visual;
         [SerializeField, Tooltip("What breaking it does to its owner")] PartBreak _effect = new();
+        [SerializeField, Tooltip("Thrown off where the visual was when it breaks (a Mushroom Minion's cap: a PooledEffect with a " +
+            "Rigidbody, launched by its owner); empty = it just vanishes")]
+        Effects.PooledEffect _flyOff;
+        [SerializeField, Tooltip("Its collider stops catching hits once broken (the cap is gone: shots pass where it was)")]
+        bool _colliderOffWhenBroken;
 
         float _health;
         bool _restored;
@@ -19,8 +24,14 @@ namespace MB13.Aipocalypse.Core.Combat
         public event Action<BreakablePart> Broken;
 
         public PartBreak Effect => _effect;
+        public Effects.PooledEffect FlyOff => _flyOff;
+        public GameObject Visual => _visual;
+        // Where the visual was (its renderer's centre), for the fly-off; the part's own position without one.
+        public Vector3 VisualCentre => _visual != null && _visual.TryGetComponent(out Renderer renderer) ? renderer.bounds.center : transform.position;
         public float MaxHealth => _maxHealth;
         public bool IsBroken => _restored && _health <= 0f;
+        // Where its visual was when it broke.
+        public Vector3 BrokenAt { get; private set; }
 
         public void Restore()
         {
@@ -28,6 +39,8 @@ namespace MB13.Aipocalypse.Core.Combat
             _health = _maxHealth;
             if (_visual != null)
                 _visual.SetActive(true);
+            if (_colliderOffWhenBroken && TryGetComponent(out Collider collider))
+                collider.enabled = true;
         }
 
         // Counts `amount` of damage on the part; true when this hit broke it.
@@ -41,19 +54,25 @@ namespace MB13.Aipocalypse.Core.Combat
             if (_health > 0f)
                 return false;
             _health = 0f;
+            Vector3 centre = VisualCentre;
+            BrokenAt = centre;
             if (_visual != null)
                 _visual.SetActive(false);
+            if (_colliderOffWhenBroken && TryGetComponent(out Collider collider))
+                collider.enabled = false;
             Broken?.Invoke(this);
             return true;
         }
 
 #if UNITY_EDITOR
         // Setup scripts and tests only.
-        public void Configure(float maxHealth, GameObject visual, PartBreak effect)
+        public void Configure(float maxHealth, GameObject visual, PartBreak effect, Effects.PooledEffect flyOff = null, bool colliderOff = false)
         {
             _maxHealth = maxHealth;
             _visual = visual;
             _effect = effect;
+            _flyOff = flyOff;
+            _colliderOffWhenBroken = colliderOff;
         }
 #endif
     }

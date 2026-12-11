@@ -20,6 +20,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             public readonly int[] Out = new int[3];
             public float LastStart = float.NegativeInfinity;
+            // When the next melee or charge attack may start on this target (MeleeAttackGap after the last one).
+            public float NextMelee = float.NegativeInfinity;
+            public int Started;
             public float QuietUntil;
             public readonly Queue<float> Recent = new();
         }
@@ -47,10 +50,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _pressure[target] = pressure = new Pressure();
             if (now < pressure.QuietUntil || now - pressure.LastStart < _settings.MinAttackGap)
                 return false;
+            bool melee = token != AttackToken.Ranged;
+            if (melee && now < pressure.NextMelee)
+                return false;
             if (pressure.Out[(int)token] + Mathf.Max(1, cost) > Capacity(token))
                 return false;
             pressure.Out[(int)token] += Mathf.Max(1, cost);
             pressure.LastStart = now;
+            if (melee)
+            {
+                // A varied beat (golden-ratio steps through the jitter), so a group doesn't strike like a metronome.
+                pressure.Started++;
+                float jitter = pressure.Started * 0.618034f % 1f;
+                pressure.NextMelee = now + _settings.MeleeAttackGap * (1f + _settings.MeleeGapJitter * jitter);
+            }
             pressure.Recent.Enqueue(now);
             while (pressure.Recent.Count > 0 && now - pressure.Recent.Peek() > _settings.BurstWindow)
                 pressure.Recent.Dequeue();

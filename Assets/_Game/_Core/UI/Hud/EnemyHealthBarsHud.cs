@@ -8,18 +8,22 @@ using VContainer;
 
 namespace MB13.Aipocalypse.Core.UI
 {
-    // A health bar over every living enemy the player has hurt, within range in front of the camera and in sight (user,
-    // 2026-12-09: no bar before the first hit, none through walls), just above the top of its body (EnemyBody.Height),
-    // smaller far away, in the elite colour for elites. Scenes without enemies (no EnemyRegistry) show none. Pooled bars on
+    // A health bar over every living enemy the player has hurt lately, within range in front of the camera and in sight (user,
+    // 2026-12-09: no bar before the first hit, none through walls; 2026-12-11: less clutter, so it fades a while after the last
+    // hit and shrinks with distance), just above the top of its body (EnemyBody.Height), in the elite colour for elites. Scenes without enemies (no EnemyRegistry) show none. Pooled bars on
     // their own canvas; a fill changes only when the health does.
     public sealed class EnemyHealthBarsHud : PlayerHudView
     {
         [SerializeField, Tooltip("Off = no enemy health bars (the whole feature)")] bool _show = true;
         [SerializeField, Tooltip("Inactive template (Back image, Fill child: a Filled image), cloned once per bar")] RectTransform _template;
-        [SerializeField, Min(1f), Tooltip("Metres from the camera")] float _range = 40f;
+        [SerializeField, Min(1f), Tooltip("Metres from the camera")] float _range = 25f;
+        [SerializeField, Min(0.5f), Tooltip("Seconds a bar stays after the enemy's last hit; it fades over the last FadeTime")] float _showFor = 6f;
+        [SerializeField, Min(0.05f)] float _fadeTime = 1f;
+        [SerializeField, Min(0.5f), Tooltip("Metres within which a bar is full size; farther it shrinks like the enemy does (1 / distance)")]
+        float _fullSizeDistance = 6f;
         [SerializeField, Min(1)] int _maxBars = 30;
         [SerializeField, Min(0f), Tooltip("Metres above the top of the body")] float _headroom = 0.35f;
-        [SerializeField, Range(0.1f, 1f), Tooltip("Bar size at the edge of the range, against close by")] float _farScale = 0.55f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("Smallest bar size, against close by")] float _farScale = 0.3f;
         [SerializeField, Tooltip("What hides a bar: the camera must see the enemy's head or middle past these (enemies and " +
             "triggers never block)")]
         LayerMask _occluders = Physics.DefaultRaycastLayers;
@@ -30,6 +34,7 @@ namespace MB13.Aipocalypse.Core.UI
         InputService _input;
         RectTransform[] _bars;
         Image[] _fills;
+        CanvasGroup[] _groups;
         float[] _shownFill;
         bool[] _shownElite;
         int _blockers;
@@ -45,6 +50,7 @@ namespace MB13.Aipocalypse.Core.UI
         {
             _bars = new RectTransform[_maxBars];
             _fills = new Image[_maxBars];
+            _groups = new CanvasGroup[_maxBars];
             _shownFill = new float[_maxBars];
             _shownElite = new bool[_maxBars];
             int enemyLayer = LayerMask.NameToLayer("Enemy");
@@ -57,6 +63,7 @@ namespace MB13.Aipocalypse.Core.UI
                 _bars[i] = Instantiate(_template, _template.parent, false);
                 _bars[i].name = $"Bar{i}";
                 _fills[i] = _bars[i].Find("Fill").GetComponent<Image>();
+                _groups[i] = _bars[i].gameObject.AddComponent<CanvasGroup>();
                 _shownFill[i] = -1f;
                 _fills[i].color = _fillColor;
             }
@@ -74,6 +81,7 @@ namespace MB13.Aipocalypse.Core.UI
                 return;
             }
             Vector3 eye = view.transform.position;
+            float now = Time.time;
             int used = 0;
             for (int i = 0; i < _enemies.Count && used < _maxBars; i++)
             {
@@ -82,6 +90,9 @@ namespace MB13.Aipocalypse.Core.UI
                 // Unhurt enemies have no bar: it shows from the first hit.
                 if (body == null || body.Health == null || enemy.IsDead || body.Health.Current >= body.Health.Max)
                     continue;
+                float shown = now - body.LastHurtAt;
+                if (shown > _showFor)
+                    continue;
                 Vector3 top = enemy.transform.position + Vector3.up * (body.Height + _headroom);
                 float distance = Vector3.Distance(top, eye);
                 if (distance > _range)
@@ -89,7 +100,7 @@ namespace MB13.Aipocalypse.Core.UI
                 Vector3 screen = view.WorldToScreenPoint(top);
                 if (screen.z <= 0f || !InSight(eye, enemy.transform.position, body.Height))
                     continue;
-                Show(used, screen, distance, body.Health, enemy.IsElite);
+                Show(used, screen, distance, body.Health, enemy.IsElite, Mathf.Clamp01((_showFor - shown) / _fadeTime));
                 used++;
             }
             HideFrom(used);
@@ -100,13 +111,15 @@ namespace MB13.Aipocalypse.Core.UI
             !Physics.Linecast(eye, feet + Vector3.up * (height * 0.9f), _blockers, QueryTriggerInteraction.Ignore)
             || !Physics.Linecast(eye, feet + Vector3.up * (height * 0.5f), _blockers, QueryTriggerInteraction.Ignore);
 
-        void Show(int index, Vector3 screen, float distance, Health health, bool elite)
+        void Show(int index, Vector3 screen, float distance, Health health, bool elite, float alpha)
         {
             RectTransform bar = _bars[index];
             if (!bar.gameObject.activeSelf)
                 bar.gameObject.SetActive(true);
             bar.position = new Vector3(screen.x, screen.y, 0f);
-            bar.localScale = Vector3.one * Mathf.Lerp(1f, _farScale, distance / _range);
+            bar.localScale = Vector3.one * Mathf.Clamp(_fullSizeDistance / Mathf.Max(distance, 0.01f), _farScale, 1f);
+            if (!Mathf.Approximately(_groups[index].alpha, alpha))
+                _groups[index].alpha = alpha;
             float fill = health.Max > 0f ? Mathf.Clamp01(health.Current / health.Max) : 0f;
             if (!Mathf.Approximately(_shownFill[index], fill))
             {

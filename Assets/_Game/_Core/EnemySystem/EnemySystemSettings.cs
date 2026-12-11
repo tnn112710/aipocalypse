@@ -73,6 +73,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0), Tooltip("Charges and leaps under way on one target at once")] public int ChargeTokens = 1;
         [Min(0f), Tooltip("Seconds between two attacks starting on one target, so blows come one after another, never together")]
         public float MinAttackGap = 0.35f;
+        [Min(0f), Tooltip("Seconds between two melee or charge attacks starting on one target (user, 2026-12-11: a group strikes one " +
+            "after another, a beat apart, so each can be read and dodged); each gap is longer by up to MeleeGapJitter of itself")]
+        public float MeleeAttackGap = 0.8f;
+
+        [Header("Combat music (CombatMusic; user, 2026-12-11)")]
+        [Tooltip("Loops while enemies hunt the player, louder the more; empty = no combat music")] public Ami.BroAudio.SoundID CombatMusic;
+        [Min(1f), Tooltip("Metres from the player an alerted enemy counts")] public float CombatMusicRange = 40f;
+        [Range(0f, 1f), Tooltip("Volume with one enemy hunting; full from CombatMusicFullAt")] public float CombatMusicLow = 0.45f;
+        [Min(1)] public int CombatMusicFullAt = 4;
+        [Min(0f), Tooltip("Seconds with none hunting before it fades out")] public float CombatMusicCalmDelay = 4f;
+        [Min(0.1f)] public float CombatMusicFadeIn = 1.5f;
+        [Min(0.1f)] public float CombatMusicFadeOut = 3f;
+        [Range(0f, 1f)] public float MeleeGapJitter = 0.3f;
         [Min(0), Tooltip("This many attacks started within BurstWindow give the target a breather; 0 = never")] public int BurstAttacks = 4;
         [Min(0.1f), Tooltip("Seconds the burst is counted over")] public float BurstWindow = 5f;
         [Min(0f), Tooltip("Seconds of the breather: no new attack starts on that target")] public float Breather = 1.5f;

@@ -25,6 +25,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         [Header("Hurt"), SerializeField, Tooltip("Pain grunt on a hit that doesn't kill (death has its own sounds in the death sequence)")]
         SoundID _hurtSound;
         [SerializeField, Min(0f), Tooltip("Seconds before another grunt")] float _hurtSoundCooldown = 0.4f;
+        [SerializeField, Tooltip("A thud on every hit taken, louder for a bigger one (user, 2026-12-11); empty = none")] SoundID _hitTakenSound;
+        [SerializeField, Range(0f, 1f), Tooltip("Thud volume for a 15-point hit; bigger hits louder")] float _hitTakenVolume = 0.8f;
 
         [Header("Whistle"), SerializeField, Tooltip("The player's whistle (the whistle key), heard whether or not something answers")]
         SoundID _whistleSound;
@@ -43,6 +45,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float LandingSoundMinSpeed => _landingSoundMinSpeed;
         public float LandingSoundFullSpeed => _landingSoundFullSpeed;
         public SoundID HurtSound => _hurtSound;
+        public SoundID HitTakenSound => _hitTakenSound;
+        public float HitTakenVolume => _hitTakenVolume;
         public SoundID WhistleSound => _whistleSound;
         public float HurtSoundCooldown => _hurtSoundCooldown;
         public SoundID BreathSound => _breathSound;

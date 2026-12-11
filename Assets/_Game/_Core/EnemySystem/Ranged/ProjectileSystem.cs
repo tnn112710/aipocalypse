@@ -195,8 +195,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Transform visual = projectile.Visual.transform;
             Vector3 direction = projectile.Velocity.sqrMagnitude > 0.01f ? projectile.Velocity.normalized : visual.forward;
             visual.SetPositionAndRotation(point + direction * definition.StickDepth, Quaternion.LookRotation(direction));
-            visual.SetParent(parent, true);
+            // Only under an evenly scaled parent: a stretched box (a wall, the floor) would shear the arrow's turned model.
+            if (parent != null && IsEvenlyScaled(parent))
+                visual.SetParent(parent, true);
             _effects.ReturnAfter(projectile.Visual, definition.StickSeconds);
+        }
+
+        static bool IsEvenlyScaled(Transform t)
+        {
+            Vector3 s = t.lossyScale;
+            return Mathf.Abs(s.x - s.y) < 0.01f * Mathf.Abs(s.x) && Mathf.Abs(s.x - s.z) < 0.01f * Mathf.Abs(s.x);
         }
 
         // A capped pool recycles its oldest effect: once the visual was handed to a newer projectile, this one leaves it alone.

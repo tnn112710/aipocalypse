@@ -22,6 +22,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _minInterval = 3f;
 
         GameObject _self;
+        Player _player;
+        int _kickFrame = -1;
         float _nextAt;
         int _lightFrame = -1;
         IDisposable _subscription;
@@ -31,11 +33,18 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         {
             var player = GetComponentInParent<IPlayer>();
             _self = player != null ? player.Transform.gameObject : null;
+            _player = GetComponentInParent<Player>();
             _subscription = dealt.Subscribe(OnDealt, e => _self != null && e.Info.Source == _self);
         }
 
         void OnDealt(DamageDealt hit)
         {
+            // Every landed shot nudges the view (one a frame: a shotgun blast is one kick).
+            if (hit.Info.Type == DamageType.Gunshot && _player != null && _kickFrame != Time.frameCount && hit.Result.Applied > 0f)
+            {
+                _kickFrame = Time.frameCount;
+                _player.KickView();
+            }
             MMF_Player feedback = hit.Result.Killed ? (hit.Info.Critical ? _headshotKill : null) : hit.Result.Staggered ? _stagger : null;
             if (feedback != null && Time.unscaledTime >= _nextAt)
             {

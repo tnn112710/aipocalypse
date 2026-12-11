@@ -5,7 +5,7 @@ using UnityEngine;
 namespace MB13.Aipocalypse.Core.UI
 {
     // How the screen warns that the active player is badly hurt: a pulsing vignette (LowHealthHud, its texture made in code)
-    // with a heartbeat on every pulse.
+    // with a heartbeat on every pulse for a while after each hit, and sound effects muffled meanwhile.
     [CreateAssetMenu(menuName = "Aipocalypse/UI/Low Health Style", fileName = "LowHealthStyle")]
     public sealed class LowHealthStyle : ScriptableObject
     {
@@ -26,6 +26,13 @@ namespace MB13.Aipocalypse.Core.UI
         [BoxGroup("Sound"), Tooltip("One beat, played at the top of every pulse")] public SoundID Heartbeat;
         [BoxGroup("Sound"), Range(0f, 1f), Tooltip("Beat volume just under the threshold; 1 at full strength")]
         public float MinVolume = 0.35f;
+        [BoxGroup("Sound"), Min(0.5f), Tooltip("Seconds the heartbeat (and the muffle) last after the player last lost health; the vignette " +
+            "stays while health is low. A quiet stretch at low health falls silent (user, 2026-12-11: it seemed to loop forever)")]
+        public float BeatFor = 6f;
+        [BoxGroup("Sound"), Min(0.1f), Tooltip("Seconds at the end of BeatFor the beat fades out over")] public float BeatFade = 2f;
+        [BoxGroup("Sound"), Min(0f), Tooltip("Low-pass on every sound effect (Hz) while the heartbeat beats at full strength, rising to " +
+            "clear at the threshold; 0 = no muffle")]
+        public float MuffleFrequency = 1600f;
 
         [BoxGroup("When"), Range(0f, 1f), Tooltip("Strength just under the threshold (1 = full)")] public float StartStrength = 0.2f;
 
