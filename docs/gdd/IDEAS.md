@@ -272,6 +272,7 @@ Tags: `(???)` = unsure; `[TBD]` = needs a decision.
 
 - Core rules moved to [CORE.md](CORE.md) and [RAIDS.md](RAIDS.md) (2026-11-29): a region boss's first kill gives a **Boss Ring** (1 active at a time swapped at home, granting a rule-bending power and counting as the key toward the final zone); plain ring names for now. Moved to post-slice Early Access ([ROADMAP.md](../ROADMAP.md)).
 - Suggested, not confirmed: passive or automatic powers so they need no new key (get back up once a day when knocked out; see enemies through walls for a few seconds; a short dash or float for cliffs; EMP stun on reload); keep rings apart from learned techniques (recoil, reload) so pillar 5 stays about learning
+- Decided (user, 2026-12-11): no dash in the base kit (strafe, sprint, jump and crouch stay the dodges, enemy wind-ups are tuned for them); the short dash is a Boss Ring power for later. Open (???): which region's ring, stamina cost, i-frames or not, whether it works while aiming
 - Open (???): the powers per region; whether the final zone needs every ring or N, with extra rings weakening the final boss (Zelda: Breath of the Wild — each freed Divine Beast weakens Ganon); whether a rematch upgrades a ring; the two endings as destroying vs keeping the final boss's master ring; keep the LOTR nod a parody (no Tolkien names, script or "One Ring" wording)
 
 ### HUD taken by the AI Lord, earned back (user, 2026-11-09)
