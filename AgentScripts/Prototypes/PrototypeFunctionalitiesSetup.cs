@@ -140,6 +140,7 @@ public static class PrototypeFunctionalitiesSetup
 
     public static string Build()
     {
+        Buttons.Clear();
         // The scene can't be saved over while it's open: build from the main menu, then open it again.
         Scene open = SceneManager.GetSceneByPath(ScenePath);
         bool reopen = open.IsValid() && open.isLoaded;
@@ -216,7 +217,15 @@ public static class PrototypeFunctionalitiesSetup
             Showcase(new GameObject("Showcase").transform, font, post, showcases);
 
             Arena(new GameObject("FightArea").transform, block, post);
-            LabAutopilotPad autopilotPad = AutopilotPad(new GameObject("AutoplayPad").transform, font);
+            // The floor buttons by the fight area's open side (user, 2026-12-12), and the move previews by the stands.
+            var buttonsRoot = new GameObject("LabButtons").transform;
+            Vector3 entry = AreaCentre + new Vector3(0f, 0f, 4f - AreaSize.y * 0.5f);
+            Buttons.Add(Button(buttonsRoot, "AutoplayButton", entry + new Vector3(6f, 0f, 0f), 1.6f, new Color(0.2f, 0.75f, 1f), "AUTOPLAY",
+                "E: the bot plays you. Move, fire or E to take over", font, LabButtonAction.Autoplay, "the bot"));
+            Buttons.Add(Button(buttonsRoot, "ResetButton", entry + new Vector3(10f, 0f, 0f), 1.6f, new Color(1f, 0.55f, 0.15f), "RESET ARENA",
+                "E: enemies, bodies, loot and spore clouds gone", font, LabButtonAction.ResetArena, "the arena"));
+            Buttons.Add(Button(buttonsRoot, "DayNightButton", entry + new Vector3(14f, 0f, 0f), 1.6f, new Color(0.55f, 0.4f, 1f), "DAY / NIGHT",
+                "E: noon or 22:00", font, LabButtonAction.DayNight, ""));
             var area = new GameObject("FightAreaCentre").transform;
             area.SetPositionAndRotation(AreaCentre, Quaternion.identity);
 
@@ -225,7 +234,7 @@ public static class PrototypeFunctionalitiesSetup
             SizeGrid(navigation.GetComponent<AstarPath>());
 
             SceneScope(navigation.GetComponent<AstarPath>(), area, playerSpawn, new[] { lootCrate, cornerCrate, scoreboard }, showcases, director, highlight,
-                autopilotPad);
+                Buttons);
             director.CollectSceneReactors();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -539,6 +548,8 @@ public static class PrototypeFunctionalitiesSetup
         Once("Go: firing line", "cheat.tp 0,0.05,-51 180"),
         Once("Go: fight area", Teleport(AreaCentre + new Vector3(0f, 0.05f, 3f - AreaSize.y * 0.5f))),
         Once("Go: ledge top", Teleport(AreaCentre + LedgeOffset + new Vector3(0f, LedgeHeight + 0.05f, 0f))),
+        Once("Go: meadow pond", Teleport(AreaCentre + MeadowCorner + new Vector3(PondCentre.x + 5f, 0.6f, PondCentre.y + 4f))),
+        Once("Go: walk-up boulder", Teleport(AreaCentre + BoulderOffset * 0.8f + new Vector3(0f, 0.05f, 0f))),
         Once("Go: interactions", "cheat.tp 36,0.05,-49 0"),
         Once("Give test kit", "lab.kit"),
         Once("Add ammo", "cheat.ammo"),
@@ -718,7 +729,10 @@ public static class PrototypeFunctionalitiesSetup
             }
             float size = Footprint(entry);
             Box(slot, "Pedestal", slot.position + new Vector3(0f, 0.25f, 0f), new Vector3(size, 0.5f, size), post);
-            showcases.Add(Pedestal(slot, entry, font, size));
+            CreatureShowcase single = Pedestal(slot, entry, font, size);
+            showcases.Add(single);
+            Caption(slot, single, font, "");
+            MovesButton(slot, entry, size * 0.5f + 0.75f, -size * 0.5f - 0.5f, font, new[] { single });
         }
     }
 
@@ -768,6 +782,7 @@ public static class PrototypeFunctionalitiesSetup
         TMP_FontAsset font, Material post, System.Collections.Generic.List<CreatureShowcase> showcases)
     {
         float width = Width(entry), depth = Depth(entry);
+        var rankShowcases = new System.Collections.Generic.List<CreatureShowcase>();
         // Rank I at world -X: the left as seen from the plate (from -Z, looking +Z).
         float x = -width * 0.5f;
         for (int i = 0; i < ranked.stands.Length; i++)
@@ -786,7 +801,14 @@ public static class PrototypeFunctionalitiesSetup
             TextMeshPro numeral = Label(stand, "Numeral", MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Numeral(rank), font, 3f,
                 new Vector3(stand.position.x, top + 0.35f, stand.position.z), Quaternion.identity, new Vector2(1.5f, 0.8f));
             numeral.color = RankColours[i];
+            numeral.rectTransform.sizeDelta = new Vector2(2.2f, 1.2f);
+            numeral.alignment = TextAlignmentOptions.Bottom;
+            var captionSo = new SerializedObject(showcase);
+            captionSo.FindProperty("_caption").objectReferenceValue = numeral;
+            captionSo.ApplyModifiedPropertiesWithoutUndo();
+            rankShowcases.Add(showcase);
         }
+        MovesButton(slot, entry, Mathf.Clamp(width, 2.8f, 4.4f) * 0.5f + 0.75f, -depth * 0.5f - 0.7f, font, rankShowcases.ToArray());
         float plateWidth = Mathf.Clamp(width, 2.8f, 4.4f);
         const float plateHeight = 1.15f;
         Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
@@ -838,12 +860,8 @@ public static class PrototypeFunctionalitiesSetup
         Box(arena, "Wall_Right", c + new Vector3(halfX + 0.5f, 1.5f, 0f), new Vector3(1f, 3f, AreaSize.y), block);
         GameObject line = Box(arena, "Boundary", c + new Vector3(0f, 0.015f, -halfZ), new Vector3(AreaSize.x, 0.03f, 0.5f), BoundaryMaterial());
         Object.DestroyImmediate(line.GetComponent<Collider>());
-        // Cover keeps to the sides and corners, outside the ring: the middle stays open.
-        Vector2[] pillars = { new(-21f, -14f), new(-21f, 0f), new(21f, -14f), new(21f, 0f), new(-8f, 22f), new(8f, 22f) };
-        for (int i = 0; i < pillars.Length; i++)
-            Box(arena, $"Pillar_{i}", c + new Vector3(pillars[i].x, 2f, pillars[i].y), new Vector3(1.5f, 4f, 1.5f), block);
-        Box(arena, "Wall_Divider", c + new Vector3(-18f, 1.5f, 20f), new Vector3(7f, 3f, 1f), block);
-        Box(arena, "LowWall", c + new Vector3(17f, 0.5f, -21f), new Vector3(5f, 1f, 0.6f), post);
+        // Cover keeps to the sides and corners, outside the ring: the middle stays open. Nature, not blocks (user, 2026-12-12).
+        Nature(arena, c);
         Ring(arena, c, RingDiameter * 0.5f);
         // A ledge 3 m up with an 8 m ramp onto it (about 20 degrees), and one-way drops off its other three sides.
         Vector3 ledge = c + LedgeOffset;
@@ -852,9 +870,287 @@ public static class PrototypeFunctionalitiesSetup
         GameObject ramp = Box(arena, "Ramp", ledge + new Vector3(0f, 1.5f, -6.2f), new Vector3(4f, 0.4f, 8.6f), post);
         ramp.transform.rotation = Quaternion.Euler(-20.4f, 0f, 0f);
         DropLinks(arena, ledge);
-        Box(arena, "Rock_1", c + new Vector3(-20f, 1f, 9f), new Vector3(2f, 2f, 2f), block);
-        Box(arena, "Rock_2", c + new Vector3(0f, 1f, 22f), new Vector3(2f, 2f, 2f), block);
-        Box(arena, "Rock_3", c + new Vector3(-17f, 1f, -21f), new Vector3(2f, 2f, 2f), block);
+    }
+
+    const string BKMeadows = "Assets/_StoreAssets/Env/BK/PureNature_Meadows/Prefabs/";
+    const string BKBoulder = "Assets/_StoreAssets/Env/BK/PureNature_Redwood/Prefabs/Rocks/Boulder_0.prefab";
+    const string BKLotus = "Assets/_StoreAssets/Env/BK/PureNature_AsianValley/Prefabs/Plants/Lotus_";
+    const string DetailPrefabs = "Assets/_Game/Environment/Vegetation/DetailS/";
+    const string TerrainLayers = "Assets/_Game/Environment/TerrainLayers/";
+    const string PondMaterial = "Assets/_Game/Environment/Water/Water_Pond.mat";
+    // The meadow berm (arena-local corner, x then z), its pond's centre in it, the pond's level, the berm's height.
+    static readonly Vector3 MeadowCorner = new(-25f, 0.02f, -24f);
+    static readonly Vector2 MeadowSize = new(12f, 13f), PondCentre = new(6.5f, 6.5f);
+    const float PondLevel = 0.38f, BermHeight = 0.55f;
+    static readonly Vector3 BoulderOffset = new(-17f, 0f, 14f);
+    // The pond's water renderer (SpawnInstaller's water bodies: wading there slows the player).
+    static Renderer PondWater;
+
+    // Trees, stones and bushes from the BK Meadows pack (Should) where the blocks stood, the Redwood boulder as a slope players
+    // and enemies walk up, and the meadow berm with its pond (Meadow).
+    static void Nature(Transform arena, Vector3 c)
+    {
+        var random = new System.Random(12);
+        var nature = new GameObject("Nature").transform;
+        nature.SetParent(arena, false);
+        nature.gameObject.AddComponent<MB13.Aipocalypse.Core.EnvironmentSystem.BKFoliageGlobals>();
+        (string prefab, Vector2 at, float scale)[] trees =
+        {
+            ("Trees/Oak1", new(21.5f, -13f), 1f), ("Trees/Elm1", new(21f, 1f), 1f), ("Trees/Birch2", new(-21.5f, 0f), 1f),
+            ("Trees/Birch3", new(-19.5f, 4.5f), 0.9f), ("Trees/Cypres2", new(-8f, 22f), 1f), ("Trees/Cypres2", new(8f, 22f), 1.1f),
+            ("Trees/Birch1", new(-22f, -8f), 1f), ("Trees/Oak1", new(22f, 22f), 0.8f),
+        };
+        foreach (var tree in trees)
+            Place(nature, BKMeadows + tree.prefab + ".prefab", c + new Vector3(tree.at.x, 0f, tree.at.y), tree.scale, random);
+        (string prefab, Vector2 at)[] bushes =
+        {
+            ("Trees/Bush1", new(19.5f, -15f)), ("Trees/Bush2", new(23f, -10f)), ("Trees/Bush3", new(19f, 3f)), ("Trees/Bush1", new(-23f, 2.5f)),
+            ("Trees/Bush2", new(-6f, 23.5f)), ("Trees/Bush3", new(10f, 23.5f)),
+        };
+        foreach (var bush in bushes)
+            Place(nature, BKMeadows + bush.prefab + ".prefab", c + new Vector3(bush.at.x, 0f, bush.at.y), 1f, random);
+        // Stone clusters: low cover by the entrance (the old low wall's place), at the back, by the boulder.
+        Stones(nature, c + new Vector3(17f, 0f, -21f), new[] { "Stone3", "Stone2", "Stone3", "Stone1" }, 2.2f, random);
+        Stones(nature, c + new Vector3(0f, 0f, 22.5f), new[] { "Stone4", "Stone2", "Stone1", "Stone1" }, 2f, random);
+        Stones(nature, c + new Vector3(-21.5f, 0f, 20f), new[] { "Stone2", "Stone1", "Stone1" }, 1.6f, random);
+        Stones(nature, c + new Vector3(22f, 0f, -3f), new[] { "Stone1", "Stone2" }, 1.4f, random);
+        Boulder(nature, c);
+        Meadow(nature, c, random);
+    }
+
+    // A BK prefab on the floor at `position`, turned at random.
+    static GameObject Place(Transform parent, string path, Vector3 position, float scale, System.Random random)
+    {
+        GameObject instance = Instance(path, parent, position, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f));
+        instance.transform.localScale = Vector3.one * scale;
+        GameObjectUtility.SetStaticEditorFlags(instance, StaticEditorFlags.BatchingStatic);
+        return instance;
+    }
+
+    // A cluster of Meadows stones round `centre` (their pivots sit mid-stone: half sunk, as on the world map).
+    static void Stones(Transform parent, Vector3 centre, string[] kinds, float spread, System.Random random)
+    {
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+            float distance = i == 0 ? 0f : spread * (0.5f + 0.5f * (float)random.NextDouble());
+            Vector3 at = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
+            Place(parent, BKMeadows + "Rocks/" + kinds[i] + ".prefab", at, i == 0 ? 1.2f : 0.8f + 0.3f * (float)random.NextDouble(), random);
+        }
+    }
+
+    // The Redwood boulder, stretched to 2.3 wide x 1.6 high: its top climbs ~30° from one end to the other (under the player's
+    // 45° slope limit and the enemy grid's), so players and enemies walk up it (about 2.6 m to the top). Its low end is found
+    // (the direction whose rim is lowest), turned towards the arena's middle and sunk until it starts with a small step.
+    static void Boulder(Transform parent, Vector3 c)
+    {
+        Vector3 at = c + BoulderOffset;
+        GameObject boulder = Instance(BKBoulder, parent, at, Quaternion.identity);
+        boulder.name = "WalkUpBoulder";
+        boulder.transform.localScale = new Vector3(2.3f, 1.6f, 2.3f);
+        Physics.SyncTransforms();
+        Collider[] colliders = boulder.GetComponentsInChildren<Collider>();
+        float Top(Vector3 point)
+        {
+            float top = float.NegativeInfinity;
+            foreach (Collider collider in colliders)
+                if (collider.Raycast(new Ray(new Vector3(point.x, point.y + 30f, point.z), Vector3.down), out RaycastHit hit, 60f))
+                    top = Mathf.Max(top, hit.point.y);
+            return top;
+        }
+        // The rim's height where each direction leaves the rock (the last hit marching out from its pivot).
+        (float height, float reach) Rim(Vector3 direction)
+        {
+            float height = float.NegativeInfinity, reach = 0f;
+            for (float d = 0f; d < 15f; d += 0.25f)
+            {
+                float top = Top(boulder.transform.position + direction * d);
+                if (top == float.NegativeInfinity)
+                    break;
+                height = top;
+                reach = d;
+            }
+            return (height, reach);
+        }
+        Vector3 low = Vector3.forward;
+        float lowest = float.MaxValue;
+        for (int i = 0; i < 16; i++)
+        {
+            Vector3 direction = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+            (float height, _) = Rim(direction);
+            if (height > float.NegativeInfinity && height < lowest)
+            {
+                lowest = height;
+                low = direction;
+            }
+        }
+        Vector3 toward = c - at;
+        toward.y = 0f;
+        toward.Normalize();
+        boulder.transform.rotation = Quaternion.FromToRotation(low, toward);
+        Physics.SyncTransforms();
+        // Its toe is steep (~42° for 1.5 m): sunk so the point 1.5 m in from the lip is a small step, the toe under the floor.
+        (_, float reach) = Rim(toward);
+        float inner = Top(boulder.transform.position + toward * (reach - 1.5f));
+        boulder.transform.position += Vector3.up * (0.15f - inner);
+        Physics.SyncTransforms();
+        GameObjectUtility.SetStaticEditorFlags(boulder, StaticEditorFlags.BatchingStatic);
+    }
+
+    // A raised meadow in the front-left corner (outside the boss ring): a grassy berm 0.55 m high round a pond, wet mud on its
+    // banks (the Mud surface: slower walking, mud steps), tall grass at its back you can crouch in (terrain details, which
+    // GrassCover reads), reeds, stones and lily pads. The floor is a flat plane, so the pond sits in the berm, not below it.
+    static void Meadow(Transform parent, Vector3 c, System.Random random)
+    {
+        const int heights = 65, alphas = 64, details = 128;
+        // The asset first: the splat textures are only kept as its sub-assets when they are made on a saved TerrainData.
+        string dataPath = $"{AssetsDir}/LabMeadow.asset";
+        AssetDatabase.DeleteAsset(dataPath);
+        var data = new TerrainData { heightmapResolution = heights };
+        AssetDatabase.CreateAsset(data, dataPath);
+        data.size = new Vector3(MeadowSize.x, 1f, MeadowSize.y);
+        data.alphamapResolution = alphas;
+        data.SetDetailResolution(details, 16);
+        data.SetDetailScatterMode(DetailScatterMode.CoverageMode);
+        float Height(float x, float z)
+        {
+            float edge = Mathf.Min(Mathf.Min(x, MeadowSize.x - x), Mathf.Min(z, MeadowSize.y - z));
+            float r = Vector2.Distance(new Vector2(x, z), PondCentre);
+            return Mathf.Min(BermHeight * Mathf.SmoothStep(0f, 1f, edge / 3f), BermHeight * Mathf.SmoothStep(0f, 1f, (r - 1.8f) / 1.6f));
+        }
+        var h = new float[heights, heights];
+        for (int j = 0; j < heights; j++)
+            for (int i = 0; i < heights; i++)
+                h[j, i] = Height(i / (heights - 1f) * MeadowSize.x, j / (heights - 1f) * MeadowSize.y);
+        data.SetHeights(0, 0, h);
+        data.terrainLayers = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<TerrainLayer>(TerrainLayers + "Terrain_GrassMeadow.terrainlayer") ?? throw new Exception("no grass layer"),
+            AssetDatabase.LoadAssetAtPath<TerrainLayer>(TerrainLayers + "Terrain_WetMud.terrainlayer") ?? throw new Exception("no mud layer"),
+        };
+        var splat = new float[alphas, alphas, 2];
+        for (int j = 0; j < alphas; j++)
+            for (int i = 0; i < alphas; i++)
+            {
+                float r = Vector2.Distance(new Vector2((i + 0.5f) / alphas * MeadowSize.x, (j + 0.5f) / alphas * MeadowSize.y), PondCentre);
+                float mud = 1f - Mathf.SmoothStep(0f, 1f, (r - 4f) / 0.8f);
+                splat[j, i, 0] = 1f - mud;
+                splat[j, i, 1] = mud;
+            }
+        data.SetAlphamaps(0, 0, splat);
+        data.detailPrototypes = new[]
+        {
+            new DetailPrototype
+            {
+                prototype = AssetDatabase.LoadAssetAtPath<GameObject>(BKMeadows + "Plants/Grass3.prefab") ?? throw new Exception("no tall grass"),
+                usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
+                minWidth = 0.5f, maxWidth = 0.8f, minHeight = 1f, maxHeight = 1.4f, density = 3f,
+            },
+            new DetailPrototype
+            {
+                prototype = AssetDatabase.LoadAssetAtPath<GameObject>(DetailPrefabs + "BK_GrassMeadows3_Detail.prefab") ?? throw new Exception("no meadow grass"),
+                usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
+                minWidth = 0.8f, maxWidth = 1.1f, minHeight = 0.9f, maxHeight = 1.2f, density = 2f,
+            },
+        };
+        // Tall grass at the berm's back half, clear of the banks: both layers full (GrassCover's full cover is ~500 summed).
+        var tall = new int[details, details];
+        var meadow = new int[details, details];
+        for (int j = 0; j < details; j++)
+            for (int i = 0; i < details; i++)
+            {
+                float x = (i + 0.5f) / details * MeadowSize.x, z = (j + 0.5f) / details * MeadowSize.y;
+                float r = Vector2.Distance(new Vector2(x, z), PondCentre);
+                bool back = z > PondCentre.y + 1f || x < PondCentre.x - 3f;
+                bool grass = r > 5f && back && Height(x, z) > 0.2f;
+                tall[j, i] = grass ? 255 : 0;
+                meadow[j, i] = grass ? 255 : r > 4.8f ? 60 : 0;
+            }
+        data.SetDetailLayer(0, 0, 0, tall);
+        data.SetDetailLayer(0, 0, 1, meadow);
+        EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssetIfDirty(data);
+
+        Vector3 corner = c + MeadowCorner;
+        GameObject terrainObject = Terrain.CreateTerrainGameObject(data);
+        terrainObject.name = "Meadow";
+        terrainObject.transform.SetParent(parent, false);
+        terrainObject.transform.position = corner;
+        var terrain = terrainObject.GetComponent<Terrain>();
+        terrain.detailObjectDistance = 80f;
+        terrain.drawInstanced = true;
+        terrain.heightmapPixelError = 2f;
+
+        // The pond: a flat Stylized Water sheet at the level (its edge tucked under the banks), on the Water layer.
+        var mesh = PondMesh(3.2f, 0.4f);
+        string meshPath = $"{AssetsDir}/LabPond.asset";
+        AssetDatabase.DeleteAsset(meshPath);
+        AssetDatabase.CreateAsset(mesh, meshPath);
+        Vector3 pond = corner + new Vector3(PondCentre.x, PondLevel, PondCentre.y);
+        var water = StylizedWater3.WaterObject.New(AssetDatabase.LoadAssetAtPath<Material>(PondMaterial) ?? throw new Exception("no " + PondMaterial), mesh);
+        water.name = "Pond";
+        water.transform.SetParent(parent, false);
+        water.transform.position = pond;
+        foreach (Renderer renderer in water.GetComponentsInChildren<Renderer>())
+            renderer.sortingOrder = -10;
+        PondWater = water.GetComponent<Renderer>();
+
+        // Reeds round the banks, lily pads on the water, a few stones on the rim.
+        for (int i = 0; i < 9; i++)
+        {
+            float angle = i / 9f * Mathf.PI * 2f + (float)random.NextDouble() * 0.4f;
+            float r = 2.9f + (float)random.NextDouble() * 0.6f;
+            Vector3 at = pond + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+            at.y = corner.y + terrain.SampleHeight(at) - 0.05f;
+            Place(parent, BKMeadows + "Plants/Reeds.prefab", at, 1.1f + 0.4f * (float)random.NextDouble(), random);
+        }
+        foreach ((int kind, Vector2 offset) in new[] { (2, new Vector2(-1f, 0.6f)), (3, new Vector2(0.9f, -0.8f)), (1, new Vector2(0.4f, 1.3f)) })
+            Place(parent, BKLotus + kind + ".prefab", pond + new Vector3(offset.x, 0f, offset.y), 1.6f, random);
+        for (int i = 0; i < 4; i++)
+        {
+            float angle = (i + 0.5f) / 4f * Mathf.PI * 2f;
+            Vector3 at = pond + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 3.6f;
+            at.y = corner.y + terrain.SampleHeight(at);
+            Place(parent, BKMeadows + "Rocks/Stone1.prefab", at, 0.6f + 0.3f * (float)random.NextDouble(), random);
+        }
+    }
+
+    // A flat square-grid sheet round the origin, `cell` metres apart, keeping each quad with a corner within `radius`; vertex
+    // colour G = -1 (the water material's vertex-colour transparency: fully shown), uv = local XZ.
+    static Mesh PondMesh(float radius, float cell)
+    {
+        int n = Mathf.CeilToInt(radius / cell) + 1;
+        var verts = new System.Collections.Generic.List<Vector3>();
+        var index = new System.Collections.Generic.Dictionary<int, int>();
+        var tris = new System.Collections.Generic.List<int>();
+        int V(int i, int j)
+        {
+            int key = (j + n) * (2 * n + 1) + i + n;
+            if (!index.TryGetValue(key, out int v))
+            {
+                v = verts.Count;
+                index[key] = v;
+                verts.Add(new Vector3(i * cell, 0f, j * cell));
+            }
+            return v;
+        }
+        bool Inside(int i, int j) => new Vector2(i * cell, j * cell).magnitude <= radius;
+        for (int i = -n; i < n; i++)
+            for (int j = -n; j < n; j++)
+            {
+                if (!(Inside(i, j) || Inside(i + 1, j) || Inside(i, j + 1) || Inside(i + 1, j + 1)))
+                    continue;
+                int a = V(i, j), b = V(i + 1, j), d = V(i, j + 1), e = V(i + 1, j + 1);
+                tris.AddRange(new[] { a, d, e, a, e, b });
+            }
+        var mesh = new Mesh { name = "LabPond" };
+        mesh.SetVertices(verts);
+        mesh.SetColors(Enumerable.Repeat(new Color(0f, -1f, 0f, 1f), verts.Count).ToList());
+        mesh.SetTriangles(tris, 0);
+        mesh.SetNormals(Enumerable.Repeat(Vector3.up, verts.Count).ToList());
+        mesh.SetUVs(0, verts.Select(v => new Vector2(v.x, v.z)).ToList());
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     // A thin red ring on the floor (no colliders), in segments.
@@ -902,25 +1198,34 @@ public static class PrototypeFunctionalitiesSetup
         }
     }
 
-    // The autoplay button (user, 2026-12-12): a glowing disc on the floor just inside the fight area's open side (clear of the
-    // pedestals and the boss ring), its name written on the floor in front of it; E (from the disc or close by) hands the player to the lab's bot (LabAutopilot).
-    static LabAutopilotPad AutopilotPad(Transform pad, TMP_FontAsset font)
+    // The lab's floor buttons, collected for CreatureLabInstaller._buttons.
+    static readonly System.Collections.Generic.List<LabButton> Buttons = new();
+
+    // A lab button (user, 2026-12-12): a glowing disc on the floor, its name and what it does written on the floor in front of it
+    // (toward -Z, where the player comes from); E from the disc or close by does `action` (LabButton).
+    static LabButton Button(Transform parent, string name, Vector3 position, float diameter, Color colour, string title, string hint,
+        TMP_FontAsset font, LabButtonAction action, string label, CreatureShowcase[] stands = null)
     {
-        pad.position = AreaCentre + new Vector3(6f, 0f, 4f - AreaSize.y * 0.5f);
+        var pad = new GameObject(name).transform;
+        pad.SetParent(parent, false);
+        pad.position = position;
         GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         disc.name = "Disc";
         disc.transform.SetParent(pad, false);
         disc.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-        disc.transform.localScale = new Vector3(1.6f, 0.03f, 1.6f);
-        disc.GetComponent<MeshRenderer>().sharedMaterial = Colour("AutoplayPad", new Color(0.2f, 0.75f, 1f), 1.5f);
+        disc.transform.localScale = new Vector3(diameter, 0.03f, diameter);
+        disc.GetComponent<MeshRenderer>().sharedMaterial = Colour("Button_" + action, colour, 1.5f);
         Object.DestroyImmediate(disc.GetComponent<Collider>());
         var trigger = pad.gameObject.AddComponent<BoxCollider>();
         trigger.isTrigger = true;
         trigger.center = new Vector3(0f, 1f, 0f);
-        trigger.size = new Vector3(2f, 2f, 2f);
-        Label(pad, "Sign", "AUTOPLAY\n<size=55%>E: the bot plays you. Move, fire or E to take over</size>", font, 3f,
-            pad.position + new Vector3(0f, 0.07f, -1.6f), Quaternion.Euler(90f, 0f, 0f), new Vector2(5f, 1.4f));
-        return pad.gameObject.AddComponent<LabAutopilotPad>();
+        trigger.size = new Vector3(diameter + 0.4f, 2f, diameter + 0.4f);
+        float text = Mathf.Clamp(diameter * 1.9f, 1.4f, 3f);
+        Label(pad, "Sign", $"{title}\n<size=55%>{hint}</size>", font, text, position + new Vector3(0f, 0.07f, -diameter * 0.5f - text * 0.27f),
+            Quaternion.Euler(90f, 0f, 0f), new Vector2(diameter * 3.2f, text * 0.5f));
+        var button = pad.gameObject.AddComponent<LabButton>();
+        button.Configure(action, label, stands);
+        return button;
     }
 
     static TextMeshPro Label(Transform parent, string name, string text, TMP_FontAsset font, float size, Vector3 position, Quaternion rotation, Vector2 box)
@@ -1056,8 +1361,86 @@ public static class PrototypeFunctionalitiesSetup
         var grip = controller != null ? controller.layers.FirstOrDefault(l => l.name == "Grip") : null;
         so.FindProperty("_hold").objectReferenceValue = grip?.stateMachine.defaultState?.motion as AnimationClip;
         so.FindProperty("_holdMask").objectReferenceValue = grip?.avatarMask;
+        PlaysAlong(so, entry, controller, rank);
+        // Close enough to touch the stand, not where one stands to read the plate.
+        so.FindProperty("_swingReach").floatValue = size * 0.5f + 1.1f;
         so.ApplyModifiedPropertiesWithoutUndo();
+        BodyCollider(model);
         return showcase;
+    }
+
+    // The stand plays along (user, 2026-12-12): its kind's attacks at this rank (the move preview and the swing at a player too
+    // close; maneuvers left out), its hit clips (its controller's Hit layer) and its kind's hit effect.
+    static void PlaysAlong(SerializedObject so, (string label, string model, float scale, string card, string clips, string notes) entry,
+        UnityEditor.Animations.AnimatorController controller, int rank)
+    {
+        var card = entry.card != null ? AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySpawnCard>(entry.card) : null;
+        var brain = card != null && card.PickVariant(0f) is { } variant ? variant.GetComponent<MB13.Aipocalypse.Core.EnemySystem.EnemyBrain>() : null;
+        MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition definition = brain != null ? brain.Definition : null;
+        if (definition == null || controller == null)
+            return;
+        var states = controller.layers[0].stateMachine.states.ToDictionary(s => s.state.name, s => s.state.motion as AnimationClip);
+        var moves = new System.Collections.Generic.List<(AnimationClip clip, string name)>();
+        if (definition.Melee != null)
+            foreach (MB13.Aipocalypse.Core.EnemySystem.EnemyAttack attack in definition.Melee.Attacks)
+                if (attack.Kind != MB13.Aipocalypse.Core.EnemySystem.AttackKind.Maneuver && attack.UsedAt(Mathf.Max(1, rank))
+                    && states.TryGetValue("Attack_" + attack.Clip, out AnimationClip clip) && clip != null)
+                    moves.Add((clip, attack.Name));
+        SerializedProperty list = so.FindProperty("_moves");
+        list.arraySize = moves.Count;
+        for (int i = 0; i < moves.Count; i++)
+        {
+            list.GetArrayElementAtIndex(i).FindPropertyRelative("Clip").objectReferenceValue = moves[i].clip;
+            list.GetArrayElementAtIndex(i).FindPropertyRelative("Name").stringValue = moves[i].name;
+        }
+        var hitLayer = controller.layers.FirstOrDefault(l => l.name == "Hit");
+        AnimationClip[] hits = hitLayer != null
+            ? hitLayer.stateMachine.states.Select(s => s.state.motion as AnimationClip).Where(c => c != null).Distinct().ToArray()
+            : Array.Empty<AnimationClip>();
+        SerializedProperty hitList = so.FindProperty("_hits");
+        hitList.arraySize = hits.Length;
+        for (int i = 0; i < hits.Length; i++)
+            hitList.GetArrayElementAtIndex(i).objectReferenceValue = hits[i];
+        so.FindProperty("_hitEffect").objectReferenceValue = definition.Reaction != null ? definition.Reaction.HitEffect : null;
+    }
+
+    // A solid capsule round the model (its renderers' bounds), so bullets land on it (CreatureShowcase.React) and nobody walks into it.
+    static void BodyCollider(GameObject model)
+    {
+        Renderer[] shown = model.GetComponentsInChildren<Renderer>().Where(r => r is not ParticleSystemRenderer).ToArray();
+        if (shown.Length == 0)
+            return;
+        Bounds bounds = shown[0].bounds;
+        foreach (Renderer renderer in shown)
+            bounds.Encapsulate(renderer.bounds);
+        float scale = Mathf.Max(0.0001f, model.transform.lossyScale.y);
+        var capsule = model.AddComponent<CapsuleCollider>();
+        capsule.direction = 1;
+        capsule.center = model.transform.InverseTransformPoint(bounds.center);
+        capsule.height = bounds.size.y / scale;
+        capsule.radius = Mathf.Min(bounds.size.x, bounds.size.z) * 0.35f / scale;
+    }
+
+    // An empty label over a single pedestal: the move preview writes the move's name there.
+    static void Caption(Transform slot, CreatureShowcase showcase, TMP_FontAsset font, string text)
+    {
+        float top = slot.GetComponentsInChildren<Renderer>().Where(r => r.name != "Pedestal" && r is not ParticleSystemRenderer && r is not MeshRenderer { name: "Nameplate" })
+            .Select(r => r.bounds.max.y).DefaultIfEmpty(2f).Max();
+        TextMeshPro caption = Label(slot, "Caption", text, font, 3f, new Vector3(slot.position.x, top + 0.35f, slot.position.z), Quaternion.identity,
+            new Vector2(2.2f, 1.2f));
+        caption.alignment = TextAlignmentOptions.Bottom;
+        var so = new SerializedObject(showcase);
+        so.FindProperty("_caption").objectReferenceValue = caption;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // The move preview's button (user, 2026-12-12: item 110) beside a kind's plate, `side` metres to its right and `front` in front.
+    static void MovesButton(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, float side,
+        float front, TMP_FontAsset font, CreatureShowcase[] stands)
+    {
+        // The slot faces -Z (180°): its right as seen from the plate is world +X.
+        Buttons.Add(Button(slot, "MovesButton", slot.position + new Vector3(side, 0f, front), 0.8f, new Color(0.35f, 0.9f, 0.45f), "MOVES",
+            "E: its attacks, named", font, LabButtonAction.Moves, entry.label, stands));
     }
 
     // What the kind holds only while drawing (EnemyAnimator: the Archer's nocked arrow) stays hidden on the pedestal, as in the game.
@@ -1223,7 +1606,7 @@ public static class PrototypeFunctionalitiesSetup
     // A prototype scope (not strict) with the installers the lab, the clock and the corner need; it also injects the loot
     // crates and the range board.
     static void SceneScope(AstarPath astar, Transform area, Transform playerSpawn, GameObject[] inject, System.Collections.Generic.List<CreatureShowcase> showcases,
-        EnvironmentDirector director, NightHighlight highlight, LabAutopilotPad autopilotPad)
+        EnvironmentDirector director, NightHighlight highlight, System.Collections.Generic.List<LabButton> buttons)
     {
         var root = new GameObject("SceneScope");
         var scope = root.AddComponent<GameLifetimeScope>();
@@ -1237,6 +1620,15 @@ public static class PrototypeFunctionalitiesSetup
         Installer(root, "NavigationInstaller", "_navigation", astar);
         Installer(root, "EnemyInstaller", "_settings", AssetDatabase.LoadAssetAtPath<ScriptableObject>(EnemySettingsPath));
         Installer(root, "SpawnInstaller", "_settings", AssetDatabase.LoadAssetAtPath<ScriptableObject>(SpawnSettingsPath));
+        // The meadow's pond: wading there slows the player (IWaterLevel).
+        if (PondWater != null)
+        {
+            var spawn = new SerializedObject(root.GetComponent(FindType("SpawnInstaller")));
+            SerializedProperty bodies = spawn.FindProperty("_waterBodies");
+            bodies.arraySize = 1;
+            bodies.GetArrayElementAtIndex(0).objectReferenceValue = PondWater;
+            spawn.ApplyModifiedPropertiesWithoutUndo();
+        }
         Installer(root, "WorldTimeInstaller", "_settings", AssetDatabase.LoadAssetAtPath<ClockSettings>(ClockPath));
         Installer(root, "EnvironmentInstaller", "_director", director);
         var environment = new SerializedObject(root.GetComponent<EnvironmentInstaller>());
@@ -1244,7 +1636,7 @@ public static class PrototypeFunctionalitiesSetup
         environment.ApplyModifiedPropertiesWithoutUndo();
         root.AddComponent<CampfireInstaller>().CollectScene();
         root.AddComponent<DefenseInstaller>().CollectSceneBarriers();
-        Lab(root, area, playerSpawn, showcases, autopilotPad);
+        Lab(root, area, playerSpawn, showcases, buttons);
     }
 
     // What lab.kit hands out: (item asset, count).
@@ -1267,7 +1659,7 @@ public static class PrototypeFunctionalitiesSetup
     };
 
     static void Lab(GameObject root, Transform area, Transform playerSpawn, System.Collections.Generic.List<CreatureShowcase> showcases,
-        LabAutopilotPad autopilotPad)
+        System.Collections.Generic.List<LabButton> buttons)
     {
         Component lab = root.AddComponent(FindType("CreatureLabInstaller") ?? throw new Exception("no CreatureLabInstaller"));
         var so = new SerializedObject(lab);
@@ -1284,7 +1676,10 @@ public static class PrototypeFunctionalitiesSetup
             entry.FindPropertyRelative("Count").intValue = Kit[i].count;
         }
         so.FindProperty("_overlayFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        so.FindProperty("_autopilotPad").objectReferenceValue = autopilotPad;
+        SerializedProperty buttonList = so.FindProperty("_buttons");
+        buttonList.arraySize = buttons.Count;
+        for (int i = 0; i < buttons.Count; i++)
+            buttonList.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
         SerializedProperty list = so.FindProperty("_showcases");
         list.arraySize = showcases.Count;
         for (int i = 0; i < showcases.Count; i++)

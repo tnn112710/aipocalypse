@@ -24,6 +24,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [BoxGroup("Look"), Min(0f), Tooltip("Seconds it stays stuck where it landed (0 = gone at once). Never sticks in what it hurt")]
         public float StickSeconds = 6f;
         [BoxGroup("Look"), Min(0f), Tooltip("Metres its tip sinks into what it lands on")] public float StickDepth = 0.15f;
+        [BoxGroup("Look"), Min(0f), Tooltip("Metres from its visual's pivot forward to its tip (an arrow pivoted mid-shaft: half its " +
+            "length), so only the tip sinks in; 0 = the pivot is the tip")]
+        public float TipLength;
         [BoxGroup("Look"), Tooltip("Shown on the ground where a lobbed shot will land, until it does; empty = none")]
         public PooledEffect LandingMarker;
         [BoxGroup("Look"), Min(0), Tooltip("Copies made when the first one is thrown")] public int Prewarm = 6;

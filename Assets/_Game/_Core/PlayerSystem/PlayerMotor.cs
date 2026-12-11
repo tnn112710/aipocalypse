@@ -51,6 +51,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _knockLeft;
         float _knockTime;
         float _downLeft;
+        // A dodge under way (Dodge): its velocity eases out over _dodgeLeft; the next can start at _nextDodgeAt.
+        Vector3 _dodge;
+        float _dodgeLeft;
+        float _nextDodgeAt;
+        float _clock;
 
         public bool IsGrounded { get; private set; }
         public bool IsOnSteepSlope { get; private set; }
@@ -88,6 +93,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
 
         // Thrown down by a heavy blow (Knock): no control until it gets up.
         public bool KnockedDown => _downLeft > 0f;
+        public bool Dodging => _dodgeLeft > 0f;
+        // A dodge started (for the view's dip and sound).
+        public event Action<Vector3> Dodged;
 
         public event Action Jumped;
         public event Action<LandingInfo> Landed;
@@ -114,6 +122,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             bool stableGround = IsGrounded && !IsOnSteepSlope;
             bool down = _downLeft > 0f;
             Vector2 move = down ? Vector2.zero : Vector2.ClampMagnitude(intent.Move, 1f);
+            if (intent.Dodge && !down)
+                TryDodge(move, stableGround);
+            // The dodge carries the body; walking input waits for it to end.
+            if (_dodgeLeft > 0f)
+                move = Vector2.zero;
             if (intent.Sprint && !_sprintHeld && Overloaded)
                 LoadRefused?.Invoke();
             _sprintHeld = intent.Sprint;
@@ -152,12 +165,31 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _landingSlowLeft = 0f;
             _knockLeft = 0f;
             _downLeft = 0f;
+            _dodgeLeft = 0f;
             _isJumping = false;
             _apexY = position.y;
             // Spawn points are open: stand up without checking.
             SetCrouched(false);
             _crouchBlend = 0f;
             _sprintLatched = false;
+        }
+
+        // A quick step the way `move` points (back with none held), on stable ground, for its stamina, not during the last one's
+        // cooldown: DodgeDistance over DodgeTime, on top of (and replacing) the walk.
+        void TryDodge(Vector2 move, bool stableGround)
+        {
+            if (!_tuning.Dodge || !stableGround || _clock < _nextDodgeAt || !_stamina.CanExert)
+                return;
+            Vector3 forward = _body.forward, right = _body.right;
+            forward.y = right.y = 0f;
+            Vector3 direction = move.sqrMagnitude > 0.01f ? right.normalized * move.x + forward.normalized * move.y : -forward;
+            direction.Normalize();
+            _dodge = direction * (_tuning.DodgeDistance / _tuning.DodgeTime);
+            _dodgeLeft = _tuning.DodgeTime;
+            _nextDodgeAt = _clock + _tuning.DodgeTime + _tuning.DodgeCooldown;
+            _horizontalVelocity = Vector3.zero;
+            _stamina.Spend(_tuning.DodgeStaminaCost);
+            Dodged?.Invoke(direction);
         }
 
         // A heavy blow's push (N·s, DamageInfo.Force) throws the body back at push / KnockMass m/s, fading out over KnockTime;
@@ -227,6 +259,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _jumpBufferLeft = jumpPressed ? _tuning.JumpBufferTime : Mathf.Max(0f, _jumpBufferLeft - deltaTime);
             _landingSlowLeft = Mathf.Max(0f, _landingSlowLeft - deltaTime);
             _knockLeft = Mathf.Max(0f, _knockLeft - deltaTime);
+            _dodgeLeft = Mathf.Max(0f, _dodgeLeft - deltaTime);
+            _clock += deltaTime;
             _downLeft = Mathf.Max(0f, _downLeft - deltaTime);
 
             if (IsGrounded && !IsOnSteepSlope)
@@ -371,7 +405,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _hasGroundHit = false;
 
             Vector3 knock = _knockLeft > 0f ? _knock * (_knockLeft / _knockTime) : Vector3.zero;
-            CollisionFlags flags = _controller.Move((_horizontalVelocity + knock + Vector3.up * _verticalVelocity) * deltaTime);
+            // A dodge eases out: twice its mean speed at the start, none at the end.
+            Vector3 dodge = _dodgeLeft > 0f ? _dodge * (2f * _dodgeLeft / _tuning.DodgeTime) : Vector3.zero;
+            CollisionFlags flags = _controller.Move((_horizontalVelocity + knock + dodge + Vector3.up * _verticalVelocity) * deltaTime);
 
             IsGrounded = (flags & CollisionFlags.Below) != 0;
             IsOnSteepSlope = IsGrounded && IsSteep();

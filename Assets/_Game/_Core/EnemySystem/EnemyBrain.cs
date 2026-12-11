@@ -649,6 +649,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float NextDodgeAt { get; set; }
         // Committed to an attack that only a full stagger stops (EnemyAttack.Interruptible off): a stumble only flinches it.
         public bool Committed { get; set; }
+        // This life's rank keeps its attacks going through stumbles and flinches (EnemyRankSettings.Rank.HoldsWindUp).
+        public bool HoldsWindUp { get; private set; }
+        // Hits don't slow, freeze or push it now: it's committed to a blow, or its rank holds its wind-up and it has its turn
+        // (coming in for its attack). Only a full stagger stops it (user, 2026-12-12: rifle fire held every rusher short).
+        public bool PushesThrough => Committed || (HoldsWindUp && PendingAttack != null && HoldsToken);
         // Its guard is broken (a shield lost): it moves and attacks faster (MeleeSettings.GuardBrokenMultiplier).
         public float FightRate => (GuardBroken && _definition.Melee != null ? _definition.Melee.GuardBrokenMultiplier : 1f)
             * (CurrentPhase != null ? CurrentPhase.AttackRate : 1f);
@@ -709,8 +714,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public void UsedAttack(int index, float cooldown) => _cooldowns.Use(index, Time.time + cooldown / Mathf.Max(0.1f, FightRate));
 
         // An AttackDirector token on its target for `token` kind (held until ReleaseToken or the target changes).
+        // A higher rank (an unranked kind counts as I) goes first: see AttackDirector.
         public bool TryTakeToken(AttackToken token) =>
-            _director == null || _director.TryTake(this, _target, token, _definition.Melee != null ? _definition.Melee.TokenCost : 1, Time.time);
+            _director == null || _director.TryTake(this, _target, token, _definition.Melee != null ? _definition.Melee.TokenCost : 1, Time.time,
+                Mathf.Max(1, Rank));
 
         public bool HoldsToken => _director == null || _director.Holds(this);
         public void ReleaseToken() => _director?.Release(this);
@@ -1027,6 +1034,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, RankSource, multiply: row.SpeedMultiplier));
             StaggerTaken = row.StaggerTaken;
             ExtraLootRolls = row.ExtraLootRolls;
+            HoldsWindUp = row.HoldsWindUp;
             if (_rankLook != null)
                 _rankLook.Apply(Rank);
             if (_eyes != null)
@@ -1148,6 +1156,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Rank = 0;
             StaggerTaken = 1f;
             ExtraLootRolls = 0;
+            HoldsWindUp = false;
             // A ranked kind is never elite: its rank is its tier (a fresh instance's orders came before Start; pooled ones get
             // theirs after, in OnSpawned, which re-ranks it).
             if (_definition.Ranks != null)

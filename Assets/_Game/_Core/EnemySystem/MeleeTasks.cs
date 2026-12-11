@@ -925,7 +925,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float start = now + windUp;
             _swingEnd = start + attack.Duration - clip;
             _hitAt = start + attack.HitTime - clip;
-            _brain.Committed = !attack.Interruptible;
+            _brain.Committed = !attack.Interruptible || _brain.HoldsWindUp;
             _brain.Animation?.Attack(attack.Clip, windUp > 0f ? clip / windUp : 1f);
             if (attack.Kind == AttackKind.Throw)
             {

@@ -66,6 +66,13 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             "drops (a tackle)")]
         float _knockdownSpeed = 4.5f;
         [SerializeField, Min(0f)] float _knockdownTime = 0.9f;
+        [Header("Dodge (the dodge key: a quick step the way you move, back with no direction; user, 2026-12-12)"), SerializeField,
+         Tooltip("Off: the dodge key does nothing")]
+        bool _dodge = true;
+        [SerializeField, Min(0.5f), Tooltip("Metres a dodge covers")] float _dodgeDistance = 3f;
+        [SerializeField, Min(0.05f), Tooltip("Seconds it takes (it eases out over them)")] float _dodgeTime = 0.25f;
+        [SerializeField, Min(0f)] float _dodgeStaminaCost = 20f;
+        [SerializeField, Min(0f), Tooltip("Seconds after one dodge ends before the next")] float _dodgeCooldown = 0.45f;
 
         [Header("Stamina costs"), SerializeField, Min(0f)] float _walkStaminaPerSecond = 2f;
         [SerializeField, Min(0f)] float _sprintStaminaPerSecond = 12f;
@@ -109,6 +116,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float KnockTime => _knockTime;
         public float KnockdownSpeed => _knockdownSpeed;
         public float KnockdownTime => _knockdownTime;
+        public bool Dodge => _dodge;
+        public float DodgeDistance => _dodgeDistance;
+        public float DodgeTime => _dodgeTime;
+        public float DodgeStaminaCost => _dodgeStaminaCost;
+        public float DodgeCooldown => _dodgeCooldown;
         public float WalkStaminaPerSecond => _walkStaminaPerSecond;
         public float SprintStaminaPerSecond => _sprintStaminaPerSecond;
         public float JumpStaminaCost => _jumpStaminaCost;

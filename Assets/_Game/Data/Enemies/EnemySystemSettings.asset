@@ -52,6 +52,10 @@ MonoBehaviour:
     m_Bits: 256
   WarningEyes: {fileID: 2100000, guid: 1dc2974a0d99b7f44b39ae904e60940d, type: 2}
   MaxFootstepsPerSecond: 12
+  FootDust: {fileID: 4992126982319795968, guid: 6b55a797befb784449baac0bfcbbee11, type: 3}
+  FootDustRange: 35
+  FootDustMinSpeed: 2.2
+  MaxFootDustPerSecond: 20
   MaxVoicesPerSecond: 6
   MaxLootBodies: 20
   LootedBodySinkDelay: 3
@@ -71,6 +75,8 @@ MonoBehaviour:
   BurstAttacks: 4
   BurstWindow: 5
   Breather: 1.5
+  RanksGoFirst: 1
+  RankClaimTime: 0.8
   NoticeBodies: 1
   Concealment: 1
   CrouchSpotScale: 0.6

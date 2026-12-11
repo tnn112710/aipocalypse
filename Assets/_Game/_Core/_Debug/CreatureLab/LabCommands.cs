@@ -12,10 +12,12 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly EnemyDebugOverlay _overlay;
         readonly LabTelemetry _telemetry;
         readonly LabAutopilot _autopilot;
+        readonly LabArena _arena;
 
         public LabCommands(CommandRegistry registry, CreatureLab lab, EnemySystemSettings settings, EnemyDebugOverlay overlay, LabTelemetry telemetry,
-            LabAutopilot autopilot) : base(registry)
+            LabAutopilot autopilot, LabArena arena) : base(registry)
         {
+            _arena = arena;
             _autopilot = autopilot;
             _telemetry = telemetry;
             _lab = lab;
@@ -72,6 +74,15 @@ namespace MB13.Aipocalypse.Core.Debugging
 
         [Command("Autoplay in a mode: stand, backpedal, strafe or kite, + \"+ads\", + \"+human\" (lab.autoplay strafe+human); off stops it")]
         CommandResult Autoplay(string mode) => mode == "off" ? _autopilot.Stop() : _autopilot.Start(mode);
+
+        [Command("Empty the fight area: lab spawns, bodies, the loot lying there, ground clouds (the reset button's E)")]
+        CommandResult Arena() => _arena.ResetArena();
+
+        [Command("Night (22:00) or day (12:00) in the lab: lab.night true / false; no argument switches")]
+        CommandResult Night() => _arena.ToggleNight();
+
+        [Command("Night (22:00) or day (12:00) in the lab")]
+        CommandResult Night(bool on) => _arena.SetNight(on);
 
         [Command("Guns, ammo, medkits (and armour) into the inventory")]
         CommandResult Kit() => _lab.GiveKit();

@@ -64,6 +64,8 @@ namespace MB13.Aipocalypse.Core.Debugging
         public bool Running => _running;
         // Finished fights, oldest first (the last Kept).
         public IReadOnlyList<FightReport> Reports => _reports;
+        // Fights ended so far (Reports keeps only the last few: its count stops growing once full).
+        public int Ended { get; private set; }
         public FightReport Current => _current;
 
         void IStartable.Start()
@@ -153,6 +155,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             if (_reports.Count == Kept)
                 _reports.RemoveAt(0);
             _reports.Add(_current);
+            Ended++;
             _log.Print("Fight: " + _current, _current.PlayerDied ? Color.red : Color.white);
         }
     }

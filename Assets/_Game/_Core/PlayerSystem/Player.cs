@@ -240,6 +240,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _life.Reviving += OnReviving;
             _sequence.Ended += OnSequenceEnded;
             _motor.Landed += _life.OnLanded;
+            _motor.Dodged += OnDodged;
             // The motor lives and dies with the player: no unsubscribe.
             _motor.LoadRefused += () => LoadRefusals++;
             _stats.Changed += OnStatsChanged;
@@ -397,6 +398,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 _life.Hurt -= OnHurt;
                 _life.Reviving -= OnReviving;
                 _motor.Landed -= _life.OnLanded;
+                _motor.Dodged -= OnDodged;
                 _stats.Changed -= OnStatsChanged;
                 _feedback.Dispose();
                 _effects.Dispose();
@@ -497,6 +499,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _needs?.OnHurt();
         }
 
+        void OnDodged(Vector3 direction) => _headBob?.Dodged(Vector3.Dot(direction, transform.right));
+
         float IConsumer.LastHurtTime => _lastHurtTime;
 
         string IConsumer.CannotUse(ConsumableDefinition item) =>
@@ -563,6 +567,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             Reload = _input.ReloadPressed,
             GunLight = _input.GunLightPressed,
             Whistle = _input.WhistlePressed,
+            Dodge = _input.DodgePressed,
         };
 
         // The hotbar slot a pressed key selects (EquipmentConfig), or null.

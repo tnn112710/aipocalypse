@@ -18,6 +18,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             public Vector3 Position;
             public float End, NextBite;
             public GameObject Source;
+            public PooledEffect Visual;
+            public int VisualSpawn;
         }
 
         readonly List<Live> _live = new();
@@ -39,9 +41,22 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (hazard == null)
                 return;
             float now = Time.time;
-            _live.Add(new Live { Hazard = hazard, Position = position, End = now + hazard.Duration, NextBite = now + hazard.Delay, Source = source });
-            if (hazard.Visual != null && _effects != null)
-                _effects.Spawn(hazard.Visual, position, Quaternion.identity, null, hazard.Duration);
+            PooledEffect visual = hazard.Visual != null && _effects != null ? _effects.Spawn(hazard.Visual, position, Quaternion.identity, null, hazard.Duration) : null;
+            _live.Add(new Live
+            {
+                Hazard = hazard, Position = position, End = now + hazard.Duration, NextBite = now + hazard.Delay, Source = source,
+                Visual = visual, VisualSpawn = visual != null ? visual.SpawnId : 0,
+            });
+        }
+
+        // Every cloud gone now, its visual too (the Creature Lab's arena reset).
+        public void Clear()
+        {
+            foreach (Live live in _live)
+                // Still this cloud's (a returned effect may be out again for something else).
+                if (live.Visual != null && live.Visual.IsSpawned && live.Visual.SpawnId == live.VisualSpawn)
+                    _effects?.Return(live.Visual);
+            _live.Clear();
         }
 
         void ITickable.Tick() => Advance(Time.time);

@@ -33,7 +33,11 @@ namespace MB13.Aipocalypse.Tests
                     Assert.That(higher.Scale, Is.GreaterThan(lower.Scale), at + ": a higher rank must look bigger");
                     Assert.That(higher.StaggerTaken, Is.LessThanOrEqualTo(lower.StaggerTaken), at + ": stagger");
                     Assert.That(higher.ExtraLootRolls, Is.GreaterThanOrEqualTo(lower.ExtraLootRolls), at + ": loot");
+                    Assert.That(!lower.HoldsWindUp || higher.HoldsWindUp, Is.True, at + ": a higher rank holds its wind-up if a lower one does");
                 }
+                // Ranks II and III keep swinging through flinches (user, 2026-12-12), rank I doesn't.
+                Assert.That(table.Get(1).HoldsWindUp, Is.False, table.name + ": rank I");
+                Assert.That(table.Get(2).HoldsWindUp && table.Get(3).HoldsWindUp, Is.True, table.name + ": ranks II and III");
                 var picked = Enumerable.Range(0, 1000).Select(i => table.Pick(i / 1000f)).Distinct().OrderBy(r => r).ToArray();
                 Assert.That(picked, Is.EqualTo(new[] { 1, 2, 3 }), table.name + ": every rank needs a weight");
             }

@@ -223,7 +223,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 pushScale = Mathf.Max(pushScale, _settings.KillPushFloor) * _settings.KillPushScale * Random.Range(Mathf.Min(random.x, random.y), Mathf.Max(random.x, random.y));
                 _knockback?.Add(push * pushScale, Mathf.Max(_settings.MaxKnockbackSpeed, _settings.MaxKillKnockbackSpeed));
             }
-            else
+            // Committed to a blow (a charge, or a rank that holds its wind-up), hits don't push it back off its swing (user,
+            // 2026-12-12: rifle fire shoved every lunge and hook short of the player).
+            else if (!_brain.PushesThrough)
                 _knockback?.Add(push * pushScale);
             HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower * _brain.StaggerTaken, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
             if (pointBlank)
@@ -245,15 +247,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     if (info.Type != DamageType.Shove)
                         Glow(weight.StaggerTime);
                 }
-                else if (reaction == HitReaction.Stumble && !_brain.Committed)
+                else if (reaction == HitReaction.Stumble && !_brain.PushesThrough)
                     _brain.Stagger(weight.StumbleTime);
-                else if (reaction == HitReaction.Stumble || reaction == HitReaction.Flinch)
+                else if ((reaction == HitReaction.Stumble || reaction == HitReaction.Flinch) && !_brain.PushesThrough)
                     _brain.Flinch(FlinchSlow(weight.FlinchSlow), weight.FlinchTime);
                 // A stagger plays its own full-body clip when the kind has one, instead of the hit on top.
                 _brain.CheckMorale(_health.Normalized);
                 _brain.CheckPhase(_health.Normalized);
                 bool staggerClip = reaction == HitReaction.Stagger && _brain.Animation != null && _brain.Animation.HasStagger;
-                float hold = _brain.Animation != null && !staggerClip ? _brain.Animation.Hit(push, heavy) : 0f;
+                // Pushing through, it doesn't play a full-body hit over its run or its swing.
+                float hold = _brain.Animation != null && !staggerClip && !(_brain.PushesThrough && reaction != HitReaction.Stagger) ? _brain.Animation.Hit(push, heavy) : 0f;
                 if (hold > 0f)
                     _brain.Hold(hold);
                 _brain.Voice?.Hurt();

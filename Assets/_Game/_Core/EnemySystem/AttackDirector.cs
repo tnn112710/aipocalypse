@@ -6,7 +6,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 {
     // Who may start an attack on a target now (F3): each attack draws a token of its kind (melee, ranged, charge), at most
     // EnemySystemSettings' count of each are out on one target, two attacks never start within MinGap of each other, and after
-    // a burst of attacks the target gets a breather. The rest circle and wait (ChaseTarget), so a group takes turns.
+    // a burst of attacks the target gets a breather. The rest circle and wait (ChaseTarget), so a group takes turns. A higher
+    // rank refused its turn claims the next one (RanksGoFirst): lower ranks wait RankClaimTime, so the rank III acts first.
     public sealed class AttackDirector
     {
         struct Held
@@ -24,6 +25,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             public float NextMelee = float.NegativeInfinity;
             public int Started;
             public float QuietUntil;
+            // The highest rank refused a turn lately, and until when its claim holds lower ranks back.
+            public int ClaimRank;
+            public float ClaimUntil;
             public readonly Queue<float> Recent = new();
         }
 
@@ -39,7 +43,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // True when `holder` may start an attack of `token` kind on `target` now (it then holds the token until Release). `cost`:
         // a heavy counts as 2.
-        public bool TryTake(object holder, ITargetable target, AttackToken token, int cost, float now)
+        public bool TryTake(object holder, ITargetable target, AttackToken token, int cost, float now, int rank = 1)
         {
             if (target == null)
                 return false;
@@ -48,13 +52,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Release(holder);
             if (!_pressure.TryGetValue(target, out Pressure pressure))
                 _pressure[target] = pressure = new Pressure();
-            if (now < pressure.QuietUntil || now - pressure.LastStart < _settings.MinAttackGap)
+            if (_settings.RanksGoFirst && rank < pressure.ClaimRank && now < pressure.ClaimUntil)
                 return false;
             bool melee = token != AttackToken.Ranged;
-            if (melee && now < pressure.NextMelee)
+            if (now < pressure.QuietUntil || now - pressure.LastStart < _settings.MinAttackGap || (melee && now < pressure.NextMelee)
+                || pressure.Out[(int)token] + Mathf.Max(1, cost) > Capacity(token))
+            {
+                Claim(pressure, rank, now);
                 return false;
-            if (pressure.Out[(int)token] + Mathf.Max(1, cost) > Capacity(token))
-                return false;
+            }
+            if (rank >= pressure.ClaimRank)
+                pressure.ClaimRank = 0;
             pressure.Out[(int)token] += Mathf.Max(1, cost);
             pressure.LastStart = now;
             if (melee)
@@ -74,6 +82,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             _held[holder] = new Held { Target = target, Token = token, Cost = Mathf.Max(1, cost) };
             return true;
+        }
+
+        // A refused turn: the highest rank waiting holds lower ranks back for RankClaimTime.
+        void Claim(Pressure pressure, int rank, float now)
+        {
+            if (rank < pressure.ClaimRank && now < pressure.ClaimUntil)
+                return;
+            pressure.ClaimRank = rank;
+            pressure.ClaimUntil = now + _settings.RankClaimTime;
         }
 
         public void Release(object holder)

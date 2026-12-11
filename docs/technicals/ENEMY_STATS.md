@@ -64,24 +64,24 @@ Measured 2026-12-12 by `LabAutoplay.Sweep` (stand+ads+human, one enemy starting 
 
 | Kind | Rank | Gun | Kill time | Hits / shots | Hits taken | Damage taken | Their damage/s |
 |---|---|---|---|---|---|---|---|
-| MushroomMinionFighter | I | AK47 | 1.6 s | 13 / 13 | 0 | 0 | 0.0 |
-| MushroomMinionFighter | I | PumpShotgun | 7.2 s | 27 / 11 | 0 | 0 | 0.0 |
-| MushroomMinionFighter | II | AK47 | 5.8 s | 21 / 26 | 0 | 0 | 0.0 |
-| MushroomMinionFighter | II | PumpShotgun | 6.2 s | 43 / 9 | 0 | 0 | 0.0 |
-| MushroomMinionFighter | III | AK47 | 8.4 s | 32 / 45 | 0 | 0 | 0.0 |
-| MushroomMinionFighter | III | PumpShotgun | 9.5 s | 67 / 13 | 0 | 0 | 0.0 |
-| MushroomMinionArcher | I | AK47 | 6.3 s | 8 / 30 | 1 | 10 | 1.6 |
-| MushroomMinionArcher | I | PumpShotgun | 9.5 s | 18 / 13 | 1 | 10 | 1.0 |
-| MushroomMinionArcher | II | AK47 | 5.3 s | 12 / 24 | 1 | 12 | 2.2 |
-| MushroomMinionArcher | II | PumpShotgun | 28.1 s | 22 / 37 | 2 | 24 | 0.8 |
-| MushroomMinionArcher | III | AK47 | 5.7 s | 16 / 24 | 1 | 11 | 1.9 |
-| MushroomMinionArcher | III | PumpShotgun | 12.5 s | 30 / 17 | 1 | 14 | 1.1 |
-| MushroomGuardianFighter | I | AK47 | 10.7 s | 45 / 50 | 0 | 0 | 0.0 |
-| MushroomGuardianFighter | I | PumpShotgun | 10.4 s | 86 / 14 | 0 | 0 | 0.0 |
-| MushroomGuardianFighter | II | AK47 | 9.1 s | 50 / 51 | 0 | 0 | 0.0 |
-| MushroomGuardianFighter | II | PumpShotgun | 12.0 s | 109 / 16 | 0 | 0 | 0.0 |
-| MushroomGuardianFighter | III | AK47 | 12.2 s | 55 / 59 | 1 | 32 | 2.6 |
-| MushroomGuardianFighter | III | PumpShotgun | 15.8 s | 118 / 21 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | I | AK47 | 3.6 s | 14 / 27 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | I | PumpShotgun | 6.4 s | 27 / 10 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | II | AK47 | 5.5 s | 21 / 25 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | II | PumpShotgun | 5.7 s | 42 / 8 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | III | AK47 | 11.1 s | 31 / 45 | 2 | 25 | 2.2 |
+| MushroomMinionFighter | III | PumpShotgun | 9.3 s | 67 / 13 | 1 | 21 | 2.3 |
+| MushroomMinionArcher | I | AK47 | 1.3 s | 8 / 11 | 0 | 0 | 0.0 |
+| MushroomMinionArcher | I | PumpShotgun | 6.8 s | 14 / 10 | 2 | 20 | 2.9 |
+| MushroomMinionArcher | II | AK47 | 4.7 s | 12 / 20 | 0 | 0 | 0.0 |
+| MushroomMinionArcher | II | PumpShotgun | 14.7 s | 22 / 20 | 2 | 24 | 1.6 |
+| MushroomMinionArcher | III | AK47 | 3.3 s | 16 / 22 | 1 | 14 | 4.2 |
+| MushroomMinionArcher | III | PumpShotgun | 7.9 s | 31 / 11 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | I | AK47 | 9.0 s | 44 / 49 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | I | PumpShotgun | 10.3 s | 86 / 14 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | II | AK47 | 11.3 s | 49 / 51 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | II | PumpShotgun | 10.9 s | 99 / 15 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | III | AK47 | 12.2 s | 52 / 61 | 1 | 32 | 2.6 |
+| MushroomGuardianFighter | III | PumpShotgun | 11.4 s | 121 / 16 | 9 | 62 | 5.4 |
 <!-- measured:end -->
 
 ## Proposed (roster 2026-12-10)

@@ -50,6 +50,8 @@ public static class EnemyRanksSetup
             row.FindPropertyRelative("Scale").floatValue = scale[i];
             row.FindPropertyRelative("StaggerTaken").floatValue = stagger[i];
             row.FindPropertyRelative("ExtraLootRolls").intValue = loot[i];
+            // Ranks II and III keep their attacks going through stumbles and flinches (user, 2026-12-12).
+            row.FindPropertyRelative("HoldsWindUp").boolValue = i >= 1;
             row.FindPropertyRelative("EyeMaterial").objectReferenceValue = i == 2 ? AssetDatabase.LoadAssetAtPath<Material>(TopEyes) : null;
         }
         so.ApplyModifiedPropertiesWithoutUndo();

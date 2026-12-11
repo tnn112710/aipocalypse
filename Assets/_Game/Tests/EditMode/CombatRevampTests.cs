@@ -70,6 +70,26 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void Director_AHigherRankRefusedItsTurn_GoesBeforeLowerRanks()
+        {
+            _settings.MeleeAttackGap = 0f;
+            _settings.MeleeTokens = 1;
+            _settings.RanksGoFirst = true;
+            _settings.RankClaimTime = 0.8f;
+            var director = new AttackDirector(_settings);
+            var target = new Target();
+            object minion = new(), leader = new(), other = new();
+            Assert.That(director.TryTake(minion, target, AttackToken.Melee, 1, 0f, 1), Is.True);
+            Assert.That(director.TryTake(leader, target, AttackToken.Melee, 1, 0.5f, 3), Is.False, "the token is out");
+            director.Release(minion);
+            Assert.That(director.TryTake(other, target, AttackToken.Melee, 1, 0.6f, 1), Is.False, "the rank III claimed the next turn");
+            Assert.That(director.TryTake(leader, target, AttackToken.Melee, 1, 0.7f, 3), Is.True, "and gets it");
+            director.Release(leader);
+            Assert.That(director.TryTake(other, target, AttackToken.Melee, 1, 2f, 1), Is.True, "its claim is spent");
+            _settings.RanksGoFirst = false;
+        }
+
+        [Test]
         public void Director_AHeavyCostsTwo()
         {
             var director = new AttackDirector(_settings);

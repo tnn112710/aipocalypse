@@ -357,5 +357,33 @@ namespace MB13.Aipocalypse.Tests
                 _motor.Tick(default, Frame);
             Assert.IsFalse(_motor.KnockedDown, "up again after KnockdownTime");
         }
+
+        [Test]
+        public void Dodge_StepsTheWayItMoves_OrBack_ForItsStamina_ThenWaits()
+        {
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            CreatePlayer(new Vector3(0f, 0.05f, 0f));
+            RunUntilStableGround(300);
+            var tuning = ScriptableObject.CreateInstance<PlayerMovementTuning>();
+            _created.Add(tuning);
+            Vector3 start = _controller.transform.position;
+            _motor.Tick(new PlayerIntent { Dodge = true, Move = Vector2.right }, Frame);
+            Assert.IsTrue(_motor.Dodging);
+            for (int i = 0; i < 30; i++)
+                _motor.Tick(default, Frame);
+            float moved = _controller.transform.position.x - start.x;
+            Assert.That(moved, Is.EqualTo(tuning.DodgeDistance).Within(0.4f), "a dodge to the right covers its distance");
+            Assert.IsFalse(_motor.Dodging);
+
+            start = _controller.transform.position;
+            _motor.Tick(new PlayerIntent { Dodge = true }, Frame);
+            Assert.IsFalse(_motor.Dodging, "within its cooldown nothing happens");
+            for (int i = 0; i < 30; i++)
+                _motor.Tick(default, Frame);
+            _motor.Tick(new PlayerIntent { Dodge = true }, Frame);
+            for (int i = 0; i < 30; i++)
+                _motor.Tick(default, Frame);
+            Assert.That(_controller.transform.position.z - start.z, Is.LessThan(-tuning.DodgeDistance * 0.7f), "no direction held: back");
+        }
 }
 }

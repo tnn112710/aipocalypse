@@ -20,6 +20,7 @@ namespace MB13.Aipocalypse.Input
         Jump,
         Collect,
         Whistle,
+        Dodge,
     }
 
     // Editing keys of the dev console's line (Console map).
@@ -89,6 +90,8 @@ namespace MB13.Aipocalypse.Input
         public bool GunLightPressed => _actions.Player.GunLight.WasPressedThisFrame();
         // Whistles to call what the player aims at (Q, right stick press).
         public bool WhistlePressed => _actions.Player.Whistle.WasPressedThisFrame();
+        // A quick side step or hop back (Left Alt, right shoulder).
+        public bool DodgePressed => WasPressed(GameButton.Dodge);
 
         // Pressed this frame and not claimed by Consume.
         public bool WasPressed(GameButton button) => _consumedFrame[(int)button] != Time.frameCount && Action(button).WasPressedThisFrame();
@@ -231,6 +234,7 @@ namespace MB13.Aipocalypse.Input
             GameButton.Reload => _actions.Player.Reload,
             GameButton.Collect => _actions.Player.Collect,
             GameButton.Whistle => _actions.Player.Whistle,
+            GameButton.Dodge => _actions.Player.Dodge,
             _ => throw new ArgumentOutOfRangeException(nameof(button), button, "no input action mapped"),
         };
 

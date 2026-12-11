@@ -56,6 +56,13 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             AddTrauma(_tuning.KnockdownTrauma);
         }
 
+        // A dodge: the head dips a little and rolls the way it goes (`side` -1 left to 1 right).
+        public void Dodged(float side)
+        {
+            _dipVelocity -= _tuning.DodgeDipSpeed * _tuning.LandingDipPerSpeed;
+            _flinchSide = Mathf.Clamp(_flinchSide + side * _tuning.DodgeRoll, -_tuning.HurtSideMax, _tuning.HurtSideMax);
+        }
+
         // Shaken by the ground (a giant's step): `trauma` 0..1 added to the shake.
         public void AddTrauma(float trauma) => _trauma = Mathf.Min(1f, _trauma + Mathf.Max(0f, trauma));
 

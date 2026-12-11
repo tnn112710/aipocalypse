@@ -58,6 +58,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             "day too")]
         public Material WarningEyes;
         [Min(1), Tooltip("Most enemy footsteps played per second, all enemies together")] public int MaxFootstepsPerSecond = 12;
+        [Tooltip("A puff kicked up at each stride of a running enemy, at its size (user, 2026-12-12); empty = none")]
+        public Effects.PooledEffect FootDust;
+        [Min(0f), Tooltip("Metres from the player within which strides kick up dust")] public float FootDustRange = 35f;
+        [Min(0f), Tooltip("m/s: slower strides kick up none (a walk); a lunge or charge always does")] public float FootDustMinSpeed = 2.2f;
+        [Min(0), Tooltip("Most dust puffs per second, all enemies together")] public int MaxFootDustPerSecond = 20;
         [Min(0), Tooltip("Most enemy voice lines (cries, shouts, calls) started per second, all enemies together; wind-up growls and " +
             "death cries always play but count. 0 = no cap")]
         public int MaxVoicesPerSecond = 6;
@@ -92,6 +97,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0), Tooltip("This many attacks started within BurstWindow give the target a breather; 0 = never")] public int BurstAttacks = 4;
         [Min(0.1f), Tooltip("Seconds the burst is counted over")] public float BurstWindow = 5f;
         [Min(0f), Tooltip("Seconds of the breather: no new attack starts on that target")] public float Breather = 1.5f;
+        [Tooltip("A higher rank waiting for its turn goes first: lower ranks don't start an attack on that target until it has " +
+            "(user, 2026-12-12: the rank III acts, the rank I minions wait)")]
+        public bool RanksGoFirst = true;
+        [Min(0f), Tooltip("Seconds a higher rank's refused turn holds lower ranks back")] public float RankClaimTime = 0.8f;
 
         [Header("Bodies (an unaware enemy that sees a fresh body searches round it in a hurry and calls its neighbours; user, 2026-12-11)")]
         [Tooltip("Off: enemies ignore bodies")] public bool NoticeBodies = true;

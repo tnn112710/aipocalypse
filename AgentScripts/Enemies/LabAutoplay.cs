@@ -83,7 +83,7 @@ public static class LabAutoplay
         player.Teleport(new Vector3(0f, 0.05f, item == "Watch" ? standZ + 14f : standZ), 0f);
         lab.State.Count = count;
         var settings = container.Resolve<EnemySystemSettings>();
-        int fights = telemetry.Reports.Count;
+        int fights = telemetry.Ended;
         // "encounter:warband" plays an EncounterRecipe instead of one card.
         if (card.StartsWith("encounter:", StringComparison.OrdinalIgnoreCase))
             lab.SpawnEncounter(settings.Encounters.First(e => e != null && e.name.StartsWith(card.Substring(10), StringComparison.OrdinalIgnoreCase)));
@@ -117,7 +117,7 @@ public static class LabAutoplay
                 await Task.Yield();
                 if (heal)
                     player.Health.Restore();
-                if (Time.time - start > 1.5f && !telemetry.Running && telemetry.Reports.Count > fights)
+                if (Time.time - start > 1.5f && !telemetry.Running && telemetry.Ended > fights)
                     break;
                 // Every enemy down (the telemetry can stay open after some kinds' deaths): done.
                 if (Time.time - start > 1.5f && telemetry.Running && telemetry.Current.Kills >= count && Nearest(player.transform.position) == null)
@@ -135,7 +135,7 @@ public static class LabAutoplay
         }
         if (telemetry.Running)
             await Task.Delay(200);
-        FightReport? report = telemetry.Reports.Count > fights ? telemetry.Reports[^1]
+        FightReport? report = telemetry.Ended > fights ? telemetry.Reports[^1]
             : telemetry.Running && telemetry.Current.Kills >= count ? telemetry.Current : null;
         string outcome = report?.ToString() ?? $"unfinished after {seconds:0} s: {telemetry.Current}";
         string ranked = rank > 0 ? $" rank {EnemyRankSettings.Numeral(rank)}" : "";

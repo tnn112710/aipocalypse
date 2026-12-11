@@ -26,6 +26,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             [Range(0f, 1f), Tooltip("Share of each hit's stagger power it takes: 1 = normal, lower = harder to flinch and stagger")]
             public float StaggerTaken = 1f;
             [Min(0), Tooltip("Loot rolls added to its kind's LootRolls")] public int ExtraLootRolls;
+            [Tooltip("Its attacks stop only for a full stagger: a stumble or a flinch no longer cancels the warning or the swing " +
+                "(user, 2026-12-12: steady rifle fire kept every rank from landing a blow)")]
+            public bool HoldsWindUp;
             [Tooltip("Its eyes' material (an EnemyEyeGlow material); empty = the kind's own")] public Material EyeMaterial;
         }
 

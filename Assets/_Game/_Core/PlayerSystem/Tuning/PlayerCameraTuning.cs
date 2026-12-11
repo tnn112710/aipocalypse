@@ -43,6 +43,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             "speed (m/s), capped by LandingDipMax")]
         float _knockdownDipSpeed = 6f;
         [SerializeField, Range(0f, 1f), Tooltip("Shake trauma a knockdown adds")] float _knockdownTrauma = 0.6f;
+        [SerializeField, Min(0f), Tooltip("A dodge: the head dips like a landing at this speed (m/s)")] float _dodgeDipSpeed = 2f;
+        [SerializeField, Min(0f), Tooltip("Degrees the view rolls the way a dodge goes")] float _dodgeRoll = 3f;
 
         [Header("Aim and hit punch"), SerializeField, Range(0f, 0.2f), Tooltip("Share of the field of view the view overshoots by when " +
             "aiming down sights starts, springing back (user, 2026-12-11)")]
@@ -92,6 +94,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float HurtKickMax => _hurtKickMax;
         public float KnockdownDipSpeed => _knockdownDipSpeed;
         public float KnockdownTrauma => _knockdownTrauma;
+        public float DodgeDipSpeed => _dodgeDipSpeed;
+        public float DodgeRoll => _dodgeRoll;
         public float HurtKickStiffness => _hurtKickStiffness;
         public float HurtSidePerDamage => _hurtSidePerDamage;
         public float HurtSideMax => _hurtSideMax;

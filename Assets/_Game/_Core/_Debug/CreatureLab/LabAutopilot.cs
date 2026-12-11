@@ -9,9 +9,9 @@ namespace MB13.Aipocalypse.Core.Debugging
 {
     // The Creature Lab's autoplay (user, 2026-12-12): a LabBot plays the player against what's in the fight area (the last spawn
     // again when it's empty), with the gun in hand (else the first gun on the hotbar). It ends when the fight does (LabTelemetry
-    // prints its line), the player dies, or the player moves, fires or presses E (they take over). Started by the autoplay pad
-    // (LabAutopilotPad) or lab.autoplay.
-    public sealed class LabAutopilot : IStartable, ITickable
+    // prints its line), the player dies, or the player moves, fires or presses E (they take over). Started by the autoplay
+    // button (LabButton) or lab.autoplay.
+    public sealed class LabAutopilot : ITickable
     {
         public const string DefaultMode = "stand+ads+human";
         // Seconds after starting before the player's own input takes over (the E press that started it).
@@ -24,24 +24,20 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly EnemyRegistry _enemies;
         readonly InputService _input;
         readonly ScreenLog _log;
-        readonly LabAutopilotPad _pad;
         Player _player;
         LabBot _bot;
         float _startedAt, _emptySince;
 
-        public LabAutopilot(CreatureLab lab, PlayerRegistry players, EnemyRegistry enemies, InputService input, ScreenLog log, LabAutopilotPad pad = null)
+        public LabAutopilot(CreatureLab lab, PlayerRegistry players, EnemyRegistry enemies, InputService input, ScreenLog log)
         {
             _lab = lab;
             _players = players;
             _enemies = enemies;
             _input = input;
             _log = log;
-            _pad = pad;
         }
 
         public bool Running => _bot != null;
-
-        void IStartable.Start() => _pad?.Bind(this);
 
         public CommandResult Start(string mode = DefaultMode)
         {
