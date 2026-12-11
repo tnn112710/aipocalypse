@@ -29,6 +29,8 @@ namespace MB13.Aipocalypse.Core.Debugging
         [SerializeField, Tooltip("What lab.kit hands out")] List<KitItem> _kit = new();
         [SerializeField, Tooltip("The pedestals in the scene (filled by PrototypeFunctionalitiesSetup)")] List<CreatureShowcase> _showcases = new();
         [SerializeField, Tooltip("Font of the lab.debug labels over enemies")] TMP_FontAsset _overlayFont;
+        [SerializeField, Tooltip("The autoplay button on the floor (filled by PrototypeFunctionalitiesSetup); empty = lab.autoplay only")]
+        LabAutopilotPad _autopilotPad;
 
         public override string Problem =>
             _area == null ? "no fight area assigned" :
@@ -49,6 +51,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             builder.RegisterEntryPoint<EnemyDebugOverlay>().WithParameter(_overlayFont).AsSelf();
             builder.RegisterEntryPoint<LabTelemetry>().AsSelf();
             builder.RegisterEntryPoint<ShowcaseTicker>().WithParameter<IReadOnlyList<CreatureShowcase>>(_showcases);
+            builder.RegisterEntryPoint<LabAutopilot>().WithParameter(_autopilotPad).AsSelf();
             if (Cheats.Enabled)
             {
                 builder.RegisterEntryPoint<LabCommands>();

@@ -11,9 +11,12 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly EnemySystemSettings _settings;
         readonly EnemyDebugOverlay _overlay;
         readonly LabTelemetry _telemetry;
+        readonly LabAutopilot _autopilot;
 
-        public LabCommands(CommandRegistry registry, CreatureLab lab, EnemySystemSettings settings, EnemyDebugOverlay overlay, LabTelemetry telemetry) : base(registry)
+        public LabCommands(CommandRegistry registry, CreatureLab lab, EnemySystemSettings settings, EnemyDebugOverlay overlay, LabTelemetry telemetry,
+            LabAutopilot autopilot) : base(registry)
         {
+            _autopilot = autopilot;
             _telemetry = telemetry;
             _lab = lab;
             _overlay = overlay;
@@ -63,6 +66,12 @@ namespace MB13.Aipocalypse.Core.Debugging
             _overlay.On = on;
             return on ? "Enemy labels on" : "Enemy labels off";
         }
+
+        [Command("The bot plays you against what's in the fight area (the floor button's E): move, fire or E takes over")]
+        CommandResult Autoplay() => _autopilot.Start();
+
+        [Command("Autoplay in a mode: stand, backpedal, strafe or kite, + \"+ads\", + \"+human\" (lab.autoplay strafe+human); off stops it")]
+        CommandResult Autoplay(string mode) => mode == "off" ? _autopilot.Stop() : _autopilot.Start(mode);
 
         [Command("Guns, ammo, medkits (and armour) into the inventory")]
         CommandResult Kit() => _lab.GiveKit();

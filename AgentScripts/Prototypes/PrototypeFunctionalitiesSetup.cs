@@ -216,6 +216,7 @@ public static class PrototypeFunctionalitiesSetup
             Showcase(new GameObject("Showcase").transform, font, post, showcases);
 
             Arena(new GameObject("FightArea").transform, block, post);
+            LabAutopilotPad autopilotPad = AutopilotPad(new GameObject("AutoplayPad").transform, font);
             var area = new GameObject("FightAreaCentre").transform;
             area.SetPositionAndRotation(AreaCentre, Quaternion.identity);
 
@@ -223,7 +224,8 @@ public static class PrototypeFunctionalitiesSetup
             navigation.name = "Navigation";
             SizeGrid(navigation.GetComponent<AstarPath>());
 
-            SceneScope(navigation.GetComponent<AstarPath>(), area, playerSpawn, new[] { lootCrate, cornerCrate, scoreboard }, showcases, director, highlight);
+            SceneScope(navigation.GetComponent<AstarPath>(), area, playerSpawn, new[] { lootCrate, cornerCrate, scoreboard }, showcases, director, highlight,
+                autopilotPad);
             director.CollectSceneReactors();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -900,6 +902,27 @@ public static class PrototypeFunctionalitiesSetup
         }
     }
 
+    // The autoplay button (user, 2026-12-12): a glowing disc on the floor by the fight area's open side, its name written on the
+    // floor in front of it; E (from the disc or close by) hands the player to the lab's bot (LabAutopilot).
+    static LabAutopilotPad AutopilotPad(Transform pad, TMP_FontAsset font)
+    {
+        pad.position = AreaCentre + new Vector3(4f, 0f, -AreaSize.y * 0.5f - 3f);
+        GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disc.name = "Disc";
+        disc.transform.SetParent(pad, false);
+        disc.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+        disc.transform.localScale = new Vector3(1.6f, 0.03f, 1.6f);
+        disc.GetComponent<MeshRenderer>().sharedMaterial = Colour("AutoplayPad", new Color(0.2f, 0.75f, 1f), 1.5f);
+        Object.DestroyImmediate(disc.GetComponent<Collider>());
+        var trigger = pad.gameObject.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.center = new Vector3(0f, 1f, 0f);
+        trigger.size = new Vector3(2f, 2f, 2f);
+        Label(pad, "Sign", "AUTOPLAY\n<size=55%>E: the bot plays you. Move, fire or E to take over</size>", font, 3f,
+            pad.position + new Vector3(0f, 0.07f, -1.6f), Quaternion.Euler(90f, 0f, 0f), new Vector2(5f, 1.4f));
+        return pad.gameObject.AddComponent<LabAutopilotPad>();
+    }
+
     static TextMeshPro Label(Transform parent, string name, string text, TMP_FontAsset font, float size, Vector3 position, Quaternion rotation, Vector2 box)
     {
         var label = new GameObject(name).AddComponent<TextMeshPro>();
@@ -1200,7 +1223,7 @@ public static class PrototypeFunctionalitiesSetup
     // A prototype scope (not strict) with the installers the lab, the clock and the corner need; it also injects the loot
     // crates and the range board.
     static void SceneScope(AstarPath astar, Transform area, Transform playerSpawn, GameObject[] inject, System.Collections.Generic.List<CreatureShowcase> showcases,
-        EnvironmentDirector director, NightHighlight highlight)
+        EnvironmentDirector director, NightHighlight highlight, LabAutopilotPad autopilotPad)
     {
         var root = new GameObject("SceneScope");
         var scope = root.AddComponent<GameLifetimeScope>();
@@ -1221,7 +1244,7 @@ public static class PrototypeFunctionalitiesSetup
         environment.ApplyModifiedPropertiesWithoutUndo();
         root.AddComponent<CampfireInstaller>().CollectScene();
         root.AddComponent<DefenseInstaller>().CollectSceneBarriers();
-        Lab(root, area, playerSpawn, showcases);
+        Lab(root, area, playerSpawn, showcases, autopilotPad);
     }
 
     // What lab.kit hands out: (item asset, count).
@@ -1243,7 +1266,8 @@ public static class PrototypeFunctionalitiesSetup
         ("Assets/_Game/Content/Items/Armour/Helmet.asset", 1),
     };
 
-    static void Lab(GameObject root, Transform area, Transform playerSpawn, System.Collections.Generic.List<CreatureShowcase> showcases)
+    static void Lab(GameObject root, Transform area, Transform playerSpawn, System.Collections.Generic.List<CreatureShowcase> showcases,
+        LabAutopilotPad autopilotPad)
     {
         Component lab = root.AddComponent(FindType("CreatureLabInstaller") ?? throw new Exception("no CreatureLabInstaller"));
         var so = new SerializedObject(lab);
@@ -1260,6 +1284,7 @@ public static class PrototypeFunctionalitiesSetup
             entry.FindPropertyRelative("Count").intValue = Kit[i].count;
         }
         so.FindProperty("_overlayFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+        so.FindProperty("_autopilotPad").objectReferenceValue = autopilotPad;
         SerializedProperty list = so.FindProperty("_showcases");
         list.arraySize = showcases.Count;
         for (int i = 0; i < showcases.Count; i++)

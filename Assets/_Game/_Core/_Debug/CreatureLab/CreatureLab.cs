@@ -34,6 +34,9 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly INavmeshQuery _navmesh;
         readonly EnemySystemSettings _settings;
         readonly List<SpawnHandle> _handles = new();
+        // The last card spawned and its rank (Respawn: the autoplay's next fight).
+        EnemySpawnCard _lastCard;
+        int _lastRank;
 
         public CreatureLab(LabState state, SpawnService spawns, EnemyRegistry enemies, EnemyManager manager, PlayerRegistry players, Transform area,
             Vector2 areaSize, Transform playerSpawn, IReadOnlyList<CreatureLabInstaller.KitItem> kit, ScreenLog log, INavmeshQuery navmesh,
@@ -77,6 +80,8 @@ namespace MB13.Aipocalypse.Core.Debugging
                 return CommandResult.Fail("No card");
             if (_players.Current is not { } player)
                 return CommandResult.Fail("No player in this scene");
+            _lastCard = card;
+            _lastRank = rank;
             _handles.RemoveAll(h => h.IsDone && h.Alive == 0);
             int allowed = _state.Allowed(AliveForCap(_enemies.Count, LabAlive()));
             if (allowed == 0)
@@ -162,6 +167,12 @@ namespace MB13.Aipocalypse.Core.Debugging
         // How many count against the cap: the registered enemies, or the lab's own spawns when some are still on their way
         // (members arrive over frames and register only once they start).
         public static int AliveForCap(int registered, int labAlive) => Mathf.Max(registered, labAlive);
+
+        // Lab spawns still alive.
+        public int Alive => LabAlive();
+
+        // The last card spawned again, at its rank; fails when nothing was spawned yet.
+        public CommandResult Respawn() => _lastCard != null ? Spawn(_lastCard, _lastRank) : CommandResult.Fail("Nothing spawned yet");
 
         int LabAlive()
         {
