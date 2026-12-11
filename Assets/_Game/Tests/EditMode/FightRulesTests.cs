@@ -170,6 +170,31 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void VoiceBudget_CapsLinesPerSecond_CuesAlwaysPlay()
+        {
+            var budget = new EnemyVoiceBudget(3f);
+            Assert.IsTrue(budget.TryTake(10f) && budget.TryTake(10f) && budget.TryTake(10f), "a second's worth at once");
+            Assert.IsFalse(budget.TryTake(10f), "then it's spent");
+            Assert.IsTrue(budget.TryTake(10f, cue: true), "a wind-up growl or death cry still plays");
+            Assert.IsFalse(budget.TryTake(10.3f), "it owes the cue first");
+            Assert.IsTrue(budget.TryTake(11f), "refilled at 3 a second");
+            Assert.IsTrue(new EnemyVoiceBudget(0f).TryTake(0f), "0 = no cap");
+        }
+
+        [Test]
+        public void AwarenessIcon_OnScreenStays_OffScreenPinsToTheEdge()
+        {
+            var size = new Vector2(1920f, 1080f);
+            Assert.AreEqual(new Vector2(500f, 400f), EnemyAwarenessHud.Pin(new Vector3(500f, 400f, 10f), size, 70f));
+            Vector2 right = EnemyAwarenessHud.Pin(new Vector3(5000f, 540f, 10f), size, 70f);
+            Assert.AreEqual(1850f, right.x, 0.01f, "off the right: pinned inside the right edge");
+            Assert.AreEqual(540f, right.y, 0.01f);
+            Vector2 behind = EnemyAwarenessHud.Pin(new Vector3(1460f, 540f, -10f), size, 70f);
+            Assert.Less(behind.x, 960f, "behind and to the right on the flipped image: pinned on the left");
+            Assert.AreEqual(70f, behind.x, 0.01f);
+        }
+
+        [Test]
         public void SuppressorTiers_GetQuieter()
         {
             float Loudness(string name) => AssetDatabase.LoadAssetAtPath<AttachmentDefinition>(

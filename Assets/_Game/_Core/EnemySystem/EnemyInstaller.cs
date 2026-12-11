@@ -31,6 +31,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             builder.Register<TargetSelector>(Lifetime.Singleton);
             builder.Register<AttackSlots>(Lifetime.Singleton);
             builder.Register<AttackDirector>(Lifetime.Singleton);
+            builder.RegisterInstance(new EnemyVoiceBudget(_settings.MaxVoicesPerSecond));
             builder.RegisterEntryPoint<EnemyManager>().AsSelf();
             builder.RegisterEntryPoint<EnemyAnimationManager>();
             builder.RegisterEntryPoint<EnemyBodyManager>().AsSelf();

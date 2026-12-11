@@ -68,6 +68,8 @@ NameTag                      nested Canvas · CanvasGroup · NameTagHud: IconDis
                              robot the player aims at (RobotSetup.Hud)
 EnemyHealthBars              full screen, nested Canvas · EnemyHealthBarsHud: Bar (inactive 110 × 12 px Back + Filled Fill, HealthBarStyle's
                              sprite, Shadow; cloned 30 times), placed over living enemies (see Enemy health bars below)
+EnemyAwareness               full screen, nested Canvas · EnemyAwarenessHud: Icon (inactive 46 px; Back: dim Layer Lab eye, Back/Fill:
+                             the eye filling bottom-up; Alert: the "!"; cloned 16 times), over enemies about to spot the player
 LootMarkers                  full screen, nested Canvas · LootMarkerHud: Marker (inactive 56 px bag icon + Shadow, cloned 8 times), placed
                              over crates and bodies holding loot (see Loot markers and pickup feed below)
 Inventory                    the inventory screen, its own Canvas (sorting 50, off while closed) · GraphicRaycaster · CanvasGroup ·
@@ -241,6 +243,8 @@ The pause menu, the main menu and the save slot list. What they do: [SAVE.md →
 - **Icons**: items use icons from the UI icon packs in `Assets/_StoreAssets/UI`, one set and style for a kind of item (ASSETS.md → UI).
 
 ## Enemy health bars
+
+**Awareness icons** (user, 2026-12-11). `EnemyAwarenessHud` (HUD node `EnemyAwareness`, built by `AgentScripts/Hud/EnemyAwarenessSetup.cs`, Layer Lab Survival Clean `Icon_Eye_Show` and `Icon_Warning`) shows, within 45 m, an eye over each unaware enemy filling its spot meter or searching (filled bottom-up with `EnemyBrain.Spotting`, white to amber) and a red "!" for 1.5 s once it spots the player (`EnemyBrain.NoticedAt`). No line of sight needed: it warns that they see you. Off screen or behind, an icon is pinned 70 px inside the screen edge towards the enemy (`EnemyAwarenessHud.Pin`, `FightRulesTests`). Full size within 12 m, down to 0.55 farther; `_show` turns it off.
 
 `EnemyHealthBarsHud` (HUD node `EnemyHealthBars`, built by `AgentScripts/Hud/EnemyHealthBarsSetup.cs`) puts a bar over every living enemy the player has hurt (health below max: no bar before the first hit, user 2026-12-09) within 25 m in front of the camera and in sight, for `_showFor` (6 s) after its last hit and fading over the last second (`EnemyBody.LastHurtAt`; user, 2026-12-11: less screen clutter) (user, 2026-12-07): at `EnemyBody.Height` (the top of its skinned meshes, measured once at scale 1, times its scale) plus 0.35 m, so a spider minion's and a 5 m Giant Mushroom's both sit just over them; full size within `_fullSizeDistance` (6 m), then shrinking like the enemy does (1 / distance) down to 30 %; red fill, violet for elites. Hidden while the player is dead or a menu holds the UI, and in scenes without an `EnemyRegistry`. A bar hides while `_occluders` block the camera's line to both the enemy's head and middle (two linecasts per hurt enemy in range; enemies and triggers never block), so bars don't give away enemies behind cover (user, 2026-12-09). `_show` off removes the feature. Pooled: 30 bars, a fill changes only when the health does.
 

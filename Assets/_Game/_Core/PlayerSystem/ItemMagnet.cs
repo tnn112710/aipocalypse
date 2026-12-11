@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.EquipmentSystem;
+using MB13.Aipocalypse.Core.Stats;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.PlayerSystem
@@ -19,13 +20,16 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         readonly GameObject _actor;
         readonly Equipment _equipment;
         readonly PlayerInteractionTuning _tuning;
+        readonly IStatProvider _stats;
         readonly Collider[] _hits = new Collider[64];
         readonly List<WorldItem> _flying = new();
         readonly List<WorldItem> _waiting = new();
         float _sinceScan = ScanInterval;
 
-        public ItemMagnet(Transform body, Equipment equipment, PlayerInteractionTuning tuning)
+        // `stats` null: the tuned radius as is.
+        public ItemMagnet(Transform body, Equipment equipment, PlayerInteractionTuning tuning, IStatProvider stats = null)
         {
+            _stats = stats;
             _body = body;
             _actor = body.gameObject;
             _equipment = equipment;
@@ -45,7 +49,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // `pullTo`: where items fly (the player's chest).
         public void Tick(float deltaTime, Vector3 pullTo)
         {
-            float radius = _tuning.MagnetRadius;
+            float radius = _stats != null ? _stats.Get(StatId.PickupRadius, _tuning.MagnetRadius) : _tuning.MagnetRadius;
             _sinceScan += deltaTime;
             if (_sinceScan >= ScanInterval)
             {

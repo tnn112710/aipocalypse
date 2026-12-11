@@ -145,6 +145,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float StareUntil => _search.StareUntil;
         // How far it got towards spotting the player (0..1), for debug views.
         public float Spotting => _awareness.Spotting;
+        // Time.time it last spotted the player (the HUD's "!"); -infinity until then this life.
+        public float NoticedAt { get; private set; } = float.NegativeInfinity;
 
         public void EndSearch() => _search.End();
 
@@ -218,7 +220,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _damage = damage;
             _random = random;
             _rolls = random?.Stream(RollStream);
-            Voice = new EnemyVoice(audio, transform);
+            resolver.TryResolve(out EnemyVoiceBudget budget);
+            Voice = new EnemyVoice(audio, transform, budget);
             resolver.TryResolve(out _grassBending);
             resolver.TryResolve(out _projectiles);
             resolver.TryResolve(out _hazards);
@@ -909,6 +912,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // near where it saw them (they still have to spot the player themselves).
         void Noticed(bool alarm)
         {
+            NoticedAt = Time.time;
             _nextRetarget = 0f;
             bool urgent = SearchUrgent;
             _search.Found();
@@ -1094,6 +1098,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (Animation != null)
                 Animation.Initialize(_definition.Animation);
             Voice.Reset(_definition.Sounds);
+            NoticedAt = float.NegativeInfinity;
             Tree.StartBehavior();
             // Woken off-stage while its pool prewarms: set up (the cost paid now) but not in play, so nothing ticks it.
             if (Spawnable != null && Spawnable.State == SpawnState.Warming)

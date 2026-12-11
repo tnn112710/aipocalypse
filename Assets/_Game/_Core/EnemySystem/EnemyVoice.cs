@@ -1,3 +1,4 @@
+using Ami.BroAudio;
 using MB13.Aipocalypse.Core.AudioSystem;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         readonly AudioService _audio;
         readonly Transform _body;
+        readonly EnemyVoiceBudget _budget;
         EnemySoundSet _sounds;
         float _nextHurt;
         float _nextShout;
@@ -19,10 +21,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _walked;
         Vector3 _lastPosition;
 
-        public EnemyVoice(AudioService audio, Transform body)
+        // `budget` null: no shared cap (tests).
+        public EnemyVoice(AudioService audio, Transform body, EnemyVoiceBudget budget = null)
         {
             _audio = audio;
             _body = body;
+            _budget = budget;
         }
 
         public EnemySoundSet Sounds => _sounds;
@@ -45,14 +49,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             _audio.PlayAt(_sounds.Swing, _body.position);
             if (!warned && Random.value < _sounds.AttackVoiceChance)
-                _audio.PlayAt(_sounds.Attack, _body.position);
+                Speak(_sounds.Attack);
         }
 
         // The warning growl as it winds up a blow: always, so the player can hear one coming from behind.
         public void Warn()
         {
             if (_sounds != null)
-                _audio.PlayAt(_sounds.Attack, _body.position);
+                Speak(_sounds.Attack, cue: true);
         }
 
         // Any other sound of its kind (a ranged wind-up, a launch), at the body.
@@ -69,13 +73,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_sounds == null || Time.time < _nextHurt)
                 return;
             _nextHurt = Time.time + _sounds.HurtCooldown;
-            _audio.PlayAt(_sounds.Hurt, _body.position);
+            Speak(_sounds.Hurt);
         }
 
         public void Death()
         {
             if (_sounds != null)
-                _audio.PlayAt(_sounds.Death, _body.position);
+                Speak(_sounds.Death, cue: true);
         }
 
         // A fresh search starting: a questioning call, now and then.
@@ -84,7 +88,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_sounds == null || Time.time < _nextSuspicious)
                 return;
             _nextSuspicious = Time.time + _sounds.SuspiciousCooldown;
-            _audio.PlayAt(_sounds.Suspicious, _body.position);
+            Speak(_sounds.Suspicious);
         }
 
         // Found a body: the call to the others (it stands in for the questioning call).
@@ -93,7 +97,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_sounds == null)
                 return;
             _nextSuspicious = Time.time + _sounds.SuspiciousCooldown;
-            _audio.PlayAt(_sounds.Alarm, _body.position);
+            Speak(_sounds.Alarm);
         }
 
         public void Shout()
@@ -101,7 +105,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_sounds == null || Time.time < _nextShout)
                 return;
             _nextShout = Time.time + _sounds.ShoutCooldown;
-            _audio.PlayAt(_sounds.Shout, _body.position);
+            Speak(_sounds.Shout);
         }
 
         // Counts the distance walked since the last call while `audible`; true when a stride is complete.
@@ -120,6 +124,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return false;
             _walked %= _sounds.StrideLength;
             return true;
+        }
+
+        // A voice line through the shared budget (EnemyVoiceBudget).
+        void Speak(SoundID sound, bool cue = false)
+        {
+            if (!sound.IsValid() || (_budget != null && !_budget.TryTake(Time.time, cue)))
+                return;
+            _audio.PlayAt(sound, _body.position);
         }
 
         public void Step() => _audio.PlayAt(_sounds.Footstep, _body.position);

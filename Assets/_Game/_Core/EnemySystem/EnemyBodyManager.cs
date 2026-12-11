@@ -22,6 +22,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         readonly List<EnemyBody> _active = new(64);
         readonly List<EnemyBody> _lootBodies = new(32);
         readonly List<EnemyBody> _corpses = new(32);
+        // Pickups bodies burst into and nobody has collected yet (CorpseLoot keeps it up to date).
+        public List<WorldItem> LyingLoot { get; } = new(64);
         int _nextCorpseId;
         readonly PrefabPool _pool;
         readonly EnemySystemSettings _settings;

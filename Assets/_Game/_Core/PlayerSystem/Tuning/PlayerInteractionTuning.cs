@@ -22,8 +22,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _throwSpeed = 3.5f;
         [SerializeField, Min(0f), Tooltip("Upward speed added to a throw (m/s)")]
         float _throwLift = 1.5f;
-        [Header("Pickup magnet"), SerializeField, Min(0f), Tooltip("Auto-collected items (Tokens) within this many metres of the player fly to them; 0 = off")]
-        float _magnetRadius = 1f;
+        [Header("Pickup magnet"), SerializeField, Min(0f), Tooltip("Auto-collected items (Tokens) within this many metres of the player " +
+            "fly to them, before StatId.PickupRadius (upgrades); 0 = off")]
+        float _magnetRadius = 2f;
         [SerializeField, Min(0.1f), Tooltip("How fast they fly in (m/s)")]
         float _magnetSpeed = 6f;
         [SerializeField, Tooltip("Layers world items' pickup boxes are on")]

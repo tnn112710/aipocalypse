@@ -58,6 +58,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             "day too")]
         public Material WarningEyes;
         [Min(1), Tooltip("Most enemy footsteps played per second, all enemies together")] public int MaxFootstepsPerSecond = 12;
+        [Min(0), Tooltip("Most enemy voice lines (cries, shouts, calls) started per second, all enemies together; wind-up growls and " +
+            "death cries always play but count. 0 = no cap")]
+        public int MaxVoicesPerSecond = 6;
 
         [Header("Loot")]
         [Min(0), Tooltip("Most bodies left lying with loot; past this the oldest sinks with its loot. All of them sink at dawn")]
@@ -69,6 +72,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Sideways speed of the burst (m/s)")] public float LootBurstSpeed = 2.5f;
         [Min(0f), Tooltip("Upward speed of the burst (m/s)")] public float LootBurstLift = 4f;
         [Min(0f), Tooltip("Height above the body's feet the burst starts (m)")] public float LootBurstHeight = 0.9f;
+        [Min(0f), Tooltip("A kill within this many metres of the same loot still lying from earlier kills adds to it instead of " +
+            "throwing new pickups (fewer pickups, none made once the pool is empty); 0 = always new ones")]
+        public float LootMergeRadius = 4f;
         [Min(0), Tooltip("Pooled pickups of each burst item (Tokens) made when the scene starts, so kills don't instantiate them")]
         public int LootPrewarm = 25;
 

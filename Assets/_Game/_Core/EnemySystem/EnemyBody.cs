@@ -404,7 +404,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_loot == null || _brain.Definition == null || _brain.Definition.Loot == null || _lootRandom == null)
                 return;
             CorpseLoot.Roll(_brain.Definition.Loot, _brain.Definition.LootRolls, _lootRandom, _lootRoll);
-            CorpseLoot.Burst(_lootRoll, transform.position, _system, _spawns);
+            CorpseLoot.Burst(_lootRoll, transform.position, _system, _spawns, _manager?.LyingLoot);
             _loot.Fill(_lootRoll);
             HoldsLoot = !_loot.Items.IsEmpty;
             _loot.SetSearchable(HoldsLoot);

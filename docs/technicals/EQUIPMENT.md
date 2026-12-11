@@ -133,7 +133,7 @@ Every item has a `Value` in Tokens per unit and a `Rarity` (`InventorySetup.Valu
 
 ### Pickup magnet
 
-`ItemMagnet` (ticked by `Player`): every 0.1 s an `OverlapSphereNonAlloc` around the player's feet (`MagnetRadius` 1 m, `PickupMask` = Default; non-trigger hits skipped before any lookup) finds pickup boxes of `AutoCollect` items (Tokens) with room in the inventory; they fly to the chest at `MagnetSpeed` and are collected (`WorldItem.Collect`). The radius reaches the edge of the pickup box. A **thrown** item (the interactor's `Thrown` event) waits until it has landed and the player has been more than radius + 0.5 m from it once, so dropping tokens doesn't pull them straight back; walking up to tokens that landed out of reach collects them. A bigger radius later is a tuning value.
+`ItemMagnet` (ticked by `Player`): every 0.1 s an `OverlapSphereNonAlloc` around the player's feet (`StatId.PickupRadius`, base `MagnetRadius` 2 m (user, 2026-12-11; upgrades raise the stat), `PickupMask` = Default; non-trigger hits skipped before any lookup) finds pickup boxes of `AutoCollect` items (Tokens) with room in the inventory; they fly to the chest at `MagnetSpeed` and are collected (`WorldItem.Collect`). The radius reaches the edge of the pickup box. A **thrown** item (the interactor's `Thrown` event) waits until it has landed and the player has been more than radius + 0.5 m from it once, so dropping tokens doesn't pull them straight back; walking up to tokens that landed out of reach collects them. A bigger radius later is a tuning value.
 
 ## Looting
 

@@ -251,7 +251,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 _life.ArmourReduction = () => ArmourRule.TotalReduction(Equipment.Inventory.Gear);
                 // Before the rig binds: its guns reload from it.
                 Ammo = _ammoConfig != null ? _ammoConfig.CreateReserve(Equipment.Inventory) : new AmmoReserve(Equipment.Inventory);
-                _magnet = new ItemMagnet(transform, Equipment, _tuning.Interaction);
+                _magnet = new ItemMagnet(transform, Equipment, _tuning.Interaction, _stats);
                 _interactor.Thrown += _magnet.Ignore;
                 Equipment.EquipFirstImmediately();
                 _equipmentRig.Bind(Equipment, this, resolver);

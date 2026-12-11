@@ -52,6 +52,8 @@ namespace MB13.Aipocalypse.Core.Stats
         // Share each need is raised to after a death when it's below it.
         DeathNeedFloor,
         SanityPenaltyScale,
+        // Metres within which auto-collected items (Tokens) fly to the player; the base is the tuned magnet radius.
+        PickupRadius,
     }
 
     // Core reads tunable numbers through this seam; perks, XP and buffs plug in a modifying implementation and raise Changed
