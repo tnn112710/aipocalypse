@@ -9,12 +9,15 @@
 // Sizes (user, 2026-12-11): the minions 1.2-1.4 m to the top of the cap (body scale 0.756 x a 0.92-1.08 roll per life,
 // EnemyDefinition.SizeRange), the Guardian 1.7 m (0.94).
 // Order:
-//   1. CharacterKit.BuildLocomotionController for each AgentScripts/Characters/Mushrooms/<Name>.animspec.txt
-//   2. unity command script run --file AgentScripts/Characters/Mushrooms/BuildMushrooms.cs --entry BuildMushrooms.All
+//   1. BuildMushrooms.BowCarry (the Archer's bow-carry clip and mask its animspec's grip layer uses; needs its model, so on a
+//      fresh checkout run All once first)
+//   2. CharacterKit.BuildLocomotionController for each AgentScripts/Characters/Mushrooms/<Name>.animspec.txt
+//   3. unity command script run --file AgentScripts/Characters/Mushrooms/BuildMushrooms.cs --entry BuildMushrooms.All
 // The stats are tuned in the kind's ScriptableObjects afterwards (<Name>.asset, <Name>_Melee.asset, <Name>_Sounds.asset,
 // the Archer's <Name>_Shot.asset): the tables below only seed them when they're created; `--args '[true]'` writes them again.
 // Re-running upgrades the prefabs in place (LoadPrefabContents keeps file IDs); model prefabs are only created when missing.
-// Voices: the Kobolds' voice entities for now (no new BroAudio entities without the user's go).
+// Voices (user, 2026-12-11: "find better voices"): MushroomMinion_* (small chittering creature, Olivier Girardot Monster SFX
+// Pack) for both minions, MushroomGuardian_* (woody treant and behemoth, AAR Creature Pack), built by Voices().
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,8 +78,14 @@ public static class BuildMushrooms
         public float AppearTime = 1.2f, StrideLength = 0.8f;
         public float Approach, Chase;
         public bool HideBow;
+        // The Archer: its arrow shows only while it draws (EnemyAnimator._drawHeldProjectile), and its grip layer (the bow turned
+        // upright in the hand, BowCarry) lets go for the shot.
+        public bool NockedArrow;
+        public int[] GripFreeAttacks = Array.Empty<int>();
         public HumanBodyBones LaunchBone = HumanBodyBones.LastBone;
-        // The Kobold voice entities it borrows (Kobold<Kind>_Attack / _Hurt / _Shout / _Death).
+        // Left where it dies (a spore burst; EnemyDefinition.DeathHazard), by name in Content/Enemies/_Shared/Hazards.
+        public string DeathHazard;
+        // Its voice set (Data/Audio/Enemies/<Voice>_Attack / _Hurt / _Shout / _Death, Voices()).
         public string Voice;
         public Func<RangedSettings, List<EnemyAttack>> Attacks;
         public Action<MeleeSettings> Style;
@@ -90,6 +99,60 @@ public static class BuildMushrooms
             Duration = duration, Recovery = recovery, Cooldown = cooldown, DamageScale = damage, Reach = reach, Arc = arc, Weight = weight,
             Lunge = lunge, Token = token, Interruptible = interruptible, Retreat = retreat,
         };
+
+    // The Guardian's ground pound leaves a spore cloud round it.
+    static EnemyAttack Pound(EnemyAttack attack)
+    {
+        attack.Hazard = Hazard("SporePound", radius: 3.5f, duration: 5f, delay: 0.6f, damagePerSecond: 7f, "SporeCloud_Large");
+        return attack;
+    }
+
+    const string Hazards = Enemies + "/_Shared/Hazards/";
+    const string Effects = Enemies + "/_Shared/Effects/";
+
+    // A GroundHazard asset, created or updated: a spore cloud that hurts the player standing in it (HazardField).
+    static GroundHazard Hazard(string name, float radius, float duration, float delay, float damagePerSecond, string cloud)
+    {
+        var hazard = LoadOrCreate<GroundHazard>($"{Hazards}{name}.asset");
+        hazard.Radius = radius;
+        hazard.Height = 2f;
+        hazard.Duration = duration;
+        hazard.Delay = delay;
+        hazard.DamagePerSecond = damagePerSecond;
+        hazard.TickInterval = 0.5f;
+        hazard.Visual = AssetDatabase.LoadAssetAtPath<PooledEffect>($"{Effects}{cloud}.prefab") ?? throw new Exception("no " + cloud + " (HitJuiceSetup.Spores)");
+        EditorUtility.SetDirty(hazard);
+        AssetDatabase.SaveAssetIfDirty(hazard);
+        return hazard;
+    }
+
+    // The kind's weight class with spores for blood: a copy of the shared reaction of that class (stagger, push), its hit,
+    // critical and kill effects swapped for HitJuiceSetup.Spores' puffs.
+    static EnemyReactionSettings SporeReaction(string weight)
+    {
+        string source = weight == "Medium" ? $"{Data}/EnemyReactionSettings.asset" : $"{Data}/EnemyReaction_{weight}.asset";
+        string path = $"{Data}/EnemyReaction_Mushroom_{weight}.asset";
+        var shared = AssetDatabase.LoadAssetAtPath<EnemyReactionSettings>(source) ?? throw new Exception("no " + source);
+        var reaction = AssetDatabase.LoadAssetAtPath<EnemyReactionSettings>(path);
+        if (reaction == null)
+        {
+            reaction = Object.Instantiate(shared);
+            AssetDatabase.CreateAsset(reaction, path);
+        }
+        else
+        {
+            EditorUtility.CopySerialized(shared, reaction);
+            reaction.name = System.IO.Path.GetFileNameWithoutExtension(path);
+        }
+        reaction.HitEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Hit.prefab");
+        reaction.CriticalEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Headshot.prefab");
+        reaction.KillEffect = AssetDatabase.LoadAssetAtPath<PooledEffect>(Effects + "Spore_Kill.prefab");
+        if (reaction.HitEffect == null)
+            throw new Exception("no spore effects (HitJuiceSetup.Spores)");
+        EditorUtility.SetDirty(reaction);
+        AssetDatabase.SaveAssetIfDirty(reaction);
+        return reaction;
+    }
 
     static EnemyAttack Dodge(int clip, float duration, float back, float side) => new()
     {
@@ -109,8 +172,9 @@ public static class BuildMushrooms
             CapBone = "hat", CapCentre = new Vector3(0f, -0.08f, 0f), CapSize = new Vector3(0.95f, 0.36f, 0.9f),
             AgentRadius = 0.32f, TurnSpeed = 540f, TurnInPlace = 300f,
             // Medium reactions (not Light): a rusher whose every flinch stalls it never reaches a steady shooter (lab bot, 2026-12-11).
+            DeathHazard = "SporeBurst",
             Health = 260f, Speed = 1f, Damage = 12f, Threat = 1.2f, KillTime = new Vector2(0.8f, 1.5f), LootRolls = 1,
-            Reaction = "Medium", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 3, Voice = "KoboldThief",
+            Reaction = "Medium", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 3, Voice = "MushroomMinion",
             Attacks = _ => new List<EnemyAttack>
             {
                 A("Hook", 0, new(0f, 1.3f), 0.45f, 0.2f, 0.51f, 1.33f, 0.3f, 1f, 1f, 1.5f, 110f, 2f),
@@ -144,8 +208,8 @@ public static class BuildMushrooms
             CapBone = "hat", CapCentre = new Vector3(0f, 0.05f, 0f), CapSize = new Vector3(0.9f, 0.6f, 0.9f),
             AgentRadius = 0.32f, TurnSpeed = 450f, TurnInPlace = 300f,
             Health = 160f, Speed = 1f, Damage = 14f, Threat = 1.5f, KillTime = new Vector2(0.5f, 1f), LootRolls = 1,
-            Reaction = "Light", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 2, Voice = "KoboldThief",
-            LaunchBone = HumanBodyBones.RightHand,
+            Reaction = "Light", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 2, Voice = "MushroomMinion",
+            LaunchBone = HumanBodyBones.RightHand, NockedArrow = true, GripFreeAttacks = new[] { 0 },
             Attacks = shot => new List<EnemyAttack>
             {
                 new()
@@ -182,14 +246,14 @@ public static class BuildMushrooms
             CapZone = HitZone.Armor, CapMultiplier = 0.4f,
             AgentRadius = 0.5f, TurnSpeed = 220f, TurnInPlace = 140f, DefinitionTurnSpeed = 160f,
             Health = 900f, Speed = 0.6f, Damage = 35f, Threat = 5f, KillTime = new Vector2(3.5f, 6f), LootRolls = 4, Fidgets = 2,
-            Reaction = "Heavy", AppearTime = 1.4f, StrideLength = 1f, Approach = 5.17f, Chase = 5.17f, AttackClips = 5, Voice = "KoboldKnight",
+            Reaction = "Heavy", AppearTime = 1.4f, StrideLength = 1f, Approach = 5.17f, Chase = 5.17f, AttackClips = 5, Voice = "MushroomGuardian",
             Attacks = _ => new List<EnemyAttack>
             {
                 A("Hook", 0, new(0f, 2f), 0.7f, 0.2f, 0.32f, 1f, 0.5f, 1.6f, 1f, 2.3f, 110f, 3f),
                 A("Backhand", 1, new(0f, 2f), 0.7f, 0.2f, 0.35f, 1f, 0.5f, 2.2f, 1f, 2.3f, 130f, 2f),
                 A("Uppercut", 2, new(0f, 1.8f), 0.8f, 0.2f, 0.28f, 1f, 0.6f, 3f, 1.25f, 2.1f, 90f, 2f, lunge: 0.6f),
                 A("Double smash", 3, new(0f, 2.4f), 1f, 0.3f, 0.4f, 1f, 1f, 5f, 1.8f, 2.7f, 90f, 1.5f, lunge: 1f, interruptible: false),
-                A("Ground pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false),
+                Pound(A("Ground pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false)),
                 A("Lunging uppercut", 2, new(3.2f, 6.5f), 0.9f, 0.2f, 0.28f, 1f, 1.3f, 6f, 1.5f, 2.3f, 70f, 2f, lunge: 3.5f,
                     token: AttackToken.Charge, interruptible: false),
             },
@@ -210,12 +274,147 @@ public static class BuildMushrooms
         },
     };
 
+    const string Olivier = "Assets/_StoreAssets/Audio/Olivier Girardot/Monster_SFX_Pack_2020_2/";
+    const string Aar = "Assets/_StoreAssets/Audio/Audio Alchemy Room/AAR Creature Pack/";
+
+    // Each voice: entity name, volume, pitch, the shared per-role cap (the Kobolds' role groups: a crowd doesn't drown the fight),
+    // and its clips (folder + file name prefix).
+    static readonly (string Name, float Volume, float Pitch, string Role, int Cap, (string folder, string prefix)[] Clips)[] VoiceSets =
+    {
+        ("MushroomMinion_Attack", 0.85f, 1f, "Attack", 4, new[] { (Olivier + "Cute Creature/", "Cute Creature_1"), (Olivier + "Cute Creature/", "Cute Creature_10 - Growl"),
+            (Olivier + "Cute Creature/", "Cute Creature_11 - Growl"), (Olivier + "Cute Creature/", "Cute Creature_12 - Growl"), (Olivier + "Cute Creature/", "Cute Creature_14 - Growl") }),
+        ("MushroomMinion_Hurt", 0.8f, 1.05f, "Hurt", 3, new[] { (Olivier + "Cute Creature/", "Tiny Screechy Monster_1"), (Olivier + "Cute Creature/", "Tiny Screechy Monster_2"),
+            (Olivier + "Cute Creature/", "Tiny Screechy Monster_3"), (Olivier + "Cute Creature/", "Tiny Screechy Monster_4"), (Olivier + "Cute Creature/", "Tiny Screechy Monster_5") }),
+        ("MushroomMinion_Shout", 0.95f, 1f, "Shout", 2, new[] { (Olivier + "Cute Creature/", "Cute Creature_13 - Aggressive"), (Olivier + "Cute Creature/", "Cute Creature_15 - Aggressive"),
+            (Olivier + "Cute Creature/", "Tiny Screechy Monster_6"), (Olivier + "Cute Creature/", "Tiny Screechy Monster_7") }),
+        ("MushroomMinion_Death", 0.9f, 1f, "Death", 3, new[] { (Olivier + "Cute Creature/", "Cute Creature_9 - Dying"), (Aar + "Die/", "Die_Imp 01") }),
+        ("MushroomGuardian_Attack", 0.95f, 0.9f, "Attack", 4, new[] { (Aar + "Attack/", "Attack_Treant") }),
+        ("MushroomGuardian_Hurt", 0.85f, 0.95f, "Hurt", 3, new[] { (Aar + "Hurt/", "Hurt_Treant") }),
+        ("MushroomGuardian_Shout", 1f, 0.95f, "Shout", 2, new[] { (Aar + "Roar/", "Roar_Behemoth") }),
+        ("MushroomGuardian_Death", 1f, 0.9f, "Death", 3, new[] { (Aar + "Die/", "Die_Treant") }),
+    };
+
+    // The Mushroom voice entities in the Enemies library, on the enemies' 3D range (as BuildKobolds.Voices builds the Kobolds').
+    public static string Voices()
+    {
+        var library = AssetDatabase.LoadAssetAtPath<Ami.BroAudio.Data.AudioAsset>(Audio + "Enemies.asset") ?? throw new Exception("no Enemies library");
+        var spatial = AssetDatabase.LoadAssetAtPath<Ami.BroAudio.Data.SpatialSetting>(Audio + "Enemies/Enemy_Spatial.asset");
+        var built = new List<string>();
+        foreach (var set in VoiceSets)
+        {
+            string[] clips = set.Clips.SelectMany(c => Directory.GetFiles(c.folder, c.prefix + "*.wav").Where(f => System.IO.Path.GetFileNameWithoutExtension(f) == c.prefix
+                || System.IO.Path.GetFileNameWithoutExtension(f).StartsWith(c.prefix + "_") || System.IO.Path.GetFileNameWithoutExtension(f).StartsWith(c.prefix + " ")))
+                .Select(f => f.Replace('\\', '/')).Distinct().OrderBy(f => f).ToArray();
+            if (clips.Length == 0)
+                throw new Exception("no clips for " + set.Name);
+            string path = $"{Audio}Enemies/{set.Name}.asset";
+            var entity = AssetDatabase.LoadAssetAtPath<Ami.BroAudio.Data.AudioEntity>(path);
+            if (entity == null)
+            {
+                entity = Ami.BroAudio.Data.AudioEntity.CreateNewInstance(library, set.Name, Ami.BroAudio.BroAudioType.SFX);
+                AssetDatabase.CreateAsset(entity, path);
+            }
+            var so = new SerializedObject(entity);
+            so.FindProperty("<AudioType>k__BackingField").intValue = (int)Ami.BroAudio.BroAudioType.SFX;
+            so.FindProperty("<Loop>k__BackingField").boolValue = false;
+            so.FindProperty("<MasterVolume>k__BackingField").floatValue = set.Volume;
+            so.FindProperty("<Pitch>k__BackingField").floatValue = set.Pitch;
+            so.FindProperty("MulticlipsPlayMode").intValue = (int)(clips.Length > 1 ? Ami.BroAudio.Data.MulticlipsPlayMode.Shuffle : Ami.BroAudio.Data.MulticlipsPlayMode.Single);
+            so.FindProperty("<PitchRandomRange>k__BackingField").floatValue = 0.08f;
+            so.FindProperty("<RandomFlags>k__BackingField").intValue = 1;
+            SerializedProperty list = so.FindProperty("Clips");
+            list.arraySize = clips.Length;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                SerializedProperty element = list.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("AudioClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clips[i]) ?? throw new Exception("missing " + clips[i]);
+                element.FindPropertyRelative("Volume").floatValue = 1f;
+            }
+            so.FindProperty("<SpatialSetting>k__BackingField").objectReferenceValue = spatial;
+            so.FindProperty("_group").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>($"{Audio}Enemies/Kobold_{set.Role}_Group.asset")
+                ?? throw new Exception("no Kobold_" + set.Role + "_Group (BuildKobolds.Voices)");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(entity);
+            built.Add($"{set.Name} ({clips.Length})");
+        }
+        return "voices: " + string.Join(", ", built);
+    }
+
+    // The Archer's bow carry (its animspec's grip layer): the pack's clips never key the bow bone (weapon_l, under the left hand),
+    // so outside the bow clips it keeps its bind angle and sticks out sideways. This clip keys only weapon_l, turned so the bow
+    // hangs upright in the hand at idle (a little forward), and the mask lets nothing else through: the arm still swings with
+    // the clip under it. EnemyAnimator._gripFreeAttacks lets go for the shot, whose own hand turn holds the bow.
+    public static string BowCarry()
+    {
+        const string folder = Enemies + "/MushroomMinionArcher/";
+        const string fbx = Pack + "Meshes/MushroomMinion/MushroomMinion.fbx";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "Model/MushroomMinionArcher_Model.prefab") ?? throw new Exception("build the Archer's model first");
+        var preview = new PreviewRenderUtility();
+        Quaternion local;
+        string path;
+        try
+        {
+            GameObject go = preview.InstantiatePrefabInScene(prefab);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            AnimationClip idle = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().First(c => c.name == "idle");
+            idle.SampleAnimation(go, 0f);
+            Transform[] all = go.GetComponentsInChildren<Transform>(true);
+            Transform weapon = all.First(t => t.name == "weapon_l"), up = all.First(t => t.name == "bow_up"), down = all.First(t => t.name == "bow_down");
+            Vector3 axis = (up.position - down.position).normalized;
+            Vector3 wanted = (Vector3.up + go.transform.forward * 0.2f).normalized;
+            Quaternion world = Quaternion.FromToRotation(axis, wanted) * weapon.rotation;
+            local = Quaternion.Inverse(weapon.parent.rotation) * world;
+            path = AnimationUtility.CalculateTransformPath(weapon, go.transform);
+        }
+        finally
+        {
+            preview.Cleanup();
+        }
+
+        Directory.CreateDirectory(folder + "Animations");
+        string clipPath = folder + "Animations/MushroomMinionArcher_BowCarry.anim";
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+        if (clip == null)
+        {
+            clip = new AnimationClip();
+            AssetDatabase.CreateAsset(clip, clipPath);
+        }
+        clip.ClearCurves();
+        string[] props = { "localRotation.x", "localRotation.y", "localRotation.z", "localRotation.w" };
+        float[] values = { local.x, local.y, local.z, local.w };
+        for (int i = 0; i < 4; i++)
+            clip.SetCurve(path, typeof(Transform), props[i], AnimationCurve.Constant(0f, 1f, values[i]));
+        var settings = AnimationUtility.GetAnimationClipSettings(clip);
+        settings.loopTime = true;
+        AnimationUtility.SetAnimationClipSettings(clip, settings);
+        EditorUtility.SetDirty(clip);
+        AssetDatabase.SaveAssetIfDirty(clip);
+
+        string maskPath = folder + "MushroomMinionArcher_BowCarry.mask";
+        var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(maskPath);
+        if (mask == null)
+        {
+            mask = new AvatarMask();
+            AssetDatabase.CreateAsset(mask, maskPath);
+        }
+        for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+            mask.SetHumanoidBodyPartActive(part, false);
+        mask.transformCount = 0;
+        mask.AddTransformPath(prefab.transform, true);
+        for (int i = 0; i < mask.transformCount; i++)
+            mask.SetTransformActive(i, mask.GetTransformPath(i) == path);
+        EditorUtility.SetDirty(mask);
+        AssetDatabase.SaveAssetIfDirty(mask);
+        return $"{clipPath}: {path} at {local.eulerAngles}; {maskPath}";
+    }
+
     // `reseed`: write the tables over the kinds' stat assets (otherwise only new assets get them).
     public static string All(bool reseed = false)
     {
         if (AssetDatabase.LoadAssetAtPath<ScriptableObject>(MeleeTree) == null)
             return "no Melee subtree";
         var report = new StringBuilder();
+        report.AppendLine(Voices());
         RangedSettings shot = Arrow(report);
         Scene active = SceneManager.GetActiveScene();
         Scene temp = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -336,8 +535,8 @@ public static class BuildMushrooms
         definition.SpotRange = 30f;
         definition.NightSpotRange = 15f;
         definition.Elite = AssetDatabase.LoadAssetAtPath<EliteSettings>($"{Data}/EliteSettings.asset");
-        definition.Reaction = AssetDatabase.LoadAssetAtPath<EnemyReactionSettings>(k.Reaction == "Medium" ? $"{Data}/EnemyReactionSettings.asset" : $"{Data}/EnemyReaction_{k.Reaction}.asset")
-            ?? throw new Exception("no reaction settings " + k.Reaction);
+        definition.Reaction = SporeReaction(k.Reaction);
+        definition.DeathHazard = k.DeathHazard != null ? Hazard(k.DeathHazard, radius: 2f, duration: 4f, delay: 0.5f, damagePerSecond: 5f, "SporeCloud_Small") : null;
         definition.Wander = AssetDatabase.LoadAssetAtPath<WanderSettings>($"{Data}/WanderSettings.asset");
         definition.Melee = melee;
         definition.Animation = AssetDatabase.LoadAssetAtPath<EnemyAnimationSettings>($"{Data}/EnemyAnimationSettings.asset");
@@ -395,6 +594,15 @@ public static class BuildMushrooms
             enemyAnimator.FindProperty("_sideDeaths").arraySize = 0;
             enemyAnimator.FindProperty("_hitHold").floatValue = 0f;
             enemyAnimator.FindProperty("_launchPoint").objectReferenceValue = k.LaunchBone != HumanBodyBones.LastBone ? animator.GetBoneTransform(k.LaunchBone) : null;
+            Transform arrow = k.NockedArrow ? model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Arrow_MushroomMinion") : null;
+            if (k.NockedArrow && arrow == null)
+                throw new Exception(k.Name + ": no Arrow_MushroomMinion in the right hand");
+            enemyAnimator.FindProperty("_heldProjectile").objectReferenceValue = arrow != null ? arrow.gameObject : null;
+            enemyAnimator.FindProperty("_drawHeldProjectile").boolValue = k.NockedArrow;
+            SerializedProperty free = enemyAnimator.FindProperty("_gripFreeAttacks");
+            free.arraySize = k.GripFreeAttacks.Length;
+            for (int i = 0; i < k.GripFreeAttacks.Length; i++)
+                free.GetArrayElementAtIndex(i).intValue = k.GripFreeAttacks[i];
             enemyAnimator.ApplyModifiedPropertiesWithoutUndo();
             var body = new SerializedObject(root.GetComponent<EnemyBody>());
             body.FindProperty("_visual").objectReferenceValue = model;

@@ -46,6 +46,11 @@ stagger = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMini
 attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Attack
 attack = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Dodge
 combatIdle = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Ready
+# The bow is skinned under the left hand's weapon_l bone, which no clip keys: outside the bow clips it keeps its bind angle and
+# sticks out sideways. The grip layer plays BuildMushrooms.BowCarry's clip (weapon_l only, the bow upright in the hand) through
+# a mask of that bone alone, so the arm still swings; EnemyAnimator._gripFreeAttacks lets go for the shot (attack 0).
+grip = Assets/_Game/Content/Enemies/MushroomMinionArcher/Animations/MushroomMinionArcher_BowCarry.anim
+grip.mask = Assets/_Game/Content/Enemies/MushroomMinionArcher/MushroomMinionArcher_BowCarry.mask
 appear = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
 celebrate = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
 fall = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Jump_Loop

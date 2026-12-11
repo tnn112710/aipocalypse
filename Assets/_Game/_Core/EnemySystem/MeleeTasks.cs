@@ -852,6 +852,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _hitAt = start + attack.HitTime - clip;
             _brain.Committed = !attack.Interruptible;
             _brain.Animation?.Attack(attack.Clip, windUp > 0f ? clip / windUp : 1f);
+            if (attack.Kind == AttackKind.Throw)
+            {
+                // The arrow nocked (or the spear in hand), and the draw heard (RangedSettings.WindUp: a bow drawn, a grunt).
+                _brain.Animation?.ShowHeldProjectile(true);
+                if (attack.Throw != null)
+                    _brain.Voice.Play(attack.Throw.WindUp);
+            }
             if (windUp > 0f)
             {
                 _windUpEnd = start;
@@ -890,6 +897,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         void Land(ITargetable target, Vector3 position)
         {
+            if (_attack.Hazard != null)
+                _brain.LeaveHazard(_attack.Hazard, _brain.transform.position);
             if (_attack.Kind == AttackKind.Strike)
             {
                 if (MeleeHit.Lands(_brain.transform.position, _brain.transform.forward, position, _attack.Reach, _attack.Arc) && _brain.ClearLineTo(target))
@@ -899,6 +908,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             RangedSettings ranged = _attack.Throw;
             if (_attack.Kind != AttackKind.Throw || ranged == null || ranged.Projectile == null)
                 return;
+            _brain.Animation?.ShowHeldProjectile(false);
             Vector3 from = _brain.LaunchPoint;
             if (!RangedAim.TryPlan(ranged, from, position + Vector3.up * ranged.AimHeight, Vector3.zero, _brain.transform, target.Transform, out RangedThrow plan))
                 return;
@@ -1017,6 +1027,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             if (_attack != null)
             {
+                if (_attack.Kind == AttackKind.Throw)
+                    _brain.Animation?.HoldProjectileAfterThrow();
                 _brain.Body?.StopLunge();
                 _brain.ReleaseToken();
                 _brain.PendingAttack = null;

@@ -200,6 +200,7 @@ GameObject:
   - component: {fileID: 978294769486674876}
   - component: {fileID: 7670308236514456958}
   - component: {fileID: 4128503052258945690}
+  - component: {fileID: 1310339145533176354}
   m_Layer: 23
   m_Name: KoboldThief
   m_TagString: Untagged
@@ -440,6 +441,8 @@ MonoBehaviour:
   _attacks: 5
   _launchPoint: {fileID: 8721677514242088012}
   _heldProjectile: {fileID: 0}
+  _drawHeldProjectile: 0
+  _gripFreeAttacks: 
   _celebrations: 1
   _hitHold: 0
 --- !u!114 &978294769486674876
@@ -503,6 +506,46 @@ MonoBehaviour:
   _eyes:
   - {fileID: 8208107344904668147}
   - {fileID: 4283209552252425221}
+--- !u!114 &1310339145533176354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6452228257415729688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5d7bd40a893e1c4f9cf2f2635d906df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EliteLook
+  _swaps:
+  - Renderer: {fileID: 4989606990267993342}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 8742111707731966447}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 950842476536526823}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 655019041617994255}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 6859800105426252976}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 7962469614909538276}
+    Elite:
+    - {fileID: 2100000, guid: 1bf640db4f317cc4ba01211b03c0c96c, type: 2}
+  - Renderer: {fileID: 3804431790019481746}
+    Elite:
+    - {fileID: 2100000, guid: f083af4a20273974ba3f00e1f1d41ee1, type: 2}
+  - Renderer: {fileID: 6365204874715031070}
+    Elite:
+    - {fileID: 2100000, guid: 8cb45d78d24767b40aae4b1b8d205ec5, type: 2}
+  - Renderer: {fileID: 2781535117867916440}
+    Elite:
+    - {fileID: 2100000, guid: 8cb45d78d24767b40aae4b1b8d205ec5, type: 2}
 --- !u!1 &8686325594656575250
 GameObject:
   m_ObjectHideFlags: 0
@@ -1094,6 +1137,16 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 6527372381656951222, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
   m_PrefabInstance: {fileID: 6373124427942502437}
   m_PrefabAsset: {fileID: 0}
+--- !u!137 &655019041617994255 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5865651265964425770, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &950842476536526823 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6144019124880103362, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2626232198485785790 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8936164908954852507, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
@@ -1137,6 +1190,16 @@ MonoBehaviour:
   _damageMultiplier: 0.75
   _critical: 0
   _zone: 2
+--- !u!23 &2781535117867916440 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 9144591571078495421, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &3804431790019481746 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7835678861549383863, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4195012440661457254 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7081434806895565123, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
@@ -1266,14 +1329,29 @@ MonoBehaviour:
   _damageMultiplier: 0.75
   _critical: 0
   _zone: 2
+--- !u!137 &4989606990267993342 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2111985888175746267, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &5307340156591881666 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1285380933581774311, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
   m_PrefabInstance: {fileID: 6373124427942502437}
   m_PrefabAsset: {fileID: 0}
+--- !u!23 &6365204874715031070 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 10171570577851963, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &6577878998361394350 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 232129993096162443, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &6859800105426252976 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 523267751037293717, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
   m_PrefabInstance: {fileID: 6373124427942502437}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7874421345077567644 stripped
@@ -1317,8 +1395,18 @@ MonoBehaviour:
   _damageMultiplier: 2.5
   _critical: 1
   _zone: 1
+--- !u!137 &7962469614909538276 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 3959153403038703553, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8721677514242088012 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2411815708436069481, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
+  m_PrefabInstance: {fileID: 6373124427942502437}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &8742111707731966447 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2387992614252386762, guid: 05bcf344310f3f74e931594daf81cd5c, type: 3}
   m_PrefabInstance: {fileID: 6373124427942502437}
   m_PrefabAsset: {fileID: 0}

@@ -30,7 +30,65 @@ public static class HitJuiceSetup
 
     static readonly Color BloodColor = new(0.55f, 0.04f, 0.03f, 1f);
 
-    public static string All() => string.Join("\n", Blood(), Feedback());
+    public static string All() => string.Join("\n", Blood(), Spores(), Feedback());
+
+    // The Mushroom folk's "blood": yellow-green spore puffs that drift instead of falling (Spore_Hit / _Headshot / _Kill), and the
+    // spore clouds their GroundHazards show (SporeCloud_Small: a minion's death burst, SporeCloud_Large: the Guardian's ground
+    // pound). Set on the Mushroom reactions by BuildMushrooms.
+    static readonly Color SporeColor = new(0.78f, 0.86f, 0.3f, 1f);
+
+    public static string Spores()
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(BloodMaterialPath) ?? throw new Exception("run Blood first");
+        Effect("Spore_Hit", material, 1.1f, droplets: 8, cone: 35f, speed: new Vector2(0.8f, 2f), mist: 0.8f, maxActive: 24, SporeColor, 0.15f);
+        Effect("Spore_Headshot", material, 1.5f, droplets: 16, cone: 45f, speed: new Vector2(1.2f, 3f), mist: 1.1f, maxActive: 8, SporeColor, 0.15f);
+        Effect("Spore_Kill", material, 1.8f, droplets: 24, cone: 60f, speed: new Vector2(1.5f, 3.5f), mist: 1.5f, maxActive: 8, SporeColor, 0.1f);
+        Cloud("SporeCloud_Small", material, 2f, 4f);
+        Cloud("SporeCloud_Large", material, 3.5f, 5f);
+        return "spores: Spore_Hit / Spore_Headshot / Spore_Kill, SporeCloud_Small / _Large in " + EffectsDir;
+    }
+
+    // A low cloud over a disc of `radius` that keeps puffing for `seconds`, then fades.
+    static void Cloud(string name, Material material, float radius, float seconds)
+    {
+        var root = new GameObject(name);
+        try
+        {
+            var pooled = root.AddComponent<PooledEffect>();
+            var so = new SerializedObject(pooled);
+            so.FindProperty("_lifetime").floatValue = seconds + 2f;
+            so.FindProperty("_maxActive").intValue = 12;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            ParticleSystem cloud = Particles("Cloud", root.transform, material, new Color(SporeColor.r, SporeColor.g, SporeColor.b, 0.45f));
+            var main = cloud.main;
+            main.duration = seconds;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.5f, radius * 0.9f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = -0.02f;
+            main.maxParticles = 80;
+            var emission = cloud.emission;
+            emission.rateOverTime = 14f * radius / 2f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(8 * radius)) });
+            var shape = cloud.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = radius * 0.8f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var grow = cloud.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 1.3f));
+            cloud.transform.localPosition = Vector3.up * 0.4f;
+            string path = $"{EffectsDir}/{name}.prefab";
+            PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
+            if (!saved)
+                throw new Exception("failed to save " + path);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
 
     public static string Blood()
     {
@@ -54,7 +112,11 @@ public static class HitJuiceSetup
     }
 
     // Droplets in a cone along +Z (the effect's facing) that fall, plus a mist puff that grows and fades.
-    static PooledEffect Effect(string name, Material material, float scale, int droplets, float cone, Vector2 speed, float mist, int maxActive)
+    static PooledEffect Effect(string name, Material material, float scale, int droplets, float cone, Vector2 speed, float mist, int maxActive) =>
+        Effect(name, material, scale, droplets, cone, speed, mist, maxActive, BloodColor, 1.6f);
+
+    static PooledEffect Effect(string name, Material material, float scale, int droplets, float cone, Vector2 speed, float mist, int maxActive,
+        Color color, float gravity)
     {
         var root = new GameObject(name);
         try
@@ -65,12 +127,12 @@ public static class HitJuiceSetup
             so.FindProperty("_maxActive").intValue = maxActive;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            ParticleSystem drops = Particles("Droplets", root.transform, material);
+            ParticleSystem drops = Particles("Droplets", root.transform, material, color);
             var main = drops.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
             main.startSize = new ParticleSystem.MinMaxCurve(0.07f * scale, 0.14f * scale);
-            main.gravityModifier = 1.6f;
+            main.gravityModifier = gravity;
             main.maxParticles = droplets * 2;
             var emission = drops.emission;
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)droplets) });
@@ -79,7 +141,7 @@ public static class HitJuiceSetup
             shape.angle = cone;
             shape.radius = 0.03f;
 
-            ParticleSystem puff = Particles("Mist", root.transform, material);
+            ParticleSystem puff = Particles("Mist", root.transform, material, color);
             var puffMain = puff.main;
             puffMain.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
             puffMain.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.8f);
@@ -109,7 +171,7 @@ public static class HitJuiceSetup
     }
 
     // A one-shot, world-space system that fades out; EffectPool plays it (PooledEffect.Restart).
-    static ParticleSystem Particles(string name, Transform parent, Material material)
+    static ParticleSystem Particles(string name, Transform parent, Material material, Color color)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -120,7 +182,7 @@ public static class HitJuiceSetup
         main.loop = false;
         main.playOnAwake = false;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.startColor = BloodColor;
+        main.startColor = color;
         main.scalingMode = ParticleSystemScalingMode.Hierarchy;
         var emission = particles.emission;
         emission.rateOverTime = 0f;

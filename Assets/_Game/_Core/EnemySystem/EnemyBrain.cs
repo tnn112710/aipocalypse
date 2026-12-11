@@ -39,6 +39,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         RandomService _random;
         RandomStream _rolls;
         ProjectileSystem _projectiles;
+        HazardField _hazards;
+        EliteLook _eliteLook;
         // This life's distance to throw from; 0 = not picked yet.
         float _standOff;
         GrassBendField _grassBending;
@@ -226,6 +228,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Voice = new EnemyVoice(audio, transform);
             resolver.TryResolve(out _grassBending);
             resolver.TryResolve(out _projectiles);
+            resolver.TryResolve(out _hazards);
             PrewarmEffects(effects);
             if (_gate.OnConstructed(isActiveAndEnabled))
                 Activate();
@@ -255,6 +258,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Killed (EnemyBody): stops thinking and walking; the body stays until it disables itself, and enabling revives it.
         public void Die()
         {
+            if (_definition.DeathHazard != null)
+                LeaveHazard(_definition.DeathHazard, transform.position);
             Rout();
             StopActing();
             Mover.StopAvoiding();
@@ -783,6 +788,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void Throw(in ProjectileShot shot) => _projectiles?.Launch(shot);
 
+        public void LeaveHazard(GroundHazard hazard, Vector3 at) => _hazards?.Spawn(hazard, at, gameObject);
+
         public void Strike(ITargetable target, float damageScale = 1f)
         {
             Vector3 point = target.PointFor(transform.position);
@@ -961,6 +968,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             IsElite = true;
             transform.localScale = _lifeScale * elite.Scale;
+            if (_eliteLook != null)
+                _eliteLook.Apply(true);
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MaxHealth, EliteSource, multiply: elite.HealthMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.AttackDamage, EliteSource, multiply: elite.DamageMultiplier));
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, EliteSource, multiply: elite.SpeedMultiplier));
@@ -972,6 +981,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             IsElite = false;
             transform.localScale = _lifeScale;
+            if (_eliteLook != null)
+                _eliteLook.Apply(false);
             Stats.RemoveModifiers(EliteSource);
             if (_eyes != null)
                 _eyes.SetMaterial(null);
@@ -987,6 +998,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Body = GetComponent<EnemyBody>();
             Spawnable = GetComponent<Spawnable>();
             _eyes = GetComponent<EnemyEyes>();
+            _eliteLook = GetComponent<EliteLook>();
             _restScale = transform.localScale;
             if (Animation != null && Animation.Animator != null && Animation.Animator.transform != transform)
                 Mover.SetModel(Animation.Animator.transform);
@@ -1072,6 +1084,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Vector2 size = _definition.SizeRange;
             _lifeScale = _restScale * (size.x > 0f && size.y > 0f ? Mathf.Lerp(size.x, size.y, Roll()) : 1f);
             transform.localScale = _lifeScale;
+            if (_eliteLook != null)
+                _eliteLook.Apply(false);
             if (_eyes != null)
             {
                 _eyes.SetMaterial(null);

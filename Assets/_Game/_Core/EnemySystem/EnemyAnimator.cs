@@ -56,6 +56,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [SerializeField, Tooltip("Ranged kinds: where the projectile leaves from (the throwing hand, the bow)")] Transform _launchPoint;
         [SerializeField, Tooltip("Ranged kinds: the held copy of what's thrown, hidden between the throw and the next wind-up")]
         GameObject _heldProjectile;
+        [SerializeField, Tooltip("The held projectile shows only while it draws (an arrow nocked for the shot), not carried between shots")]
+        bool _drawHeldProjectile;
+        [SerializeField, Tooltip("Attack clips (AttackIndex) that free the Grip layer: the held pose lets go while they play (the " +
+            "Archer's shot raises the bow arm the grip holds down). Empty = the grip always holds")]
+        int[] _gripFreeAttacks = System.Array.Empty<int>();
         [SerializeField, Min(0), Tooltip("Celebration (dance) states in the controller, picked at random by CelebrateIndex 0..n-1")]
         int _celebrations;
         [SerializeField, Min(0f), Tooltip("Full-body hit clips (no mask: the legs play them too): seconds a hit stands it still, its " +
@@ -65,6 +70,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         EnemyMover _mover;
         int _hitLayer;
+        int _gripLayer = -1;
+        // Per second the grip layer lets go of or takes back the held pose.
+        const float GripBlend = 8f;
         float _nextHitAt;
         float _holdEnd;
         float _hitStopEnd;
@@ -88,6 +96,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _heldProjectile.SetActive(shown);
         }
 
+        // A throw ended (thrown or cut short): what's carried between throws shows, a drawn-only arrow doesn't.
+        public void HoldProjectileAfterThrow() => ShowHeldProjectile(!_drawHeldProjectile);
+
         // The controller has side and back moves (MoveX / MoveZ): it steps sideways or back while facing somewhere else.
         bool _directional;
         // Share of the appear clip after which it hands back to locomotion (CharacterKit's exit time).
@@ -101,10 +112,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void Initialize(EnemyAnimationSettings settings)
         {
+            if (_drawHeldProjectile)
+                ShowHeldProjectile(false);
             _mover = GetComponent<EnemyMover>();
             _settings = settings;
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
+            _gripLayer = _animator != null && _gripFreeAttacks.Length > 0 ? _animator.GetLayerIndex("Grip") : -1;
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _directional = false;
             _appearRate = false;
@@ -297,6 +311,19 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
+        // The grip lets go while an attack that frees it plays (or is being blended into), and holds again after; never on a body.
+        void BlendGrip(float deltaTime)
+        {
+            if (_animator.GetBool(DeadId))
+                return;
+            AnimatorStateInfo state = _animator.IsInTransition(0) ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
+            bool free = state.tagHash == AttackTagId && System.Array.IndexOf(_gripFreeAttacks, _animator.GetInteger(AttackIndexId)) >= 0;
+            float weight = _animator.GetLayerWeight(_gripLayer);
+            float target = free ? 0f : 1f;
+            if (!Mathf.Approximately(weight, target))
+                _animator.SetLayerWeight(_gripLayer, Mathf.MoveTowards(weight, target, GripBlend * deltaTime));
+        }
+
         // HitFront / HitBack / HitLeft / HitRight from a push in world space; -1 when it has no horizontal direction. Pushed
         // backwards = hit from the front; pushed to the right = hit from the left.
         int SideHitFrom(Vector3 push)
@@ -375,6 +402,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LeanId, _motion.Lean, _settings.LeanDampTime, deltaTime);
+            if (_gripLayer >= 0)
+                BlendGrip(deltaTime);
             if (_holdEnd > 0f && Time.time >= _holdEnd)
                 EndHold();
             if (_airborne != _mover.Airborne)

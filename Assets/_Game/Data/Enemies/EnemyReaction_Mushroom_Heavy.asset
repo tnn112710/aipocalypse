@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 619fddec65e637c4582f562ee7a0093a, type: 3}
+  m_Name: EnemyReaction_Mushroom_Heavy
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyReactionSettings
+  Stagger: {fileID: 11400000, guid: 3b50e85212944ab418486bfb2fee79fc, type: 2}
+  KnockbackPerForce: 1.6
+  KnockbackDrag: 8
+  MaxKnockbackSpeed: 8
+  KillPushScale: 2.6
+  KillPushRandom: {x: 0.85, y: 1.25}
+  MaxKillKnockbackSpeed: 14
+  HitFlashTime: 0.07
+  HitFlashColor: {r: 1.4, g: 1.4, b: 1.4, a: 1}
+  HitFlashProperty: _EmissionColor
+  StaggerGlowColor: {r: 0.25, g: 0.55, b: 1.6, a: 1}
+  KillPushFloor: 0.6
+  FlinchDegrees: 9
+  FlinchPowerCap: 3
+  FlinchHeadScale: 1.6
+  FlinchMaxDegrees: 28
+  FlinchFrequency: 3.5
+  FlinchDamping: 0.45
+  FlinchBones: []
+  HitStopCritical: 0.05
+  HitStopMelee: 0.08
+  HitStopKill: 0.08
+  HeavyHitSpeed: 4
+  CorpseTime: 6
+  SinkTime: 2
+  SinkDepth: 1.2
+  HitEffect: {fileID: 2029509242794020759, guid: 21c15f3ddcf2fd94bbac7749c9f2c550, type: 3}
+  CriticalEffect: {fileID: 5160312987812795961, guid: 3832c756aba030448b6a93b49581c1c1, type: 3}
+  KillEffect: {fileID: 4003514160515191900, guid: cd3ae31d0bebbb54a8a5f975439f41d0, type: 3}
+  EffectPrewarm: 12

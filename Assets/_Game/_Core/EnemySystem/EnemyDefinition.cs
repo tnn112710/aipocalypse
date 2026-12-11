@@ -103,6 +103,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [InlineEditor, Tooltip("Voice, swing, impact and footsteps (EnemyVoice); empty = silent")] public EnemySoundSet Sounds;
         [InlineEditor, Tooltip("What its body holds when it dies (searched through its LootContainer); empty = nothing")]
         public LootTable Loot;
+        [Tooltip("Left where it dies (a Mushroom Minion's spore burst: HazardField); empty = none")] public GroundHazard DeathHazard;
         [Min(1), Tooltip("Times its Loot is rolled when it dies: tougher kinds carry more (ammo back for the ammo spent on them)")]
         public int LootRolls = 1;
         [InlineEditor, Tooltip("A boss: its phases and boss bar (BossSettings); empty = not a boss")] public BossSettings Boss;

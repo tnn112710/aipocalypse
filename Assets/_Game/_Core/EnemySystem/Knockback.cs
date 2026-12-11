@@ -16,10 +16,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public Knockback(EnemyReactionSettings settings) => _settings = settings;
 
-        public void Add(Vector3 force)
+        public void Add(Vector3 force) => Add(force, _settings.MaxKnockbackSpeed);
+
+        // With its own cap (a killing hit's is higher).
+        public void Add(Vector3 force, float maxSpeed)
         {
             Vector3 push = Vector3.ProjectOnPlane(force, Vector3.up) * _settings.KnockbackPerForce;
-            Velocity = Vector3.ClampMagnitude(Velocity + push, _settings.MaxKnockbackSpeed);
+            Velocity = Vector3.ClampMagnitude(Velocity + push, maxSpeed);
         }
 
         // Returns this step's displacement.

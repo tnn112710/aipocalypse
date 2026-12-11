@@ -189,8 +189,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             StaggerProfile weight = _settings != null ? _settings.Stagger : null;
             float pushScale = weight != null ? weight.PushScale : 1f;
             if (killed)
-                pushScale = Mathf.Max(pushScale, _settings.KillPushFloor) * _settings.KillPushScale;
-            _knockback?.Add(push * pushScale);
+            {
+                Vector2 random = _settings.KillPushRandom;
+                pushScale = Mathf.Max(pushScale, _settings.KillPushFloor) * _settings.KillPushScale * Random.Range(Mathf.Min(random.x, random.y), Mathf.Max(random.x, random.y));
+                _knockback?.Add(push * pushScale, Mathf.Max(_settings.MaxKnockbackSpeed, _settings.MaxKillKnockbackSpeed));
+            }
+            else
+                _knockback?.Add(push * pushScale);
             HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
             if (push.sqrMagnitude < 0.0001f)
                 push = transform.position - info.Point;

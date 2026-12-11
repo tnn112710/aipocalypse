@@ -18,7 +18,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Fastest push (m/s), whatever lands in one frame (a full shotgun blast)")]
         public float MaxKnockbackSpeed = 8f;
         [Min(0f), Tooltip("The killing hit pushes this many times harder, so a body is thrown back by a heavy shot")]
-        public float KillPushScale = 2f;
+        public float KillPushScale = 2.6f;
+        [Tooltip("The killing push is also scaled by a random factor in this range, so no two bodies fall the same")]
+        public Vector2 KillPushRandom = new(0.85f, 1.25f);
+        [Min(0f), Tooltip("Fastest push (m/s) of a killing hit: above the normal cap, so a heavier gun (a Desert Eagle, a full shotgun " +
+            "blast, later rockets and heavy ammo: their Knockback) still throws a body further than a rifle")]
+        public float MaxKillKnockbackSpeed = 14f;
 
         [Header("Hit flash"), Min(0f), Tooltip("Seconds the body lights up when hit; 0 = no flash")]
         public float HitFlashTime = 0.07f;

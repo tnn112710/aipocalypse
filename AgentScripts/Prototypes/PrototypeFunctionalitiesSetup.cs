@@ -118,17 +118,20 @@ public static class PrototypeFunctionalitiesSetup
     const float GroupsFront = -30f;
     // Pedestals are at least this wide, wider for a bigger creature; walkway between two, between rows, round a group,
     // between groups.
-    const float PedestalSize = 2.4f, PedestalGap = 2.6f, RowGap = 3.5f, GroupPad = 2f, GroupGap = 6f;
+    // Kept small so many kinds fit (user, 2026-12-11).
+    const float PedestalSize = 1.6f, PedestalGap = 1.4f, RowGap = 3f, GroupPad = 1.2f, GroupGap = 4f;
     const float PlateScale = 0.6f;
-    // The fight area: 40 x 40 m (user, 2026-12-07), its open side (-Z) AreaGap behind the deepest group (user, 2026-12-11:
+    // The fight area: 50 x 50 m (user, 2026-12-11; was 40), its open side (-Z) AreaGap behind the deepest group (user, 2026-12-11:
     // closer to the pedestals).
-    public static readonly Vector2 AreaSize = new(40f, 40f);
+    public static readonly Vector2 AreaSize = new(50f, 50f);
+    // The open middle (user, 2026-12-11: cover and walls to the sides): a red ring of this diameter, a future boss fight's floor.
+    const float RingDiameter = 30f;
     const float AreaGap = 2f;
     static Vector3? _areaCentre;
     static Vector3 AreaCentre => _areaCentre ??= new Vector3(0f, 0f,
         GroupsFront + Groups.Max(g => 2f * GroupPad + RowDepth(g.front) + (RowDepth(g.back) > 0f ? RowGap + RowDepth(g.back) : 0f)) + AreaGap + AreaSize.y * 0.5f);
     // The ledge (3 m up, its ramp on the -Z side) and how far its drop links land out from its edge.
-    static readonly Vector3 LedgeOffset = new(14f, 0f, 6f);
+    static readonly Vector3 LedgeOffset = new(18f, 0f, 17f);
     const float LedgeSize = 5f, LedgeHeight = 3f, DropOut = 1.6f;
 
     public static string Build()
@@ -710,10 +713,13 @@ public static class PrototypeFunctionalitiesSetup
         Box(arena, "Wall_Right", c + new Vector3(halfX + 0.5f, 1.5f, 0f), new Vector3(1f, 3f, AreaSize.y), block);
         GameObject line = Box(arena, "Boundary", c + new Vector3(0f, 0.015f, -halfZ), new Vector3(AreaSize.x, 0.03f, 0.5f), BoundaryMaterial());
         Object.DestroyImmediate(line.GetComponent<Collider>());
-        for (int i = 0; i < 6; i++)
-            Box(arena, $"Pillar_{i}", c + new Vector3(-10f + (i % 3) * 10f, 2f, i < 3 ? -6f : 8f), new Vector3(1.5f, 4f, 1.5f), block);
-        Box(arena, "Wall_Divider", c + new Vector3(-5f, 1.5f, 2f), new Vector3(7f, 3f, 1f), block);
-        Box(arena, "LowWall", c + new Vector3(4f, 0.5f, -10f), new Vector3(5f, 1f, 0.6f), post);
+        // Cover keeps to the sides and corners, outside the ring: the middle stays open.
+        Vector2[] pillars = { new(-21f, -14f), new(-21f, 0f), new(21f, -14f), new(21f, 0f), new(-8f, 22f), new(8f, 22f) };
+        for (int i = 0; i < pillars.Length; i++)
+            Box(arena, $"Pillar_{i}", c + new Vector3(pillars[i].x, 2f, pillars[i].y), new Vector3(1.5f, 4f, 1.5f), block);
+        Box(arena, "Wall_Divider", c + new Vector3(-18f, 1.5f, 20f), new Vector3(7f, 3f, 1f), block);
+        Box(arena, "LowWall", c + new Vector3(17f, 0.5f, -21f), new Vector3(5f, 1f, 0.6f), post);
+        Ring(arena, c, RingDiameter * 0.5f);
         // A ledge 3 m up with an 8 m ramp onto it (about 20 degrees), and one-way drops off its other three sides.
         Vector3 ledge = c + LedgeOffset;
         Box(arena, "Ledge", ledge + Vector3.up * (LedgeHeight * 0.5f), new Vector3(LedgeSize, LedgeHeight, LedgeSize), block);
@@ -721,9 +727,27 @@ public static class PrototypeFunctionalitiesSetup
         GameObject ramp = Box(arena, "Ramp", ledge + new Vector3(0f, 1.5f, -6.2f), new Vector3(4f, 0.4f, 8.6f), post);
         ramp.transform.rotation = Quaternion.Euler(-20.4f, 0f, 0f);
         DropLinks(arena, ledge);
-        Box(arena, "Rock_1", c + new Vector3(-8f, 1f, -2f), new Vector3(2f, 2f, 2f), block);
-        Box(arena, "Rock_2", c + new Vector3(2f, 1f, 14f), new Vector3(2f, 2f, 2f), block);
-        Box(arena, "Rock_3", c + new Vector3(10f, 1f, -13f), new Vector3(2f, 2f, 2f), block);
+        Box(arena, "Rock_1", c + new Vector3(-20f, 1f, 9f), new Vector3(2f, 2f, 2f), block);
+        Box(arena, "Rock_2", c + new Vector3(0f, 1f, 22f), new Vector3(2f, 2f, 2f), block);
+        Box(arena, "Rock_3", c + new Vector3(-17f, 1f, -21f), new Vector3(2f, 2f, 2f), block);
+    }
+
+    // A thin red ring on the floor (no colliders), in segments.
+    static void Ring(Transform arena, Vector3 centre, float radius)
+    {
+        var ring = new GameObject("BossRing").transform;
+        ring.SetParent(arena, false);
+        const int segments = 72;
+        float length = 2f * Mathf.PI * radius / segments + 0.05f;
+        Material material = BoundaryMaterial();
+        for (int i = 0; i < segments; i++)
+        {
+            float angle = 360f * i / segments;
+            Vector3 at = centre + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius + Vector3.up * 0.015f;
+            GameObject piece = Box(ring, $"Ring_{i}", at, new Vector3(length, 0.03f, 0.3f), material);
+            piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
+            Object.DestroyImmediate(piece.GetComponent<Collider>());
+        }
     }
 
     // One-way off-mesh links (NodeLink2) from the ledge's top, 0.6 m in from an edge, to the ground DropOut out from it: two
@@ -766,25 +790,53 @@ public static class PrototypeFunctionalitiesSetup
         return label;
     }
 
-    // How wide a creature's pedestal is: its footprint at its fighting size, with a margin.
+    // How wide a creature's pedestal is: its footprint at its fighting size in its idle (not the bind pose's spread arms), with a
+    // margin.
+    static readonly System.Collections.Generic.Dictionary<string, float> Footprints = new();
+
     static float Footprint((string label, string model, float scale, string card, string clips, string notes) entry)
     {
+        if (Footprints.TryGetValue(entry.model, out float known))
+            return known;
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(entry.model) ?? throw new Exception("missing " + entry.model);
-        Bounds bounds = default;
-        bool first = true;
-        foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>())
+        var preview = new PreviewRenderUtility();
+        float radius = 0f;
+        try
         {
-            if (renderer is ParticleSystemRenderer)
-                continue;
-            Bounds b = renderer is SkinnedMeshRenderer skin ? new Bounds(skin.transform.TransformPoint(skin.localBounds.center), skin.transform.TransformVector(skin.localBounds.size)) : renderer.bounds;
-            if (first)
-                bounds = b;
-            else
-                bounds.Encapsulate(b);
-            first = false;
+            GameObject go = preview.InstantiatePrefabInScene(prefab);
+            Animator animator = go.GetComponentInChildren<Animator>();
+            AnimationClip idle = animator != null ? Clips(entry, animator).FirstOrDefault() : null;
+            if (idle != null)
+                idle.SampleAnimation(animator.gameObject, 0f);
+            Vector3 centre = go.transform.position;
+            foreach (Renderer renderer in go.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer is ParticleSystemRenderer)
+                    continue;
+                Vector3[] points;
+                if (renderer is SkinnedMeshRenderer skin)
+                {
+                    var mesh = new Mesh();
+                    skin.BakeMesh(mesh, true);
+                    points = mesh.vertices.Select(v => skin.transform.TransformPoint(v)).ToArray();
+                    Object.DestroyImmediate(mesh);
+                }
+                else
+                {
+                    Bounds b = renderer.bounds;
+                    points = new[] { b.min, b.max };
+                }
+                foreach (Vector3 point in points)
+                    radius = Mathf.Max(radius, Mathf.Abs(point.x - centre.x), Mathf.Abs(point.z - centre.z));
+            }
         }
-        float size = Mathf.Max(Mathf.Abs(bounds.size.x), Mathf.Abs(bounds.size.z)) * entry.scale + 0.4f;
-        return Mathf.Max(PedestalSize, size);
+        finally
+        {
+            preview.Cleanup();
+        }
+        float size = Mathf.Max(PedestalSize, 2f * radius * entry.scale + 0.3f);
+        Footprints[entry.model] = size;
+        return size;
     }
 
     static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size)
@@ -814,18 +866,18 @@ public static class PrototypeFunctionalitiesSetup
 
         // The plate: a low dark board in front of the pedestal, leaning well back like a lectern so the creature stands clear
         // above it, the sign on its face: name, role, stats and what it does (user, 2026-12-11).
-        float plateWidth = Mathf.Max(Mathf.Min(size, 3.4f), 3f);
-        const float plateHeight = 1f;
+        float plateWidth = Mathf.Clamp(size, 1.8f, 2.6f);
+        const float plateHeight = 0.75f;
         // Positive: the face tips up towards whoever stands in front (negative tips it at the floor).
         Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
-        Vector3 platePosition = slot.position + new Vector3(0f, 0.5f, -size * 0.5f - 0.9f);
+        Vector3 platePosition = slot.position + new Vector3(0f, 0.4f, -size * 0.5f - 0.6f);
         GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, plateHeight, 0.06f), PlateMaterial());
         board.transform.rotation = lean;
-        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.6f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
-            new Vector2(plateWidth - 0.16f, plateHeight - 0.1f));
+        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.2f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
+            new Vector2(plateWidth - 0.12f, plateHeight - 0.08f));
         sign.enableAutoSizing = true;
-        sign.fontSizeMin = 0.4f;
-        sign.fontSizeMax = 1.6f;
+        sign.fontSizeMin = 0.3f;
+        sign.fontSizeMax = 1.2f;
         sign.alignment = TextAlignmentOptions.Top;
         // E from any side: a trigger round the pedestal and its creature (the models have no colliders).
         Bounds reach = new(slot.position + Vector3.up * 1f, new Vector3(size, 2f, size));

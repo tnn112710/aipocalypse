@@ -95,6 +95,16 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void Knockback_AKillingHit_HasItsOwnHigherCap()
+        {
+            var knockback = new Knockback(_reaction);
+            for (int i = 0; i < 8; i++)
+                knockback.Add(new Vector3(3f, 0f, 0f), 14f);
+            Assert.That(knockback.Speed, Is.EqualTo(14f).Within(1e-4f), "a kill throws past the normal cap");
+            Assert.That(knockback.Speed, Is.GreaterThan(_reaction.MaxKnockbackSpeed));
+        }
+
+        [Test]
         public void EnemyDefinitions_HaveEveryStat_AndReactionSettings()
         {
             string[] guids = AssetDatabase.FindAssets("t:" + nameof(EnemyDefinition), new[] { "Assets/_Game/Content/Enemies" });

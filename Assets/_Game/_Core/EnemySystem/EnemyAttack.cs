@@ -48,6 +48,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0.1f), Tooltip("Metres the blow reaches when it lands")] public float Reach = 2f;
         [Range(10f, 360f), Tooltip("Degrees in front of it the blow covers")] public float Arc = 100f;
         [Tooltip("Throws: what it throws, how fast and where it aims (the projectile, speeds, aim height)")] public RangedSettings Throw;
+        [Tooltip("Left on the ground at its feet when the blow lands, hit or miss (a ground pound's spore cloud); empty = none")]
+        public GroundHazard Hazard;
 
         [Header("Movement")]
         [Min(0f), Tooltip("Metres it travels forward from the end of the warning to the blow (the clip's own travel: the body follows it)")]
