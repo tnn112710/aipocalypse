@@ -15,6 +15,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemySoundSet _sounds;
         float _nextHurt;
         float _nextShout;
+        float _nextSuspicious;
         float _walked;
         Vector3 _lastPosition;
 
@@ -32,6 +33,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _sounds = sounds;
             _nextHurt = 0f;
             _nextShout = 0f;
+            _nextSuspicious = 0f;
             _walked = 0f;
             _lastPosition = _body.position;
         }
@@ -74,6 +76,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (_sounds != null)
                 _audio.PlayAt(_sounds.Death, _body.position);
+        }
+
+        // A fresh search starting: a questioning call, now and then.
+        public void Suspicious()
+        {
+            if (_sounds == null || Time.time < _nextSuspicious)
+                return;
+            _nextSuspicious = Time.time + _sounds.SuspiciousCooldown;
+            _audio.PlayAt(_sounds.Suspicious, _body.position);
+        }
+
+        // Found a body: the call to the others (it stands in for the questioning call).
+        public void Alarm()
+        {
+            if (_sounds == null)
+                return;
+            _nextSuspicious = Time.time + _sounds.SuspiciousCooldown;
+            _audio.PlayAt(_sounds.Alarm, _body.position);
         }
 
         public void Shout()

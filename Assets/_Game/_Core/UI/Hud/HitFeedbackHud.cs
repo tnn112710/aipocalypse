@@ -73,6 +73,8 @@ namespace MB13.Aipocalypse.Core.UI
         {
             if (_damageNumber != null)
                 _damageNumber.PrewarmPool();
+            if (_criticalNumber != null)
+                _criticalNumber.PrewarmPool();
             base.Start();
         }
 

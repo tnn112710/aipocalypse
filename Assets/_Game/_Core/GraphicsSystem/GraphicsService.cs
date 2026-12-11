@@ -109,11 +109,20 @@ namespace MB13.Aipocalypse.Core.GraphicsSystem
                 {
                     if (feature is not GrassRenderFeature || feature.hideFlags == HideFlags.None)
                         continue;
-                    if (!_grassFeatures.Exists(f => f.Feature == feature))
+                    if (!Remembers(feature))
                         _grassFeatures.Add((feature, feature.hideFlags));
                     feature.hideFlags = HideFlags.None;
                 }
             }
+        }
+
+        // A plain loop: a lambda capturing the loop's feature allocated its closure every frame, for every feature.
+        bool Remembers(ScriptableRendererFeature feature)
+        {
+            for (int i = 0; i < _grassFeatures.Count; i++)
+                if (_grassFeatures[i].Feature == feature)
+                    return true;
+            return false;
         }
 
         void ApplyShadowDistance()

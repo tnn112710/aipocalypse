@@ -38,6 +38,15 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void Concealment_CrouchingSlowsSpotting_GrassMore_StandingNot()
+        {
+            Assert.AreEqual(1f, Perception.Concealment(false, 1f, 0.6f, 0.4f), "standing, even in grass");
+            Assert.AreEqual(0.6f, Perception.Concealment(true, 0f, 0.6f, 0.4f), 1e-5f, "crouched in the open");
+            Assert.AreEqual(0.24f, Perception.Concealment(true, 1f, 0.6f, 0.4f), 1e-5f, "crouched in full grass");
+            Assert.AreEqual(0.42f, Perception.Concealment(true, 0.5f, 0.6f, 0.4f), 1e-5f, "half cover: in proportion");
+        }
+
+        [Test]
         public void StepNoise_SprintCarriesFarthest_SneakingIsSilent()
         {
             var settings = ScriptableObject.CreateInstance<EnemySystemSettings>();

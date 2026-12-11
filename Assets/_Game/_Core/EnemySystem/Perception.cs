@@ -28,6 +28,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return 1f / Mathf.Max(0.05f, Mathf.Lerp(spotTime.x, spotTime.y, t));
         }
 
+        // Spotting speed share for a player crouching (`crouchScale`) in `cover` (0..1) grass (× up to `grassScale` more); 1 standing.
+        public static float Concealment(bool crouching, float cover, float crouchScale, float grassScale) =>
+            crouching ? crouchScale * Mathf.Lerp(1f, grassScale, Mathf.Clamp01(cover)) : 1f;
+
         // Spotting speed share for something `toTarget` (flat) off `forward`: 1 straight ahead down to `sideShare` at the edge of
         // the view cone (`angle` degrees wide); 1 within `feel` metres.
         public static float SideFactor(Vector3 forward, Vector3 toTarget, float angle, float feel, float sideShare)

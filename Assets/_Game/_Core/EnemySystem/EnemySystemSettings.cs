@@ -89,6 +89,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         [Header("Bodies (an unaware enemy that sees a fresh body searches round it in a hurry and calls its neighbours; user, 2026-12-11)")]
         [Tooltip("Off: enemies ignore bodies")] public bool NoticeBodies = true;
+
+        [Header("Concealment")]
+        [Tooltip("Off: crouching and grass don't slow how fast enemies spot the player")] public bool Concealment = true;
+        [Range(0.05f, 1f), Tooltip("The spot meter fills this much as fast while the player crouches")] public float CrouchSpotScale = 0.6f;
+        [Range(0.05f, 1f), Tooltip("× this more for a crouched player in full grass cover (IPlayer.Cover; between, in proportion)")]
+        public float GrassSpotScale = 0.4f;
         [Min(0f), Tooltip("Share of its kind's SpotRange within which it sees a body (in its view cone or within FeelRange)")]
         public float BodySightShare = 1f;
         [Min(0.1f), Tooltip("Seconds between two looks for bodies")] public float BodyLookInterval = 0.5f;

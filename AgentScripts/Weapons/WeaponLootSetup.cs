@@ -26,7 +26,8 @@ public static class WeaponLootSetup
         ItemRarity.Common => 1f,
         ItemRarity.Uncommon => 0.7f,
         ItemRarity.Rare => 0.4f,
-        _ => 0.15f,
+        ItemRarity.Epic => 0.15f,
+        _ => 0.06f,
     };
 
     public static string Apply()

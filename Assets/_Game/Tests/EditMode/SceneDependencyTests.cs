@@ -31,6 +31,7 @@ namespace MB13.Aipocalypse.Tests
             ["Debugging.RaidAutopilot -> EnemySystem.EnemyRegistry"] = "registered by EnemyInstaller itself",
             ["Debugging.CreatureLab -> EnemySystem.EnemyManager"] = "CreatureLabInstaller needs EnemyInstaller",
             ["Debugging.CreatureLab -> EnemySystem.EnemyRegistry"] = "CreatureLabInstaller needs EnemyInstaller",
+            ["Debugging.CreatureLab -> EnemySystem.EnemySystemSettings"] = "CreatureLabInstaller needs EnemyInstaller",
             ["Debugging.CreatureLab -> SpawnSystem.SpawnService"] = "CreatureLabInstaller needs SpawnInstaller",
             ["Debugging.CreatureLab -> SpawnSystem.INavmeshQuery"] = "CreatureLabInstaller needs NavigationInstaller",
             ["Debugging.EnemyDebugOverlay -> EnemySystem.EnemyRegistry"] = "CreatureLabInstaller needs EnemyInstaller",

@@ -155,7 +155,7 @@ namespace MB13.Aipocalypse.Tests
                 Assert.That(sounds, Is.Not.Null, $"{path}: silent");
                 Assert.That(sounds.Swing.IsValid() && sounds.Impact.IsValid() && sounds.Footstep.IsValid(), Is.True, $"{path}: a sound is unset");
                 // Voices: all or none (creature voices aren't picked yet; a half-voiced kind is a mistake).
-                bool[] voices = { sounds.Attack.IsValid(), sounds.Hurt.IsValid(), sounds.Death.IsValid() };
+                bool[] voices = { sounds.Attack.IsValid(), sounds.Hurt.IsValid(), sounds.Death.IsValid(), sounds.Suspicious.IsValid(), sounds.Alarm.IsValid() };
                 Assert.That(voices.All(v => v) || voices.All(v => !v), Is.True, $"{path}: some voices set, some not");
             }
         }

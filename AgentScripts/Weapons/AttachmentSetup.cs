@@ -96,6 +96,13 @@ public static class AttachmentSetup
         new() { Name = "Suppressor", Key = "item.part_suppressor", Source = "Muzzles/Muzzles/Muzzle_Suppressor_A", Slot = GunSlot.Muzzle,
             Families = Rifles, Mods = new[] { (GunStat.Range, -10f), (GunStat.BulletSpeed, -10f), (GunStat.VerticalRecoil, -5f) },
             Weight = 0.45f, Value = 300, Rarity = ItemRarity.Rare, HidesFlash = true, FireSound = "Fire_SuppressedRifle", Loudness = 0.35f },
+        // Better suppressors are quieter (user, 2026-12-11: 50-75% less reach, by suppressor) and cost the bullet less.
+        new() { Name = "Suppressor2", Key = "item.part_suppressor_2", Source = "Muzzles/Muzzles/Muzzle_Suppressor_C", Slot = GunSlot.Muzzle,
+            Families = Rifles, Mods = new[] { (GunStat.Range, -5f), (GunStat.BulletSpeed, -5f), (GunStat.VerticalRecoil, -8f) },
+            Weight = 0.5f, Value = 550, Rarity = ItemRarity.Epic, HidesFlash = true, FireSound = "Fire_SuppressedRifle", Loudness = 0.3f },
+        new() { Name = "Suppressor3", Key = "item.part_suppressor_3", Source = "Muzzles/Muzzles/Muzzle_Suppressor_E", Slot = GunSlot.Muzzle,
+            Families = Rifles, Mods = new[] { (GunStat.VerticalRecoil, -10f) },
+            Weight = 0.55f, Value = 900, Rarity = ItemRarity.Legendary, HidesFlash = true, FireSound = "Fire_SuppressedRifle", Loudness = 0.25f },
         new() { Name = "PistolSuppressor", Key = "item.part_pistol_suppressor", Source = "Muzzles/Muzzles_Pistol/Muzzle_Pistol_Suppressor_A",
             Slot = GunSlot.Muzzle, Families = GunFamily.Pistol | GunFamily.Smg, Mods = new[] { (GunStat.Range, -10f), (GunStat.BulletSpeed, -10f) },
             Weight = 0.25f, Value = 250, Rarity = ItemRarity.Rare, HidesFlash = true, FireSound = "Fire_SuppressedPistol", Loudness = 0.5f },
@@ -480,11 +487,15 @@ public static class AttachmentSetup
 
     // ---- Parts: model prefab, item asset, pickup prefab and icon for each ----
 
-    public static string Parts()
+    // `only`: comma-separated part names to rebuild (the rest keep their icons); empty = all.
+    public static string Parts(string only = null)
     {
         var report = new StringBuilder();
+        string[] names = string.IsNullOrEmpty(only) ? null : only.Split(',');
         foreach (Part spec in Specs)
         {
+            if (names != null && Array.IndexOf(names, spec.Name) < 0)
+                continue;
             string folder = $"{Dir}/{spec.Name}";
             Directory.CreateDirectory(folder);
             AttachmentModel model = spec.Source != null ? Model(spec, folder) : null;

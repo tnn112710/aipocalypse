@@ -19,6 +19,7 @@ using MB13.Aipocalypse.Input;
 using MessagePipe;
 using Sirenix.OdinInspector;
 using Unity.Cinemachine;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Serialization;
@@ -74,6 +75,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         PoseSequencePlayer _sequence;
         PlayerFeedback _feedback;
         HeldItemDriver _held;
+        readonly GrassCover _grassCover = new();
+        float _nextCoverAt;
         PlayerRepair _repair;
         PlayerLooting _looting;
         ItemMagnet _magnet;
@@ -118,6 +121,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public PoseSequence CurrentSequence => _sequence?.Current;
         public bool IsSprinting => _motor != null && _motor.IsSprinting;
         public bool IsCrouching => _motor != null && _motor.IsCrouching;
+        public float Cover { get; private set; }
         public Vector2 CrosshairPosition => _aim != null ? _aim.CrosshairPosition : default;
         public float CrosshairSpread => _aim != null ? _aim.CrosshairSpread : 0f;
         // Where the player entered the scene; respawns go back there.
@@ -274,6 +278,13 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 Debug.LogError($"{name}: not injected. The Player prefab needs PlayerScope on its root.", this);
         }
 
+        static readonly ProfilerMarker IntentMarker = new("Aipocalypse.Player.Intent");
+        static readonly ProfilerMarker MoveMarker = new("Aipocalypse.Player.Move");
+        static readonly ProfilerMarker VitalsMarker = new("Aipocalypse.Player.Vitals");
+        static readonly ProfilerMarker InteractMarker = new("Aipocalypse.Player.Interact");
+        static readonly ProfilerMarker HeldMarker = new("Aipocalypse.Player.Held");
+        static readonly ProfilerMarker VisionMarker = new("Aipocalypse.Player.Vision");
+
         void Update()
         {
             float deltaTime = Time.deltaTime;
@@ -285,6 +296,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
 
             bool inSequence = InSequence;
             bool canAct = !IsDead && !inSequence && _input.GameplayEnabled;
+            IntentMarker.Begin();
             PlayerIntent intent = canAct ? ReadIntent(deltaTime) : default;
             if (canAct && _shove != null)
                 intent = _shove.Filter(intent, Equipment != null ? Equipment.SlotOf(HotbarKey.Melee) : -1, HeldItem is HeldGun,
@@ -292,6 +304,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             HeldItem held = HeldItem;
             if (intent.Sprint && held != null && held.StopsSprint(intent.Fire, intent.Aim))
                 intent.Sprint = false;
+            IntentMarker.End();
+            MoveMarker.Begin();
             _footing.Tick(transform.position);
             _motor.GroundMultiplier = _footing.SpeedScale;
             if (_footing.BlocksSprint)
@@ -310,6 +324,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 inSequence = InSequence;
                 intent = default;
             }
+            MoveMarker.End();
+            VitalsMarker.Begin();
             if (!IsDead)
                 _effects.Tick(deltaTime, Health);
             float regen = Stamina.RegenRate(_stats.Get(StatId.StaminaRegen, _tuning.Vitals.StaminaRegenPerSecond), _motor.IsIdle, _motor.IsWalking,
@@ -321,6 +337,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _breathSound.Tick(_breathing, IsDead);
             if (!inSequence)
                 _headBob.Tick(_motor, deltaTime);
+            VitalsMarker.End();
+            InteractMarker.Begin();
             // Repair work first, on last frame's focus: an interact press that stops it mustn't also use the focus.
             bool wasRepairing = _repair.IsBusy;
             if (canAct)
@@ -338,7 +356,10 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             else
                 _whistle.Clear();
             DrawGhost();
+            InteractMarker.End();
+            HeldMarker.Begin();
             _held?.Tick(intent, ownsZoom: !inSequence, deltaTime);
+            HeldMarker.End();
             if (ShowMovementReadout)
                 _readout?.Show(_motor, _held, Fatigue, _footing);
             // After the held item, so the sequence's camera and field of view win over its kick and zoom.
@@ -350,7 +371,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
                 _sequence.Tick(deltaTime);
                 _zoom.Tick(_sequence.FovScale);
             }
+            VisionMarker.Begin();
             TickVision(deltaTime);
+            VisionMarker.End();
         }
 
         // What's being rebuilt, else what the player looks at, as it will be (a broken fence standing).
@@ -565,6 +588,12 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
 
         void TickVision(float deltaTime)
         {
+            if (Time.time >= _nextCoverAt)
+            {
+                _nextCoverAt = Time.time + _tuning.Vision.CoverInterval;
+                // Read only while crouched: it only hides a crouched player, and a fresh tile costs a read per detail layer.
+                Cover = IsCrouching ? _grassCover.At(transform.position, _tuning.Vision.GrassFullDensity) : 0f;
+            }
             if (Vision == null)
                 return;
             float darkness = Darkness;

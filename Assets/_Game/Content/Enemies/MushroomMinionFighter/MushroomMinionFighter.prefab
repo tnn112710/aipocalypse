@@ -1096,9 +1096,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 663321651947749800, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8865532019578406338}
-    - targetCorrespondingSourceObject: {fileID: 663321651947749800, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8897515561746324788}
     - targetCorrespondingSourceObject: {fileID: 5790281362779900698, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9208430626797574873}
@@ -1187,11 +1184,6 @@ MonoBehaviour:
   _damageMultiplier: 0.75
   _critical: 0
   _zone: 2
---- !u!1 &3278848988299217876 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5083563915418938382, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}
-  m_PrefabInstance: {fileID: 7713748868746405850}
-  m_PrefabAsset: {fileID: 0}
 --- !u!137 &3731950573857737350 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 6396854180323552604, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}
@@ -1370,26 +1362,6 @@ MonoBehaviour:
   _damageMultiplier: 1
   _critical: 0
   _zone: 0
---- !u!114 &8897515561746324788
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7077453256768136818}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 83c77957cbea3924898d92977e430a8d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.BreakablePart
-  _maxHealth: 45
-  _visual: {fileID: 3278848988299217876}
-  _effect:
-    Stagger: 0.8
-    SpeedMultiplier: 1
-    DisablesAttacks: []
-  _flyOff: {fileID: 182315353823848837, guid: e1d93ec2f3ed2d34dbb41b6ce2f9b214, type: 3}
-  _colliderOffWhenBroken: 1
 --- !u!1 &7277051949964454866 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1148969359209827336, guid: 3adaf29a173f8f14c9de200b341438f4, type: 3}

@@ -1126,9 +1126,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5719819179216917988, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4925596571189251993}
-    - targetCorrespondingSourceObject: {fileID: 5719819179216917988, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5010125132796241454}
     - targetCorrespondingSourceObject: {fileID: 1008213656668737364, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1465957733004327283}
@@ -1200,26 +1197,6 @@ MonoBehaviour:
   _damageMultiplier: 1
   _critical: 0
   _zone: 0
---- !u!114 &5010125132796241454
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1668177034464556268}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 83c77957cbea3924898d92977e430a8d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.Combat.BreakablePart
-  _maxHealth: 45
-  _visual: {fileID: 7045879700699630355}
-  _effect:
-    Stagger: 0.8
-    SpeedMultiplier: 1
-    DisablesAttacks: []
-  _flyOff: {fileID: 6770254391472549979, guid: aa61915b6f65ac74b965cc08e1e61a72, type: 3}
-  _colliderOffWhenBroken: 1
 --- !u!95 &1818682294105365948 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 4718416679946222772, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}
@@ -1425,11 +1402,6 @@ MonoBehaviour:
   _damageMultiplier: 0.75
   _critical: 0
   _zone: 2
---- !u!1 &7045879700699630355 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4143752906809535003, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}
-  m_PrefabInstance: {fileID: 6360893645684056328}
-  m_PrefabAsset: {fileID: 0}
 --- !u!137 &7102973863910322546 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 4239217697789546618, guid: 2458c6fe38f1fdc4da5ce7a48a31e580, type: 3}

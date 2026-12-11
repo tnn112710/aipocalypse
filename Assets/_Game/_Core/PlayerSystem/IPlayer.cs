@@ -31,6 +31,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float ExtraLoad { get; set; }
         bool IsSprinting { get; }
         bool IsCrouching { get; }
+        // How thick the grass grows where the player crouches, 0..1 (terrain details; 0 standing or off terrain).
+        float Cover { get; }
         // Where the crosshair sits this frame, off the screen centre, in units of half the screen height (x = right, y = up).
         Vector2 CrosshairPosition { get; }
         // Radius of the held item's wobble envelope plus pellet spread on screen, in the same units.

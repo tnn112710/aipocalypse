@@ -46,6 +46,9 @@ namespace MB13.Aipocalypse.Core.Bootstrap
             if (Debug.isDebugBuild)
                 builder.RegisterBuildCallback(resolver => GlobalMessagePipe.SetProvider(resolver.AsServiceProvider()));
 
+            // While the game loads: DOTween otherwise sets itself up on its first tween, mid-fight (the first hit marker).
+            DG.Tweening.DOTween.Init();
+
             var stamp = BuildStamp.Load();
             if (!Application.isEditor)
                 Debug.Log($"Build: {stamp}");

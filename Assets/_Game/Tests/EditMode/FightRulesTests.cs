@@ -170,6 +170,15 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void SuppressorTiers_GetQuieter()
+        {
+            float Loudness(string name) => AssetDatabase.LoadAssetAtPath<AttachmentDefinition>(
+                $"Assets/_Game/Content/Weapons/_Shared/Attachments/{name}/{name}.asset").Loudness;
+            Assert.That(Loudness("Suppressor2"), Is.LessThan(Loudness("Suppressor")));
+            Assert.That(Loudness("Suppressor3"), Is.LessThan(Loudness("Suppressor2")));
+        }
+
+        [Test]
         public void HealthBars_ShowAfterAHitThenFade_AndShrinkWithDistance()
         {
             Assert.AreEqual(1f, EnemyHealthBarsHud.Alpha(2f, 6f, 1f));

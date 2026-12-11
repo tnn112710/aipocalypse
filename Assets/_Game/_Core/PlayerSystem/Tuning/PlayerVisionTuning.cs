@@ -23,6 +23,12 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         [SerializeField, Min(0f), Tooltip("Seconds to ease radius, colour, brightness and position when a lantern is put on or taken off")]
         float _blendTime = 0.35f;
 
+        [Header("Concealment"), SerializeField, Min(0.1f), Tooltip("Summed terrain detail density (all layers, one cell) under the player " +
+            "that counts as full grass cover; enemies spot a player crouched in it slower (EnemySystemSettings.GrassSpotScale). " +
+            "WorldMap (coverage mode, 34 layers): median 290, a thick meadow 570")]
+        float _grassFullDensity = 500f;
+        [SerializeField, Min(0.02f), Tooltip("Seconds between two reads of the grass under the player")] float _coverInterval = 0.25f;
+
         public float Radius => _radius;
         public Color Color => _color;
         public float Brightness => _brightness;
@@ -31,5 +37,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float RangeScale => _rangeScale;
         public float MaxIntensity => _maxIntensity;
         public float BlendTime => _blendTime;
+        public float GrassFullDensity => _grassFullDensity;
+        public float CoverInterval => _coverInterval;
     }
 }

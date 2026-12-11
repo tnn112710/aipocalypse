@@ -461,8 +461,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float now = Time.time;
             if (_orders.Leashed)
                 point = _orders.ClampToTerritory(point);
-            float stare = _search.IsActive(now) ? 0f : Mathf.Lerp(_definition.ReactTime.x, _definition.ReactTime.y, Roll()) * (urgent ? 0.7f : 1f);
+            bool fresh = !_search.IsActive(now);
+            float stare = fresh ? Mathf.Lerp(_definition.ReactTime.x, _definition.ReactTime.y, Roll()) * (urgent ? 0.7f : 1f) : 0f;
             _search.Begin(point, urgent, now, _definition.SearchTime, stare);
+            if (fresh)
+                Voice?.Suspicious();
         }
 
         Vector3 Guess(Vector3 source, float errorPerMetre) =>
@@ -818,7 +821,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     spotRate = alerted || _definition.SpotRange <= 0f ? float.PositiveInfinity
                         : Perception.SpotRate(Mathf.Sqrt(sqrDistance), spotRange, _definition.SpotTime)
                           * Perception.SideFactor(transform.forward, point - transform.position, _definition.SightAngle, _definition.FeelRange, _definition.SideSpotShare)
-                          * (Searching ? _definition.SuspiciousSpotMultiplier : 1f);
+                          * (Searching ? _definition.SuspiciousSpotMultiplier : 1f)
+                          * Concealment(player);
             }
             // Outside its territory the player is out of its reach: never noticed there, dropped at once on leaving. A provoked
             // enemy (shot at, hit) follows them out.
@@ -847,6 +851,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     _search.Extend(now, _definition.SearchTime);
             }
         }
+
+        // A crouched player fills the spot meter slower, more so in grass (EnemySystemSettings → Concealment).
+        float Concealment(ITargetable player) =>
+            _system != null && _system.Concealment && player is PlayerSystem.IPlayer seen
+                ? Perception.Concealment(seen.IsCrouching, seen.Cover, _system.CrouchSpotScale, _system.GrassSpotScale) : 1f;
 
         // Whether it saw the player at the last look, and their velocity then: losing sight while aware, it heads for where
         // they were going (LostSightLead) instead of where they really are (HuntPoint).
@@ -929,6 +938,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         void FoundBody(EnemyBody body)
         {
             Vector3 at = body.transform.position;
+            Voice?.Alarm();
             Investigate(at, urgent: true);
             CallNeighbours(at);
         }

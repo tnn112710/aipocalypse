@@ -32,11 +32,14 @@ namespace MB13.Aipocalypse.Core.Debugging
         readonly IReadOnlyList<CreatureLabInstaller.KitItem> _kit;
         readonly ScreenLog _log;
         readonly INavmeshQuery _navmesh;
+        readonly EnemySystemSettings _settings;
         readonly List<SpawnHandle> _handles = new();
 
         public CreatureLab(LabState state, SpawnService spawns, EnemyRegistry enemies, EnemyManager manager, PlayerRegistry players, Transform area,
-            Vector2 areaSize, Transform playerSpawn, IReadOnlyList<CreatureLabInstaller.KitItem> kit, ScreenLog log, INavmeshQuery navmesh)
+            Vector2 areaSize, Transform playerSpawn, IReadOnlyList<CreatureLabInstaller.KitItem> kit, ScreenLog log, INavmeshQuery navmesh,
+            EnemySystemSettings settings)
         {
+            _settings = settings;
             _navmesh = navmesh;
             _log = log;
             _state = state;
@@ -56,9 +59,16 @@ namespace MB13.Aipocalypse.Core.Debugging
         public Bounds Area => new(_area.position, new Vector3(_areaSize.x, 50f, _areaSize.y));
 
         // Short and brief: it shares the top left with the gun stats panel; the pause menu's Dev tools hold the rest.
-        void IStartable.Start() => _log.Show("creature-lab",
-            "Creature Lab: E on a pedestal puts one in the fight area; step over the red line to fight. K clears it, L brings you back. " +
-            "Esc > Dev tools: cheats, teleports, spawn count, time of day.", 10f);
+        void IStartable.Start()
+        {
+            // One of each kind made while loading: a kind's first spawn otherwise pays its setup mid-fight (~250 ms in the editor).
+            foreach (EnemySpawnCard card in _settings.Cards)
+                if (card != null)
+                    _spawns.Prewarm(card, 1, this);
+            _log.Show("creature-lab",
+                "Creature Lab: E on a pedestal puts one in the fight area; step over the red line to fight. K clears it, L brings you back. " +
+                "Esc > Dev tools: cheats, teleports, spawn count, time of day.", 10f);
+        }
 
         public CommandResult Spawn(EnemySpawnCard card)
         {
