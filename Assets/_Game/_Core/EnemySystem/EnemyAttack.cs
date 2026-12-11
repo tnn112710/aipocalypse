@@ -50,6 +50,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Tooltip("Throws: what it throws, how fast and where it aims (the projectile, speeds, aim height)")] public RangedSettings Throw;
         [Tooltip("Left on the ground at its feet when the blow lands, hit or miss (a ground pound's spore cloud); empty = none")]
         public GroundHazard Hazard;
+        [Min(0f), Tooltip("Strikes: push (N·s) along its facing on what the blow hits. The player is thrown back at push / " +
+            "PlayerMovementTuning.KnockMass m/s, and knocked down from its KnockdownSpeed (a tackle); 0 = none")]
+        public float Push;
+        [Min(0f), Tooltip("Strikes: seconds it stumbles (a stagger) when the blow misses, instead of its recovery: a dodged " +
+            "charge leaves it open; 0 = it just recovers")]
+        public float MissStumble;
 
         [Header("Movement")]
         [Min(0f), Tooltip("Metres it travels forward from the end of the warning to the blow (the clip's own travel: the body follows it)")]

@@ -153,13 +153,18 @@ namespace MB13.Aipocalypse.Core.UI
             if (_shownRank[index] != rank)
             {
                 _shownRank[index] = rank;
-                Image[] pips = _pips[index];
-                Color color = rank >= 1 && rank <= _rankColors.Length ? _rankColors[rank - 1] : Color.white;
-                for (int i = 0; i < pips.Length; i++)
-                {
-                    pips[i].gameObject.SetActive(i < rank);
-                    pips[i].color = color;
-                }
+                ShowPips(_pips[index], rank, _rankColors);
+            }
+        }
+
+        // Pips up to `rank` (0 = none), all in that rank's colour.
+        public static void ShowPips(Image[] pips, int rank, Color[] colors)
+        {
+            Color color = rank >= 1 && rank <= colors.Length ? colors[rank - 1] : Color.white;
+            for (int i = 0; i < pips.Length; i++)
+            {
+                pips[i].gameObject.SetActive(i < rank);
+                pips[i].color = color;
             }
         }
 

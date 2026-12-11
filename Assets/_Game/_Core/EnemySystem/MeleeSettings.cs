@@ -69,6 +69,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0.1f), Tooltip("Move speed multiplier while circling")] public float CircleSpeedMultiplier = 1.4f;
         [Min(0f), Tooltip("Chance per second it dodges (a Maneuver attack) while the player aims at it; 0 = never")] public float DodgeChance;
         [Min(0f), Tooltip("Seconds between two dodges")] public float DodgeCooldown = 3f;
+        [Range(0, 3), Tooltip("From this rank up (EnemyRankSettings; 1 = every rank, an unranked kind counts as I) it jukes while " +
+            "closing in under fire (hit, or aimed at from afar): quick diagonal legs left and right, so it isn't a straight-line " +
+            "target. 0 = never")]
+        public int JukeFromRank;
+        [Range(10f, 70f), Tooltip("Degrees off the straight line each juke leg runs")] public float JukeAngle = 40f;
+        [Tooltip("Seconds of one juke leg before it cuts the other way (min, max)")] public Vector2 JukeTime = new(0.55f, 0.95f);
+        [Min(0f), Tooltip("Metres from the target inside which it stops juking and goes straight in")] public float JukeMinDistance = 4f;
         [Range(1f, 30f), Tooltip("Degrees off the player's facing that count as aimed at")] public float AimedAngle = 8f;
         [Min(0f), Tooltip("Seconds a hit-and-run attack (EnemyAttack.Retreat) backs off for")] public float RetreatTime = 1.6f;
         [Min(0f), Tooltip("Seconds an exchange lasts once it lands its first swing in close: inside its CircleBand it stays in, " +

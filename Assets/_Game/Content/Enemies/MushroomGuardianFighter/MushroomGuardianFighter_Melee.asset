@@ -46,6 +46,8 @@ MonoBehaviour:
     Arc: 110
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -74,6 +76,8 @@ MonoBehaviour:
     Arc: 130
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -102,6 +106,8 @@ MonoBehaviour:
     Arc: 90
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0.6
     Back: 0
     Side: 0
@@ -130,6 +136,8 @@ MonoBehaviour:
     Arc: 90
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 1
     Back: 0
     Side: 0
@@ -158,6 +166,8 @@ MonoBehaviour:
     Arc: 360
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -186,6 +196,8 @@ MonoBehaviour:
     Arc: 360
     Throw: {fileID: 0}
     Hazard: {fileID: 11400000, guid: 0c517ff7c45f1b043a22f07657fc53e9, type: 2}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -214,6 +226,8 @@ MonoBehaviour:
     Arc: 360
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -229,7 +243,7 @@ MonoBehaviour:
   - Name: Lunging uppercut
     Kind: 0
     Weight: 2
-    Range: {x: 3.2, y: 6.5}
+    Range: {x: 3.2, y: 5.8}
     Clip: 2
     WindUp: 0.9
     WindUpClip: 0.2
@@ -242,6 +256,8 @@ MonoBehaviour:
     Arc: 70
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 3.5
     Back: 0
     Side: 0
@@ -263,6 +279,10 @@ MonoBehaviour:
   CircleSpeedMultiplier: 1.4
   DodgeChance: 0
   DodgeCooldown: 3
+  JukeFromRank: 0
+  JukeAngle: 40
+  JukeTime: {x: 0.55, y: 0.95}
+  JukeMinDistance: 4
   AimedAngle: 8
   RetreatTime: 1.6
   PressTime: 4

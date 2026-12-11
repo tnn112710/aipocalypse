@@ -179,6 +179,11 @@ namespace MB13.Aipocalypse.Tests
                         Assert.That(attack.WindUp, Is.GreaterThanOrEqualTo(0.3f), $"{definition.name}/{attack.Name}: a blow needs a readable warning");
                     if (attack.Kind == AttackKind.Throw)
                         Assert.That(attack.Throw != null && attack.Throw.Projectile != null, Is.True, $"{definition.name}/{attack.Name}: throws nothing");
+                    // A charge must reach from the far end of its range: its lunge plus its reach (the Fighter's tackle from 9 m
+                    // stopped 3 m short and stumbled every time).
+                    if (attack.Token == AttackToken.Charge && attack.Kind == AttackKind.Strike)
+                        Assert.That(attack.Range.y, Is.LessThanOrEqualTo(attack.Lunge + attack.Reach + 0.1f),
+                            $"{definition.name}/{attack.Name}: from {attack.Range.y} m its {attack.Lunge} m lunge and {attack.Reach} m reach fall short");
                 }
             }
             Assert.That(checkedKinds, Is.GreaterThan(0));

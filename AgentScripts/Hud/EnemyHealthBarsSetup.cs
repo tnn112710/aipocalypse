@@ -93,22 +93,26 @@ public static class EnemyHealthBarsSetup
     }
 
     // Three small diamonds just above the bar's left end, rebuilt if there.
-    static void Pips(RectTransform bar)
+    static void Pips(RectTransform bar) => Pips(bar, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(3f, 4f), PipSize);
+
+    // Three diamonds in a row under `parent`, rebuilt if there (EnemyAwarenessSetup has its own copy: script run compiles one file).
+    static void Pips(RectTransform parent, Vector2 anchor, Vector2 pivot, Vector2 position, float size)
     {
-        Transform old = bar.Find("Pips");
+        Transform old = parent.Find("Pips");
         if (old != null)
             Object.DestroyImmediate(old.gameObject);
-        RectTransform pips = Ui("Pips", bar);
-        pips.anchorMin = pips.anchorMax = new Vector2(0f, 1f);
-        pips.pivot = new Vector2(0f, 0f);
-        pips.anchoredPosition = new Vector2(3f, 4f);
-        pips.sizeDelta = new Vector2(PipSize * 3f + PipGap * 2f, PipSize);
+        float gap = size / 3f;
+        RectTransform pips = Ui("Pips", parent);
+        pips.anchorMin = pips.anchorMax = anchor;
+        pips.pivot = pivot;
+        pips.anchoredPosition = position;
+        pips.sizeDelta = new Vector2(size * 3f + gap * 2f, size);
         for (int i = 0; i < 3; i++)
         {
             RectTransform pip = Ui($"Pip{i + 1}", pips);
             pip.anchorMin = pip.anchorMax = new Vector2(0f, 0.5f);
-            pip.sizeDelta = new Vector2(PipSize * 0.72f, PipSize * 0.72f);
-            pip.anchoredPosition = new Vector2(PipSize * 0.5f + i * (PipSize + PipGap), 0f);
+            pip.sizeDelta = new Vector2(size * 0.72f, size * 0.72f);
+            pip.anchoredPosition = new Vector2(size * 0.5f + i * (size + gap), 0f);
             pip.localRotation = Quaternion.Euler(0f, 0f, 45f);
             Image image = pip.gameObject.AddComponent<Image>();
             image.raycastTarget = false;
@@ -119,7 +123,7 @@ public static class EnemyHealthBarsSetup
         }
     }
 
-    const float PipSize = 9f, PipGap = 3f;
+    const float PipSize = 9f;
 
     static RectTransform Ui(string name, Transform parent)
     {

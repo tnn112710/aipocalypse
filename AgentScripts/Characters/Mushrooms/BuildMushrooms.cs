@@ -73,6 +73,11 @@ public static class BuildMushrooms
         // (the Guardian's cap shrugs bullets off).
         public HitZone CapZone = HitZone.Body;
         public float CapMultiplier = 1f;
+        // A cap that cracks (user, 2026-12-12: item 93): damage on it (after CapMultiplier) that breaks it, 0 = never. Broken, it
+        // reels for CapStagger s (glowing: the finisher can take it), stays on, and hits there deal CapExposed as a weak spot.
+        public float CapBreak;
+        public float CapStagger = 2.5f;
+        public float CapExposed = 1.6f;
         // In the world: agent radius (m), turn speeds (°/s).
         public float AgentRadius = 0.4f, TurnSpeed = 360f, TurnInPlace = 200f, DefinitionTurnSpeed;
         public float Health, Speed, Damage, Threat = 1f;
@@ -110,6 +115,14 @@ public static class BuildMushrooms
         };
 
     // Only from rank `from` to `to` (EnemyAttack.Ranks).
+    // A blow that throws what it hits (EnemyAttack.Push, N·s) and stumbles when it misses (MissStumble, s).
+    static EnemyAttack Heavy(float push, float missStumble, EnemyAttack attack)
+    {
+        attack.Push = push;
+        attack.MissStumble = missStumble;
+        return attack;
+    }
+
     static EnemyAttack At(int from, int to, EnemyAttack attack)
     {
         attack.Ranks = new Vector2Int(from, to);
@@ -205,14 +218,15 @@ public static class BuildMushrooms
             {
                 Then("Combo cross", new Vector3(0.5f, 1f, 1f), A("Hook", 0, new(0f, 1.3f), 0.45f, 0.2f, 0.51f, 1.33f, 0.3f, 1f, 1f, 1.5f, 110f, 2f)),
                 A("Cross", 1, new(0f, 1.5f), 0.45f, 0.2f, 0.53f, 1.33f, 0.3f, 1.6f, 1.1f, 1.6f, 100f, 2f, lunge: 0.5f),
-                A("Lunging punch", 1, new(2.4f, 4.5f), 0.6f, 0.2f, 0.53f, 1.33f, 0.7f, 4.5f, 1.4f, 1.6f, 80f, 2f, lunge: 2.6f,
+                A("Lunging punch", 1, new(2.4f, 4.2f), 0.6f, 0.2f, 0.53f, 1.33f, 0.7f, 4.5f, 1.4f, 1.6f, 80f, 2f, lunge: 2.6f,
                     token: AttackToken.Charge, interruptible: false),
                 // Combo blows (weight 0: only as a follow-up): a quick cross, then at II a heavier finishing hook that leaves it open.
                 Then("Combo finisher", new Vector3(0f, 0.85f, 1f), A("Combo cross", 1, new(0f, 1.8f), 0.3f, 0.2f, 0.53f, 1.33f, 0.25f, 1.6f, 1f, 1.6f, 100f, 0f, lunge: 0.4f)),
                 At(2, 3, A("Combo finisher", 0, new(0f, 1.8f), 0.3f, 0.2f, 0.51f, 1.33f, 0.7f, 2f, 1.35f, 1.6f, 120f, 0f, lunge: 0.4f)),
-                // Rank III: a charge from 4.5-9 m behind a long, loud warning, carried 5 m; can't be stopped, leaves it open long.
-                At(3, 3, A("Charging tackle", 1, new(4.5f, 9f), 0.85f, 0.2f, 0.53f, 1.33f, 1.2f, 7f, 1.8f, 1.7f, 70f, 2.5f, lunge: 5f,
-                    token: AttackToken.Charge, interruptible: false)),
+                // Rank III: a charge from 4.5-6.5 m (its 5 m lunge + 1.7 m reach) behind a long, loud warning; can't be stopped, leaves it open long.
+                // A hit throws you down (480 N·s = 6 m/s, past the knockdown speed); dodged, it stumbles past (user, 2026-12-12: item 94).
+                At(3, 3, Heavy(480f, 1.5f, A("Charging tackle", 1, new(4.5f, 6.5f), 0.85f, 0.2f, 0.53f, 1.33f, 1.2f, 7f, 1.8f, 1.7f, 70f, 2.5f,
+                    lunge: 5f, token: AttackToken.Charge, interruptible: false))),
                 Dodge(2, 1.73f, 1.4f, 1.4f),
             },
             Style = melee =>
@@ -230,6 +244,8 @@ public static class BuildMushrooms
                 melee.AttackCooldown = 0.4f;
                 melee.PersonalSpace = 0.8f;
                 melee.FleeBelow = 0f;
+                // Rank III jukes in under fire (user, 2026-12-12: item 95).
+                melee.JukeFromRank = 3;
             },
         },
         new()
@@ -290,7 +306,7 @@ public static class BuildMushrooms
             BodyScale = 0.94f,
             BodyBottom = 0.5f, BodyTop = 0.88f, BodyRadius = 0.42f, FaceOffset = new Vector3(0f, -0.02f, 0.1f), FaceRadius = 0.22f, LegRadius = 0.14f,
             CapBone = "hat_02", CapCentre = new Vector3(0f, 0.02f, 0.02f), CapSize = new Vector3(1f, 0.42f, 1f),
-            CapZone = HitZone.Armor, CapMultiplier = 0.4f,
+            CapZone = HitZone.Armor, CapMultiplier = 0.4f, CapBreak = 200f,
             AgentRadius = 0.5f, TurnSpeed = 220f, TurnInPlace = 140f, DefinitionTurnSpeed = 160f,
             Health = 900f, Speed = 0.6f, Damage = 35f, Threat = 5f, KillTime = new Vector2(3.5f, 6f), KillTimeII = new Vector2(5f, 7f),
             KillTimeIII = new Vector2(6.5f, 8.5f), Ranks = "EnemyRanks_Heavy", MaxBlow = 60f, LootRolls = 4, Fidgets = 2,
@@ -306,7 +322,7 @@ public static class BuildMushrooms
                 At(2, 3, Then("Second pound", new Vector3(0f, 0f, 1f),
                     Pound(A("Spore pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false)))),
                 At(3, 3, A("Second pound", 4, new(0f, 4.2f), 0.35f, 0.4f, 0.76f, 1f, 1.4f, 8f, 1.6f, 4.4f, 360f, 0f, interruptible: false)),
-                A("Lunging uppercut", 2, new(3.2f, 6.5f), 0.9f, 0.2f, 0.28f, 1f, 1.3f, 6f, 1.5f, 2.3f, 70f, 2f, lunge: 3.5f,
+                A("Lunging uppercut", 2, new(3.2f, 5.8f), 0.9f, 0.2f, 0.28f, 1f, 1.3f, 6f, 1.5f, 2.3f, 70f, 2f, lunge: 3.5f,
                     token: AttackToken.Charge, interruptible: false),
             },
             Style = melee =>
@@ -774,11 +790,22 @@ public static class BuildMushrooms
             capBox = cap.gameObject.AddComponent<Hitbox>();
         capBox.Configure(k.CapZone, k.CapMultiplier, k.CapZone == HitZone.Head);
         cap.gameObject.layer = root.layer;
-        // The cap stays on (user, 2026-12-11: no more shooting it off); drop the part an older build added.
-        if (cap.TryGetComponent(out BreakablePart oldPart))
-            Object.DestroyImmediate(oldPart, true);
+        // The cap stays on (user, 2026-12-11: no more shooting it off); a cap that cracks keeps its mesh.
+        cap.TryGetComponent(out BreakablePart part);
+        if (k.CapBreak <= 0f)
+        {
+            if (part != null)
+                Object.DestroyImmediate(part, true);
+        }
+        else
+        {
+            if (part == null)
+                part = cap.gameObject.AddComponent<BreakablePart>();
+            part.Configure(k.CapBreak, null, new PartBreak { Stagger = k.CapStagger }, exposedMultiplier: k.CapExposed);
+        }
         EditorUtility.SetDirty(root);
-        return $"face ×{HeadMultiplier}, cap {k.CapZone} ×{k.CapMultiplier}, legs ×{LimbMultiplier}";
+        return $"face ×{HeadMultiplier}, cap {k.CapZone} ×{k.CapMultiplier}" + (k.CapBreak > 0f ? $" (cracks at {k.CapBreak}, then ×{k.CapExposed})" : "") +
+            $", legs ×{LimbMultiplier}";
     }
 
     // A capsule along `bone` to `end` (the next joint), on the bone so it follows the pose; radius in the model's metres.

@@ -13,6 +13,7 @@ using UnityEngine;
 // materials by colour code in the name (M_MushroomMinion_Body_Rd -> _Gn) when that material exists. Also drops the kind's
 // EliteLook (ranks replace elites). Safe to re-run.
 // unity command script run --file AgentScripts/Enemies/RankLooks.cs --entry RankLooks.All
+// RankLooks.Auras adds each kind's top-rank aura (a RankAura child: motes drifting up round the body in its rank III colour).
 public static class RankLooks
 {
     const string Enemies = "Assets/_Game/Content/Enemies/";
@@ -40,6 +41,131 @@ public static class RankLooks
             (Nature + "MushroomGuardian/MushroomGuardian_Rd.prefab", "_Rd"),
         }),
     };
+
+    // Kind, and its aura's two colours (rank III's).
+    static readonly (string Kind, Color From, Color To)[] AuraColours =
+    {
+        ("MushroomMinionFighter", new Color(1f, 0.32f, 0.22f, 0.75f), new Color(1f, 0.62f, 0.3f, 0.6f)),
+        ("MushroomMinionArcher", new Color(1f, 0.32f, 0.22f, 0.75f), new Color(1f, 0.62f, 0.3f, 0.6f)),
+        ("MushroomGuardianFighter", new Color(1f, 0.32f, 0.22f, 0.75f), new Color(1f, 0.62f, 0.3f, 0.6f)),
+    };
+    static readonly string[] Held = { "Bow", "Arrow", "Spear", "Sword", "Shield", "Axe", "Dagger", "Staff", "Weapon" };
+    const string SporeWisps = "Assets/_Game/Content/Enemies/_Shared/Effects/SporeWisps.prefab";
+
+    public static string Auras()
+    {
+        var wisps = AssetDatabase.LoadAssetAtPath<GameObject>(SporeWisps) ?? throw new Exception("missing " + SporeWisps);
+        Material material = wisps.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial ?? throw new Exception("no wisp material");
+        var report = new StringBuilder();
+        foreach (var k in AuraColours)
+            report.AppendLine(Aura(k.Kind, k.From, k.To, material));
+        return report.ToString();
+    }
+
+    // A RankAura child on the entity prefab (rebuilt if there): a looping, world-space particle system over the body's bounds,
+    // off by default (RankLook turns it on at the top rank).
+    static string Aura(string kind, Color from, Color to, Material material)
+    {
+        string path = $"{Enemies}{kind}/{kind}.prefab";
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            if (!root.TryGetComponent(out RankLook look))
+                throw new Exception(kind + ": no RankLook (run All)");
+            Transform old = root.transform.Find("RankAura");
+            if (old != null)
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
+            // The body's height, measured on a throwaway copy (posing this one would save the idle pose into the prefab).
+            (float bottom, float top) = Measure(path, kind);
+            float height = top - bottom;
+            float radius = height * 0.3f;
+            Vector3 centre = new(0f, (top + bottom) * 0.5f, 0f);
+
+            var go = new GameObject("RankAura");
+            go.transform.SetParent(root.transform, false);
+            go.transform.localPosition = centre;
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.playOnAwake = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f * height, 0.1f * height);
+            main.startColor = new ParticleSystem.MinMaxGradient(from, to);
+            main.gravityModifier = -0.04f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.maxParticles = 40;
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.rateOverTime = 9f;
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = radius;
+            shape.radiusThickness = 0.3f;
+            shape.scale = new Vector3(1f, 1f, Mathf.Max(1f, height / (2f * shape.radius)));
+            ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.8f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            go.SetActive(false);
+
+            var so = new SerializedObject(look);
+            so.FindProperty("_topRankAura").objectReferenceValue = go;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            return $"{kind}: aura {height:0.00} m tall, radius {shape.radius:0.00} at {centre}";
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    // Bottom and top (root space) of a prefab's skinned meshes in its idle pose, from their baked meshes (a renderer's bounds
+    // are far too loose); held meshes and eye dots left out, as EnemyStatsTable measures. Never saved.
+    static (float Bottom, float Top) Measure(string path, string kind)
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            float bottom = float.PositiveInfinity, top = float.NegativeInfinity;
+            var baked = new Mesh();
+            Animator animator = root.GetComponentInChildren<Animator>();
+            AnimationClip idle = animator != null && animator.runtimeAnimatorController != null
+                ? animator.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.ToLowerInvariant().Contains("idle"))
+                : null;
+            if (idle != null)
+                idle.SampleAnimation(animator.gameObject, 0f);
+            foreach (SkinnedMeshRenderer skin in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (skin.name.StartsWith("EyeGlow") || skin.sharedMesh == null || Held.Any(h => skin.name.Contains(h)))
+                    continue;
+                skin.BakeMesh(baked, true);
+                foreach (Vector3 vertex in baked.vertices)
+                {
+                    float y = root.transform.InverseTransformPoint(skin.transform.TransformPoint(vertex)).y;
+                    bottom = Mathf.Min(bottom, y);
+                    top = Mathf.Max(top, y);
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(baked);
+            if (top <= bottom)
+                throw new Exception(kind + ": no skinned mesh");
+            return (bottom, top);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
 
     public static string All()
     {

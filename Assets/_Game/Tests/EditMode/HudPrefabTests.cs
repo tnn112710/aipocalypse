@@ -22,5 +22,16 @@ namespace MB13.Aipocalypse.Tests
             Assert.IsNotNull(component, $"a {view.Name} in HUD.prefab");
             Assert.IsNotNull(new SerializedObject(component).FindProperty("_style").objectReferenceValue, $"{view.Name}: style");
         }
-    }
+    
+        // Item 90: the awareness eye and the health bars show the rank as three pips.
+        [TestCase("EnemyAwareness/Icon")]
+        [TestCase("EnemyHealthBars/Bar")]
+        public void Hud_RankPipsOn(string node)
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(HudPath);
+            Transform pips = hud.transform.Find(node + "/Pips");
+            Assert.IsNotNull(pips, $"{node}/Pips in HUD.prefab");
+            Assert.That(pips.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length, Is.EqualTo(3), node + ": one pip per rank");
+        }
+}
 }

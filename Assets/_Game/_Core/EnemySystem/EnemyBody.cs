@@ -329,11 +329,18 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _brain.Voice?.Hurt();
         }
 
-        // The broken part's prop flies off where it was: up, back from where the body faces, spinning; at this body's size.
+        // The broken part's prop flies off where it was: up, back from where the body faces, spinning; at this body's size. A
+        // part that stays on (a cracked cap) bursts there instead (the kind's kill effect: spores, blood).
         void ThrowOff(BreakablePart part)
         {
-            if (part.FlyOff == null || _effects == null)
+            if (_effects == null)
                 return;
+            if (part.FlyOff == null)
+            {
+                if (_settings != null && _settings.KillEffect != null)
+                    _effects.Spawn(_settings.KillEffect, part.BrokenAt, Quaternion.LookRotation(Vector3.up));
+                return;
+            }
             PooledEffect prop = _effects.Spawn(part.FlyOff, part.BrokenAt, transform.rotation);
             if (prop == null)
                 return;

@@ -17,6 +17,9 @@ namespace MB13.Aipocalypse.Core.Combat
         Effects.PooledEffect _flyOff;
         [SerializeField, Tooltip("Its collider stops catching hits once broken (the cap is gone: shots pass where it was)")]
         bool _colliderOffWhenBroken;
+        [SerializeField, Min(0f), Tooltip("Once broken, hits on its hitbox deal this multiplier instead, as a weak spot (a cracked " +
+            "armoured cap: the flesh under it); 0 = the hitbox keeps its own")]
+        float _exposedMultiplier;
 
         float _health;
         bool _restored;
@@ -29,6 +32,7 @@ namespace MB13.Aipocalypse.Core.Combat
         // Where the visual was (its renderer's centre), for the fly-off; the part's own position without one.
         public Vector3 VisualCentre => _visual != null && _visual.TryGetComponent(out Renderer renderer) ? renderer.bounds.center : transform.position;
         public float MaxHealth => _maxHealth;
+        public float ExposedMultiplier => _exposedMultiplier;
         public bool IsBroken => _restored && _health <= 0f;
         // Where its visual was when it broke.
         public Vector3 BrokenAt { get; private set; }
@@ -41,6 +45,8 @@ namespace MB13.Aipocalypse.Core.Combat
                 _visual.SetActive(true);
             if (_colliderOffWhenBroken && TryGetComponent(out Collider collider))
                 collider.enabled = true;
+            if (_exposedMultiplier > 0f && TryGetComponent(out Hitbox hitbox))
+                hitbox.Cover();
         }
 
         // Counts `amount` of damage on the part; true when this hit broke it.
@@ -60,14 +66,18 @@ namespace MB13.Aipocalypse.Core.Combat
                 _visual.SetActive(false);
             if (_colliderOffWhenBroken && TryGetComponent(out Collider collider))
                 collider.enabled = false;
+            if (_exposedMultiplier > 0f && TryGetComponent(out Hitbox hitbox))
+                hitbox.Expose(HitZone.WeakSpot, _exposedMultiplier, true);
             Broken?.Invoke(this);
             return true;
         }
 
 #if UNITY_EDITOR
         // Setup scripts and tests only.
-        public void Configure(float maxHealth, GameObject visual, PartBreak effect, Effects.PooledEffect flyOff = null, bool colliderOff = false)
+        public void Configure(float maxHealth, GameObject visual, PartBreak effect, Effects.PooledEffect flyOff = null, bool colliderOff = false,
+            float exposedMultiplier = 0f)
         {
+            _exposedMultiplier = exposedMultiplier;
             _maxHealth = maxHealth;
             _visual = visual;
             _effect = effect;

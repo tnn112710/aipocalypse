@@ -89,7 +89,7 @@ public static class PrototypeFunctionalitiesSetup
         {
             Kind("Mushroom Minion Fighter", "MushroomMinionFighter", "Melee rusher · pairs",
                 "Circles close, darts in for a hook, a cross or a lunging punch and presses a short exchange; dodges when aimed at.",
-                "hook, half the time into a cross|hook, cross, finishing hook|+ charging tackle from 5-9 m"),
+                "hook, half the time into a cross|hook, cross, finishing hook|+ charging tackle from 5-6 m: knocks you down"),
             Kind("Mushroom Minion Archer", "MushroomMinionArcher", "Ranged pinner · behind fighters",
                 "Keeps 12-18 m away and shoots arrows, arcing over cover; backs off and dodges when rushed, ducks into cover when shot.",
                 "aims where you stand|leads you: keep changing direction|+ three-arrow volley, long draw"),
@@ -989,6 +989,13 @@ public static class PrototypeFunctionalitiesSetup
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
             renderer.sharedMaterials = renderer.sharedMaterials.Select(Urp).ToArray();
         HideDrawnOnly(model, entry);
+        // The top rank's aura, as in the fight (RankLook: its local place is the entity root's, which the model matches).
+        if (look != null && look.TopRankAura != null && rank >= MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Count)
+        {
+            GameObject aura = Object.Instantiate(look.TopRankAura, model.transform, false);
+            aura.name = "RankAura";
+            aura.SetActive(true);
+        }
         Animator animator = model.GetComponentInChildren<Animator>() ?? throw new Exception("no Animator on " + entry.model);
         AnimationClip[] clips = Clips(entry, animator);
         animator.runtimeAnimatorController = null;

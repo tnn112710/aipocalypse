@@ -45,12 +45,21 @@ MonoBehaviour:
     Reach: 2.2
     Arc: 100
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Stepping slash
     Kind: 0
     Weight: 2
@@ -66,16 +75,25 @@ MonoBehaviour:
     Reach: 2.3
     Arc: 90
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 1.2
     Back: 0
     Side: 0
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Shield bash
     Kind: 0
     Weight: 2
-    Range: {x: 3.5, y: 6.5}
+    Range: {x: 3.5, y: 6}
     Clip: 2
     WindUp: 0.9
     WindUpClip: 0.2
@@ -87,12 +105,21 @@ MonoBehaviour:
     Reach: 2
     Arc: 70
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 4
     Back: 0
     Side: 0
     Token: 2
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Overhead smash
     Kind: 0
     Weight: 1
@@ -108,22 +135,42 @@ MonoBehaviour:
     Reach: 2.4
     Arc: 80
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 1
     Back: 0
     Side: 0
     Token: 0
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   TokenCost: 1
   CircleBand: {x: 0, y: 0}
   Hesitation: {x: 0.3, y: 0.9}
   CircleStep: 50
+  FlankPreference: 0.6
+  CoverWhenShot: 0
   CircleSpeedMultiplier: 1.4
   DodgeChance: 0
   DodgeCooldown: 3
+  JukeFromRank: 0
+  JukeAngle: 40
+  JukeTime: {x: 0.55, y: 0.95}
+  JukeMinDistance: 4
   AimedAngle: 8
   RetreatTime: 1.6
+  PressTime: 0
   PersonalSpace: 1.1
+  OutOfReachDelay: 1.5
+  OutOfReachBackOff: {x: 8, y: 12}
+  OutOfReachGiveUp: 15
+  OutOfReachIgnore: 20
   FleeBelow: 0
   FleeTime: 3
   Leads: 1

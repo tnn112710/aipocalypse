@@ -56,6 +56,10 @@ namespace MB13.Aipocalypse.Tests
                 Assert.That(ranks[0].Any(m => m.name.EndsWith("_Gn")) && ranks[0].All(m => !m.name.EndsWith("_Rd")), Is.True, prefab.name + ": rank I is green");
                 Assert.That(ranks[1].Any(m => m.name.EndsWith("_Bl")), Is.True, prefab.name + ": rank II is blue");
                 Assert.That(ranks[2].Any(m => m.name.EndsWith("_Rd")), Is.True, prefab.name + ": rank III is red");
+                // The top rank's aura (item 91): on the prefab, off until RankLook turns it on, never casting shadows.
+                Assert.IsNotNull(look.TopRankAura, prefab.name + ": no rank III aura (RankLooks.Auras)");
+                Assert.IsFalse(look.TopRankAura.activeSelf, prefab.name + ": the aura is off until the rank is known");
+                Assert.IsTrue(look.TopRankAura.transform.IsChildOf(prefab.transform));
             }
         }
     }

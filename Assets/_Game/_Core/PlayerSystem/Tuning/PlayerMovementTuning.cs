@@ -57,6 +57,15 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         float _heavyLandingHeight = 2f;
         [SerializeField, Range(0f, 1f)] float _heavyLandingSpeedMultiplier = 0.5f;
         [SerializeField, Min(0f)] float _heavyLandingRecoveryTime = 0.4f;
+        [Header("Knocked back (a heavy blow's push: DamageInfo.Force)"), SerializeField, Min(1f),
+         Tooltip("kg: a blow's push (N·s) / this = the speed it throws you back at")]
+        float _knockMass = 80f;
+        [SerializeField, Min(0f), Tooltip("m/s: weaker throws are ignored (an arrow's push)")] float _minKnockSpeed = 1f;
+        [SerializeField, Min(0f), Tooltip("Seconds a throw carries you (the push fades out over it)")] float _knockTime = 0.35f;
+        [SerializeField, Min(0f), Tooltip("m/s: a throw this fast also knocks you down: no control for KnockdownTime, the view " +
+            "drops (a tackle)")]
+        float _knockdownSpeed = 4.5f;
+        [SerializeField, Min(0f)] float _knockdownTime = 0.9f;
 
         [Header("Stamina costs"), SerializeField, Min(0f)] float _walkStaminaPerSecond = 2f;
         [SerializeField, Min(0f)] float _sprintStaminaPerSecond = 12f;
@@ -95,6 +104,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float HeavyLandingHeight => _heavyLandingHeight;
         public float HeavyLandingSpeedMultiplier => _heavyLandingSpeedMultiplier;
         public float HeavyLandingRecoveryTime => _heavyLandingRecoveryTime;
+        public float KnockMass => _knockMass;
+        public float MinKnockSpeed => _minKnockSpeed;
+        public float KnockTime => _knockTime;
+        public float KnockdownSpeed => _knockdownSpeed;
+        public float KnockdownTime => _knockdownTime;
         public float WalkStaminaPerSecond => _walkStaminaPerSecond;
         public float SprintStaminaPerSecond => _sprintStaminaPerSecond;
         public float JumpStaminaCost => _jumpStaminaCost;

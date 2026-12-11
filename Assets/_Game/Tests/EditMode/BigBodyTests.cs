@@ -32,6 +32,24 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void BreakablePart_ThatStaysOn_ExposesAWeakSpot_UntilRestored()
+        {
+            var go = new GameObject("Cap", typeof(BoxCollider), typeof(Hitbox));
+            var hitbox = go.GetComponent<Hitbox>();
+            hitbox.Configure(HitZone.Armor, 0.4f, false);
+            var part = go.AddComponent<BreakablePart>();
+            part.Configure(100f, null, new PartBreak { Stagger = 2.5f }, exposedMultiplier: 1.6f);
+            Assert.IsTrue(part.Take(120f));
+            Assert.That(hitbox.Zone, Is.EqualTo(HitZone.WeakSpot), "cracked, the cap is a weak spot");
+            Assert.That(hitbox.DamageMultiplier, Is.EqualTo(1.6f));
+            Assert.IsTrue(hitbox.Critical);
+            part.Restore();
+            Assert.That(hitbox.Zone, Is.EqualTo(HitZone.Armor), "a new life: armour again");
+            Assert.That(hitbox.DamageMultiplier, Is.EqualTo(0.4f));
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
         public void GroundShook_FadesToNothingAtItsRadius()
         {
             var step = new GroundShook(Vector3.zero, 0.4f, 20f);

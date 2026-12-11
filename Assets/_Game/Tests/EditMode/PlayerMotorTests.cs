@@ -330,5 +330,32 @@ namespace MB13.Aipocalypse.Tests
             Assert.AreEqual(1.8f, _controller.height, 0.001f);
             Assert.AreEqual(0f, _motor.CrouchEyeDrop, 0.001f);
         }
-    }
+    
+        [Test]
+        public void Knock_ThrowsTheBodyBack_AndAHardOneKnocksItDown()
+        {
+            Box(new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
+            CreatePlayer(new Vector3(0f, 0.05f, 0f));
+            RunUntilStableGround(300);
+
+            Assert.IsFalse(_motor.Knock(Vector3.forward * 40f), "an arrow's push (0.5 m/s) is ignored");
+            Vector3 start = _controller.transform.position;
+            Assert.IsFalse(_motor.Knock(Vector3.forward * 160f), "2 m/s throws, but doesn't knock down");
+            Assert.IsFalse(_motor.KnockedDown);
+            for (int i = 0; i < 30; i++)
+                _motor.Tick(default, Frame);
+            Assert.That(_controller.transform.position.z - start.z, Is.GreaterThan(0.2f), "thrown along the push");
+
+            start = _controller.transform.position;
+            Assert.IsTrue(_motor.Knock(Vector3.back * 480f), "6 m/s (a tackle) knocks down");
+            Assert.IsTrue(_motor.KnockedDown);
+            var forward = new PlayerIntent { Move = Vector2.up };
+            for (int i = 0; i < 30; i++)
+                _motor.Tick(forward, Frame);
+            Assert.That(_controller.transform.position.z, Is.LessThan(start.z - 0.5f), "down, it can't walk against the throw");
+            for (int i = 0; i < 60; i++)
+                _motor.Tick(default, Frame);
+            Assert.IsFalse(_motor.KnockedDown, "up again after KnockdownTime");
+        }
+}
 }

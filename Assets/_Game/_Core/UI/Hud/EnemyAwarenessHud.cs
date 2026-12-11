@@ -10,7 +10,8 @@ namespace MB13.Aipocalypse.Core.UI
     // Who is about to spot the player (user, 2026-12-11: item 72): over each unaware enemy filling its spot meter or searching,
     // an eye that fills with the meter (white to amber); the moment one spots the player, a red "!" for AlertTime. No line of
     // sight needed (it warns that they see you); one off screen or behind is pinned to the screen edge, towards it. Pooled
-    // icons on their own canvas, like the health bars (EnemyHealthBarsHud), just above them.
+    // icons on their own canvas, like the health bars (EnemyHealthBarsHud), just above them. A ranked kind also shows its rank
+    // as pips above the icon (user, 2026-12-12: item 90), so a rank III reads before the first shot.
     public sealed class EnemyAwarenessHud : PlayerHudView
     {
         [SerializeField, Tooltip("Off = no awareness icons (the whole feature)")] bool _show = true;
@@ -27,6 +28,8 @@ namespace MB13.Aipocalypse.Core.UI
         [SerializeField] Color _calmColor = new(1f, 1f, 1f, 0.9f);
         [SerializeField] Color _spottingColor = new(1f, 0.68f, 0.18f, 1f);
         [SerializeField] Color _alertColor = new(0.95f, 0.2f, 0.18f, 1f);
+        [SerializeField, Tooltip("Pips of ranks I, II, III (the template's Pips child), same colours as the health bars' pips")]
+        Color[] _rankColors = { new(0.45f, 0.85f, 0.4f, 1f), new(0.4f, 0.65f, 1f, 1f), new(1f, 0.32f, 0.25f, 1f) };
 
         EnemyRegistry _enemies;
         InputService _input;
@@ -34,6 +37,8 @@ namespace MB13.Aipocalypse.Core.UI
         Image[] _fills;
         GameObject[] _eyes;
         GameObject[] _alerts;
+        Image[][] _pips;
+        int[] _shownRank;
         Canvas _canvas;
 
         [Inject]
@@ -50,6 +55,8 @@ namespace MB13.Aipocalypse.Core.UI
             _fills = new Image[_maxIcons];
             _eyes = new GameObject[_maxIcons];
             _alerts = new GameObject[_maxIcons];
+            _pips = new Image[_maxIcons][];
+            _shownRank = new int[_maxIcons];
             if (_template == null)
                 return;
             _template.gameObject.SetActive(false);
@@ -61,6 +68,9 @@ namespace MB13.Aipocalypse.Core.UI
                 _fills[i] = _icons[i].Find("Back/Fill").GetComponent<Image>();
                 _alerts[i] = _icons[i].Find("Alert").gameObject;
                 _alerts[i].GetComponent<Image>().color = _alertColor;
+                Transform pips = _icons[i].Find("Pips");
+                _pips[i] = pips != null ? pips.GetComponentsInChildren<Image>(true) : System.Array.Empty<Image>();
+                _shownRank[i] = -1;
             }
         }
 
@@ -93,7 +103,7 @@ namespace MB13.Aipocalypse.Core.UI
                 if (distance > _range)
                     continue;
                 Vector2 at = Pin(view.WorldToScreenPoint(top), new Vector2(Screen.width, Screen.height), _edgeMargin * pixelScale);
-                Show(used, at, EnemyHealthBarsHud.Scale(distance, _fullSizeDistance, _farScale), alert, enemy.Spotting);
+                Show(used, at, EnemyHealthBarsHud.Scale(distance, _fullSizeDistance, _farScale), alert, enemy.Spotting, enemy.Rank);
                 used++;
             }
             HideFrom(used);
@@ -117,7 +127,7 @@ namespace MB13.Aipocalypse.Core.UI
             return centre + offset * scale;
         }
 
-        void Show(int index, Vector2 at, float scale, bool alert, float spotting)
+        void Show(int index, Vector2 at, float scale, bool alert, float spotting, int rank)
         {
             RectTransform icon = _icons[index];
             if (!icon.gameObject.activeSelf)
@@ -128,6 +138,11 @@ namespace MB13.Aipocalypse.Core.UI
                 _alerts[index].SetActive(alert);
             if (_eyes[index].activeSelf == alert)
                 _eyes[index].SetActive(!alert);
+            if (_shownRank[index] != rank)
+            {
+                _shownRank[index] = rank;
+                EnemyHealthBarsHud.ShowPips(_pips[index], rank, _rankColors);
+            }
             if (alert)
                 return;
             float fill = Mathf.Clamp01(spotting);

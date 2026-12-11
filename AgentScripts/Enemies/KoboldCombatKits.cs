@@ -50,7 +50,7 @@ public static class KoboldCombatKits
         {
             A("Jab", 0, new(0f, 1.8f), 0.6f, 0.12f, 0.25f, 1f, 0.35f, 1.2f, 1f, 2.2f, 100f, 3f),
             A("Stepping slash", 1, new(1.4f, 3f), 0.7f, 0.12f, 0.28f, 1f, 0.5f, 3f, 1.3f, 2.3f, 90f, 2f, lunge: 1.2f),
-            A("Shield bash", 2, new(3.5f, 6.5f), 0.9f, 0.2f, 0.53f, 1.33f, 1.2f, 6f, 1.2f, 2f, 70f, 2f, lunge: 4f, token: AttackToken.Charge, interruptible: false),
+            A("Shield bash", 2, new(3.5f, 6f), 0.9f, 0.2f, 0.53f, 1.33f, 1.2f, 6f, 1.2f, 2f, 70f, 2f, lunge: 4f, token: AttackToken.Charge, interruptible: false),
             A("Overhead smash", 3, new(0f, 2.4f), 1f, 0.85f, 1.17f, 2f, 0.8f, 5f, 1.8f, 2.4f, 80f, 1f, lunge: 1f, interruptible: false),
         }, melee =>
         {
@@ -94,7 +94,7 @@ public static class KoboldCombatKits
         {
             A("Slash", 0, new(0f, 1.6f), 0.45f, 0.12f, 0.29f, 1.23f, 0.2f, 1f, 1f, 2f, 120f, 2f, retreat: true),
             A("Twin slash", 1, new(1f, 2.8f), 0.5f, 0.15f, 0.44f, 1.67f, 0.4f, 3f, 1.4f, 2.2f, 110f, 2f, lunge: 1f, retreat: true),
-            A("Leaping strike", 2, new(3f, 5.5f), 0.6f, 0.2f, 0.56f, 1.47f, 0.8f, 5f, 1.6f, 2.2f, 90f, 2f, lunge: 2.5f, token: AttackToken.Charge, interruptible: false, retreat: true),
+            A("Leaping strike", 2, new(3f, 4.7f), 0.6f, 0.2f, 0.56f, 1.47f, 0.8f, 5f, 1.6f, 2.2f, 90f, 2f, lunge: 2.5f, token: AttackToken.Charge, interruptible: false, retreat: true),
             new EnemyAttack
             {
                 Name = "Dagger throw", Kind = AttackKind.Throw, Clip = 3, Range = new Vector2(7f, 16f), WindUp = 0.6f, WindUpClip = 0.3f, HitTime = 0.68f,

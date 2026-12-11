@@ -53,6 +53,37 @@ perfect aim and no armour (EnemyToughnessTests checks each rank's band). Rank (w
 | KoboldWarchief | 2.49 | — | 1500 | 30 | 4.6 | 7.4 | 5 | jab, stepping slash, shield bash, overhead smash | no |
 <!-- built:end -->
 
+## Measured
+
+Real fights in the Creature Lab, rewritten by `AgentScripts/Enemies/LabAutoplay.cs` → `LabAutoplay.Sweep` (Play in
+Prototype_Functionalities first). Its bot aims like a person (`+human`: reaction delay, a hand that trails moving targets, bursts),
+so these are closer to play than the AK47 kill times above, which assume every round lands.
+
+<!-- measured:start -->
+Measured 2026-12-12 by `LabAutoplay.Sweep` (stand+ads+human, one enemy starting 18 m away and already hunting, the player kept at full health so the fight runs to the end). Kill time is from the first shot; their damage per second is what they dealt over the whole fight (100 HP lasts 100 / that). Hits / shots counts each shotgun pellet that hit.
+
+| Kind | Rank | Gun | Kill time | Hits / shots | Hits taken | Damage taken | Their damage/s |
+|---|---|---|---|---|---|---|---|
+| MushroomMinionFighter | I | AK47 | 1.6 s | 13 / 13 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | I | PumpShotgun | 7.2 s | 27 / 11 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | II | AK47 | 5.8 s | 21 / 26 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | II | PumpShotgun | 6.2 s | 43 / 9 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | III | AK47 | 8.4 s | 32 / 45 | 0 | 0 | 0.0 |
+| MushroomMinionFighter | III | PumpShotgun | 9.5 s | 67 / 13 | 0 | 0 | 0.0 |
+| MushroomMinionArcher | I | AK47 | 6.3 s | 8 / 30 | 1 | 10 | 1.6 |
+| MushroomMinionArcher | I | PumpShotgun | 9.5 s | 18 / 13 | 1 | 10 | 1.0 |
+| MushroomMinionArcher | II | AK47 | 5.3 s | 12 / 24 | 1 | 12 | 2.2 |
+| MushroomMinionArcher | II | PumpShotgun | 28.1 s | 22 / 37 | 2 | 24 | 0.8 |
+| MushroomMinionArcher | III | AK47 | 5.7 s | 16 / 24 | 1 | 11 | 1.9 |
+| MushroomMinionArcher | III | PumpShotgun | 12.5 s | 30 / 17 | 1 | 14 | 1.1 |
+| MushroomGuardianFighter | I | AK47 | 10.7 s | 45 / 50 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | I | PumpShotgun | 10.4 s | 86 / 14 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | II | AK47 | 9.1 s | 50 / 51 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | II | PumpShotgun | 12.0 s | 109 / 16 | 0 | 0 | 0.0 |
+| MushroomGuardianFighter | III | AK47 | 12.2 s | 55 / 59 | 1 | 32 | 2.6 |
+| MushroomGuardianFighter | III | PumpShotgun | 15.8 s | 118 / 21 | 0 | 0 | 0.0 |
+<!-- measured:end -->
+
 ## Proposed (roster 2026-12-10)
 
 | Type | Family | Role | Size | Group | Tier | Target kill (AK body) | Model (pick) | My pick | Built | In game |

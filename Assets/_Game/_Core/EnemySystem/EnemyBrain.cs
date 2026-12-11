@@ -794,10 +794,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             return max > 0f ? Mathf.Min(damage, max) : damage;
         }
 
-        public void Strike(ITargetable target, float damageScale = 1f)
+        public void Strike(ITargetable target, float damageScale = 1f, float push = 0f)
         {
             Vector3 point = target.PointFor(transform.position);
-            var blow = new DamageInfo(BlowDamage(Stats.Get(EnemyStat.AttackDamage), damageScale, _definition.MaxBlowDamage), DamageType.Melee, point, default, gameObject);
+            Vector3 along = transform.forward;
+            along.y = 0f;
+            Vector3 force = push > 0f ? along.normalized * push : default;
+            var blow = new DamageInfo(BlowDamage(Stats.Get(EnemyStat.AttackDamage), damageScale, _definition.MaxBlowDamage), DamageType.Melee, point, force, gameObject);
             DamageResult result = _damage.Deal(target, blow);
             if (result.Applied > 0f && target is not IBreachable)
                 Voice.Impact(point);

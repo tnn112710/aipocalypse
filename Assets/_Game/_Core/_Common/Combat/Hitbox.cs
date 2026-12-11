@@ -15,10 +15,26 @@ namespace MB13.Aipocalypse.Core.Combat
         ArmorPlate _plate;
         BreakablePart _part;
         bool _cached;
+        // Set while a broken part exposes what it covered (BreakablePart's Exposed*): replaces the serialized zone.
+        bool _exposed;
+        HitZone _exposedZone;
+        float _exposedMultiplier;
+        bool _exposedCritical;
 
-        public float DamageMultiplier => _damageMultiplier;
-        public bool Critical => _critical;
-        public HitZone Zone => _zone;
+        public float DamageMultiplier => _exposed ? _exposedMultiplier : _damageMultiplier;
+        public bool Critical => _exposed ? _exposedCritical : _critical;
+        public HitZone Zone => _exposed ? _exposedZone : _zone;
+
+        // Until Cover(): hits here count as `zone` × `multiplier` (a cracked cap no longer shields what's under it).
+        public void Expose(HitZone zone, float multiplier, bool critical)
+        {
+            _exposed = true;
+            _exposedZone = zone;
+            _exposedMultiplier = multiplier;
+            _exposedCritical = critical;
+        }
+
+        public void Cover() => _exposed = false;
 
         // The armour on this collider, if any.
         public ArmorPlate Plate

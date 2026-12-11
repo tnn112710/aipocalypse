@@ -46,6 +46,11 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         // Sprint was held when crouching: it stands up only after a fresh press.
         bool _sprintLatched;
         bool _sprintHeld;
+        // A heavy blow's throw (Knock): fades out over _knockTime; no control while knocked down.
+        Vector3 _knock;
+        float _knockLeft;
+        float _knockTime;
+        float _downLeft;
 
         public bool IsGrounded { get; private set; }
         public bool IsOnSteepSlope { get; private set; }
@@ -81,6 +86,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         public float DirectionShare { get; private set; }
         public float TargetSpeed { get; private set; }
 
+        // Thrown down by a heavy blow (Knock): no control until it gets up.
+        public bool KnockedDown => _downLeft > 0f;
+
         public event Action Jumped;
         public event Action<LandingInfo> Landed;
         // A fresh sprint press or a jump press while Overloaded (the HUD says why nothing happened).
@@ -104,7 +112,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             UpdateTimers(intent.Jump, deltaTime);
 
             bool stableGround = IsGrounded && !IsOnSteepSlope;
-            Vector2 move = Vector2.ClampMagnitude(intent.Move, 1f);
+            bool down = _downLeft > 0f;
+            Vector2 move = down ? Vector2.zero : Vector2.ClampMagnitude(intent.Move, 1f);
             if (intent.Sprint && !_sprintHeld && Overloaded)
                 LoadRefused?.Invoke();
             _sprintHeld = intent.Sprint;
@@ -114,7 +123,7 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             IsSprinting = wantsSprint && stableGround;
 
             UpdateHorizontal(move, wantsSprint, stableGround, deltaTime);
-            if (!TryJump())
+            if (down || !TryJump())
                 UpdateVertical(stableGround, deltaTime);
 
             bool hasMove = move.sqrMagnitude > 0.0001f;
@@ -141,12 +150,31 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             _verticalVelocity = 0f;
             _jumpBufferLeft = 0f;
             _landingSlowLeft = 0f;
+            _knockLeft = 0f;
+            _downLeft = 0f;
             _isJumping = false;
             _apexY = position.y;
             // Spawn points are open: stand up without checking.
             SetCrouched(false);
             _crouchBlend = 0f;
             _sprintLatched = false;
+        }
+
+        // A heavy blow's push (N·s, DamageInfo.Force) throws the body back at push / KnockMass m/s, fading out over KnockTime;
+        // from KnockdownSpeed it's also knocked down (no control for KnockdownTime). True when knocked down.
+        public bool Knock(Vector3 push)
+        {
+            push.y = 0f;
+            float speed = push.magnitude / _tuning.KnockMass;
+            if (speed < _tuning.MinKnockSpeed || _tuning.KnockTime <= 0f)
+                return false;
+            _knock = push / _tuning.KnockMass;
+            _knockTime = _knockLeft = _tuning.KnockTime;
+            if (speed < _tuning.KnockdownSpeed)
+                return false;
+            _downLeft = Mathf.Max(_downLeft, _tuning.KnockdownTime);
+            _horizontalVelocity = Vector3.zero;
+            return true;
         }
 
         // Stands up if the standing capsule fits; false (still crouched) under something low.
@@ -198,6 +226,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         {
             _jumpBufferLeft = jumpPressed ? _tuning.JumpBufferTime : Mathf.Max(0f, _jumpBufferLeft - deltaTime);
             _landingSlowLeft = Mathf.Max(0f, _landingSlowLeft - deltaTime);
+            _knockLeft = Mathf.Max(0f, _knockLeft - deltaTime);
+            _downLeft = Mathf.Max(0f, _downLeft - deltaTime);
 
             if (IsGrounded && !IsOnSteepSlope)
                 _timeSinceStableGround = 0f;
@@ -340,7 +370,8 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
             Vector3 before = _body.position;
             _hasGroundHit = false;
 
-            CollisionFlags flags = _controller.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * deltaTime);
+            Vector3 knock = _knockLeft > 0f ? _knock * (_knockLeft / _knockTime) : Vector3.zero;
+            CollisionFlags flags = _controller.Move((_horizontalVelocity + knock + Vector3.up * _verticalVelocity) * deltaTime);
 
             IsGrounded = (flags & CollisionFlags.Below) != 0;
             IsOnSteepSlope = IsGrounded && IsSteep();

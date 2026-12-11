@@ -490,6 +490,9 @@ namespace MB13.Aipocalypse.Core.PlayerSystem
         void OnHurt(DamageInfo info, float applied)
         {
             _lastHurtTime = Time.time;
+            // A heavy blow throws the body back; a tackle knocks it down and the view drops with it.
+            if (info.Force != Vector3.zero && _motor.Knock(info.Force))
+                _headBob?.KnockedDown();
             _effects.OnHurt();
             _needs?.OnHurt();
         }

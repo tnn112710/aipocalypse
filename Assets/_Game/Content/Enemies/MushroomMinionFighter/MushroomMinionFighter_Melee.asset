@@ -46,6 +46,8 @@ MonoBehaviour:
     Arc: 110
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
@@ -74,6 +76,8 @@ MonoBehaviour:
     Arc: 100
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0.5
     Back: 0
     Side: 0
@@ -89,7 +93,7 @@ MonoBehaviour:
   - Name: Lunging punch
     Kind: 0
     Weight: 2
-    Range: {x: 2.4, y: 4.5}
+    Range: {x: 2.4, y: 4.2}
     Clip: 1
     WindUp: 0.6
     WindUpClip: 0.2
@@ -102,6 +106,8 @@ MonoBehaviour:
     Arc: 80
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 2.6
     Back: 0
     Side: 0
@@ -130,6 +136,8 @@ MonoBehaviour:
     Arc: 100
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0.4
     Back: 0
     Side: 0
@@ -158,6 +166,8 @@ MonoBehaviour:
     Arc: 120
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0.4
     Back: 0
     Side: 0
@@ -173,7 +183,7 @@ MonoBehaviour:
   - Name: Charging tackle
     Kind: 0
     Weight: 2.5
-    Range: {x: 4.5, y: 9}
+    Range: {x: 4.5, y: 6.5}
     Clip: 1
     WindUp: 0.85
     WindUpClip: 0.2
@@ -186,6 +196,8 @@ MonoBehaviour:
     Arc: 70
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 480
+    MissStumble: 1.5
     Lunge: 5
     Back: 0
     Side: 0
@@ -214,6 +226,8 @@ MonoBehaviour:
     Arc: 100
     Throw: {fileID: 0}
     Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 1.4
     Side: 1.4
@@ -235,6 +249,10 @@ MonoBehaviour:
   CircleSpeedMultiplier: 4.2
   DodgeChance: 0.5
   DodgeCooldown: 3
+  JukeFromRank: 3
+  JukeAngle: 40
+  JukeTime: {x: 0.55, y: 0.95}
+  JukeMinDistance: 4
   AimedAngle: 8
   RetreatTime: 1.2
   PressTime: 2.5

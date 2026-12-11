@@ -45,12 +45,21 @@ MonoBehaviour:
     Reach: 2
     Arc: 120
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
     Token: 0
     Interruptible: 1
     Retreat: 1
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Twin slash
     Kind: 0
     Weight: 2
@@ -66,16 +75,25 @@ MonoBehaviour:
     Reach: 2.2
     Arc: 110
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 1
     Back: 0
     Side: 0
     Token: 0
     Interruptible: 1
     Retreat: 1
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Leaping strike
     Kind: 0
     Weight: 2
-    Range: {x: 3, y: 5.5}
+    Range: {x: 3, y: 4.7}
     Clip: 2
     WindUp: 0.6
     WindUpClip: 0.2
@@ -87,12 +105,21 @@ MonoBehaviour:
     Reach: 2.2
     Arc: 90
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 2.5
     Back: 0
     Side: 0
     Token: 2
     Interruptible: 0
     Retreat: 1
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Dagger throw
     Kind: 1
     Weight: 2
@@ -108,12 +135,21 @@ MonoBehaviour:
     Reach: 2
     Arc: 100
     Throw: {fileID: 11400000, guid: 2aa7fcc85e6c4ac4588ef5c6a2804835, type: 2}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 0
     Side: 0
     Token: 1
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Dodge
     Kind: 2
     Weight: 1
@@ -129,12 +165,21 @@ MonoBehaviour:
     Reach: 2
     Arc: 100
     Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
     Lunge: 0
     Back: 1.5
     Side: 1.5
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   TokenCost: 1
   CircleBand: {x: 6, y: 10}
   Hesitation: {x: 0.25, y: 0.7}
@@ -144,9 +189,18 @@ MonoBehaviour:
   CircleSpeedMultiplier: 5
   DodgeChance: 0.9
   DodgeCooldown: 2.5
+  JukeFromRank: 0
+  JukeAngle: 40
+  JukeTime: {x: 0.55, y: 0.95}
+  JukeMinDistance: 4
   AimedAngle: 8
   RetreatTime: 1.8
+  PressTime: 0
   PersonalSpace: 0.9
+  OutOfReachDelay: 1.5
+  OutOfReachBackOff: {x: 8, y: 12}
+  OutOfReachGiveUp: 15
+  OutOfReachIgnore: 20
   FleeBelow: 0.3
   FleeTime: 3
   Leads: 0

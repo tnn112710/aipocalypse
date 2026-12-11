@@ -124,6 +124,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _lastThink;
         float _stuckSince;
         float _zigAt;
+        // A juke step under fire (MeleeSettings.JukeFromRank): walking it until _jukeUntil.
+        float _jukeUntil;
+        float _jukeSide = 1f;
         int _interruptions;
         bool _moving;
         bool _waiting;
@@ -152,6 +155,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnStart()
         {
             _moving = false;
+            _jukeUntil = 0f;
             _waiting = false;
             _circling = false;
             _runIn = false;
@@ -604,6 +608,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             _mover.StopFacing();
             float now = Time.time;
+            if (Juke(target, melee, distance, now))
+                return;
             bool far = distance > melee.EngageRadius && melee.FlankAngle > 0f;
             if (far && now >= _zigAt)
             {
@@ -620,6 +626,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _heading = target;
                 _moving = true;
             }
+        }
+
+        // A ranked rusher under fire jukes in (user, 2026-12-12: item 95): legs of JukeTime run JukeAngle off the straight line,
+        // cutting the other way each time (now and then the same way twice), aimed past the target so it never slows to arrive,
+        // so steady aim from afar has to chase it. True while it jukes.
+        bool Juke(Vector3 target, MeleeSettings melee, float distance, float now)
+        {
+            if (melee.JukeFromRank <= 0 || Mathf.Max(1, _brain.Rank) < melee.JukeFromRank || distance <= melee.JukeMinDistance)
+                return false;
+            if (now < _jukeUntil)
+                return true;
+            if (!_brain.UnderFire(0.6f, melee.AimedAngle, AimRange))
+                return false;
+            _jukeSide = _brain.NextRoll() < 0.8f ? -_jukeSide : _jukeSide;
+            Vector3 leg = CrowdSpread.FlankPoint(_brain.transform.position, target, _jukeSide, melee.JukeAngle, 0f, melee.JukeMinDistance);
+            _mover.MoveTo(leg, float.PositiveInfinity);
+            _jukeUntil = now + Mathf.Lerp(melee.JukeTime.x, melee.JukeTime.y, _brain.NextRoll());
+            _moving = false;
+            return true;
         }
 
         // Backs off along the line from the target until `distance` away.
@@ -758,6 +783,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _windUpEnd;
         float _recoveryEnd;
         bool _struck;
+        // The blow just made didn't land (MissStumble).
+        bool _missed;
         bool _warning;
         bool _started;
 
@@ -774,6 +801,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _recoveryEnd = 0f;
             _interruptions = _brain.Interruptions;
             _struck = false;
+            _missed = false;
             _started = true;
             _attack = null;
             _chain = 0;
@@ -831,6 +859,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _swingEnd = 0f;
                 _brain.ReleaseToken();
                 _brain.Committed = false;
+                // A dodged charge: it stumbles past instead, open for longer (a stagger ends the task, so it's used first).
+                if (_missed && _attack.MissStumble > 0f)
+                {
+                    float stumble = _attack.MissStumble;
+                    Finish(melee, now);
+                    _brain.Stagger(stumble);
+                    return TaskStatus.Success;
+                }
                 _recoveryEnd = now + _attack.Recovery;
                 _mover.Halt();
             }
@@ -941,7 +977,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_attack.Kind == AttackKind.Strike)
             {
                 if (MeleeHit.Lands(_brain.transform.position, _brain.transform.forward, position, _attack.Reach, _attack.Arc) && _brain.ClearLineTo(target))
-                    _brain.Strike(target, _attack.DamageScale);
+                    _brain.Strike(target, _attack.DamageScale, _attack.Push);
+                else
+                    _missed = true;
                 return;
             }
             RangedSettings ranged = _attack.Throw;
