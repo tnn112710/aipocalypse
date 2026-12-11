@@ -902,11 +902,11 @@ public static class PrototypeFunctionalitiesSetup
         }
     }
 
-    // The autoplay button (user, 2026-12-12): a glowing disc on the floor by the fight area's open side, its name written on the
-    // floor in front of it; E (from the disc or close by) hands the player to the lab's bot (LabAutopilot).
+    // The autoplay button (user, 2026-12-12): a glowing disc on the floor just inside the fight area's open side (clear of the
+    // pedestals and the boss ring), its name written on the floor in front of it; E (from the disc or close by) hands the player to the lab's bot (LabAutopilot).
     static LabAutopilotPad AutopilotPad(Transform pad, TMP_FontAsset font)
     {
-        pad.position = AreaCentre + new Vector3(4f, 0f, -AreaSize.y * 0.5f - 3f);
+        pad.position = AreaCentre + new Vector3(6f, 0f, 4f - AreaSize.y * 0.5f);
         GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         disc.name = "Disc";
         disc.transform.SetParent(pad, false);
