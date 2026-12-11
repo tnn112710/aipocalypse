@@ -39,6 +39,7 @@ MonoBehaviour:
   WalkNoise: 0.12
   CrouchNoise: 0
   StepNoiseInterval: 0.4
+  CloseShotShare: 0.4
   _bodyRadius:
   - key: 1
     value: 1.2
@@ -51,17 +52,32 @@ MonoBehaviour:
     m_Bits: 256
   WarningEyes: {fileID: 2100000, guid: 1dc2974a0d99b7f44b39ae904e60940d, type: 2}
   MaxFootstepsPerSecond: 12
+  MaxVoicesPerSecond: 6
   MaxLootBodies: 20
   LootedBodySinkDelay: 3
   LootBurstPieces: 5
   LootBurstSpeed: 2.5
   LootBurstLift: 4
   LootBurstHeight: 0.9
+  LootMergeRadius: 4
+  LootPrewarm: 25
   MeleeTokens: 2
   RangedTokens: 2
   ChargeTokens: 1
   MinAttackGap: 0.35
   MeleeAttackGap: 0.8
+  AttackRhythm: 1
+  MeleeGapJitter: 0.3
+  BurstAttacks: 4
+  BurstWindow: 5
+  Breather: 1.5
+  NoticeBodies: 1
+  Concealment: 1
+  CrouchSpotScale: 0.6
+  GrassSpotScale: 0.4
+  BodySightShare: 1
+  BodyLookInterval: 0.5
+  CombatMusicOn: 1
   CombatMusic:
     _entity: {fileID: 11400000, guid: 27683419e4d1ddd49babfa26a0e33310, type: 2}
     ID: 0
@@ -72,9 +88,5 @@ MonoBehaviour:
   CombatMusicCalmDelay: 4
   CombatMusicFadeIn: 1.5
   CombatMusicFadeOut: 3
-  MeleeGapJitter: 0.3
-  BurstAttacks: 4
-  BurstWindow: 5
-  Breather: 1.5
   LastKillTimeScale: 0.35
   LastKillSlowTime: 0.45

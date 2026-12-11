@@ -52,6 +52,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Backhand
     Kind: 0
     Weight: 2
@@ -74,6 +80,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Uppercut
     Kind: 0
     Weight: 2
@@ -96,6 +108,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Double smash
     Kind: 0
     Weight: 1.5
@@ -118,7 +136,41 @@ MonoBehaviour:
     Token: 0
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Ground pound
+    Kind: 0
+    Weight: 1.5
+    Range: {x: 0, y: 3.4}
+    Clip: 4
+    WindUp: 0.6
+    WindUpClip: 0.4
+    HitTime: 0.76
+    Duration: 1
+    Recovery: 1.2
+    Cooldown: 8
+    DamageScale: 1.4
+    Reach: 3.6
+    Arc: 360
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 0
+    Retreat: 0
+    Ranks: {x: 1, y: 1}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Spore pound
     Kind: 0
     Weight: 1.5
     Range: {x: 0, y: 3.4}
@@ -140,6 +192,40 @@ MonoBehaviour:
     Token: 0
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 2, y: 3}
+    FollowUp: Second pound
+    FollowUpChance: {x: 0, y: 0, z: 1}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Second pound
+    Kind: 0
+    Weight: 0
+    Range: {x: 0, y: 4.2}
+    Clip: 4
+    WindUp: 0.35
+    WindUpClip: 0.4
+    HitTime: 0.76
+    Duration: 1
+    Recovery: 1.4
+    Cooldown: 8
+    DamageScale: 1.6
+    Reach: 4.4
+    Arc: 360
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 0
+    Retreat: 0
+    Ranks: {x: 3, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Lunging uppercut
     Kind: 0
     Weight: 2
@@ -162,6 +248,12 @@ MonoBehaviour:
     Token: 2
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   TokenCost: 2
   CircleBand: {x: 0, y: 0}
   Hesitation: {x: 0.3, y: 0.9}

@@ -252,7 +252,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (melee.DodgeChance > 0f && now >= _brain.NextDodgeAt && _brain.PendingAttack == null && _brain.IsAimedAt(melee.AimedAngle, AimRange)
                 && _brain.NextRoll() < 1f - Mathf.Exp(-melee.DodgeChance * sinceLast))
             {
-                int dodge = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, true, _brain.NextRoll(), _weights);
+                int dodge = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, true, _brain.NextRoll(), _weights, _brain.Rank);
                 _brain.NextDodgeAt = now + melee.DodgeCooldown;
                 if (dodge >= 0)
                 {
@@ -265,7 +265,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             bool pressing = now < _brain.PressUntil && distance < melee.CircleBand.x;
             if (_brain.PendingAttack == null && now >= _brain.NextAttackTime)
             {
-                int pick = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, false, _brain.NextRoll(), _weights);
+                int pick = AttackChoice.Pick(melee.Attacks, _brain.AttackReadyTimes, now, distance, false, _brain.NextRoll(), _weights, _brain.Rank);
                 _brain.PendingAttack = pick >= 0 ? melee.Attacks[pick] : null;
             }
             if (pressing && _brain.PendingAttack is { } far && far.Range.x > distance)
@@ -742,12 +742,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float HopShare = 0.6f;
         // Metres from the target a lunge stops at.
         const float LungeStop = 1.1f;
+        // The most blows one combo chains (EnemyAttack.FollowUp), whatever the data says.
+        const int MaxChain = 4;
+        // Metres past a follow-up's range it still flows into it (the target stepped back during the blow).
+        const float FollowUpSlack = 0.8f;
 
         EnemyBrain _brain;
         EnemyMover _mover;
         ITargetable _swingTarget;
         EnemyAttack _attack;
         int _interruptions;
+        int _chain;
         float _swingEnd;
         float _hitAt;
         float _windUpEnd;
@@ -771,6 +776,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _struck = false;
             _started = true;
             _attack = null;
+            _chain = 0;
         }
 
         public override TaskStatus OnUpdate()
@@ -818,6 +824,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             if (_swingEnd > 0f && now >= _swingEnd)
             {
+                // A combo's next blow follows at once, on the same token, with no recovery in between.
+                if (TryFollowUp(target, melee, position, now))
+                    return TaskStatus.Running;
                 // The clip is over: its token goes back (the next attacker may start) and it stands open for its recovery.
                 _swingEnd = 0f;
                 _brain.ReleaseToken();
@@ -826,6 +835,36 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _mover.Halt();
             }
             return TaskStatus.Running;
+        }
+
+        // The blow just made flows into its FollowUp (its rank's chance, the target still near enough): the blow counts as used.
+        bool TryFollowUp(ITargetable target, MeleeSettings melee, Vector3 position, float now)
+        {
+            if (_chain >= MaxChain - 1 || string.IsNullOrEmpty(_attack.FollowUp) || target.IsDead || !ReferenceEquals(target, _swingTarget))
+                return false;
+            float chance = _attack.FollowUpChanceAt(_brain.Rank);
+            if (chance <= 0f || _brain.NextRoll() >= chance)
+                return false;
+            EnemyAttack next = null;
+            foreach (EnemyAttack attack in melee.Attacks)
+                if (attack.Name == _attack.FollowUp)
+                {
+                    next = attack;
+                    break;
+                }
+            if (next == null || !next.UsedAt(_brain.Rank)
+                || Mathf.Sqrt(FlatMath.SqrDistance(_brain.transform.position, position)) > next.Range.y + FollowUpSlack)
+                return false;
+            int index = melee.Attacks.IndexOf(_attack);
+            if (index >= 0)
+                _brain.UsedAttack(index, _attack.Cooldown);
+            _chain++;
+            _swingEnd = 0f;
+            _brain.Committed = false;
+            _attack = next;
+            _brain.PendingAttack = next;
+            Begin(target, now);
+            return true;
         }
 
         void Begin(ITargetable target, float now)
@@ -910,21 +949,29 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             _brain.Animation?.ShowHeldProjectile(false);
             Vector3 from = _brain.LaunchPoint;
-            if (!RangedAim.TryPlan(ranged, from, position + Vector3.up * ranged.AimHeight, Vector3.zero, _brain.transform, target.Transform, out RangedThrow plan))
+            // A leading shot aims where the target is heading (RangedAim takes a RangedSettings.Lead share of its seen speed).
+            Vector3 velocity = _attack.Leads ? _brain.SeenVelocity : Vector3.zero;
+            if (!RangedAim.TryPlan(ranged, from, position + Vector3.up * ranged.AimHeight, velocity, _brain.transform, target.Transform, out RangedThrow plan))
                 return;
             Vector3 landing = plan.AimPoint;
             landing.y = position.y;
-            _brain.Throw(new ProjectileShot
+            // A volley fans its shots round the aim, level.
+            int shots = Mathf.Max(1, _attack.Shots);
+            for (int i = 0; i < shots; i++)
             {
-                Definition = ranged.Projectile,
-                Origin = from,
-                Velocity = plan.Velocity,
-                Damage = _brain.Stats.Get(EnemyStat.AttackDamage) * _attack.DamageScale,
-                Source = _brain.gameObject,
-                Hurts = target.Kind,
-                Lobbed = plan.Lobbed,
-                LandingPoint = landing,
-            });
+                float angle = (i - (shots - 1) * 0.5f) * _attack.ShotFan;
+                _brain.Throw(new ProjectileShot
+                {
+                    Definition = ranged.Projectile,
+                    Origin = from,
+                    Velocity = Quaternion.AngleAxis(angle, Vector3.up) * plan.Velocity,
+                    Damage = _brain.Stats.Get(EnemyStat.AttackDamage) * _attack.DamageScale,
+                    Source = _brain.gameObject,
+                    Hurts = target.Kind,
+                    Lobbed = plan.Lobbed,
+                    LandingPoint = landing,
+                });
+            }
             _brain.Voice.Play(ranged.Launch);
         }
 

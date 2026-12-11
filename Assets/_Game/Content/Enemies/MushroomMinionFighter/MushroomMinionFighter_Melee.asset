@@ -52,6 +52,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: Combo cross
+    FollowUpChance: {x: 0.5, y: 1, z: 1}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Cross
     Kind: 0
     Weight: 2
@@ -74,6 +80,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Lunging punch
     Kind: 0
     Weight: 2
@@ -96,6 +108,96 @@ MonoBehaviour:
     Token: 2
     Interruptible: 0
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Combo cross
+    Kind: 0
+    Weight: 0
+    Range: {x: 0, y: 1.8}
+    Clip: 1
+    WindUp: 0.3
+    WindUpClip: 0.2
+    HitTime: 0.53
+    Duration: 1.33
+    Recovery: 0.25
+    Cooldown: 1.6
+    DamageScale: 1
+    Reach: 1.6
+    Arc: 100
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Lunge: 0.4
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: Combo finisher
+    FollowUpChance: {x: 0, y: 0.85, z: 1}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Combo finisher
+    Kind: 0
+    Weight: 0
+    Range: {x: 0, y: 1.8}
+    Clip: 0
+    WindUp: 0.3
+    WindUpClip: 0.2
+    HitTime: 0.51
+    Duration: 1.33
+    Recovery: 0.7
+    Cooldown: 2
+    DamageScale: 1.35
+    Reach: 1.6
+    Arc: 120
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Lunge: 0.4
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 2, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Charging tackle
+    Kind: 0
+    Weight: 2.5
+    Range: {x: 4.5, y: 9}
+    Clip: 1
+    WindUp: 0.85
+    WindUpClip: 0.2
+    HitTime: 0.53
+    Duration: 1.33
+    Recovery: 1.2
+    Cooldown: 7
+    DamageScale: 1.8
+    Reach: 1.7
+    Arc: 70
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Lunge: 5
+    Back: 0
+    Side: 0
+    Token: 2
+    Interruptible: 0
+    Retreat: 0
+    Ranks: {x: 3, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   - Name: Dodge
     Kind: 2
     Weight: 1
@@ -118,6 +220,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   TokenCost: 1
   CircleBand: {x: 3.5, y: 5.5}
   Hesitation: {x: 0.2, y: 0.6}

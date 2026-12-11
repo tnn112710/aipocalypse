@@ -71,6 +71,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemyMover _mover;
         int _hitLayer;
         int _gripLayer = -1;
+        // The arms' combat stance held while the legs move (the spec's `ready`: an archer's bow held ready), on while Combat.
+        int _readyLayer = -1;
         // Per second the grip layer lets go of or takes back the held pose.
         const float GripBlend = 8f;
         float _nextHitAt;
@@ -119,6 +121,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
             _gripLayer = _animator != null && _gripFreeAttacks.Length > 0 ? _animator.GetLayerIndex("Grip") : -1;
+            _readyLayer = _animator != null ? _animator.GetLayerIndex("Ready") : -1;
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _directional = false;
             _appearRate = false;
@@ -311,17 +314,27 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
-        // The grip lets go while an attack that frees it plays (or is being blended into), and holds again after; never on a body.
+        // The grip and the ready stance let go while an attack that frees them plays (or is being blended into), and hold again
+        // after; never on a body. In combat the ready stance holds the weapon (the calm carry grip lets go: they'd fight over
+        // the weapon bone); out of it the grip does (user, 2026-12-12: the Archer's bow).
         void BlendGrip(float deltaTime)
         {
             if (_animator.GetBool(DeadId))
                 return;
             AnimatorStateInfo state = _animator.IsInTransition(0) ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
             bool free = state.tagHash == AttackTagId && System.Array.IndexOf(_gripFreeAttacks, _animator.GetInteger(AttackIndexId)) >= 0;
-            float weight = _animator.GetLayerWeight(_gripLayer);
-            float target = free ? 0f : 1f;
+            bool ready = _readyLayer >= 0 && _animator.GetBool(CombatId);
+            if (_gripLayer >= 0)
+                BlendLayer(_gripLayer, free || ready ? 0f : 1f, deltaTime);
+            if (_readyLayer >= 0)
+                BlendLayer(_readyLayer, ready && !free ? 1f : 0f, deltaTime);
+        }
+
+        void BlendLayer(int layer, float target, float deltaTime)
+        {
+            float weight = _animator.GetLayerWeight(layer);
             if (!Mathf.Approximately(weight, target))
-                _animator.SetLayerWeight(_gripLayer, Mathf.MoveTowards(weight, target, GripBlend * deltaTime));
+                _animator.SetLayerWeight(layer, Mathf.MoveTowards(weight, target, GripBlend * deltaTime));
         }
 
         // HitFront / HitBack / HitLeft / HitRight from a push in world space; -1 when it has no horizontal direction. Pushed
@@ -402,7 +415,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _animator.SetFloat(LookXId, _motion.Look.x, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LookYId, _motion.Look.y, _settings.LookDampTime, deltaTime);
             _animator.SetFloat(LeanId, _motion.Lean, _settings.LeanDampTime, deltaTime);
-            if (_gripLayer >= 0)
+            if (_gripLayer >= 0 || _readyLayer >= 0)
                 BlendGrip(deltaTime);
             if (_holdEnd > 0f && Time.time >= _holdEnd)
                 EndHold();

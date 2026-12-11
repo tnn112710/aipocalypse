@@ -33,7 +33,20 @@ namespace MB13.Aipocalypse.Tests
                 // varies its speed; an elite is faster but also bigger, so its strides are longer.
                 Vector2 size = definition.SizeRange.x > 0f && definition.SizeRange.y > 0f ? definition.SizeRange : Vector2.one;
                 float low = (1f - definition.SpeedVariance) / (scale * size.y), high = (1f + definition.SpeedVariance) / (scale * size.x);
-                if (definition.Elite != null)
+                if (definition.Ranks != null)
+                {
+                    // Each rank is bigger and a little faster (EnemyRankSettings): its own stride.
+                    float slowest = 1f, fastest = 1f;
+                    for (int rank = 1; rank <= EnemyRankSettings.Count; rank++)
+                    {
+                        EnemyRankSettings.Rank row = definition.Ranks.Get(rank);
+                        slowest = Mathf.Min(slowest, row.SpeedMultiplier / row.Scale);
+                        fastest = Mathf.Max(fastest, row.SpeedMultiplier / row.Scale);
+                    }
+                    low *= slowest;
+                    high *= fastest;
+                }
+                else if (definition.Elite != null)
                 {
                     float elite = definition.Elite.SpeedMultiplier / definition.Elite.Scale;
                     low *= Mathf.Min(1f, elite);

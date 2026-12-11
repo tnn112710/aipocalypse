@@ -6,8 +6,12 @@
 //   Mushroom Guardian Fighter— heavy melee, higher damage: walks straight in and keeps swinging (hook, backhand, uppercut, a
 //                              two-handed smash, a ground pound all round it, a lunging uppercut from range); its cap takes
 //                              bullets badly (armour), its face doesn't; it leads (its death routs the minions near it).
-// Sizes (user, 2026-12-11): the minions 1.2-1.4 m to the top of the cap (body scale 0.756 x a 0.92-1.08 roll per life,
-// EnemyDefinition.SizeRange), the Guardian 1.7 m (0.94).
+// Sizes (user, 2026-12-11): the minions 1.2-1.4 m to the top of the cap, the Guardian 1.7 m (0.94). Ranks (user, 2026-12-12:
+// I green, II blue, III red; EnemyRankSettings, colours by AgentScripts/Enemies/RankLooks.cs) grow them: a rank I minion is
+// 1.2-1.3 m (body scale 0.756 x a 0.92-1.0 roll per life, EnemyDefinition.SizeRange), x1.12 at II, x1.25 at III; the Guardian
+// 1.7 / 1.9 / 2.1 m. Each rank adds a move (EnemyAttack.Ranks, FollowUp): the Fighter's hook flows into a cross (I: half
+// the time), then a finishing hook (II), and a charging tackle (III); the Archer's arrows lead the target from II and loose a
+// three-arrow volley at III; the Guardian's ground pound leaves a spore cloud from II and pounds twice at III.
 // Order:
 //   1. BuildMushrooms.BowCarry (the Archer's bow-carry clip and mask its animspec's grip layer uses; needs its model, so on a
 //      fresh checkout run All once first)
@@ -72,7 +76,12 @@ public static class BuildMushrooms
         // In the world: agent radius (m), turn speeds (°/s).
         public float AgentRadius = 0.4f, TurnSpeed = 360f, TurnInPlace = 200f, DefinitionTurnSpeed;
         public float Health, Speed, Damage, Threat = 1f;
-        public Vector2 KillTime;
+        public Vector2 KillTime, KillTimeII, KillTimeIII;
+        // Its rank table in Data/Enemies (EnemyRanks: the minions; EnemyRanks_Heavy: big ones, already tough, grow less;
+        // EnemyRanks_Ranged: shooters that keep away and dodge, grow less).
+        public string Ranks = "EnemyRanks";
+        // The most one melee blow deals (EnemyDefinition.MaxBlowDamage); 0 = no cap.
+        public float MaxBlow;
         public int LootRolls = 1, Fidgets = 1, AttackClips;
         public string Reaction = "Medium";
         public float AppearTime = 1.2f, StrideLength = 0.8f;
@@ -99,6 +108,21 @@ public static class BuildMushrooms
             Duration = duration, Recovery = recovery, Cooldown = cooldown, DamageScale = damage, Reach = reach, Arc = arc, Weight = weight,
             Lunge = lunge, Token = token, Interruptible = interruptible, Retreat = retreat,
         };
+
+    // Only from rank `from` to `to` (EnemyAttack.Ranks).
+    static EnemyAttack At(int from, int to, EnemyAttack attack)
+    {
+        attack.Ranks = new Vector2Int(from, to);
+        return attack;
+    }
+
+    // Flows into `next` with these chances at ranks I, II, III (a combo's next blow; EnemyAttack.FollowUp).
+    static EnemyAttack Then(string next, Vector3 chances, EnemyAttack attack)
+    {
+        attack.FollowUp = next;
+        attack.FollowUpChance = chances;
+        return attack;
+    }
 
     // The Guardian's ground pound leaves a spore cloud round it.
     static EnemyAttack Pound(EnemyAttack attack)
@@ -168,20 +192,27 @@ public static class BuildMushrooms
         new()
         {
             Name = "MushroomMinionFighter", Vendor = Pack + "Prefabs/MushroomMinion/MushroomMinion_Fighter_Rd.prefab",
-            BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1.077f), HideBow = true,
+            BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1f), HideBow = true,
             BodyBottom = 0.55f, BodyTop = 1.05f, BodyRadius = 0.26f, FaceOffset = new Vector3(0f, 0.08f, 0.1f), FaceRadius = 0.2f, LegRadius = 0.08f,
             CapBone = "hat", CapCentre = new Vector3(0f, -0.08f, 0f), CapSize = new Vector3(0.95f, 0.36f, 0.9f),
             AgentRadius = 0.32f, TurnSpeed = 540f, TurnInPlace = 300f,
             // Medium reactions (not Light): a rusher whose every flinch stalls it never reaches a steady shooter (lab bot, 2026-12-11).
             DeathHazard = "SporeBurst",
-            Health = 260f, Speed = 1f, Damage = 12f, Threat = 1.2f, KillTime = new Vector2(0.8f, 1.5f), LootRolls = 1,
+            Health = 260f, Speed = 1f, Damage = 12f, Threat = 1.2f, KillTime = new Vector2(0.8f, 1.5f), KillTimeII = new Vector2(1.6f, 2.4f),
+            KillTimeIII = new Vector2(2.6f, 3.6f), LootRolls = 1,
             Reaction = "Medium", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 3, Voice = "MushroomMinion",
             Attacks = _ => new List<EnemyAttack>
             {
-                A("Hook", 0, new(0f, 1.3f), 0.45f, 0.2f, 0.51f, 1.33f, 0.3f, 1f, 1f, 1.5f, 110f, 2f),
+                Then("Combo cross", new Vector3(0.5f, 1f, 1f), A("Hook", 0, new(0f, 1.3f), 0.45f, 0.2f, 0.51f, 1.33f, 0.3f, 1f, 1f, 1.5f, 110f, 2f)),
                 A("Cross", 1, new(0f, 1.5f), 0.45f, 0.2f, 0.53f, 1.33f, 0.3f, 1.6f, 1.1f, 1.6f, 100f, 2f, lunge: 0.5f),
                 A("Lunging punch", 1, new(2.4f, 4.5f), 0.6f, 0.2f, 0.53f, 1.33f, 0.7f, 4.5f, 1.4f, 1.6f, 80f, 2f, lunge: 2.6f,
                     token: AttackToken.Charge, interruptible: false),
+                // Combo blows (weight 0: only as a follow-up): a quick cross, then at II a heavier finishing hook that leaves it open.
+                Then("Combo finisher", new Vector3(0f, 0.85f, 1f), A("Combo cross", 1, new(0f, 1.8f), 0.3f, 0.2f, 0.53f, 1.33f, 0.25f, 1.6f, 1f, 1.6f, 100f, 0f, lunge: 0.4f)),
+                At(2, 3, A("Combo finisher", 0, new(0f, 1.8f), 0.3f, 0.2f, 0.51f, 1.33f, 0.7f, 2f, 1.35f, 1.6f, 120f, 0f, lunge: 0.4f)),
+                // Rank III: a charge from 4.5-9 m behind a long, loud warning, carried 5 m; can't be stopped, leaves it open long.
+                At(3, 3, A("Charging tackle", 1, new(4.5f, 9f), 0.85f, 0.2f, 0.53f, 1.33f, 1.2f, 7f, 1.8f, 1.7f, 70f, 2.5f, lunge: 5f,
+                    token: AttackToken.Charge, interruptible: false)),
                 Dodge(2, 1.73f, 1.4f, 1.4f),
             },
             Style = melee =>
@@ -204,19 +235,34 @@ public static class BuildMushrooms
         new()
         {
             Name = "MushroomMinionArcher", Vendor = Pack + "Prefabs/MushroomMinion/MushroomMinion_Archer_Gn.prefab",
-            BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1.077f),
+            BodyScale = 0.756f, SizeRange = new Vector2(0.923f, 1f),
             BodyBottom = 0.55f, BodyTop = 1.05f, BodyRadius = 0.26f, FaceOffset = new Vector3(0f, 0.08f, 0.1f), FaceRadius = 0.2f, LegRadius = 0.08f,
             CapBone = "hat", CapCentre = new Vector3(0f, 0.05f, 0f), CapSize = new Vector3(0.9f, 0.6f, 0.9f),
             AgentRadius = 0.32f, TurnSpeed = 450f, TurnInPlace = 300f,
-            Health = 160f, Speed = 1f, Damage = 14f, Threat = 1.5f, KillTime = new Vector2(0.5f, 1f), LootRolls = 1,
+            Health = 160f, Speed = 1f, Damage = 14f, Threat = 1.5f, KillTime = new Vector2(0.5f, 1f), KillTimeII = new Vector2(0.9f, 1.4f),
+            KillTimeIII = new Vector2(1.2f, 2f), Ranks = "EnemyRanks_Ranged", LootRolls = 1,
             Reaction = "Light", AppearTime = 1.4f, StrideLength = 0.7f, Approach = 4.2f, Chase = 4.2f, AttackClips = 2, Voice = "MushroomMinion",
-            LaunchBone = HumanBodyBones.RightHand, NockedArrow = true, GripFreeAttacks = new[] { 0 },
+            LaunchBone = HumanBodyBones.RightHand, NockedArrow = true, GripFreeAttacks = new[] { 0, 1 },
             Attacks = shot => new List<EnemyAttack>
             {
+                // Rank I aims where you stand; from II it leads you; III adds a volley of three behind a longer draw.
                 new()
                 {
                     Name = "Arrow", Kind = AttackKind.Throw, Clip = 0, Range = new Vector2(8f, 26f), WindUp = 0.7f, WindUpClip = 0.3f, HitTime = 0.62f,
                     Duration = 1.1f, Recovery = 0.4f, Cooldown = 2.2f, DamageScale = 1f, Weight = 3f, Token = AttackToken.Ranged, Throw = shot,
+                    Ranks = new Vector2Int(1, 1),
+                },
+                new()
+                {
+                    Name = "Aimed arrow", Kind = AttackKind.Throw, Clip = 0, Range = new Vector2(8f, 26f), WindUp = 0.7f, WindUpClip = 0.3f, HitTime = 0.62f,
+                    Duration = 1.1f, Recovery = 0.4f, Cooldown = 2.2f, DamageScale = 1f, Weight = 3f, Token = AttackToken.Ranged, Throw = shot,
+                    Ranks = new Vector2Int(2, 3), Leads = true,
+                },
+                new()
+                {
+                    Name = "Volley", Kind = AttackKind.Throw, Clip = 0, Range = new Vector2(8f, 22f), WindUp = 1.1f, WindUpClip = 0.3f, HitTime = 0.62f,
+                    Duration = 1.1f, Recovery = 0.8f, Cooldown = 6f, DamageScale = 0.8f, Weight = 2f, Token = AttackToken.Ranged, Throw = shot,
+                    Ranks = new Vector2Int(3, 3), Leads = true, Shots = 3, ShotFan = 7f,
                 },
                 Dodge(1, 1.73f, 1.8f, 1.6f),
             },
@@ -246,7 +292,8 @@ public static class BuildMushrooms
             CapBone = "hat_02", CapCentre = new Vector3(0f, 0.02f, 0.02f), CapSize = new Vector3(1f, 0.42f, 1f),
             CapZone = HitZone.Armor, CapMultiplier = 0.4f,
             AgentRadius = 0.5f, TurnSpeed = 220f, TurnInPlace = 140f, DefinitionTurnSpeed = 160f,
-            Health = 900f, Speed = 0.6f, Damage = 35f, Threat = 5f, KillTime = new Vector2(3.5f, 6f), LootRolls = 4, Fidgets = 2,
+            Health = 900f, Speed = 0.6f, Damage = 35f, Threat = 5f, KillTime = new Vector2(3.5f, 6f), KillTimeII = new Vector2(5f, 7f),
+            KillTimeIII = new Vector2(6.5f, 8.5f), Ranks = "EnemyRanks_Heavy", MaxBlow = 60f, LootRolls = 4, Fidgets = 2,
             Reaction = "Heavy", AppearTime = 1.4f, StrideLength = 1f, Approach = 5.17f, Chase = 5.17f, AttackClips = 5, Voice = "MushroomGuardian",
             Attacks = _ => new List<EnemyAttack>
             {
@@ -254,7 +301,11 @@ public static class BuildMushrooms
                 A("Backhand", 1, new(0f, 2f), 0.7f, 0.2f, 0.35f, 1f, 0.5f, 2.2f, 1f, 2.3f, 130f, 2f),
                 A("Uppercut", 2, new(0f, 1.8f), 0.8f, 0.2f, 0.28f, 1f, 0.6f, 3f, 1.25f, 2.1f, 90f, 2f, lunge: 0.6f),
                 A("Double smash", 3, new(0f, 2.4f), 1f, 0.3f, 0.4f, 1f, 1f, 5f, 1.8f, 2.7f, 90f, 1.5f, lunge: 1f, interruptible: false),
-                Pound(A("Ground pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false)),
+                // Rank I pounds the ground; from II the pound leaves a spore cloud; at III it pounds again at once, wider.
+                At(1, 1, A("Ground pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false)),
+                At(2, 3, Then("Second pound", new Vector3(0f, 0f, 1f),
+                    Pound(A("Spore pound", 4, new(0f, 3.4f), 0.6f, 0.4f, 0.76f, 1f, 1.2f, 8f, 1.4f, 3.6f, 360f, 1.5f, interruptible: false)))),
+                At(3, 3, A("Second pound", 4, new(0f, 4.2f), 0.35f, 0.4f, 0.76f, 1f, 1.4f, 8f, 1.6f, 4.4f, 360f, 0f, interruptible: false)),
                 A("Lunging uppercut", 2, new(3.2f, 6.5f), 0.9f, 0.2f, 0.28f, 1f, 1.3f, 6f, 1.5f, 2.3f, 70f, 2f, lunge: 3.5f,
                     token: AttackToken.Charge, interruptible: false),
             },
@@ -361,9 +412,16 @@ public static class BuildMushrooms
             idle.SampleAnimation(go, 0f);
             Transform[] all = go.GetComponentsInChildren<Transform>(true);
             Transform weapon = all.First(t => t.name == "weapon_l"), up = all.First(t => t.name == "bow_up"), down = all.First(t => t.name == "bow_down");
+            Transform bowString = all.First(t => t.name == "bow_string");
             Vector3 axis = (up.position - down.position).normalized;
             Vector3 wanted = (Vector3.up + go.transform.forward * 0.2f).normalized;
-            Quaternion world = Quaternion.FromToRotation(axis, wanted) * weapon.rotation;
+            Quaternion stand = Quaternion.FromToRotation(axis, wanted);
+            // Then turned round its length so the string faces the body, as an archer carries it (user, 2026-12-12: it faced out).
+            Vector3 stringSide = Vector3.ProjectOnPlane(stand * (bowString.position - weapon.position), wanted);
+            Vector3 body = go.transform.position + Vector3.up * weapon.position.y;
+            Vector3 inward = Vector3.ProjectOnPlane(body - weapon.position, wanted);
+            Quaternion roll = stringSide.sqrMagnitude > 1e-6f && inward.sqrMagnitude > 1e-6f ? Quaternion.FromToRotation(stringSide, inward) : Quaternion.identity;
+            Quaternion world = roll * stand * weapon.rotation;
             local = Quaternion.Inverse(weapon.parent.rotation) * world;
             path = AnimationUtility.CalculateTransformPath(weapon, go.transform);
         }
@@ -385,6 +443,14 @@ public static class BuildMushrooms
         float[] values = { local.x, local.y, local.z, local.w };
         for (int i = 0; i < 4; i++)
             clip.SetCurve(path, typeof(Transform), props[i], AnimationCurve.Constant(0f, 1f, values[i]));
+        // The left hand closed round the bow (the pack's HandsClosed pose: its finger muscles), not open under it (user,
+        // 2026-12-12: the carry looked wrong).
+        AnimationClip closed = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().First(c => c.name == "HandsClosed");
+        foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(closed).Where(b => b.type == typeof(Animator) && b.propertyName.StartsWith("LeftHand.")))
+        {
+            float value = AnimationUtility.GetEditorCurve(closed, binding).Evaluate(0f);
+            AnimationUtility.SetEditorCurve(clip, binding, AnimationCurve.Constant(0f, 1f, value));
+        }
         var settings = AnimationUtility.GetAnimationClipSettings(clip);
         settings.loopTime = true;
         AnimationUtility.SetAnimationClipSettings(clip, settings);
@@ -399,14 +465,35 @@ public static class BuildMushrooms
             AssetDatabase.CreateAsset(mask, maskPath);
         }
         for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
-            mask.SetHumanoidBodyPartActive(part, false);
+            mask.SetHumanoidBodyPartActive(part, part == AvatarMaskBodyPart.LeftFingers);
         mask.transformCount = 0;
         mask.AddTransformPath(prefab.transform, true);
         for (int i = 0; i < mask.transformCount; i++)
             mask.SetTransformActive(i, mask.GetTransformPath(i) == path);
         EditorUtility.SetDirty(mask);
         AssetDatabase.SaveAssetIfDirty(mask);
-        return $"{clipPath}: {path} at {local.eulerAngles}; {maskPath}";
+
+        // The ready stance's mask: both arms, fingers and weapon bones (the pack's Combat_Bow_Ready kept while the legs walk).
+        string readyPath = folder + "MushroomMinionArcher_BowReady.mask";
+        var ready = AssetDatabase.LoadAssetAtPath<AvatarMask>(readyPath);
+        if (ready == null)
+        {
+            ready = new AvatarMask();
+            AssetDatabase.CreateAsset(ready, readyPath);
+        }
+        for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+            ready.SetHumanoidBodyPartActive(part, part is AvatarMaskBodyPart.LeftArm or AvatarMaskBodyPart.RightArm
+                or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers);
+        ready.transformCount = 0;
+        ready.AddTransformPath(prefab.transform, true);
+        for (int i = 0; i < ready.transformCount; i++)
+        {
+            string bone = ready.GetTransformPath(i);
+            ready.SetTransformActive(i, bone.EndsWith("/weapon_l") || bone.EndsWith("/weapon_r"));
+        }
+        EditorUtility.SetDirty(ready);
+        AssetDatabase.SaveAssetIfDirty(ready);
+        return $"{clipPath}: {path} at {local.eulerAngles}, left fingers closed; {maskPath}; {readyPath}";
     }
 
     // `reseed`: write the tables over the kinds' stat assets (otherwise only new assets get them).
@@ -531,11 +618,16 @@ public static class BuildMushrooms
         definition.GrassBendRadius = k.AgentRadius;
         definition.Threat = k.Threat;
         definition.KillTime = k.KillTime;
+        definition.KillTimeII = k.KillTimeII;
+        definition.KillTimeIII = k.KillTimeIII;
+        definition.MaxBlowDamage = k.MaxBlow;
         definition.LootRolls = k.LootRolls;
         // The user's sight picks (2026-12-10): 30 m by day, 15 m at night.
         definition.SpotRange = 30f;
         definition.NightSpotRange = 15f;
-        definition.Elite = AssetDatabase.LoadAssetAtPath<EliteSettings>($"{Data}/EliteSettings.asset");
+        // Ranks replace the elite roll (user, 2026-12-12).
+        definition.Elite = null;
+        definition.Ranks = AssetDatabase.LoadAssetAtPath<EnemyRankSettings>($"{Data}/{k.Ranks}.asset") ?? throw new Exception($"no {k.Ranks} (EnemyRanksSetup.Seed)");
         definition.Reaction = SporeReaction(k.Reaction);
         definition.DeathHazard = k.DeathHazard != null ? Hazard(k.DeathHazard, radius: 2f, duration: 4f, delay: 0.5f, damagePerSecond: 5f, "SporeCloud_Small") : null;
         definition.Wander = AssetDatabase.LoadAssetAtPath<WanderSettings>($"{Data}/WanderSettings.asset");

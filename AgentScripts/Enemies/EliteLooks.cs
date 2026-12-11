@@ -15,7 +15,6 @@ public static class EliteLooks
 {
     const string Enemies = "Assets/_Game/Content/Enemies/";
     const string Kobolds = "Assets/_StoreAssets/Characters/NHance/KoboldPack/Prefabs/";
-    const string Nature = "Assets/_StoreAssets/Characters/NHance/NatureBundle/Prefabs/";
 
     // Kind, its elite colour prefab, its own colour code, the elite's (darker or angrier than the plain look).
     static readonly (string Kind, string Prefab, string From, string To)[] Kinds =
@@ -23,9 +22,7 @@ public static class EliteLooks
         ("KoboldKnight", Kobolds + "KoboldKnight/Kobold_Knight_Rd.prefab", "_Bk", "_Rd"),
         ("KoboldWarrior", Kobolds + "KoboldWarrior/Kobold_Warrior_Bk.prefab", "_Rd", "_Bk"),
         ("KoboldThief", Kobolds + "KoboldThief/Kobold_Thief_Bk.prefab", "_Gn", "_Bk"),
-        ("MushroomMinionFighter", Nature + "MushroomMinion/MushroomMinion_Fighter_Bl.prefab", "_Rd", "_Bl"),
-        ("MushroomMinionArcher", Nature + "MushroomMinion/MushroomMinion_Archer_Rd.prefab", "_Gn", "_Rd"),
-        ("MushroomGuardianFighter", Nature + "MushroomGuardian/MushroomGuardian_Rd.prefab", "_Or", "_Rd"),
+        // The Mushrooms have ranks instead (RankLooks.cs; user, 2026-12-12).
     };
 
     public static string All()

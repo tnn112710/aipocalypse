@@ -30,7 +30,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         [Command("Which variant spawns")]
         string Variant() => _lab.State.Variant.ToString().ToLowerInvariant();
 
-        [Command("What spawns: normal, elite or champion")]
+        [Command("What spawns: normal, elite or champion (ranked kinds: rank I, II, III)")]
         CommandResult Variant(string variant)
         {
             if (!Enum.TryParse(variant, true, out LabVariant parsed))
@@ -41,6 +41,10 @@ namespace MB13.Aipocalypse.Core.Debugging
 
         [Command("Put a card's creatures in the fight area (as a pedestal's E does): lab.spawn boar")]
         CommandResult Spawn(string card) => Find(card) is { } found ? _lab.Spawn(found) : CommandResult.Fail($"No card '{card}'");
+
+        [Command("Put a ranked kind's creatures of one rank (1-3) in the fight area: lab.spawn mushroomminionfighter 3")]
+        CommandResult Spawn(string card, int rank) =>
+            Find(card) is { } found ? _lab.Spawn(found, Math.Clamp(rank, 1, EnemyRankSettings.Count)) : CommandResult.Fail($"No card '{card}'");
 
         [Command("Play a fight made of roles (an EncounterRecipe in EnemySystemSettings.Encounters): lab.encounter warband")]
         CommandResult Encounter(string name)

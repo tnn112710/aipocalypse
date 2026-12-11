@@ -20,15 +20,22 @@ namespace MB13.Aipocalypse.Core.Debugging
         [SerializeField] Animator _model;
         [SerializeField] AnimationClip[] _clips = System.Array.Empty<AnimationClip>();
         [SerializeField, Tooltip("Empty = display only (no prompt)")] EnemySpawnCard _card;
+        [SerializeField, Range(0, EnemyRankSettings.Count), Tooltip("A ranked kind's rank this pedestal spawns (and shows); 0 = the lab's variant decides")]
+        int _rank;
         [SerializeField, Tooltip("Shown on the sign and in the prompt (dev label)")] string _label;
         [SerializeField, TextArea, Tooltip("Under the name on the plate: role, stats, what it does (dev label, rich text)")] string _details;
         [SerializeField] TMP_Text _sign;
         [SerializeField, Min(0f), Tooltip("Seconds each clip's last frame is held")] float _pause = 0.6f;
         [SerializeField, Tooltip("Degrees a second the model turns")] float _turnSpeed = 6f;
+        [SerializeField, Tooltip("The kind's held pose over the clips through its mask (its controller's Grip layer: the Archer's bow " +
+            "in a closed hand); empty = none")]
+        AnimationClip _hold;
+        [SerializeField] AvatarMask _holdMask;
 
         PlayableGraph _graph;
         AnimationPlayableOutput _output;
         AnimationClipPlayable _playing;
+        AnimationLayerMixerPlayable _mixer;
         ClipCycle _cycle;
         CreatureLab _lab;
         float _elapsed;
@@ -47,6 +54,17 @@ namespace MB13.Aipocalypse.Core.Debugging
             _graph = PlayableGraph.Create(name);
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             _output = AnimationPlayableOutput.Create(_graph, "Showcase", _model);
+            if (_hold != null)
+            {
+                _mixer = AnimationLayerMixerPlayable.Create(_graph, 2);
+                var hold = AnimationClipPlayable.Create(_graph, _hold);
+                hold.SetApplyFootIK(false);
+                _graph.Connect(hold, 0, _mixer, 1);
+                _mixer.SetInputWeight(1, 1f);
+                if (_holdMask != null)
+                    _mixer.SetLayerMaskFromAvatarMask(1, _holdMask);
+                _output.SetSourcePlayable(_mixer);
+            }
             _index = -1;
         }
 
@@ -68,9 +86,16 @@ namespace MB13.Aipocalypse.Core.Debugging
                     _playing.Destroy();
                 _playing = AnimationClipPlayable.Create(_graph, _clips[index]);
                 _playing.SetApplyFootIK(false);
-                _output.SetSourcePlayable(_playing);
+                if (_mixer.IsValid())
+                {
+                    _graph.Connect(_playing, 0, _mixer, 0);
+                    _mixer.SetInputWeight(0, 1f);
+                }
+                else
+                    _output.SetSourcePlayable(_playing);
                 _index = index;
-                if (_sign != null)
+                // A rank pedestal's sign is its kind's shared plate, written once by the builder.
+                if (_sign != null && _rank == 0)
                     _sign.text = $"{_label}\n<size=52%>{_details}</size>" + (_clips.Length > 1 ? $"\n<size=34%><alpha=#99>{_clips[index].name}</size>" : "");
             }
             if (_playing.IsValid())
@@ -84,7 +109,7 @@ namespace MB13.Aipocalypse.Core.Debugging
             prompt = default;
             if (_card == null || _lab == null)
                 return false;
-            prompt = new InteractionPrompt(FightVerb.Text(), _label);
+            prompt = new InteractionPrompt(FightVerb.Text(), _rank > 0 ? $"{_label} {EnemyRankSettings.Numeral(_rank)}" : _label);
             return true;
         }
 
@@ -92,7 +117,7 @@ namespace MB13.Aipocalypse.Core.Debugging
         {
             if (_lab == null || _card == null)
                 return;
-            _lab.Spawn(_card);
+            _lab.Spawn(_card, _rank);
         }
     }
 }

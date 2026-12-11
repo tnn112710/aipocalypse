@@ -80,12 +80,12 @@ namespace MB13.Aipocalypse.Core.Debugging
         {
             Health health = enemy.Body != null ? enemy.Body.Health : null;
             int current = health != null ? Mathf.CeilToInt(health.Current) : 0;
-            int flags = (enemy.Alerted ? 1 : 0) | (enemy.Engaged ? 2 : 0) | (enemy.Staggered ? 4 : 0) | (enemy.IsElite ? 8 : 0);
-            int key = (RuntimeHelpers.GetHashCode(enemy) * 31 + current) * 16 + flags;
+            int flags = (enemy.Alerted ? 1 : 0) | (enemy.Engaged ? 2 : 0) | (enemy.Staggered ? 4 : 0) | (enemy.IsElite ? 8 : 0) | (enemy.Rank << 4);
+            int key = (RuntimeHelpers.GetHashCode(enemy) * 31 + current) * 64 + flags;
             if (_shown[index] == key)
                 return;
             _shown[index] = key;
-            string state = (enemy.IsElite ? " ELITE" : "") + (enemy.Alerted ? " alerted" : "") + (enemy.Engaged ? " engaged" : "")
+            string state = (enemy.Rank > 0 ? " rank " + EnemyRankSettings.Numeral(enemy.Rank) : "") + (enemy.IsElite ? " ELITE" : "") + (enemy.Alerted ? " alerted" : "") + (enemy.Engaged ? " engaged" : "")
                 + (enemy.Staggered ? " staggered" : "");
             _labels[index].text = $"{enemy.Definition.name}  HP {current}/{(health != null ? Mathf.CeilToInt(health.Max) : 0)}\n<size=80%>{state}</size>";
         }

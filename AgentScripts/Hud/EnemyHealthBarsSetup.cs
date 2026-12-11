@@ -6,8 +6,9 @@ using Object = UnityEngine.Object;
 
 // Builds the EnemyHealthBars node in HUD.prefab: full screen, its own canvas (bars move every frame without rebuilding the
 // HUD's), under the loot markers; one inactive bar template (Back, Fill) that EnemyHealthBarsHud clones. The bar uses the
-// player health bar's Layer Lab sprite (HealthBarStyle). Safe to re-run: the node is rebuilt.
-// Run: unity command script run --file AgentScripts/Hud/EnemyHealthBarsSetup.cs --entry EnemyHealthBarsSetup.Build
+// player health bar's Layer Lab sprite (HealthBarStyle), with three rank pips over its left end (Pips: EnemyHealthBarsHud shows
+// one per rank). Safe to re-run: the node is rebuilt. AddPips adds only the pips to the existing bar, keeping the view's tuning.
+// Run: unity command script run --file AgentScripts/Hud/EnemyHealthBarsSetup.cs --entry EnemyHealthBarsSetup.Build (or .AddPips)
 public static class EnemyHealthBarsSetup
 {
     const string HudPath = "Assets/_Game/_Core/UI/Prefabs/HUD.prefab";
@@ -57,6 +58,7 @@ public static class EnemyHealthBarsSetup
             var shadow = bar.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
             shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            Pips(bar);
             bar.gameObject.SetActive(false);
 
             var view = node.gameObject.AddComponent<EnemyHealthBarsHud>();
@@ -71,6 +73,53 @@ public static class EnemyHealthBarsSetup
             PrefabUtility.UnloadPrefabContents(hud);
         }
     }
+
+    public static string AddPips()
+    {
+        GameObject hud = PrefabUtility.LoadPrefabContents(HudPath);
+        try
+        {
+            Transform bar = hud.transform.Find(NodeName + "/Bar");
+            if (bar == null)
+                return "no " + NodeName + "/Bar in " + HudPath + ": run Build";
+            Pips((RectTransform)bar);
+            PrefabUtility.SaveAsPrefabAsset(hud, HudPath, out bool saved);
+            return saved ? $"{HudPath}: rank pips on {NodeName}/Bar" : "failed to save " + HudPath;
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(hud);
+        }
+    }
+
+    // Three small diamonds just above the bar's left end, rebuilt if there.
+    static void Pips(RectTransform bar)
+    {
+        Transform old = bar.Find("Pips");
+        if (old != null)
+            Object.DestroyImmediate(old.gameObject);
+        RectTransform pips = Ui("Pips", bar);
+        pips.anchorMin = pips.anchorMax = new Vector2(0f, 1f);
+        pips.pivot = new Vector2(0f, 0f);
+        pips.anchoredPosition = new Vector2(3f, 4f);
+        pips.sizeDelta = new Vector2(PipSize * 3f + PipGap * 2f, PipSize);
+        for (int i = 0; i < 3; i++)
+        {
+            RectTransform pip = Ui($"Pip{i + 1}", pips);
+            pip.anchorMin = pip.anchorMax = new Vector2(0f, 0.5f);
+            pip.sizeDelta = new Vector2(PipSize * 0.72f, PipSize * 0.72f);
+            pip.anchoredPosition = new Vector2(PipSize * 0.5f + i * (PipSize + PipGap), 0f);
+            pip.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            Image image = pip.gameObject.AddComponent<Image>();
+            image.raycastTarget = false;
+            var outline = pip.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.75f);
+            outline.effectDistance = new Vector2(1f, -1f);
+            pip.gameObject.SetActive(false);
+        }
+    }
+
+    const float PipSize = 9f, PipGap = 3f;
 
     static RectTransform Ui(string name, Transform parent)
     {

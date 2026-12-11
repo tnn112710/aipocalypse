@@ -10,8 +10,9 @@ namespace MB13.Aipocalypse.Core.UI
 {
     // A health bar over every living enemy the player has hurt lately, within range in front of the camera and in sight (user,
     // 2026-12-09: no bar before the first hit, none through walls; 2026-12-11: less clutter, so it fades a while after the last
-    // hit and shrinks with distance), just above the top of its body (EnemyBody.Height), in the elite colour for elites. Scenes without enemies (no EnemyRegistry) show none. Pooled bars on
-    // their own canvas; a fill changes only when the health does.
+    // hit and shrinks with distance), just above the top of its body (EnemyBody.Height), in the elite colour for elites; a ranked
+    // enemy's rank as I-III pips in its rank's colour (user, 2026-12-12: readable without the body colour). Scenes without enemies
+    // (no EnemyRegistry) show none. Pooled bars on their own canvas; a fill changes only when the health does.
     public sealed class EnemyHealthBarsHud : PlayerHudView
     {
         [SerializeField, Tooltip("Off = no enemy health bars (the whole feature)")] bool _show = true;
@@ -30,6 +31,8 @@ namespace MB13.Aipocalypse.Core.UI
         LayerMask _occluders = Physics.DefaultRaycastLayers;
         [SerializeField] Color _fillColor = new(0.86f, 0.22f, 0.2f, 1f);
         [SerializeField, Tooltip("Fill of an elite (the elite eyes' violet)")] Color _eliteColor = new(0.7f, 0.42f, 1f, 1f);
+        [SerializeField, Tooltip("Pips of ranks I, II, III (the template's Pips child: one Image per rank, shown up to the rank)")]
+        Color[] _rankColors = { new(0.45f, 0.85f, 0.4f, 1f), new(0.4f, 0.65f, 1f, 1f), new(1f, 0.32f, 0.25f, 1f) };
 
         EnemyRegistry _enemies;
         InputService _input;
@@ -38,6 +41,8 @@ namespace MB13.Aipocalypse.Core.UI
         CanvasGroup[] _groups;
         float[] _shownFill;
         bool[] _shownElite;
+        Image[][] _pips;
+        int[] _shownRank;
         int _blockers;
 
         [Inject]
@@ -54,6 +59,8 @@ namespace MB13.Aipocalypse.Core.UI
             _groups = new CanvasGroup[_maxBars];
             _shownFill = new float[_maxBars];
             _shownElite = new bool[_maxBars];
+            _pips = new Image[_maxBars][];
+            _shownRank = new int[_maxBars];
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             _blockers = enemyLayer >= 0 ? _occluders & ~(1 << enemyLayer) : _occluders;
             if (_template == null)
@@ -67,6 +74,10 @@ namespace MB13.Aipocalypse.Core.UI
                 _groups[i] = _bars[i].gameObject.AddComponent<CanvasGroup>();
                 _shownFill[i] = -1f;
                 _fills[i].color = _fillColor;
+                Transform pips = _bars[i].Find("Pips");
+                _pips[i] = pips != null ? pips.GetComponentsInChildren<Image>(true) : System.Array.Empty<Image>();
+                foreach (Image pip in _pips[i])
+                    pip.gameObject.SetActive(false);
             }
         }
 
@@ -101,7 +112,7 @@ namespace MB13.Aipocalypse.Core.UI
                 Vector3 screen = view.WorldToScreenPoint(top);
                 if (screen.z <= 0f || !InSight(eye, enemy.transform.position, body.Height))
                     continue;
-                Show(used, screen, distance, body.Health, enemy.IsElite, alpha);
+                Show(used, screen, distance, body.Health, enemy.IsElite, enemy.Rank, alpha);
                 used++;
             }
             HideFrom(used);
@@ -119,7 +130,7 @@ namespace MB13.Aipocalypse.Core.UI
             !Physics.Linecast(eye, feet + Vector3.up * (height * 0.9f), _blockers, QueryTriggerInteraction.Ignore)
             || !Physics.Linecast(eye, feet + Vector3.up * (height * 0.5f), _blockers, QueryTriggerInteraction.Ignore);
 
-        void Show(int index, Vector3 screen, float distance, Health health, bool elite, float alpha)
+        void Show(int index, Vector3 screen, float distance, Health health, bool elite, int rank, float alpha)
         {
             RectTransform bar = _bars[index];
             if (!bar.gameObject.activeSelf)
@@ -138,6 +149,17 @@ namespace MB13.Aipocalypse.Core.UI
             {
                 _shownElite[index] = elite;
                 _fills[index].color = elite ? _eliteColor : _fillColor;
+            }
+            if (_shownRank[index] != rank)
+            {
+                _shownRank[index] = rank;
+                Image[] pips = _pips[index];
+                Color color = rank >= 1 && rank <= _rankColors.Length ? _rankColors[rank - 1] : Color.white;
+                for (int i = 0; i < pips.Length; i++)
+                {
+                    pips[i].gameObject.SetActive(i < rank);
+                    pips[i].color = color;
+                }
             }
         }
 

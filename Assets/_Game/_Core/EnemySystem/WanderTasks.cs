@@ -40,8 +40,35 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _mover = GetComponent<EnemyMover>();
         }
 
-        public override void OnStart() => _mover.MoveTo(_brain.Destination, _brain.Definition.Wander.TravelTimeout);
-        public override TaskStatus OnUpdate() => _mover.Arrived ? TaskStatus.Success : _mover.TimedOut ? TaskStatus.Failure : TaskStatus.Running;
+        bool _glancing;
+
+        public override void OnStart()
+        {
+            _glancing = false;
+            _mover.MoveTo(_brain.Destination, _brain.Definition.Wander.TravelTimeout);
+        }
+
+        public override TaskStatus OnUpdate()
+        {
+            // A glimpse of the player: it stops and looks, then walks on.
+            if (_brain.Glancing)
+            {
+                if (!_glancing)
+                {
+                    _glancing = true;
+                    _mover.Halt();
+                }
+                _mover.Face(_brain.GlancePoint);
+                return TaskStatus.Running;
+            }
+            if (_glancing)
+            {
+                _glancing = false;
+                _mover.MoveTo(_brain.Destination, _brain.Definition.Wander.TravelTimeout);
+            }
+            return _mover.Arrived ? TaskStatus.Success : _mover.TimedOut ? TaskStatus.Failure : TaskStatus.Running;
+        }
+
         public override void OnEnd() => _mover.Halt();
     }
 
@@ -51,8 +78,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemyBrain _brain;
         float _until;
 
-        public override void OnAwake() => _brain = GetComponent<EnemyBrain>();
+        EnemyMover _mover;
+
+        public override void OnAwake()
+        {
+            _brain = GetComponent<EnemyBrain>();
+            _mover = GetComponent<EnemyMover>();
+        }
+
         public override void OnStart() => _until = Time.time + _brain.Definition.Wander.PauseDuration;
-        public override TaskStatus OnUpdate() => Time.time >= _until ? TaskStatus.Success : TaskStatus.Running;
+
+        public override TaskStatus OnUpdate()
+        {
+            if (_brain.Glancing)
+            {
+                _mover.Face(_brain.GlancePoint);
+                return TaskStatus.Running;
+            }
+            return Time.time >= _until ? TaskStatus.Success : TaskStatus.Running;
+        }
     }
 }

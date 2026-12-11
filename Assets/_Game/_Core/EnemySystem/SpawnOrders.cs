@@ -16,10 +16,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public readonly bool NeverElite;
         public readonly Bounds? Territory;
         public readonly bool Leashed;
+        // A ranked kind's rank (EnemyRankSettings, 1-3); 0 = picked by its weights.
+        public readonly int Rank;
 
         public SpawnOrders(TargetKind? objective, bool elite = false, bool alerted = false, bool neverElite = false, Bounds? territory = null,
-            bool leashed = false)
+            bool leashed = false, int rank = 0)
         {
+            Rank = Mathf.Clamp(rank, 0, EnemyRankSettings.Count);
             Leashed = leashed && territory != null;
             Objective = objective;
             Elite = elite;

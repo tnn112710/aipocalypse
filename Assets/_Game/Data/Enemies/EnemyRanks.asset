@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2abdea30e050d374a9ceac31571de8a3, type: 3}
+  m_Name: EnemyRanks
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings
+  _ranks:
+  - Weight: 70
+    HealthMultiplier: 1
+    DamageMultiplier: 1
+    SpeedMultiplier: 1
+    Scale: 1
+    StaggerTaken: 1
+    ExtraLootRolls: 0
+    EyeMaterial: {fileID: 0}
+  - Weight: 25
+    HealthMultiplier: 1.6
+    DamageMultiplier: 1.2
+    SpeedMultiplier: 1.05
+    Scale: 1.12
+    StaggerTaken: 0.77
+    ExtraLootRolls: 1
+    EyeMaterial: {fileID: 0}
+  - Weight: 5
+    HealthMultiplier: 2.5
+    DamageMultiplier: 1.4
+    SpeedMultiplier: 1.1
+    Scale: 1.25
+    StaggerTaken: 0.5
+    ExtraLootRolls: 2
+    EyeMaterial: {fileID: 2100000, guid: 717e9d5db132e4449a00d14295d0f71c, type: 2}

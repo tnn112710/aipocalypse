@@ -11,9 +11,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public const float InRangeBoost = 3f;
 
         // Index into `attacks`, or -1. `readyAt[i]`: Time.time attack i is off cooldown (missing = ready). `maneuver`: pick among
-        // Maneuvers (dodges) instead of attacks. `roll` in [0, 1); `weights` is a reused buffer.
+        // Maneuvers (dodges) instead of attacks. `roll` in [0, 1); `weights` is a reused buffer. `rank`: the attacker's
+        // (EnemyAttack.Ranks; 0 = unranked).
         public static int Pick(IReadOnlyList<EnemyAttack> attacks, IReadOnlyList<float> readyAt, float now, float distance, bool maneuver, float roll,
-            List<float> weights)
+            List<float> weights, int rank = 0)
         {
             weights.Clear();
             for (int i = 0; i < attacks.Count; i++)
@@ -21,7 +22,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 EnemyAttack attack = attacks[i];
                 bool kind = maneuver ? attack.Kind == AttackKind.Maneuver : attack.Kind != AttackKind.Maneuver;
                 bool ready = i >= readyAt.Count || now >= readyAt[i];
-                float weight = kind && ready ? Mathf.Max(0f, attack.Weight) : 0f;
+                float weight = kind && ready && attack.UsedAt(rank) ? Mathf.Max(0f, attack.Weight) : 0f;
                 if (weight > 0f && !maneuver && attack.InRange(distance))
                     weight *= InRangeBoost;
                 weights.Add(weight);

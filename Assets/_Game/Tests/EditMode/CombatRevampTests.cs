@@ -110,6 +110,33 @@ namespace MB13.Aipocalypse.Tests
         }
 
         [Test]
+        public void Choice_KeepsEachAttackToItsRanks_UnrankedCountsAsRankI()
+        {
+            var attacks = new List<EnemyAttack> { Attack("jab", 0f, 2f), Attack("tackle", 0f, 2f) };
+            attacks[1].Ranks = new Vector2Int(3, 3);
+            var weights = new List<float>();
+            AttackChoice.Pick(attacks, System.Array.Empty<float>(), 0f, 1f, false, 0f, weights, rank: 0);
+            Assert.That(weights[1], Is.Zero, "an unranked kind is rank I: no rank III move");
+            AttackChoice.Pick(attacks, System.Array.Empty<float>(), 0f, 1f, false, 0f, weights, rank: 2);
+            Assert.That(weights[1], Is.Zero);
+            AttackChoice.Pick(attacks, System.Array.Empty<float>(), 0f, 1f, false, 0f, weights, rank: 3);
+            Assert.That(weights[1], Is.GreaterThan(0f));
+            attacks[1].Ranks = Vector2Int.zero;
+            Assert.That(attacks[1].UsedAt(1) && attacks[1].UsedAt(3), Is.True, "(0, 0) = every rank");
+            attacks[1].FollowUpChance = new Vector3(0.1f, 0.5f, 1f);
+            Assert.That(attacks[1].FollowUpChanceAt(0), Is.EqualTo(0.1f));
+            Assert.That(attacks[1].FollowUpChanceAt(3), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void BlowDamage_IsAttackTimesScale_CappedByTheKind()
+        {
+            Assert.That(EnemyBrain.BlowDamage(45.5f, 1.8f, 0f), Is.EqualTo(81.9f).Within(1e-3f), "no cap");
+            Assert.That(EnemyBrain.BlowDamage(45.5f, 1.8f, 60f), Is.EqualTo(60f), "a rank III Guardian's double smash stops at its cap");
+            Assert.That(EnemyBrain.BlowDamage(35f, 1f, 60f), Is.EqualTo(35f), "under the cap: unchanged");
+        }
+
+        [Test]
         public void Choice_FavoursWhatItCanStartFromWhereItStands()
         {
             var attacks = new List<EnemyAttack> { Attack("jab", 0f, 2f), Attack("lunge", 3f, 6f) };

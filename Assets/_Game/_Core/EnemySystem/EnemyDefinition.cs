@@ -38,10 +38,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0f), Tooltip("Radius (m) of grass it bends around its feet, through the scene's GrassBendField; 0 = none")] public float GrassBendRadius = 0.6f;
         [Min(0f), Tooltip("Threat points it adds to an encounter (EncounterRecipe budgets): fodder 1, soldiers 2, elites 3, heavies 5")]
         public float Threat = 1f;
+        [Min(0f), Tooltip("Most damage one of its melee blows deals, after its rank and the attack's DamageScale (user, 2026-12-12: no " +
+            "single blow takes most of the player's health); 0 = no cap")]
+        public float MaxBlowDamage;
         [Tooltip("Seconds of steady body hits from the reference rifle (EnemySystemSettings.ReferenceGun, perfect aim, no armour) " +
             "this kind should take to kill (min, max): its toughness band, checked by EnemyToughnessTests. Toughness should come " +
             "from armour and weak spots more than from health. (0, 0) = unchecked")]
         public Vector2 KillTime;
+        [Tooltip("A ranked kind's KillTime bands at ranks II and III (KillTime is rank I's): each rank stays a fight, not a sponge. (0, 0) = unchecked")]
+        public Vector2 KillTimeII, KillTimeIII;
 
         [Header("Senses")]
         [Min(0f), Tooltip("Metres within which it can spot the player: in its view cone (or within FeelRange) with nothing solid " +
@@ -60,6 +65,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public float SuspiciousSpotMultiplier = 1.5f;
         [Range(0f, 1f), Tooltip("Share of the spot meter at which a glimpse makes it suspicious: it stops and searches the spot")]
         public float SuspectAt = 0.35f;
+        [Tooltip("Seconds a calm one stops and turns to look when it glimpses the player (min, max): a double take, so a player in " +
+            "the open isn't missed just because it wandered on; 0 = it keeps wandering")]
+        public Vector2 GlanceTime = new(1.2f, 2f);
         [Tooltip("Seconds it stands and stares towards a noise before going to search it (min, max)")]
         public Vector2 ReactTime = new(0.8f, 1.5f);
         [Tooltip("Seconds it stands, faces the player and roars when it spots them, before it moves (min, max); shorter when it " +
@@ -91,7 +99,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public Vector2 RecheckDelay = new(15f, 30f);
         [Tooltip("What blocks its sight; its own layer (other enemies) and barriers never do")]
         public LayerMask SightBlockers = Physics.DefaultRaycastLayers;
-        [InlineEditor, Tooltip("Its elite tier (chance, stats, mark); empty = never elite")] public EliteSettings Elite;
+        [InlineEditor, Tooltip("Its elite tier (chance, stats, mark); empty = never elite. Ignored when it has Ranks")] public EliteSettings Elite;
+        [InlineEditor, Tooltip("Its ranks I-III (size, stats, stagger, loot; colour from its RankLook): set, every life is a rank and " +
+            "never elite; empty = unranked (bosses)")]
+        public EnemyRankSettings Ranks;
         [Required, InlineEditor, Tooltip("Knockback, hit reactions and how long the body stays (EnemyBody)")] public EnemyReactionSettings Reaction;
         [Required, InlineEditor, Tooltip("Read by the Wander subtree's tasks")] public WanderSettings Wander;
         [InlineEditor, Tooltip("Read by the Melee subtree's tasks; empty for kinds that don't fight (they ignore the player)")]

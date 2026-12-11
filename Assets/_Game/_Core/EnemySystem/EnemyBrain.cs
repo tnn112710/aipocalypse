@@ -23,6 +23,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float MinTargetGap = 0.9f;
         const float KeepSightSlack = 1.5f;
         const string EliteStream = "elites";
+        const string RankStream = "ranks";
         // Each life's stand-off distance and speed: replayable from the game's seed (timing jitter stays on UnityEngine.Random).
         const string RollStream = "enemies";
 
@@ -41,6 +42,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         ProjectileSystem _projectiles;
         HazardField _hazards;
         EliteLook _eliteLook;
+        RankLook _rankLook;
         // This life's distance to throw from; 0 = not picked yet.
         float _standOff;
         GrassBendField _grassBending;
@@ -62,6 +64,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly object FlinchSource = new();
         static readonly object HoldSource = new();
         static readonly object EliteSource = new();
+        static readonly object RankSource = new();
 
         // Time.time its appear ends (0: not appearing); requested by the spawner, begun on activation.
         float _appearEnd;
@@ -84,6 +87,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _spottedEnd;
         bool _seesPlayer;
         float _ignoreUntil;
+        float _glanceUntil;
         Vector3 _seenAt, _seenVelocity;
         float _seenTime;
         // Fastest player velocity a lost-sight lead uses (m/s), and how far a lead point may be off the navmesh.
@@ -181,6 +185,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         }
         // This life is elite (EnemyDefinition.Elite: rolled, or ordered by its spawner).
         public bool IsElite { get; private set; }
+        // This life's rank (EnemyDefinition.Ranks: 1-3, picked or ordered by its spawner); 0 = an unranked kind.
+        public int Rank { get; private set; }
+        // Share of each hit's stagger power it takes (its rank's StaggerTaken; 1 = unranked).
+        public float StaggerTaken { get; private set; } = 1f;
+        // Loot rolls on top of its kind's (its rank's).
+        public int ExtraLootRolls { get; private set; }
+        // How fast the target was last seen moving (flat, m/s): a leading throw aims ahead by it.
+        public Vector3 SeenVelocity => _seenVelocity;
         // Close to the target: fighting stance and sprint (set by ChaseTarget). Shouts when it starts.
         public bool Engaged
         {
@@ -297,11 +309,20 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             // A fresh instance has no mover yet: Activate hands it the territory.
             if (Mover != null)
                 Mover.Territory = _orders.Territory;
-            if (Stats != null && _orders.Elite && !IsElite && _definition.Elite != null)
-                MakeElite(_definition.Elite);
-            // A pooled instance rolled its chance when enabled, before these orders came.
-            if (_orders.NeverElite && IsElite)
-                ClearElite();
+            if (Stats != null && _definition.Ranks != null)
+            {
+                // A pooled instance picked its rank when enabled, before these orders came.
+                if (_orders.Rank > 0 && _orders.Rank != Rank)
+                    MakeRank(_orders.Rank);
+            }
+            else
+            {
+                if (Stats != null && _orders.Elite && !IsElite && _definition.Elite != null)
+                    MakeElite(_definition.Elite);
+                // A pooled instance rolled its chance when enabled, before these orders came.
+                if (_orders.NeverElite && IsElite)
+                    ClearElite();
+            }
             Appear();
             // A fresh instance (no mover yet) is told in Activate; its first activation can't play the spotted beat.
             if (_orders.Alerted && Mover != null)
@@ -766,10 +787,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void LeaveHazard(GroundHazard hazard, Vector3 at) => _hazards?.Spawn(hazard, at, gameObject);
 
+        // One melee blow's damage: its AttackDamage × the attack's scale, capped at `max` (EnemyDefinition.MaxBlowDamage; 0 = none).
+        public static float BlowDamage(float attackDamage, float damageScale, float max)
+        {
+            float damage = attackDamage * damageScale;
+            return max > 0f ? Mathf.Min(damage, max) : damage;
+        }
+
         public void Strike(ITargetable target, float damageScale = 1f)
         {
             Vector3 point = target.PointFor(transform.position);
-            var blow = new DamageInfo(Stats.Get(EnemyStat.AttackDamage) * damageScale, DamageType.Melee, point, default, gameObject);
+            var blow = new DamageInfo(BlowDamage(Stats.Get(EnemyStat.AttackDamage), damageScale, _definition.MaxBlowDamage), DamageType.Melee, point, default, gameObject);
             DamageResult result = _damage.Deal(target, blow);
             if (result.Applied > 0f && target is not IBreachable)
                 Voice.Impact(point);
@@ -839,6 +867,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 return;
             }
             TrackSight(sees, player.Transform.position, now);
+            // A calm one that glimpses the player stops and turns to look (the Wander tasks face GlancePoint while Glancing):
+            // staying in view fills its meter, ducking out lets it go back to wandering (user, 2026-12-12 playtest).
+            if (sees && !_awareness.Alerted && _definition.GlanceTime.y > 0f)
+            {
+                if (now >= _glanceUntil)
+                    _glanceUntil = now + Mathf.Lerp(_definition.GlanceTime.x, _definition.GlanceTime.y, Roll());
+                GlancePoint = player.Transform.position;
+            }
             if (sees && _awareness.Alerted)
                 LastKnown = player.Transform.position;
             float before = _awareness.Spotting;
@@ -881,6 +917,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Saw the player at its last look (aware or not).
         public bool SeesPlayer => _seesPlayer;
+        // Calm and looking towards a glimpse of the player (EnemyDefinition.GlanceTime) at GlancePoint.
+        public bool Glancing => !_awareness.Alerted && Time.time < _glanceUntil;
+        public Vector3 GlancePoint { get; private set; }
 
         // Where to hunt `target`: the player while it sees them, else where it last saw them (or guessed they went).
         public Vector3 HuntPoint(ITargetable target, Vector3 self) =>
@@ -973,6 +1012,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 _eyes.SetMaterial(elite.EyeMaterial);
         }
 
+        // This life's rank: size on top of its size roll, stat modifiers (replacing an earlier rank's), colour, eyes, stagger, loot.
+        void MakeRank(int rank)
+        {
+            EnemyRankSettings.Rank row = _definition.Ranks.Get(rank);
+            Rank = Mathf.Clamp(rank, 1, EnemyRankSettings.Count);
+            transform.localScale = _lifeScale * row.Scale;
+            Stats.RemoveModifiers(RankSource);
+            Stats.AddModifier(new EnemyStatModifier(EnemyStat.MaxHealth, RankSource, multiply: row.HealthMultiplier));
+            Stats.AddModifier(new EnemyStatModifier(EnemyStat.AttackDamage, RankSource, multiply: row.DamageMultiplier));
+            Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, RankSource, multiply: row.SpeedMultiplier));
+            StaggerTaken = row.StaggerTaken;
+            ExtraLootRolls = row.ExtraLootRolls;
+            if (_rankLook != null)
+                _rankLook.Apply(Rank);
+            if (_eyes != null)
+                _eyes.SetMaterial(row.EyeMaterial);
+        }
+
         void ClearElite()
         {
             IsElite = false;
@@ -995,6 +1052,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Spawnable = GetComponent<Spawnable>();
             _eyes = GetComponent<EnemyEyes>();
             _eliteLook = GetComponent<EliteLook>();
+            _rankLook = GetComponent<RankLook>();
             _restScale = transform.localScale;
             if (Animation != null && Animation.Animator != null && Animation.Animator.transform != transform)
                 Mover.SetModel(Animation.Animator.transform);
@@ -1062,6 +1120,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _search.Reset();
             _corpses.Reset(Time.time + Random.value);
             _spottedEnd = 0f;
+            _glanceUntil = 0f;
             _seesPlayer = false;
             _seenVelocity = Vector3.zero;
             _ignoreUntil = 0f;
@@ -1083,11 +1142,21 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Stats = new EnemyStats(_definition);
             Stats.AddModifier(new EnemyStatModifier(EnemyStat.MoveSpeed, this,
                 multiply: CrowdSpread.SpeedFactor(_definition.SpeedVariance, Roll())));
-            if (_definition.Elite != null && !_orders.NeverElite && _random != null && _random.Stream(EliteStream).Chance(_definition.Elite.Chance))
-                MakeElite(_definition.Elite);
-            // A fresh instance takes its orders before Start activates it (pooled ones get them after, in OnSpawned).
-            if (_orders.Elite && !IsElite && _definition.Elite != null)
-                MakeElite(_definition.Elite);
+            Rank = 0;
+            StaggerTaken = 1f;
+            ExtraLootRolls = 0;
+            // A ranked kind is never elite: its rank is its tier (a fresh instance's orders came before Start; pooled ones get
+            // theirs after, in OnSpawned, which re-ranks it).
+            if (_definition.Ranks != null)
+                MakeRank(_orders.Rank > 0 ? _orders.Rank : _definition.Ranks.Pick(_random != null ? _random.Stream(RankStream).Value : Random.value));
+            else
+            {
+                if (_definition.Elite != null && !_orders.NeverElite && _random != null && _random.Stream(EliteStream).Chance(_definition.Elite.Chance))
+                    MakeElite(_definition.Elite);
+                // A fresh instance takes its orders before Start activates it (pooled ones get them after, in OnSpawned).
+                if (_orders.Elite && !IsElite && _definition.Elite != null)
+                    MakeElite(_definition.Elite);
+            }
             if (_orders.Alerted)
                 _awareness.Notice(Time.time);
             Stats.Changed += ApplyStat;

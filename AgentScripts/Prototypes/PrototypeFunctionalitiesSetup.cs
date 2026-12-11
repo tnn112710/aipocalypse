@@ -87,18 +87,22 @@ public static class PrototypeFunctionalitiesSetup
         }, new (string, string, float, string, string, string)[0]),
         ("MUSHROOMS", new[]
         {
-            Kind("Mushroom Minion Fighter", "MushroomMinionFighter", "Melee rusher · 1.2-1.4 m · pairs",
-                "Circles close, darts in for a hook, a cross or a lunging punch and presses a short exchange; dodges when aimed at."),
-            Kind("Mushroom Minion Archer", "MushroomMinionArcher", "Ranged pinner · 1.2-1.4 m · behind fighters",
-                "Keeps 12-18 m away and shoots arrows, arcing over cover; backs off and dodges when rushed, ducks into cover when shot."),
-            Kind("Mushroom Guardian Fighter", "MushroomGuardianFighter", "Heavy melee · 1.7 m · leads",
-                "Walks straight in and keeps swinging: hook, backhand, uppercut, two-handed smash, a ground pound all round it, a lunging uppercut. Its cap is armoured: aim at the face. Its death routs the minions."),
+            Kind("Mushroom Minion Fighter", "MushroomMinionFighter", "Melee rusher · pairs",
+                "Circles close, darts in for a hook, a cross or a lunging punch and presses a short exchange; dodges when aimed at.",
+                "hook, half the time into a cross|hook, cross, finishing hook|+ charging tackle from 5-9 m"),
+            Kind("Mushroom Minion Archer", "MushroomMinionArcher", "Ranged pinner · behind fighters",
+                "Keeps 12-18 m away and shoots arrows, arcing over cover; backs off and dodges when rushed, ducks into cover when shot.",
+                "aims where you stand|leads you: keep changing direction|+ three-arrow volley, long draw"),
+            Kind("Mushroom Guardian Fighter", "MushroomGuardianFighter", "Heavy melee · leads",
+                "Walks straight in: hook, backhand, uppercut, two-handed smash, a lunging uppercut. Cap armoured: aim at the face. Its death routs the minions.",
+                "ground pound|pound leaves a spore cloud|pounds twice, the second wider"),
         }, new (string, string, float, string, string, string)[0]),
     };
 
-    static (string, string, float, string, string, string) Kind(string label, string name, string role, string does) =>
+    // `ranks`: a ranked kind's move per rank, "I|II|III" (its plate's lines; user, 2026-12-12).
+    static (string, string, float, string, string, string) Kind(string label, string name, string role, string does, string ranks = null) =>
         (label, $"{Enemies}{name}/Model/{name}_Model.prefab", AssetDatabase.LoadAssetAtPath<GameObject>($"{Enemies}{name}/{name}.prefab")?.transform.localScale.y ?? 1f,
-            $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller", role + "\n" + does);
+            $"{Enemies}{name}/{name}_Card.asset", $"{Enemies}{name}/{name}.controller", role + "\n" + does + (ranks != null ? "\n" + ranks : ""));
 
     // Ground: 100 x 230 m, from the range's backstop to the fight area's back wall. The navigation grid (0.5 m nodes) covers
     // only the lab part, armoury to back wall: enemies never go near the range.
@@ -683,9 +687,16 @@ public static class PrototypeFunctionalitiesSetup
     }
 
     static float RowWidth((string, string, float, string, string, string)[] row) =>
-        row.Length == 0 ? 0f : row.Sum(Footprint) + PedestalGap * (row.Length - 1);
+        row.Length == 0 ? 0f : row.Sum(Width) + PedestalGap * (row.Length - 1);
 
-    static float RowDepth((string, string, float, string, string, string)[] row) => row.Length == 0 ? 0f : row.Max(Footprint);
+    static float RowDepth((string, string, float, string, string, string)[] row) => row.Length == 0 ? 0f : row.Max(Depth);
+
+    // A ranked kind takes three small stands side by side (I, II, III) behind one shared plate; others one pedestal.
+    static float Width((string label, string model, float scale, string card, string clips, string notes) entry) =>
+        Ranked(entry) is { } ranked ? ranked.stands.Sum() + RankGap * (ranked.stands.Length - 1) : Footprint(entry);
+
+    static float Depth((string label, string model, float scale, string card, string clips, string notes) entry) =>
+        Ranked(entry) is { } ranked ? ranked.stands.Max() : Footprint(entry);
 
     static void Row(Transform group, (string, string, float, string, string, string)[] row, float centreX, float z, TMP_FontAsset font, Material post,
         System.Collections.Generic.List<CreatureShowcase> showcases)
@@ -693,14 +704,126 @@ public static class PrototypeFunctionalitiesSetup
         float x = centreX - RowWidth(row) * 0.5f;
         foreach (var entry in row)
         {
-            float size = Footprint(entry);
+            float width = Width(entry);
             var slot = new GameObject(entry.Item1).transform;
             slot.SetParent(group, false);
-            slot.SetPositionAndRotation(new Vector3(x + size * 0.5f, 0f, z), Quaternion.Euler(0f, 180f, 0f));
-            x += size + PedestalGap;
+            slot.SetPositionAndRotation(new Vector3(x + width * 0.5f, 0f, z), Quaternion.Euler(0f, 180f, 0f));
+            x += width + PedestalGap;
+            if (Ranked(entry) is { } ranked)
+            {
+                RankStands(slot, entry, ranked, font, post, showcases);
+                continue;
+            }
+            float size = Footprint(entry);
             Box(slot, "Pedestal", slot.position + new Vector3(0f, 0.25f, 0f), new Vector3(size, 0.5f, size), post);
             showcases.Add(Pedestal(slot, entry, font, size));
         }
+    }
+
+    const float RankGap = 0.35f, RankStandMin = 1f, RankStandHeight = 0.4f;
+    // Numerals over the rank stands, in the ranks' colours (EnemyHealthBarsHud's pips).
+    static readonly Color[] RankColours = { new(0.45f, 0.85f, 0.4f), new(0.4f, 0.65f, 1f), new(1f, 0.32f, 0.25f) };
+
+    // A ranked kind's showcase data: its definition, rank colours, each rank's model scale (its mid size roll x the rank's) and
+    // stand width; null for unranked kinds.
+    static readonly System.Collections.Generic.Dictionary<string, (MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition definition,
+        MB13.Aipocalypse.Core.EnemySystem.RankLook look, float[] scales, float[] stands)?> RankedCache = new();
+
+    static (MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition definition, MB13.Aipocalypse.Core.EnemySystem.RankLook look, float[] scales, float[] stands)? Ranked(
+        (string label, string model, float scale, string card, string clips, string notes) entry)
+    {
+        if (RankedCache.TryGetValue(entry.model, out var known))
+            return known;
+        var card = entry.card != null ? AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySpawnCard>(entry.card) : null;
+        GameObject prefab = card != null && card.PickVariant(0f) is { } variant ? variant.gameObject : null;
+        var brain = prefab != null ? prefab.GetComponent<MB13.Aipocalypse.Core.EnemySystem.EnemyBrain>() : null;
+        var definition = brain != null ? brain.Definition : null;
+        (MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition, MB13.Aipocalypse.Core.EnemySystem.RankLook, float[], float[])? result = null;
+        if (definition != null && definition.Ranks != null)
+        {
+            Vector2 size = definition.SizeRange.x > 0f && definition.SizeRange.y > 0f ? definition.SizeRange : Vector2.one;
+            float footprint = Footprint(entry);
+            var scales = new float[MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Count];
+            var stands = new float[scales.Length];
+            for (int i = 0; i < scales.Length; i++)
+            {
+                float grow = (size.x + size.y) * 0.5f * definition.Ranks.Get(i + 1).Scale;
+                scales[i] = entry.scale * grow;
+                // The pedestal's footprint without its margin, grown, with a smaller margin.
+                stands[i] = Mathf.Max(RankStandMin, (footprint - 0.3f) * grow + 0.2f);
+            }
+            result = (definition, prefab.GetComponent<MB13.Aipocalypse.Core.EnemySystem.RankLook>(), scales, stands);
+        }
+        RankedCache[entry.model] = result;
+        return result;
+    }
+
+    // Three small stands, rank I on the left as seen from the plate, each with its rank's creature (its colour and size), a
+    // numeral over it and E to fight that rank; one wide plate in front for all three: name, role, then a line per rank
+    // (stats and its move; user, 2026-12-12).
+    static void RankStands(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry,
+        (MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition definition, MB13.Aipocalypse.Core.EnemySystem.RankLook look, float[] scales, float[] stands) ranked,
+        TMP_FontAsset font, Material post, System.Collections.Generic.List<CreatureShowcase> showcases)
+    {
+        float width = Width(entry), depth = Depth(entry);
+        // Rank I at world -X: the left as seen from the plate (from -Z, looking +Z).
+        float x = -width * 0.5f;
+        for (int i = 0; i < ranked.stands.Length; i++)
+        {
+            float size = ranked.stands[i];
+            int rank = i + 1;
+            var stand = new GameObject("Rank " + MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Numeral(rank)).transform;
+            stand.SetParent(slot, false);
+            stand.SetPositionAndRotation(slot.position + new Vector3(x + size * 0.5f, 0f, 0f), slot.rotation);
+            x += size + RankGap;
+            Box(stand, "Pedestal", stand.position + new Vector3(0f, RankStandHeight * 0.5f, 0f), new Vector3(size, RankStandHeight, size), post);
+            CreatureShowcase showcase = Pedestal(stand, entry, font, size, rank, ranked.scales[i], ranked.look);
+            showcases.Add(showcase);
+            float top = stand.GetComponentsInChildren<Renderer>().Where(r => r.name != "Pedestal" && r is not ParticleSystemRenderer)
+                .Select(r => r.bounds.max.y).DefaultIfEmpty(1.5f).Max();
+            TextMeshPro numeral = Label(stand, "Numeral", MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Numeral(rank), font, 3f,
+                new Vector3(stand.position.x, top + 0.35f, stand.position.z), Quaternion.identity, new Vector2(1.5f, 0.8f));
+            numeral.color = RankColours[i];
+        }
+        float plateWidth = Mathf.Clamp(width, 2.8f, 4.4f);
+        const float plateHeight = 1.15f;
+        Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
+        Vector3 platePosition = slot.position + new Vector3(0f, 0.45f, -depth * 0.5f - 0.7f);
+        GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, plateHeight, 0.06f), PlateMaterial());
+        board.transform.rotation = lean;
+        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.2f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
+            new Vector2(plateWidth - 0.14f, plateHeight - 0.08f));
+        sign.enableAutoSizing = true;
+        sign.fontSizeMin = 0.3f;
+        sign.fontSizeMax = 2.4f;
+        sign.alignment = TextAlignmentOptions.Top;
+        // The name smaller than on a single pedestal's plate so the rank lines get the room (auto-size fits the whole text).
+        sign.text = $"<size=75%>{entry.label}</size>\n<size=58%>{RankDetails(entry, ranked.definition)}</size>";
+    }
+
+    // The shared plate's lines: role, then per rank its health, damage, the reference rifle's body-hit kill time and its move.
+    static string RankDetails((string label, string model, float scale, string card, string clips, string notes) entry,
+        MB13.Aipocalypse.Core.EnemySystem.EnemyDefinition definition)
+    {
+        string[] parts = (entry.notes ?? "").Split('\n');
+        string[] moves = parts.Length > 2 ? parts[2].Split('|') : new string[0];
+        var settings = AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySystemSettings>("Assets/_Game/Data/Enemies/EnemySystemSettings.asset");
+        var gun = settings != null ? settings.ReferenceGun : null;
+        float health = definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.MaxHealth);
+        float damage = definition.BaseStat(MB13.Aipocalypse.Core.EnemySystem.EnemyStat.AttackDamage);
+        var lines = new System.Text.StringBuilder($"<b>{parts[0]}</b>");
+        for (int rank = 1; rank <= MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Count; rank++)
+        {
+            var row = definition.Ranks.Get(rank);
+            float hp = health * row.HealthMultiplier;
+            string kill = gun != null && gun.Fire.Damage > 0f ? $" · {gun.name} {(Mathf.Ceil(hp / gun.Fire.Damage) - 1f) * gun.Fire.SecondsPerShot:0.0} s" : "";
+            string colour = ColorUtility.ToHtmlStringRGB(RankColours[rank - 1]);
+            string move = rank - 1 < moves.Length ? $" · {moves[rank - 1]}" : "";
+            lines.Append($"\n<color=#{colour}><b>{MB13.Aipocalypse.Core.EnemySystem.EnemyRankSettings.Numeral(rank)}</b></color>  {hp:0} HP · {damage * row.DamageMultiplier:0}/hit{kill}<alpha=#CC>{move}<alpha=#FF>");
+        }
+        if (parts.Length > 1)
+            lines.Append($"\n<size=75%><alpha=#AA>{parts[1]}</size>");
+        return lines.ToString();
     }
 
     // The fight area round AreaCentre: 3 m walls on three sides, the open side's red floor line, cover inside.
@@ -839,11 +962,18 @@ public static class PrototypeFunctionalitiesSetup
         return size;
     }
 
-    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size)
+    // `rank` > 0: one of a ranked kind's three stands (RankStands): the model at `scale` in that rank's colours (`look`), no
+    // plate of its own, E fights that rank.
+    static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size,
+        int rank = 0, float scale = 0f, MB13.Aipocalypse.Core.EnemySystem.RankLook look = null)
     {
-        GameObject model = Instance(entry.model, slot, slot.position + new Vector3(0f, 0.5f, 0f), slot.rotation);
+        GameObject model = Instance(entry.model, slot, slot.position + new Vector3(0f, rank > 0 ? RankStandHeight : 0.5f, 0f), slot.rotation);
         model.name = "Model";
-        model.transform.localScale = Vector3.one * entry.scale;
+        model.transform.localScale = Vector3.one * (scale > 0f ? scale : entry.scale);
+        if (look != null)
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                if (look.For(renderer.name, rank) is { Length: > 0 } materials)
+                    renderer.sharedMaterials = materials;
         // Centred on the pedestal (the deer's pivot is at its hips).
         Renderer[] shown = model.GetComponentsInChildren<Renderer>().Where(r => r is not ParticleSystemRenderer).ToArray();
         if (shown.Length > 0)
@@ -858,6 +988,7 @@ public static class PrototypeFunctionalitiesSetup
             Object.DestroyImmediate(script);
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
             renderer.sharedMaterials = renderer.sharedMaterials.Select(Urp).ToArray();
+        HideDrawnOnly(model, entry);
         Animator animator = model.GetComponentInChildren<Animator>() ?? throw new Exception("no Animator on " + entry.model);
         AnimationClip[] clips = Clips(entry, animator);
         animator.runtimeAnimatorController = null;
@@ -865,20 +996,8 @@ public static class PrototypeFunctionalitiesSetup
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
         // The plate: a low dark board in front of the pedestal, leaning well back like a lectern so the creature stands clear
-        // above it, the sign on its face: name, role, stats and what it does (user, 2026-12-11).
-        float plateWidth = Mathf.Clamp(size, 1.8f, 2.6f);
-        const float plateHeight = 0.75f;
-        // Positive: the face tips up towards whoever stands in front (negative tips it at the floor).
-        Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
-        Vector3 platePosition = slot.position + new Vector3(0f, 0.4f, -size * 0.5f - 0.6f);
-        GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, plateHeight, 0.06f), PlateMaterial());
-        board.transform.rotation = lean;
-        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.2f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
-            new Vector2(plateWidth - 0.12f, plateHeight - 0.08f));
-        sign.enableAutoSizing = true;
-        sign.fontSizeMin = 0.3f;
-        sign.fontSizeMax = 1.2f;
-        sign.alignment = TextAlignmentOptions.Top;
+        // above it, the sign on its face: name, role, stats and what it does (user, 2026-12-11). Rank stands share their kind's.
+        TextMeshPro sign = rank > 0 ? null : Plate(slot, entry, font, size);
         // E from any side: a trigger round the pedestal and its creature (the models have no colliders).
         Bounds reach = new(slot.position + Vector3.up * 1f, new Vector3(size, 2f, size));
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
@@ -897,12 +1016,52 @@ public static class PrototypeFunctionalitiesSetup
         for (int i = 0; i < clips.Length; i++)
             list.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
         so.FindProperty("_card").objectReferenceValue = entry.card != null ? AssetDatabase.LoadAssetAtPath<ScriptableObject>(entry.card) : null;
+        so.FindProperty("_rank").intValue = rank;
         so.FindProperty("_label").stringValue = entry.label;
         so.FindProperty("_sign").objectReferenceValue = sign;
-        so.FindProperty("_details").stringValue = Details(entry.card, entry.notes);
+        so.FindProperty("_details").stringValue = rank > 0 ? "" : Details(entry.card, entry.notes);
         so.FindProperty("_pause").floatValue = 0f;
+        // The kind's held pose (its controller's Grip layer), as in the game: the Archer's bow in its closed hand, string inward.
+        var controller = entry.clips != null ? AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(entry.clips) : null;
+        var grip = controller != null ? controller.layers.FirstOrDefault(l => l.name == "Grip") : null;
+        so.FindProperty("_hold").objectReferenceValue = grip?.stateMachine.defaultState?.motion as AnimationClip;
+        so.FindProperty("_holdMask").objectReferenceValue = grip?.avatarMask;
         so.ApplyModifiedPropertiesWithoutUndo();
         return showcase;
+    }
+
+    // What the kind holds only while drawing (EnemyAnimator: the Archer's nocked arrow) stays hidden on the pedestal, as in the game.
+    static void HideDrawnOnly(GameObject model, (string label, string model, float scale, string card, string clips, string notes) entry)
+    {
+        var card = entry.card != null ? AssetDatabase.LoadAssetAtPath<MB13.Aipocalypse.Core.EnemySystem.EnemySpawnCard>(entry.card) : null;
+        var animator = card != null && card.PickVariant(0f) is { } variant ? variant.GetComponent<MB13.Aipocalypse.Core.EnemySystem.EnemyAnimator>() : null;
+        if (animator == null)
+            return;
+        var so = new SerializedObject(animator);
+        var held = so.FindProperty("_heldProjectile").objectReferenceValue as GameObject;
+        if (held == null || !so.FindProperty("_drawHeldProjectile").boolValue)
+            return;
+        foreach (Transform child in model.GetComponentsInChildren<Transform>(true))
+            if (child.name == held.name)
+                child.gameObject.SetActive(false);
+    }
+
+    static TextMeshPro Plate(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size)
+    {
+        float plateWidth = Mathf.Clamp(size, 1.8f, 2.6f);
+        const float plateHeight = 0.75f;
+        // Positive: the face tips up towards whoever stands in front (negative tips it at the floor).
+        Quaternion lean = Quaternion.Euler(40f, 0f, 0f);
+        Vector3 platePosition = slot.position + new Vector3(0f, 0.4f, -size * 0.5f - 0.6f);
+        GameObject board = Box(slot, "Nameplate", platePosition, new Vector3(plateWidth, plateHeight, 0.06f), PlateMaterial());
+        board.transform.rotation = lean;
+        TextMeshPro sign = Label(slot, "Sign", entry.label, font, 1.2f, platePosition + lean * new Vector3(0f, 0f, -0.04f), lean,
+            new Vector2(plateWidth - 0.12f, plateHeight - 0.08f));
+        sign.enableAutoSizing = true;
+        sign.fontSizeMin = 0.3f;
+        sign.fontSizeMax = 1.2f;
+        sign.alignment = TextAlignmentOptions.Top;
+        return sign;
     }
 
     // The plate's lines under the name: role, size and group; health, damage per hit, chase speed and how long the reference

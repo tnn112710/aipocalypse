@@ -180,6 +180,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public void SetMaxHealth(float max) => _health?.SetMax(max);
 
+        // A flinch's slow, eased by its rank (EnemyBrain.StaggerTaken): steady rifle fire holds a rank I rusher back, a rank III
+        // pushes through it (user, 2026-12-12 playtest: a rank III Fighter never reached a standing AK).
+        float FlinchSlow(float slow) => Mathf.Lerp(slow, 1f, 1f - _brain.StaggerTaken);
+
         static readonly ProfilerMarker TakeDamageMarker = new("Aipocalypse.EnemyBody.TakeDamage");
         static readonly ProfilerMarker DieMarker = new("Aipocalypse.EnemyBody.Die");
         static readonly ProfilerMarker LootMarker = new("Aipocalypse.EnemyBody.Loot");
@@ -221,7 +225,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             else
                 _knockback?.Add(push * pushScale);
-            HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
+            HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower * _brain.StaggerTaken, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
             if (pointBlank)
                 reaction = HitReaction.Stagger;
             if (push.sqrMagnitude < 0.0001f)
@@ -243,10 +247,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 }
                 else if (reaction == HitReaction.Stumble && !_brain.Committed)
                     _brain.Stagger(weight.StumbleTime);
-                else if (reaction == HitReaction.Stumble)
-                    _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
-                else if (reaction == HitReaction.Flinch)
-                    _brain.Flinch(weight.FlinchSlow, weight.FlinchTime);
+                else if (reaction == HitReaction.Stumble || reaction == HitReaction.Flinch)
+                    _brain.Flinch(FlinchSlow(weight.FlinchSlow), weight.FlinchTime);
                 // A stagger plays its own full-body clip when the kind has one, instead of the hit on top.
                 _brain.CheckMorale(_health.Normalized);
                 _brain.CheckPhase(_health.Normalized);
@@ -403,7 +405,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             using var _ = LootMarker.Auto();
             if (_loot == null || _brain.Definition == null || _brain.Definition.Loot == null || _lootRandom == null)
                 return;
-            CorpseLoot.Roll(_brain.Definition.Loot, _brain.Definition.LootRolls, _lootRandom, _lootRoll);
+            CorpseLoot.Roll(_brain.Definition.Loot, _brain.Definition.LootRolls + _brain.ExtraLootRolls, _lootRandom, _lootRoll);
             CorpseLoot.Burst(_lootRoll, transform.position, _system, _spawns, _manager?.LyingLoot);
             _loot.Fill(_lootRoll);
             HoldsLoot = !_loot.Items.IsEmpty;

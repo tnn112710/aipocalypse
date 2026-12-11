@@ -33,7 +33,10 @@ MonoBehaviour:
   AppearJitter: 0.3
   GrassBendRadius: 0.5
   Threat: 5
+  MaxBlowDamage: 60
   KillTime: {x: 3.5, y: 6}
+  KillTimeII: {x: 5, y: 7}
+  KillTimeIII: {x: 6.5, y: 8.5}
   SpotRange: 30
   NightSpotRange: 15
   SightAngle: 130
@@ -42,6 +45,7 @@ MonoBehaviour:
   SpotTime: {x: 0.25, y: 1.6}
   SuspiciousSpotMultiplier: 1.5
   SuspectAt: 0.35
+  GlanceTime: {x: 1.2, y: 2}
   ReactTime: {x: 0.8, y: 1.5}
   SpottedTime: {x: 0.7, y: 1.1}
   AlertRadius: 12
@@ -56,7 +60,8 @@ MonoBehaviour:
   SightBlockers:
     serializedVersion: 2
     m_Bits: 4294967291
-  Elite: {fileID: 11400000, guid: afa3b3480cd622f4d9c17810311d8a25, type: 2}
+  Elite: {fileID: 0}
+  Ranks: {fileID: 11400000, guid: 9a93ce33acf6dcd419285ffe800c8d57, type: 2}
   Reaction: {fileID: 11400000, guid: 9e560e6ebb383ba4e9be3619d874de66, type: 2}
   Wander: {fileID: 11400000, guid: ab98956e7ea30b548b29f7c3fda4ffcd, type: 2}
   Melee: {fileID: 11400000, guid: 63cfb11a12277ae4aa9c8c3c023b5c1c, type: 2}

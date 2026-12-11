@@ -23,7 +23,7 @@ MonoBehaviour:
   - key: 0
     value: 1
   SpeedVariance: 0.12
-  SizeRange: {x: 0.923, y: 1.077}
+  SizeRange: {x: 0.923, y: 1}
   StopDistance: 0.3
   Size: 0
   TurnSpeed: 0
@@ -34,6 +34,8 @@ MonoBehaviour:
   GrassBendRadius: 0.32
   Threat: 1.2
   KillTime: {x: 0.8, y: 1.5}
+  KillTimeII: {x: 1.6, y: 2.4}
+  KillTimeIII: {x: 2.6, y: 3.6}
   SpotRange: 30
   NightSpotRange: 15
   SightAngle: 130
@@ -56,7 +58,8 @@ MonoBehaviour:
   SightBlockers:
     serializedVersion: 2
     m_Bits: 4294967291
-  Elite: {fileID: 11400000, guid: afa3b3480cd622f4d9c17810311d8a25, type: 2}
+  Elite: {fileID: 0}
+  Ranks: {fileID: 11400000, guid: 6af3353f0c8a1634a9c23aea5eae9d38, type: 2}
   Reaction: {fileID: 11400000, guid: 5cdc7e485ebcab74a87a72b2187c4ec7, type: 2}
   Wander: {fileID: 11400000, guid: ab98956e7ea30b548b29f7c3fda4ffcd, type: 2}
   Melee: {fileID: 11400000, guid: 33a894659c408224e8bcbaa0dc7cdc49, type: 2}

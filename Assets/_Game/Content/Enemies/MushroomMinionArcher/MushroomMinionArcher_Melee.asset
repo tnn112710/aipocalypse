@@ -52,6 +52,68 @@ MonoBehaviour:
     Token: 1
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 1}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+  - Name: Aimed arrow
+    Kind: 1
+    Weight: 3
+    Range: {x: 8, y: 26}
+    Clip: 0
+    WindUp: 0.7
+    WindUpClip: 0.3
+    HitTime: 0.62
+    Duration: 1.1
+    Recovery: 0.4
+    Cooldown: 2.2
+    DamageScale: 1
+    Reach: 2
+    Arc: 100
+    Throw: {fileID: 11400000, guid: 6ec5a6cbcc542eb438f1490544707aa9, type: 2}
+    Hazard: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 1
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 2, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 1
+  - Name: Volley
+    Kind: 1
+    Weight: 2
+    Range: {x: 8, y: 22}
+    Clip: 0
+    WindUp: 1.1
+    WindUpClip: 0.3
+    HitTime: 0.62
+    Duration: 1.1
+    Recovery: 0.8
+    Cooldown: 6
+    DamageScale: 0.8
+    Reach: 2
+    Arc: 100
+    Throw: {fileID: 11400000, guid: 6ec5a6cbcc542eb438f1490544707aa9, type: 2}
+    Hazard: {fileID: 0}
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 1
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 3, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 3
+    ShotFan: 7
+    Leads: 1
   - Name: Dodge
     Kind: 2
     Weight: 1
@@ -74,6 +136,12 @@ MonoBehaviour:
     Token: 0
     Interruptible: 1
     Retreat: 0
+    Ranks: {x: 1, y: 3}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
   TokenCost: 1
   CircleBand: {x: 12, y: 18}
   Hesitation: {x: 0.4, y: 1}

@@ -63,10 +63,37 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool Interruptible = true;
         [Tooltip("Hit and run: it backs off to its circling band after (MeleeSettings.RetreatTime)")] public bool Retreat;
 
+        [Header("Ranks (EnemyRankSettings)")]
+        [Tooltip("Ranks that use it (I = 1 to III = 3): a rank's extra moves. An unranked kind counts as rank I; (0, 0) = every rank")]
+        public Vector2Int Ranks = new(1, EnemyRankSettings.Count);
+        [Tooltip("Name of the attack it flows straight into, keeping its token and skipping its own cooldown (a combo's next blow); " +
+            "a follow-up with Weight 0 is never picked on its own")]
+        public string FollowUp;
+        [Tooltip("Chance it follows up, at ranks I, II, III (0 = never)")] public Vector3 FollowUpChance;
+        [Min(1), Tooltip("Throws: projectiles let go at once, fanned out (a volley)")] public int Shots = 1;
+        [Min(0f), Tooltip("Throws: degrees between two projectiles of a volley")] public float ShotFan = 6f;
+        [Tooltip("Throws: aims where the target is heading (its RangedSettings.Lead share) instead of where it stands")] public bool Leads;
+
         // Seconds from the start of the warning to the blow, and to the end of its recovery.
         public float TimeToHit => WindUp + HitTime - Mathf.Min(WindUpClip, HitTime);
         public float TotalTime => WindUp + Duration - Mathf.Min(WindUpClip, HitTime) + Recovery;
 
         public bool InRange(float distance) => distance >= Range.x && distance <= Range.y;
+
+        // Whether a life of `rank` (0 = unranked, counts as I) uses it.
+        public bool UsedAt(int rank)
+        {
+            if (Ranks.y <= 0)
+                return true;
+            int r = Mathf.Max(1, rank);
+            return r >= Ranks.x && r <= Ranks.y;
+        }
+
+        public float FollowUpChanceAt(int rank) => Mathf.Clamp(rank, 1, EnemyRankSettings.Count) switch
+        {
+            1 => FollowUpChance.x,
+            2 => FollowUpChance.y,
+            _ => FollowUpChance.z,
+        };
     }
 }

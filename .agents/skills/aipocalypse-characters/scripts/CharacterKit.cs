@@ -174,6 +174,10 @@ public static class CharacterKit
     //                                                       on the Stagger trigger, back to combat / locomotion near its end
     //   grip = <clip>                                       a held pose (closed hand round a weapon) in an override layer
     //   grip.mask = <AvatarMask asset>                      what the grip layer covers (e.g. a right-hand mask)
+    //   ready = <clip>                                      the arms' combat stance kept while the legs move (an archer's
+    //                                                       bow held ready): an override layer under the hits, weight 0,
+    //                                                       raised by EnemyAnimator while the Combat bool is on
+    //   ready.mask = <AvatarMask asset>                     what the ready layer covers (the arms, fingers, weapon bones)
     public static string BuildLocomotionController(string specPath)
     {
         if (!File.Exists(specPath))
@@ -246,6 +250,10 @@ public static class CharacterKit
         AvatarMask gripMask = null;
         if (grip != null && (gripMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(Get("grip.mask") ?? "")) == null)
             missing.Add("grip.mask " + Get("grip.mask"));
+        AnimationClip ready = Clip(Get("ready"));
+        AvatarMask readyMask = null;
+        if (ready != null && (readyMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(Get("ready.mask") ?? "")) == null)
+            missing.Add("ready.mask " + Get("ready.mask"));
         if (missing.Count > 0)
             return Fail("clips not found: " + string.Join(", ", missing));
         if (moves.Count == 0)
@@ -507,6 +515,17 @@ public static class CharacterKit
             tree.AddChild(lean[0], -1f);
             tree.AddChild(neutral, 0f);
             tree.AddChild(lean[1], 1f);
+        }
+        if (ready != null)
+        {
+            controller.AddLayer("Ready");
+            AnimatorControllerLayer[] layers = controller.layers;
+            int index = layers.Length - 1;
+            layers[index].blendingMode = AnimatorLayerBlendingMode.Override;
+            layers[index].defaultWeight = 0f;
+            layers[index].avatarMask = readyMask;
+            controller.layers = layers;
+            controller.layers[index].stateMachine.AddState("Ready").motion = ready;
         }
         int hitStates = AddHitLayer(controller, hits, heavyHits, Get("hit.mask") != "full");
         if (grip != null)

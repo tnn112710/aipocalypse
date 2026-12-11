@@ -49,8 +49,13 @@ combatIdle = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomM
 # The bow is skinned under the left hand's weapon_l bone, which no clip keys: outside the bow clips it keeps its bind angle and
 # sticks out sideways. The grip layer plays BuildMushrooms.BowCarry's clip (weapon_l only, the bow upright in the hand) through
 # a mask of that bone alone, so the arm still swings; EnemyAnimator._gripFreeAttacks lets go for the shot (attack 0).
+# The carry also closes the left hand round the bow (HandsClosed's finger muscles). In combat the ready layer keeps both arms
+# in the pack's Combat_Bow_Ready (bow held low and level, ready) while the legs walk or strafe, and the carry lets go; both
+# let go for the shot (user, 2026-12-12: the bow looked wrong in walk, idle and shot).
 grip = Assets/_Game/Content/Enemies/MushroomMinionArcher/Animations/MushroomMinionArcher_BowCarry.anim
 grip.mask = Assets/_Game/Content/Enemies/MushroomMinionArcher/MushroomMinionArcher_BowCarry.mask
+ready = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Combat_Bow_Ready
+ready.mask = Assets/_Game/Content/Enemies/MushroomMinionArcher/MushroomMinionArcher_BowReady.mask
 appear = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
 celebrate = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Emote_Talk
 fall = Assets/_StoreAssets/Characters/NHance/NatureBundle/Meshes/MushroomMinion/MushroomMinion.fbx#Jump_Loop

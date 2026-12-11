@@ -70,7 +70,8 @@ namespace MB13.Aipocalypse.Core.Debugging
                 "Esc > Dev tools: cheats, teleports, spawn count, time of day.", 10f);
         }
 
-        public CommandResult Spawn(EnemySpawnCard card)
+        // `rank`: a ranked kind's rank (1-3; a rank pedestal's); 0 = the lab's variant decides (Normal I, Elite II, Champion III).
+        public CommandResult Spawn(EnemySpawnCard card, int rank = 0)
         {
             if (card == null)
                 return CommandResult.Fail("No card");
@@ -81,13 +82,15 @@ namespace MB13.Aipocalypse.Core.Debugging
             if (allowed == 0)
                 return Report(Label(card), 0, 0, false, _state.AliveCap);
             bool elite = _state.Variant != LabVariant.Normal;
+            if (rank <= 0)
+                rank = (int)_state.Variant + 1;
             Vector3 point = GroundSpawnPoint(player.Transform.position);
             SpawnHandle handle = _spawns.Spawn(SpawnRequest.At(card, point, allowed).Facing(-_area.forward)
-                .WithTag(new SpawnOrders(null, elite, neverElite: !elite, territory: Area)));
+                .WithTag(new SpawnOrders(null, elite, neverElite: !elite, territory: Area, rank: rank)));
             _handles.Add(handle);
             CommandResult result = Report(Label(card), allowed, handle.Count, handle.Cancelled, _state.AliveCap);
             if (result.Succeeded && _state.Variant == LabVariant.Champion)
-                result = CommandResult.Ok(result.Message + " (Champions don't exist yet: spawned as Elite)");
+                result = CommandResult.Ok(result.Message + " (Champion: rank III for ranked kinds, Elite for the others)");
             _log.Print(result.Message, result.Succeeded ? Color.white : Color.yellow);
             return result;
         }
