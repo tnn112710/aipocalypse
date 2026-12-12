@@ -76,6 +76,20 @@ public static class PrototypeFunctionalitiesSetup
     // Mushrooms BuildMushrooms' (AgentScripts/Characters/).
     static readonly (string region, (string, string, float, string, string, string)[] front, (string, string, float, string, string, string)[] back)[] Groups =
     {
+        // The framework's placeholder kinds (primitives, no animation; AgentScripts/Enemies/Placeholders.cs), leftmost (user, 2026-12-12).
+        ("PLACEHOLDERS", new[]
+        {
+            Placeholder("Packling", "Fodder · packs of 3-5", "Packs with a leader and flankers; the leader's death routs the rest. Ranked I-III."),
+            Placeholder("Charger", "Bruiser · solo", "Marks the ground, then charges in a straight line; a miss leaves it stumbling and open."),
+            Placeholder("Ambusher", "Ambusher · solo", "Lies buried and ignores you until 4 m, then pounces."),
+            Placeholder("Spitter", "Ranged · behind others", "Climbs to a perch or marked spot and spits from range."),
+        }, new[]
+        {
+            Placeholder("Summoner", "Caster · leads", "Keeps 10-20 m away: summons two adds, war-cries to buff allies, throws bolts."),
+            Placeholder("Bat", "Flyer · swarm of 3", "Flies over the ground and the tree crowns and swoops to bite; a broken wing crashes it."),
+            Placeholder("Drake", "Hybrid flyer · solo", "Fights on the ground; enraged it takes off, swoops and dive-slams down, then tires."),
+            Placeholder("Giant", "Boss · solo", "Arm, chest and leg parts: the chest is armoured until it tires; breaking an arm stops its overhead; adds at phase 2."),
+        }),
         ("KOBOLDS", new[]
         {
             Kind("Kobold Knight", "KoboldKnight", "Tank · squad lead",
@@ -98,6 +112,14 @@ public static class PrototypeFunctionalitiesSetup
                 "ground pound|pound leaves a spore cloud|pounds twice, the second wider"),
         }, new (string, string, float, string, string, string)[0]),
     };
+
+    // A placeholder kind: its entity prefab stands as the model (no Animator, nothing plays; Pedestal strips it).
+    static (string, string, float, string, string, string) Placeholder(string label, string role, string does)
+    {
+        string folder = $"{Enemies}_Placeholders/Placeholder_{label}/Placeholder_{label}";
+        return (label, folder + ".prefab", AssetDatabase.LoadAssetAtPath<GameObject>(folder + ".prefab")?.transform.localScale.y ?? 1f,
+            folder + "_Card.asset", null, role + "\n" + does);
+    }
 
     // `ranks`: a ranked kind's move per rank, "I|II|III" (its plate's lines; user, 2026-12-12).
     static (string, string, float, string, string, string) Kind(string label, string name, string role, string does, string ranks = null) =>
@@ -130,7 +152,8 @@ public static class PrototypeFunctionalitiesSetup
     public static readonly Vector2 AreaSize = new(50f, 50f);
     // The open middle (user, 2026-12-11: cover and walls to the sides): a red ring of this diameter, a future boss fight's floor.
     const float RingDiameter = 30f;
-    const float AreaGap = 2f;
+    // 7 m: room for the lab buttons between the pedestals and the open side (user, 2026-12-12: pushed 5 m further).
+    const float AreaGap = 7f;
     static Vector3? _areaCentre;
     static Vector3 AreaCentre => _areaCentre ??= new Vector3(0f, 0f,
         GroupsFront + Groups.Max(g => 2f * GroupPad + RowDepth(g.front) + (RowDepth(g.back) > 0f ? RowGap + RowDepth(g.back) : 0f)) + AreaGap + AreaSize.y * 0.5f);
@@ -219,7 +242,8 @@ public static class PrototypeFunctionalitiesSetup
             Arena(new GameObject("FightArea").transform, block, post);
             // The floor buttons by the fight area's open side (user, 2026-12-12), and the move previews by the stands.
             var buttonsRoot = new GameObject("LabButtons").transform;
-            Vector3 entry = AreaCentre + new Vector3(0f, 0f, 4f - AreaSize.y * 0.5f);
+            // Outside the fight area, in the gap before its open side (user, 2026-12-12).
+            Vector3 entry = AreaCentre + new Vector3(0f, 0f, -AreaSize.y * 0.5f - AreaGap * 0.5f);
             Buttons.Add(Button(buttonsRoot, "AutoplayButton", entry + new Vector3(6f, 0f, 0f), 1.6f, new Color(0.2f, 0.75f, 1f), "AUTOPLAY",
                 "E: the bot plays you. Move, fire or E to take over", font, LabButtonAction.Autoplay, "the bot"));
             Buttons.Add(Button(buttonsRoot, "ResetButton", entry + new Vector3(10f, 0f, 0f), 1.6f, new Color(1f, 0.55f, 0.15f), "RESET ARENA",
@@ -1341,8 +1365,16 @@ public static class PrototypeFunctionalitiesSetup
     static CreatureShowcase Pedestal(Transform slot, (string label, string model, float scale, string card, string clips, string notes) entry, TMP_FontAsset font, float size,
         int rank = 0, float scale = 0f, MB13.Aipocalypse.Core.EnemySystem.RankLook look = null)
     {
+        // Facing its plate (user, 2026-12-12).
         GameObject model = Instance(entry.model, slot, slot.position + new Vector3(0f, rank > 0 ? RankStandHeight : 0.5f, 0f), slot.rotation);
         model.name = "Model";
+        // A placeholder's entity prefab: unpacked, its colliders gone (BodyCollider adds one), an empty Animator for the showcase.
+        bool placeholder = model.GetComponentInChildren<Animator>() == null;
+        if (placeholder)
+        {
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            model.AddComponent<Animator>();
+        }
         model.transform.localScale = Vector3.one * (scale > 0f ? scale : entry.scale);
         if (look != null)
             foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
@@ -1358,8 +1390,16 @@ public static class PrototypeFunctionalitiesSetup
             Vector3 off = bounds.center - slot.position;
             model.transform.position -= new Vector3(off.x, 0f, off.z);
         }
-        foreach (MonoBehaviour script in model.GetComponentsInChildren<MonoBehaviour>(true).Reverse())
-            Object.DestroyImmediate(script);
+        // Repeated: a script another one requires goes on a later pass (EnemyBrain needs Spawnable).
+        for (int pass = 0; pass < 4; pass++)
+            foreach (MonoBehaviour script in model.GetComponentsInChildren<MonoBehaviour>(true).Reverse())
+                if (model.GetComponentsInChildren<MonoBehaviour>(true).All(other => other == script
+                        || !other.GetType().GetCustomAttributes(typeof(RequireComponent), true).OfType<RequireComponent>()
+                            .Any(r => r.m_Type0 == script.GetType() || r.m_Type1 == script.GetType() || r.m_Type2 == script.GetType())))
+                    Object.DestroyImmediate(script);
+        if (placeholder)
+            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(collider);
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
             renderer.sharedMaterials = renderer.sharedMaterials.Select(Urp).ToArray();
         HideDrawnOnly(model, entry);
@@ -1370,7 +1410,7 @@ public static class PrototypeFunctionalitiesSetup
             aura.name = "RankAura";
             aura.SetActive(true);
         }
-        Animator animator = model.GetComponentInChildren<Animator>() ?? throw new Exception("no Animator on " + entry.model);
+        Animator animator = model.GetComponentInChildren<Animator>(true) ?? model.AddComponent<Animator>();
         AnimationClip[] clips = Clips(entry, animator);
         animator.runtimeAnimatorController = null;
         animator.applyRootMotion = false;
