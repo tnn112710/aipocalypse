@@ -94,8 +94,8 @@ namespace MB13.Aipocalypse.Core.UI
                 EnemyBrain enemy = _enemies[i];
                 if (enemy.IsDead)
                     continue;
-                bool alert = enemy.Alerted && now - enemy.NoticedAt < _alertTime;
-                if (!alert && (enemy.Alerted || (enemy.Spotting < _minSpotting && !enemy.Searching)))
+                bool alert = enemy.Senses.Alerted && now - enemy.Senses.NoticedAt < _alertTime;
+                if (!alert && (enemy.Senses.Alerted || (enemy.Senses.Spotting < _minSpotting && !enemy.Senses.Searching)))
                     continue;
                 float height = enemy.Body != null ? enemy.Body.Height : 1.8f;
                 Vector3 top = enemy.transform.position + Vector3.up * (height + _headroom);
@@ -103,7 +103,7 @@ namespace MB13.Aipocalypse.Core.UI
                 if (distance > _range)
                     continue;
                 Vector2 at = Pin(view.WorldToScreenPoint(top), new Vector2(Screen.width, Screen.height), _edgeMargin * pixelScale);
-                Show(used, at, EnemyHealthBarsHud.Scale(distance, _fullSizeDistance, _farScale), alert, enemy.Spotting, enemy.Rank);
+                Show(used, at, EnemyHealthBarsHud.Scale(distance, _fullSizeDistance, _farScale), alert, enemy.Senses.Spotting, enemy.Mods.Rank);
                 used++;
             }
             HideFrom(used);

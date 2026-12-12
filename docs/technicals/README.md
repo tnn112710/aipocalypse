@@ -27,6 +27,7 @@ One doc per system; read the one you touch. Update `CODE_STRUCTURE` whenever you
 - `NEEDS` (hunger, thirst, sanity, carried weight; every player stat as an upgradeable `StatId`)
 - `ROBOTS` (the home robots: spots, greeting, the whistle, reactions, raids, the robots-only door, adding menu, working or flying robots)
 - `ANIMALS` (farm animals: the pen, gate and bell, the pasture, Tokens they earn and hand over)
+- `ENEMY_FRAMEWORK` (how enemy behaviour is built from shared parts: brain parts, legs, tags, scoring, effects, reactions, packs, spots, ecology, flight, detail levels; adding a kind with EnemyKit and placeholders)
 - `ENEMY_STATS` (every enemy's main stats, per rank, built and proposed, with the "In game" column for picking the campaign's enemies)
 - `DOGS` (the companion dog Loki: following, the command wheel, stay, its home spot, the whistle, jumping the fence)
 - `LOCALIZATION` (string tables edited as CSVs, languages, `Loc` / `Text()`, fonts per language)

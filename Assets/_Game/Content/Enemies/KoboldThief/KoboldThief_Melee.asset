@@ -60,6 +60,50 @@ MonoBehaviour:
     Shots: 1
     ShotFan: 6
     Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   - Name: Twin slash
     Kind: 0
     Weight: 2
@@ -90,6 +134,50 @@ MonoBehaviour:
     Shots: 1
     ShotFan: 6
     Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   - Name: Leaping strike
     Kind: 0
     Weight: 2
@@ -120,6 +208,50 @@ MonoBehaviour:
     Shots: 1
     ShotFan: 6
     Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 1
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   - Name: Dagger throw
     Kind: 1
     Weight: 2
@@ -150,6 +282,77 @@ MonoBehaviour:
     Shots: 1
     ShotFan: 6
     Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: -2
+          value: 0.7
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 0
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 3
+          value: 2.5
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   - Name: Dodge
     Kind: 2
     Weight: 1
@@ -180,6 +383,50 @@ MonoBehaviour:
     Shots: 1
     ShotFan: 6
     Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   TokenCost: 1
   CircleBand: {x: 6, y: 10}
   Hesitation: {x: 0.25, y: 0.7}
@@ -208,6 +455,8 @@ MonoBehaviour:
   FleeDistance: 18
   GuardedApproachMultiplier: 1
   GuardBrokenMultiplier: 1
+  HideDepth: 1
+  HideAtHome: 1.5
   AttackRange: 1.4
   AttackDuration: 1.23
   AttackCooldown: 0.3
@@ -216,3 +465,6 @@ MonoBehaviour:
   WindUpClip: 0.15
   HitReach: 2
   HitArc: 120
+  references:
+    version: 2
+    RefIds: []

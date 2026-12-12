@@ -7,7 +7,8 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 {
     // Ticks the registered enemies' Manual trees time-sliced on scaled time: each is visited about every ThinkInterval seconds,
     // round-robin, at most MaxThinksPerFrame visits a frame; enemies past FarThinkDistance from the player think only every
-    // FarThinkInterval of their visits. An enemy removed mid-tick makes the swapped-in one wait a turn.
+    // FarThinkInterval of their visits. An enemy removed mid-tick makes the swapped-in one wait a turn. Each visit also sets
+    // its detail level (130; EnemyBrain.Detail): far ones look for the player less often and skip cosmetic work.
     public sealed class EnemyManager : ITickable
     {
         static readonly ProfilerMarker Think = new("Aipocalypse.EnemyManager.Think");
@@ -61,8 +62,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _clock += deltaTime;
             for (int i = 0; i < count; i++)
             {
-                EnemyMover mover = _enemies[i].Mover;
-                if (mover != null && mover.KeepsFacing)
+                EnemyBrain brain = _enemies[i];
+                EnemyMover mover = brain.Mover;
+                // A far body's turned model isn't seen: it isn't turned.
+                if (mover != null && brain.Detail < 2 && mover.KeepsFacing)
                     mover.TickFacing(deltaTime);
             }
             // Owed visits carry over (fractions at low counts, the rest when capped) but never more than one round.
@@ -81,12 +84,23 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                         _cursor = 0;
                     EnemyBrain enemy = _enemies[_cursor++];
                     float next = enemy.NextThinkAt;
-                    if (!ThinksNow((enemy.transform.position - eye).sqrMagnitude, far, _clock, ref next, _settings.FarThinkInterval))
+                    float sqrDistance = (enemy.transform.position - eye).sqrMagnitude;
+                    enemy.Detail = player != null ? DetailAt(sqrDistance, _settings) : 0;
+                    if (!ThinksNow(sqrDistance, far, _clock, ref next, _settings.FarThinkInterval))
                         continue;
                     enemy.NextThinkAt = next;
                     enemy.Think();
                 }
             }
+        }
+
+        // Its detail level `sqrDistance` from the player: 0 full, 1 mid (past MidDetailDistance), 2 far (past FarDetailDistance).
+        public static int DetailAt(float sqrDistance, EnemySystemSettings settings)
+        {
+            if (settings == null || !settings.DetailLevels)
+                return 0;
+            float mid = settings.MidDetailDistance, far = settings.FarDetailDistance;
+            return sqrDistance > far * far ? 2 : sqrDistance > mid * mid ? 1 : 0;
         }
 
         // Whether an enemy `sqrDistance` from the player thinks on this visit: always when it's within `far` metres (0 = no

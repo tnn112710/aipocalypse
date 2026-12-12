@@ -98,20 +98,20 @@ namespace MB13.Aipocalypse.Tests
             Assert.That(enemies.Count, Is.GreaterThanOrEqualTo(2), "kobolds never arrived");
             for (float t = 0f; t < 1f; t += Time.deltaTime)
                 yield return null;
-            Assert.IsFalse(enemies[0].Alerted, "hunting the player from outside the area");
+            Assert.IsFalse(enemies[0].Senses.Alerted, "hunting the player from outside the area");
 
             // Walk in, 6 m in front of the first kobold: it sees the player.
             Vector3 koboldAt = enemies[0].transform.position;
             player.Teleport(koboldAt + new Vector3(0f, 0.05f, -6f), 0f);
-            for (float t = 0f; t < 3f && !enemies[0].Alerted; t += Time.deltaTime)
+            for (float t = 0f; t < 3f && !enemies[0].Senses.Alerted; t += Time.deltaTime)
                 yield return null;
-            Assert.IsTrue(enemies[0].Alerted, "didn't notice the player inside the area");
+            Assert.IsTrue(enemies[0].Senses.Alerted, "didn't notice the player inside the area");
 
             // Out again: it gives up at once.
             player.Teleport(lab.Area.center - new Vector3(0f, 0f, lab.Area.extents.z + 10f), 0f);
-            for (float t = 0f; t < 1f && enemies[0].Alerted; t += Time.deltaTime)
+            for (float t = 0f; t < 1f && enemies[0].Senses.Alerted; t += Time.deltaTime)
                 yield return null;
-            Assert.IsFalse(enemies[0].Alerted, "kept hunting the player outside the area");
+            Assert.IsFalse(enemies[0].Senses.Alerted, "kept hunting the player outside the area");
 
             Assert.IsTrue(lab.Reset().Succeeded);
         }

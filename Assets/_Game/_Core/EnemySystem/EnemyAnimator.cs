@@ -37,6 +37,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         static readonly int CelebrateId = Animator.StringToHash("Celebrate");
         static readonly int CelebrateIndexId = Animator.StringToHash("CelebrateIndex");
         static readonly int AirborneId = Animator.StringToHash("Airborne");
+        static readonly int FlyingId = Animator.StringToHash("Flying");
+        static readonly int TakeOffId = Animator.StringToHash("TakeOff");
+        static readonly int LandId = Animator.StringToHash("Land");
         static readonly int AttackTagId = Animator.StringToHash("Attack");
         static readonly int CombatStateId = Animator.StringToHash("Combat");
         static readonly int LocomotionStateId = Animator.StringToHash("Locomotion");
@@ -69,6 +72,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         float _hitHold;
 
         EnemyMover _mover;
+        EnemyBrain _brain;
+        // What it moves with now: its mover on the ground, its wings in the air (only the mover's drops are Airborne).
+        IEnemyLegs Legs => _brain != null ? _brain.Legs : _mover;
         int _hitLayer;
         int _gripLayer = -1;
         // The arms' combat stance held while the legs move (the spec's `ready`: an archer's bow held ready), on while Combat.
@@ -117,6 +123,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_drawHeldProjectile)
                 ShowHeldProjectile(false);
             _mover = GetComponent<EnemyMover>();
+            _brain = GetComponent<EnemyBrain>();
             _settings = settings;
             _motion = _animator != null && settings != null ? new LocomotionAnimation(settings, _fidgets, Random.Range(0, int.MaxValue)) : null;
             _hitLayer = _animator != null ? _animator.GetLayerIndex("Hit") : -1;
@@ -125,12 +132,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             HasStagger = _animator != null && _animator.HasState(0, StaggerStateId);
             _directional = false;
             _appearRate = false;
+            _flies = false;
             _moveAngle = 0f;
             if (_animator != null)
                 foreach (AnimatorControllerParameter parameter in _animator.parameters)
                 {
                     _directional |= parameter.nameHash == MoveXId;
                     _appearRate |= parameter.nameHash == AppearRateId;
+                    _flies |= parameter.nameHash == FlyingId;
                 }
             _lastYaw = transform.eulerAngles.y;
             if (_motion == null)
@@ -181,6 +190,27 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _holdEnd = 0f;
             if (_hitLayer > 0 && !_animator.IsInTransition(_hitLayer) && _animator.GetCurrentAnimatorStateInfo(_hitLayer).shortNameHash != EmptyStateId)
                 _animator.CrossFadeInFixedTime(EmptyStateId, 0.2f, _hitLayer);
+        }
+
+        // A flying kind's controller (a Flying bool, TakeOff and Land triggers: EnemyFlight); others ignore these.
+        bool _flies;
+
+        public void SetFlying(bool flying)
+        {
+            if (_flies)
+                _animator.SetBool(FlyingId, flying);
+        }
+
+        public void TakeOff()
+        {
+            if (_flies)
+                _animator.SetTrigger(TakeOffId);
+        }
+
+        public void Land()
+        {
+            if (_flies)
+                _animator.SetTrigger(LandId);
         }
 
         // Fighting stance (combat idle between swings, no fidgets) while engaged.
@@ -398,14 +428,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float turnRate = Mathf.DeltaAngle(_lastYaw, yaw) / deltaTime;
             _lastYaw = yaw;
             // Speed in the model's own units: a scaled body (an elite) takes longer strides, so its clips play slower.
-            _motion.Advance(deltaTime, _mover.OwnSpeed / Mathf.Max(transform.lossyScale.y, 0.01f), turnRate);
+            _motion.Advance(deltaTime, Legs.OwnSpeed / Mathf.Max(transform.lossyScale.y, 0.01f), turnRate);
 
             _animator.SetFloat(SpeedId, _motion.Speed, _settings.SpeedDampTime, deltaTime);
             if (_directional)
             {
                 // Side and back moves: the direction of travel in the model's own frame (it may face apart from the agent:
                 // KeepFacing), a unit vector turned towards the new heading so the blend never passes through the centre.
-                Vector3 local = _animator.transform.InverseTransformDirection(_mover.Velocity);
+                Vector3 local = _animator.transform.InverseTransformDirection(Legs.Velocity);
                 local.y = 0f;
                 float heading = _motion.Moving && local.sqrMagnitude > 0.0001f ? Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg : 0f;
                 _moveAngle = Mathf.MoveTowardsAngle(_moveAngle, heading, DirectionTurnSpeed * deltaTime);

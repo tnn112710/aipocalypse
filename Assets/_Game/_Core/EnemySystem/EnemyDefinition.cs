@@ -119,6 +119,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public int LootRolls = 1;
         [InlineEditor, Tooltip("A boss: its phases and boss bar (BossSettings); empty = not a boss")] public BossSettings Boss;
 
+        [Header("Framework parts (each empty = off for this kind)")]
+        [InlineEditor, Tooltip("What it does when something happens (EnemyReactions); empty = EnemySystemSettings.DefaultReactions")]
+        public EnemyReactions Reactions;
+        [InlineEditor, Tooltip("The monster loop: damage fills a rage meter, then it's Enraged, then Tired (RageSettings)")] public RageSettings Rage;
+        [InlineEditor, Tooltip("It flies (FlightSettings; the prefab needs AirLegs): a flyer, or a hybrid that takes off and lands")]
+        public FlightSettings Flight;
+        [InlineEditor, Tooltip("Its faction, home ground, leash and sleep (EcologySettings)")] public EcologySettings Ecology;
+        [InlineEditor, Tooltip("How it scores spots to hold, flank or shoot from (SpotQuery); empty = EnemySystemSettings.DefaultSpots")]
+        public SpotWeights Spots;
+
         public IReadOnlyDictionary<TargetKind, float> Targets => _targets;
 
         public float BaseStat(EnemyStat stat) => _stats != null && _stats.TryGetValue(stat, out float value) ? value : 0f;

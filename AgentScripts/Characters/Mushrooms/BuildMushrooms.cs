@@ -34,6 +34,7 @@ using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.LocalizationSystem;
 using MB13.Aipocalypse.Core.SpawnSystem;
+using MB13.Aipocalypse.Editor.Enemies;
 using MB13.Aipocalypse.Editor.Localization;
 using Pathfinding;
 using UnityEditor;
@@ -657,27 +658,16 @@ public static class BuildMushrooms
         return definition;
     }
 
-    static void Sound(SerializedObject set, string field, string entity)
-    {
-        SerializedProperty id = set.FindProperty(field) ?? throw new Exception("no sound field " + field);
-        id.FindPropertyRelative("_entity").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>($"{Audio}{entity}.asset")
-            ?? throw new Exception("no sound " + entity);
-    }
+    static void Sound(SerializedObject set, string field, string entity) => EnemyKit.Sound(set, field, entity);
 
     // The capsule's working enemy (FollowerEntity, mover, tree, brain, collider, Enemy layer) with the model instead.
     static void CreateEntity(Kind k, string path, GameObject modelPrefab)
     {
-        var root = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Template));
-        PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-        root.name = k.Name;
-        Transform capsule = root.transform.Find("Capsule");
-        if (capsule != null)
-            Object.DestroyImmediate(capsule.gameObject);
+        GameObject root = EnemyKit.NewEntity(k.Name);
         var model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab, root.transform);
         model.name = "Model";
         SetLayer(model, root.layer);
         root.AddComponent<EnemyAnimator>();
-        root.AddComponent<EnemyBody>();
         PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
     }
@@ -716,22 +706,8 @@ public static class BuildMushrooms
             var body = new SerializedObject(root.GetComponent<EnemyBody>());
             body.FindProperty("_visual").objectReferenceValue = model;
             body.ApplyModifiedPropertiesWithoutUndo();
-            var brain = new SerializedObject(root.GetComponent<EnemyBrain>());
-            brain.FindProperty("_definition").objectReferenceValue = definition;
-            brain.ApplyModifiedPropertiesWithoutUndo();
-            var tree = new SerializedObject(root.GetComponent<Opsive.BehaviorDesigner.Runtime.BehaviorTree>());
-            tree.FindProperty("m_Subtree").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>(MeleeTree);
-            tree.FindProperty("m_GraphName").stringValue = "Melee";
-            tree.ApplyModifiedPropertiesWithoutUndo();
-            // A* scales the agent by the root's scale: author its shape in the unscaled model's metres.
-            var follower = new SerializedObject(root.GetComponent<FollowerEntity>());
-            follower.FindProperty("shape.radius").floatValue = k.AgentRadius / k.BodyScale;
-            follower.FindProperty("shape.height").floatValue = 2f / k.BodyScale;
-            follower.FindProperty("movement.follower.rotationSpeed").floatValue = k.TurnSpeed;
-            follower.FindProperty("movement.follower.maxRotationSpeed").floatValue = Mathf.Max(k.TurnSpeed, 180f);
-            follower.FindProperty("movement.follower.maxOnSpotRotationSpeed").floatValue = k.TurnInPlace;
-            follower.FindProperty("movement.debugFlags").intValue = 0;
-            follower.ApplyModifiedPropertiesWithoutUndo();
+            // A* scales the agent by the root's scale: EnemyKit authors its shape in the unscaled model's metres.
+            EnemyKit.Wire(root, definition, MeleeTree, "Melee", k.AgentRadius, 2f, k.BodyScale, k.TurnSpeed, k.TurnInPlace);
 
             string zones = HitZones(k, root, animator);
             LootBody(root);
@@ -844,31 +820,7 @@ public static class BuildMushrooms
     }
 
     // The body is searched for its definition's loot, "Mushroom" in the Creatures table.
-    static void LootBody(GameObject root)
-    {
-        Transform search = root.transform.Find("LootSearch");
-        if (search == null)
-        {
-            search = new GameObject("LootSearch") { layer = 0 }.transform;
-            search.SetParent(root.transform, false);
-        }
-        if (!search.TryGetComponent(out BoxCollider box))
-            box = search.gameObject.AddComponent<BoxCollider>();
-        box.isTrigger = true;
-        float scale = root.transform.localScale.y;
-        box.center = new Vector3(0f, 0.35f / scale, 0f);
-        box.size = new Vector3(1.6f, 0.7f, 1.6f) / scale;
-        box.enabled = false;
-        if (!root.TryGetComponent(out LootContainer loot))
-            loot = root.AddComponent<LootContainer>();
-        var so = new SerializedObject(loot);
-        LocalizationKit.Set(so.FindProperty("_label"), Loc.CreaturesTable, "enemy.mushroom");
-        so.FindProperty("_capacity").intValue = 6;
-        so.FindProperty("_contents").ClearArray();
-        so.FindProperty("_hideWhenEmpty").boolValue = true;
-        so.FindProperty("_searchCollider").objectReferenceValue = box;
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
+    static void LootBody(GameObject root) => EnemyKit.LootBody(root, "enemy.mushroom");
 
     // The Archer's arrow: the pack's arrow mesh on a copy of the spear projectile, and its shot settings (a flat shot with a
     // clear line, an arc over cover).
@@ -962,61 +914,12 @@ public static class BuildMushrooms
         return shot;
     }
 
-    static void Card(Kind k, string folder, string prefabPath)
-    {
-        var card = LoadOrCreate<EnemySpawnCard>($"{folder}/{k.Name}_Card.asset");
-        var so = new SerializedObject(card);
-        SerializedProperty variants = so.FindProperty("_variants");
-        variants.arraySize = 1;
-        variants.GetArrayElementAtIndex(0).FindPropertyRelative("key").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath).GetComponent<Spawnable>();
-        variants.GetArrayElementAtIndex(0).FindPropertyRelative("value").floatValue = 1f;
-        so.FindProperty("GroupSize").vector2IntValue = new Vector2Int(1, 1);
-        so.FindProperty("Placement.FallBackToAnchor").boolValue = true;
-        so.FindProperty("Placement.MaxSlope").floatValue = 90f;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        AssetDatabase.SaveAssetIfDirty(card);
-    }
+    static void Card(Kind k, string folder, string prefabPath) => EnemyKit.Card(k.Name, folder, prefabPath, new Vector2Int(1, 1));
 
-    static string ListCards()
-    {
-        var enemySettings = AssetDatabase.LoadAssetAtPath<EnemySystemSettings>($"{Data}/EnemySystemSettings.asset");
-        var spawnSettings = AssetDatabase.LoadAssetAtPath<SpawnSystemSettings>("Assets/_Game/Data/Spawning/SpawnSystemSettings.asset");
-        int added = 0;
-        foreach (Kind k in Kinds)
-        {
-            var card = AssetDatabase.LoadAssetAtPath<EnemySpawnCard>($"{Enemies}/{k.Name}/{k.Name}_Card.asset");
-            if (card == null)
-                continue;
-            if (!enemySettings.Cards.Contains(card))
-            {
-                enemySettings.Cards.Add(card);
-                added++;
-            }
-            if (!spawnSettings.Cards.Contains(card))
-                spawnSettings.Cards.Add(card);
-        }
-        EditorUtility.SetDirty(enemySettings);
-        EditorUtility.SetDirty(spawnSettings);
-        AssetDatabase.SaveAssetIfDirty(enemySettings);
-        AssetDatabase.SaveAssetIfDirty(spawnSettings);
-        return $"cards listed ({added} new)";
-    }
+    static string ListCards() =>
+        EnemyKit.ListCards(Kinds.Select(k => AssetDatabase.LoadAssetAtPath<EnemySpawnCard>($"{Enemies}/{k.Name}/{k.Name}_Card.asset")));
 
-    static void SetLayer(GameObject go, int layer)
-    {
-        go.layer = layer;
-        foreach (Transform child in go.transform)
-            SetLayer(child.gameObject, layer);
-    }
+    static void SetLayer(GameObject go, int layer) => EnemyKit.SetLayer(go, layer);
 
-    static T LoadOrCreate<T>(string path) where T : ScriptableObject
-    {
-        var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-        if (asset != null)
-            return asset;
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-        asset = ScriptableObject.CreateInstance<T>();
-        AssetDatabase.CreateAsset(asset, path);
-        return asset;
-    }
+    static T LoadOrCreate<T>(string path) where T : ScriptableObject => EnemyKit.LoadOrCreate<T>(path);
 }

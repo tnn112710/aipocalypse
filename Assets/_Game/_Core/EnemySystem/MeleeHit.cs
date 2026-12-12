@@ -10,10 +10,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // Whether a blow from `attacker` facing `forward` reaches `target`: within `reach` metres and inside an arc of `arc`
         // degrees centred on the facing.
-        public static bool Lands(Vector3 attacker, Vector3 forward, Vector3 target, float reach, float arc)
+        // `bodyScale`: a bigger body reaches higher and lower (a giant swats a player on a rock).
+        public static bool Lands(Vector3 attacker, Vector3 forward, Vector3 target, float reach, float arc, float bodyScale = 1f)
         {
             float sqrDistance = FlatMath.SqrDistance(attacker, target);
-            if (sqrDistance > reach * reach || Mathf.Abs(target.y - attacker.y) > MaxHeightDifference)
+            if (sqrDistance > reach * reach || Mathf.Abs(target.y - attacker.y) > MaxHeightDifference * Mathf.Max(1f, bodyScale))
                 return false;
             if (sqrDistance < 0.0001f)
                 return true;

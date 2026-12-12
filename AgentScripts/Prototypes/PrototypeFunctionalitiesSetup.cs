@@ -901,7 +901,7 @@ public static class PrototypeFunctionalitiesSetup
             ("Trees/Birch1", new(-22f, -8f), 1f), ("Trees/Oak1", new(22f, 22f), 0.8f),
         };
         foreach (var tree in trees)
-            Place(nature, BKMeadows + tree.prefab + ".prefab", c + new Vector3(tree.at.x, 0f, tree.at.y), tree.scale, random);
+            Crown(Place(nature, BKMeadows + tree.prefab + ".prefab", c + new Vector3(tree.at.x, 0f, tree.at.y), tree.scale, random));
         (string prefab, Vector2 at)[] bushes =
         {
             ("Trees/Bush1", new(19.5f, -15f)), ("Trees/Bush2", new(23f, -10f)), ("Trees/Bush3", new(19f, 3f)), ("Trees/Bush1", new(-23f, 2.5f)),
@@ -916,6 +916,52 @@ public static class PrototypeFunctionalitiesSetup
         Stones(nature, c + new Vector3(22f, 0f, -3f), new[] { "Stone1", "Stone2" }, 1.4f, random);
         Boulder(nature, c);
         Meadow(nature, c, random);
+        Spots(nature, c);
+    }
+
+    // A tree's crown for flyers (TreeCrown, 156): from its renderers' bounds, leaves from 35% of its height up.
+    static void Crown(GameObject tree)
+    {
+        Physics.SyncTransforms();
+        Bounds bounds = default;
+        bool any = false;
+        foreach (Renderer r in tree.GetComponentsInChildren<Renderer>())
+        {
+            if (!any)
+                bounds = r.bounds;
+            else
+                bounds.Encapsulate(r.bounds);
+            any = true;
+        }
+        if (!any)
+            return;
+        float scale = Mathf.Max(0.01f, tree.transform.lossyScale.y);
+        float height = bounds.max.y - tree.transform.position.y;
+        var crown = tree.AddComponent<MB13.Aipocalypse.Core.EnemySystem.TreeCrown>();
+        crown.Configure(Mathf.Max(bounds.extents.x, bounds.extents.z) * 0.8f / scale, height * 0.35f / scale, height / scale);
+    }
+
+    // Marked spots enemies may use (EnemySpot, 123): a perch on the walk-up boulder's top (archers, spitters), a landing ground
+    // in the open middle (flyers), an ambush spot by the bushes at the back.
+    static void Spots(Transform parent, Vector3 c)
+    {
+        var spots = new GameObject("EnemySpots").transform;
+        spots.SetParent(parent, false);
+        Physics.SyncTransforms();
+        Vector3 perch = c + BoulderOffset;
+        if (Physics.Raycast(perch + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f))
+            perch = hit.point;
+        Spot(spots, "Perch_Boulder", perch, MB13.Aipocalypse.Core.EnemySystem.EnemySpotKind.Perch, 1.5f);
+        Spot(spots, "Landing_Middle", c + new Vector3(0f, 0f, 6f), MB13.Aipocalypse.Core.EnemySystem.EnemySpotKind.Landing, 4f);
+        Spot(spots, "Ambush_Back", c + new Vector3(7f, 0f, 21.5f), MB13.Aipocalypse.Core.EnemySystem.EnemySpotKind.Ambush, 1.5f);
+    }
+
+    static void Spot(Transform parent, string name, Vector3 at, MB13.Aipocalypse.Core.EnemySystem.EnemySpotKind kind, float radius)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = at;
+        go.AddComponent<MB13.Aipocalypse.Core.EnemySystem.EnemySpot>().Configure(kind, radius);
     }
 
     // A BK prefab on the floor at `position`, turned at random.

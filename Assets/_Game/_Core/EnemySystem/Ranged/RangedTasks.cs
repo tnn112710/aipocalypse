@@ -40,7 +40,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float RetryInterval = 1.5f;
 
         EnemyBrain _brain;
-        EnemyMover _mover;
+        IEnemyLegs Legs => _brain.Legs;
         Vector3 _heading;
         float _nextRetry;
         int _interruptions;
@@ -50,7 +50,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnAwake()
         {
             _brain = GetComponent<EnemyBrain>();
-            _mover = GetComponent<EnemyMover>();
         }
 
         public override void OnStart()
@@ -73,15 +72,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Vector3 self = _brain.transform.position;
             Vector3 position = target.PointFor(self);
             float distance = Mathf.Sqrt(FlatMath.SqrDistance(self, position));
-            float standOff = _brain.StandOff(ranged);
-            _brain.Engaged = distance <= ranged.MaxRange;
+            float standOff = _brain.Combat.StandOff(ranged);
+            _brain.Combat.Engaged = distance <= ranged.MaxRange;
             // Fighting back at the dog that bit it: it shoots from where it stands, never moves for it.
             if (_brain.Retaliating)
                 return TaskStatus.Success;
 
             bool tooClose = ranged.MinRange > 0f && distance < ranged.MinRange;
             if (_retreating)
-                tooClose = distance < standOff * 0.9f && !_mover.Arrived;
+                tooClose = distance < standOff * 0.9f && !Legs.Arrived;
             if (!tooClose && distance <= standOff * (_moving ? 1f : Slack))
                 return TaskStatus.Success;
 
@@ -94,7 +93,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     Vector3 away = self - position;
                     away.y = 0f;
                     away = away.sqrMagnitude > 0.01f ? away.normalized : -_brain.transform.forward;
-                    _mover.MoveTo(position + away * standOff, float.PositiveInfinity);
+                    Legs.MoveTo(position + away * standOff, float.PositiveInfinity);
                     _retreating = true;
                     _moving = true;
                     _interruptions = _brain.Interruptions;
@@ -104,7 +103,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _retreating = false;
 
             // As close as the navmesh lets it (a shut fence) and in range: good enough.
-            if (_moving && _mover.Arrived)
+            if (_moving && Legs.Arrived)
             {
                 if (distance <= ranged.MaxRange)
                     return TaskStatus.Success;
@@ -116,7 +115,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             float repath = Mathf.Max(1f, 0.1f * distance);
             if (!_moving || interrupted || (position - _heading).sqrMagnitude > repath * repath)
             {
-                _mover.MoveTo(position, float.PositiveInfinity);
+                Legs.MoveTo(position, float.PositiveInfinity);
                 _heading = position;
                 _interruptions = _brain.Interruptions;
                 _moving = true;
@@ -127,7 +126,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public override void OnEnd()
         {
-            _mover.Halt();
+            Legs.Halt();
             _brain.Stats.RemoveModifiers(this);
         }
     }
@@ -150,7 +149,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float FriendRadius = 0.5f;
 
         EnemyBrain _brain;
-        EnemyMover _mover;
+        IEnemyLegs Legs => _brain.Legs;
         ITargetable _throwTarget;
         Vector3 _lastPosition;
         Vector3 _targetVelocity;
@@ -163,7 +162,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnAwake()
         {
             _brain = GetComponent<EnemyBrain>();
-            _mover = GetComponent<EnemyMover>();
         }
 
         public override void OnStart()
@@ -188,7 +186,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             Vector3 self = _brain.transform.position;
             Vector3 position = target.PointFor(self);
             Track(position);
-            _mover.Face(position);
+            Legs.Face(position);
 
             if (_endAt > 0f)
             {
@@ -207,25 +205,25 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             // Its objective (the farm) isn't thrown at: it stands there until ChooseTarget drops it or the player turns up.
             if (target.Kind == TargetKind.Farm)
                 return TaskStatus.Running;
-            if (Time.time < _brain.NextAttackTime)
+            if (Time.time < _brain.Combat.NextAttackTime)
                 return TaskStatus.Running;
             Vector3 aimAt = position + Vector3.up * ranged.AimHeight;
             // One of its own in the straight line: it lobs over them, and holds fire while no lob reaches.
             bool friendInLine = ranged.Friends != 0
                 && RangedAim.FriendInLine(self + Vector3.up * EnemySight.TargetHeight, aimAt, FriendRadius, ranged.Friends, _brain.transform);
-            if (!RangedAim.TryPlan(ranged, _brain.LaunchPoint, aimAt, _targetVelocity, _brain.transform, target.Transform, out RangedThrow plan, friendInLine))
+            if (!RangedAim.TryPlan(ranged, _brain.Combat.LaunchPoint, aimAt, _targetVelocity, _brain.transform, target.Transform, out RangedThrow plan, friendInLine))
             {
                 if (friendInLine)
                     return TaskStatus.Running;
-                _brain.CloseIn(ranged, CloserShare);
-                _brain.NextAttackTime = Time.time + 0.5f;
+                _brain.Combat.CloseIn(ranged, CloserShare);
+                _brain.Combat.NextAttackTime = Time.time + 0.5f;
                 return TaskStatus.Success;
             }
 
             _throwTarget = target;
             _releaseAt = Time.time + ranged.ReleaseTime;
             _endAt = Time.time + ranged.AttackDuration;
-            _brain.NextAttackTime = _endAt + Random.Range(ranged.Cooldown.x, ranged.Cooldown.y);
+            _brain.Combat.NextAttackTime = _endAt + Random.Range(ranged.Cooldown.x, ranged.Cooldown.y);
             if (_brain.Animation != null)
                 _brain.Animation.Attack();
             _brain.Voice.Play(ranged.WindUp);
@@ -234,7 +232,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         public override void OnEnd()
         {
-            _mover.Halt();
+            Legs.Halt();
             // Cut off before the release (a stagger, an abort): the spear is still in the hand.
             if (_brain.Animation != null)
             {
@@ -247,13 +245,13 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Aimed afresh at the moment of letting go: the wind-up doesn't lock the aim.
         void Release(RangedSettings ranged, ITargetable target, Vector3 position)
         {
-            Vector3 from = _brain.LaunchPoint;
+            Vector3 from = _brain.Combat.LaunchPoint;
             if (!RangedAim.TryPlan(ranged, from, position + Vector3.up * ranged.AimHeight, _targetVelocity, _brain.transform, target.Transform,
                     out RangedThrow plan))
                 return;
             Vector3 landing = plan.AimPoint;
             landing.y = position.y;
-            _brain.Throw(new ProjectileShot
+            _brain.Combat.Throw(new ProjectileShot
             {
                 Definition = ranged.Projectile,
                 Origin = from,

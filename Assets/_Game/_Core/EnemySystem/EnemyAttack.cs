@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using MB13.Aipocalypse.Core.Combat;
 using UnityEngine;
 
 namespace MB13.Aipocalypse.Core.EnemySystem
@@ -20,6 +22,24 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         Throw,
         // A move that hurts nothing (a dodge, a hop back); needs no token, played when it's aimed at.
         Maneuver,
+        // A spell or a call: no blow, only its Effects (a summon, a war cry, a heal) at HitTime; needs no clear line.
+        Cast,
+    }
+
+    // Whether an attack is made on the ground, in the air or either (a hybrid flyer; EnemyFlight).
+    public enum AttackMode
+    {
+        Both,
+        Ground,
+        Air,
+    }
+
+    // How an attack moves a flyer (EnemyFlight): a swoop dives to the target for the blow and climbs back; a dive ends landed.
+    public enum AirMove
+    {
+        None,
+        Swoop,
+        DiveLand,
     }
 
     // One attack of a kind (MeleeSettings.Attacks): when it can be used, its warning, its clip, the ground it covers and how open
@@ -79,6 +99,23 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(1), Tooltip("Throws: projectiles let go at once, fanned out (a volley)")] public int Shots = 1;
         [Min(0f), Tooltip("Throws: degrees between two projectiles of a volley")] public float ShotFan = 6f;
         [Tooltip("Throws: aims where the target is heading (its RangedSettings.Lead share) instead of where it stands")] public bool Leads;
+
+        [Header("Tags and flight")]
+        [Tooltip("Ground, air or either (a hybrid flyer picks by where it is)")] public AttackMode Mode = AttackMode.Both;
+        [Tooltip("In the air: Swoop dives at the target for the blow and climbs back; DiveLand ends on the ground")] public AirMove AirMove;
+        [Tooltip("Only with all of these CreatureTags on (Enraged: a rage move)")] public CreatureTag Requires;
+        [Tooltip("Not with any of these on (ArmBroken: the sword arm's blows)")] public CreatureTag BlockedBy;
+        [Tooltip("Tags it has while the attack plays, from the warning to the end of its recovery (Exposed: a weak spot opens)")]
+        public CreatureTag Grants;
+        [Tooltip("Shows where the blow lands on the ground during the warning (big blows: EnemySystemSettings → Ground markers also " +
+            "marks every blow of a big enough body)")]
+        public bool MarksGround;
+        [SerializeReference, Tooltip("Extra effects when the blow lands or the throw lets go: summon, buff, heal, a tag")]
+        public List<AttackEffect> Effects = new();
+
+        [Header("Scoring (124)")]
+        [Tooltip("How much it likes this attack now, on top of Weight: each curve with keys multiplies the chance")]
+        public AttackScore Score = new();
 
         // Seconds from the start of the warning to the blow, and to the end of its recovery.
         public float TimeToHit => WindUp + HitTime - Mathf.Min(WindUpClip, HitTime);

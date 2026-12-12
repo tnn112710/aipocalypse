@@ -1,0 +1,544 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae6d3ce628875e4c896352961133e97, type: 3}
+  m_Name: Placeholder_Drake_Melee
+  m_EditorClassIdentifier: MB13.Aipocalypse.Core::MB13.Aipocalypse.Core.EnemySystem.MeleeSettings
+  RetargetInterval: 1
+  BreachCandidates: 5
+  FinishBreachBlows: 2
+  GapDetour: 15
+  BreakerShare: 0.34
+  MinBreakers: 1
+  GapSpacing: 6
+  GapNear: 8
+  EngageRadius: 5
+  ApproachSpeedMultiplier: 1.6
+  ChaseSpeedMultiplier: 2.5
+  RepathDistance: 0.5
+  HoldDistance: 3.5
+  HoldShuffleTime: 4
+  ObjectiveRadius: 10
+  FlankAngle: 30
+  FlankFadeDistance: 25
+  Attacks:
+  - Name: Bite
+    Kind: 0
+    Weight: 1
+    Range: {x: 0, y: 2.4}
+    Clip: 0
+    WindUp: 0.55
+    WindUpClip: 0
+    HitTime: 0.2
+    Duration: 0.6
+    Recovery: 0.5
+    Cooldown: 2
+    DamageScale: 1
+    Reach: 2.4
+    Arc: 90
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+    Mode: 1
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - Name: Tail swipe
+    Kind: 0
+    Weight: 0.5
+    Range: {x: 0, y: 3}
+    Clip: 0
+    WindUp: 0.6
+    WindUpClip: 0
+    HitTime: 0.25
+    Duration: 0.7
+    Recovery: 0.6
+    Cooldown: 4
+    DamageScale: 1.2
+    Reach: 3
+    Arc: 200
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 600
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+    Mode: 1
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0.2
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 90
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 180
+          value: 4
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - Name: Spit
+    Kind: 1
+    Weight: 1
+    Range: {x: 5, y: 16}
+    Clip: 0
+    WindUp: 0.7
+    WindUpClip: 0
+    HitTime: 0.3
+    Duration: 0.6
+    Recovery: 0.4
+    Cooldown: 3
+    DamageScale: 0.8
+    Reach: 1
+    Arc: 360
+    Throw: {fileID: 11400000, guid: 424f10f9e8a0a3244b0a9e0b995d977f, type: 2}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 1
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+    Mode: 0
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - Name: Spit volley
+    Kind: 1
+    Weight: 1
+    Range: {x: 5, y: 18}
+    Clip: 0
+    WindUp: 0.9
+    WindUpClip: 0
+    HitTime: 0.3
+    Duration: 0.6
+    Recovery: 0.6
+    Cooldown: 5
+    DamageScale: 0.7
+    Reach: 1
+    Arc: 360
+    Throw: {fileID: 11400000, guid: 424f10f9e8a0a3244b0a9e0b995d977f, type: 2}
+    Hazard: {fileID: 0}
+    Push: 0
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 1
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 3
+    ShotFan: 9
+    Leads: 0
+    Mode: 2
+    AirMove: 0
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - Name: Swoop claw
+    Kind: 0
+    Weight: 1
+    Range: {x: 0, y: 9}
+    Clip: 0
+    WindUp: 0.7
+    WindUpClip: 0
+    HitTime: 0.4
+    Duration: 0.7
+    Recovery: 0.6
+    Cooldown: 4
+    DamageScale: 1.3
+    Reach: 2.6
+    Arc: 120
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 500
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+    Mode: 2
+    AirMove: 1
+    Requires: 0
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 0
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - Name: Dive slam
+    Kind: 0
+    Weight: 0.6
+    Range: {x: 0, y: 10}
+    Clip: 0
+    WindUp: 1.1
+    WindUpClip: 0
+    HitTime: 0.5
+    Duration: 0.8
+    Recovery: 1.2
+    Cooldown: 12
+    DamageScale: 1.8
+    Reach: 3.5
+    Arc: 360
+    Throw: {fileID: 0}
+    Hazard: {fileID: 0}
+    Push: 800
+    MissStumble: 0
+    Lunge: 0
+    Back: 0
+    Side: 0
+    Token: 0
+    Interruptible: 1
+    Retreat: 0
+    Ranks: {x: 0, y: 0}
+    FollowUp: 
+    FollowUpChance: {x: 0, y: 0, z: 0}
+    Shots: 1
+    ShotFan: 6
+    Leads: 0
+    Mode: 2
+    AirMove: 2
+    Requires: 512
+    BlockedBy: 0
+    Grants: 0
+    MarksGround: 1
+    Effects: []
+    Score:
+      ByDistance:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAngle:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHealth:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByAllies:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ByHeight:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      BySinceLast:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  TokenCost: 1
+  CircleBand: {x: 4, y: 8}
+  Hesitation: {x: 0.3, y: 0.9}
+  CircleStep: 50
+  FlankPreference: 0.6
+  CoverWhenShot: 0
+  CircleSpeedMultiplier: 1.4
+  DodgeChance: 0
+  DodgeCooldown: 3
+  JukeFromRank: 0
+  JukeAngle: 40
+  JukeTime: {x: 0.55, y: 0.95}
+  JukeMinDistance: 4
+  AimedAngle: 8
+  RetreatTime: 1.6
+  PressTime: 0
+  PersonalSpace: 1
+  OutOfReachDelay: 1.5
+  OutOfReachBackOff: {x: 8, y: 12}
+  OutOfReachGiveUp: 15
+  OutOfReachIgnore: 20
+  FleeBelow: 0
+  FleeTime: 3
+  Leads: 0
+  RoutTime: 4
+  FleeDistance: 18
+  GuardedApproachMultiplier: 1
+  GuardBrokenMultiplier: 1
+  HideDepth: 1
+  HideAtHome: 1.5
+  AttackRange: 2.4
+  AttackDuration: 0.6
+  AttackCooldown: 0.6
+  HitTime: 0.2
+  WindUp: 0.55
+  WindUpClip: 0
+  HitReach: 2.4
+  HitArc: 90
+  references:
+    version: 2
+    RefIds: []

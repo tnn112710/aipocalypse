@@ -33,7 +33,10 @@ MonoBehaviour:
   AppearJitter: 0.3
   GrassBendRadius: 0.5
   Threat: 8
+  MaxBlowDamage: 0
   KillTime: {x: 5, y: 10}
+  KillTimeII: {x: 0, y: 0}
+  KillTimeIII: {x: 0, y: 0}
   SpotRange: 20
   NightSpotRange: 15
   SightAngle: 130
@@ -42,6 +45,7 @@ MonoBehaviour:
   SpotTime: {x: 0.25, y: 1.6}
   SuspiciousSpotMultiplier: 1.5
   SuspectAt: 0.35
+  GlanceTime: {x: 1.2, y: 2}
   ReactTime: {x: 0.8, y: 1.5}
   SpottedTime: {x: 0.7, y: 1.1}
   AlertRadius: 12
@@ -57,6 +61,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967291
   Elite: {fileID: 0}
+  Ranks: {fileID: 0}
   Reaction: {fileID: 11400000, guid: b51521917f9e42f409e5d1f51b059c9b, type: 2}
   Wander: {fileID: 11400000, guid: ab98956e7ea30b548b29f7c3fda4ffcd, type: 2}
   Melee: {fileID: 11400000, guid: b44cacfcc7870104c9fda1f8f3618418, type: 2}
@@ -64,5 +69,11 @@ MonoBehaviour:
   Animation: {fileID: 11400000, guid: 0708082ba04115e4ca3fba56b2c58f07, type: 2}
   Sounds: {fileID: 11400000, guid: 13178ea4f13180642907950f4d79789e, type: 2}
   Loot: {fileID: 11400000, guid: b66f4ac4d0c87d248a9668ce5eada1e4, type: 2}
+  DeathHazard: {fileID: 0}
   LootRolls: 5
   Boss: {fileID: 11400000, guid: a13e67806db7dfb4e8674f9e5cc17cfb, type: 2}
+  Reactions: {fileID: 0}
+  Rage: {fileID: 11400000, guid: 916e41ce05989584e9c2a57d5a8cf087, type: 2}
+  Flight: {fileID: 0}
+  Ecology: {fileID: 0}
+  Spots: {fileID: 0}

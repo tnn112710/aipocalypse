@@ -124,10 +124,39 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0.1f)] public float CombatMusicFadeIn = 1.5f;
         [Min(0.1f)] public float CombatMusicFadeOut = 3f;
 
+        [Header("Framework parts (2026-12-12): each switches off on its own")]
+        [Tooltip("Reactions of kinds without their own (EnemyDefinition.Reactions); empty = the built-in ones")]
+        public EnemyReactions DefaultReactions;
+        [Tooltip("Off: no packs (a group spawned together shares what it knows, has a leader and roles)")] public bool Packs = true;
+        [Min(0f), Tooltip("Metres within which a packmate's death is noticed (ReactionTrigger.AllyKilled)")] public float AllyKilledRadius = 15f;
+        [Tooltip("Off: no factions, home ground, leash or sleep (EnemyEcology)")] public bool Ecology = true;
+        [Tooltip("Which factions fight each other; empty = none do")] public FactionTable Factions;
+        [Min(0f), Tooltip("Metres within which an enemy goes for a hostile faction's creature")] public float HostileRange = 20f;
+        [Tooltip("Spot weights of kinds without their own (EnemyDefinition.Spots)")] public SpotWeights DefaultSpots;
+
+        [Header("Detail levels (130): far enemies look less often and skip cosmetic work")]
+        [Tooltip("Off: every enemy at full detail")] public bool DetailLevels = true;
+        [Min(0f), Tooltip("Metres from the player past which an enemy is at mid detail")] public float MidDetailDistance = 30f;
+        [Min(0f), Tooltip("Metres past which it is at far detail")] public float FarDetailDistance = 60f;
+        [Min(1f), Tooltip("Its looks for the player come this much less often at mid detail")] public float MidSenseScale = 1.5f;
+        [Min(1f), Tooltip("And at far detail")] public float FarSenseScale = 3f;
+
+        [Header("Ground markers (135): where a big blow will land shows on the ground during its warning")]
+        [Tooltip("Off: no ground markers")] public bool GroundMarkers = true;
+        [Tooltip("The marker (a decal or flat ring, scaled to the blow's reach)")] public Effects.PooledEffect GroundMarker;
+        [Min(0f), Tooltip("Bodies this tall (scale) or more mark every blow; others only attacks with MarksGround")] public float MarkGroundFromScale = 2f;
+
+        [Header("Canopy (156): tree crowns hide the player from flyers above them")]
+        [Tooltip("Off: tree crowns hide nothing")] public bool Canopy = true;
+        [Min(0f), Tooltip("Metres the eye must be above the player for crowns to hide them")] public float CanopyMinHeight = 4f;
+
         [Header("Last kill of a fight (KillSlowMotion)")]
         [Range(0.05f, 1f), Tooltip("Time scale for a moment when the player kills the last enemy in play; 1 = off")]
         public float LastKillTimeScale = 0.35f;
         [Min(0f), Tooltip("Real seconds the slow-down lasts")] public float LastKillSlowTime = 0.45f;
+
+        // Its looks for the player come this much less often at detail level `detail` (0 full, 1 mid, 2 far).
+        public float SenseScale(int detail) => !DetailLevels || detail <= 0 ? 1f : detail == 1 ? MidSenseScale : FarSenseScale;
 
         public IReadOnlyDictionary<TargetKind, int> AttackersPerTarget => _attackersPerTarget;
         public IReadOnlyDictionary<BodySize, float> BodyRadius => _bodyRadius;

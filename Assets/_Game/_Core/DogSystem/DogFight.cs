@@ -93,10 +93,10 @@ namespace MB13.Aipocalypse.Core.DogSystem
                 MeleeSettings melee = brain.Definition.Melee;
                 bool swinging = attackingPlayer && melee != null && FlatMath.Length(position - playerAt) <= melee.AttackRange + 0.5f;
                 float health = brain.Body != null && brain.Body.Health != null ? brain.Body.Health.Normalized : 1f;
-                _foes.Add(new FoeView(id, position, brain.transform.forward, brain.Definition.Ranged != null, brain.Alerted, attackingPlayer,
+                _foes.Add(new FoeView(id, position, brain.transform.forward, brain.Definition.Ranged != null, brain.Senses.Alerted, attackingPlayer,
                     swinging, health, ClassOf(brain), true, _roster.InYard(position)));
                 _brains[id] = brain;
-                if (brain.Alerted && _roster.HasPlayer && FlatMath.Length(position - playerAt) <= _settings.FightRange)
+                if (brain.Senses.Alerted && _roster.HasPlayer && FlatMath.Length(position - playerAt) <= _settings.FightRange)
                     _fightSeenAt = now;
             }
             if (!InFight)

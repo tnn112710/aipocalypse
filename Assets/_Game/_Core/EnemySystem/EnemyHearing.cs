@@ -66,11 +66,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 EnemyBrain enemy = _enemies[i];
                 EnemyDefinition definition = enemy.Definition;
-                if (enemy.IsDead || definition == null || enemy.Alerted)
+                if (enemy.IsDead || definition == null || enemy.Senses.Alerted)
                     continue;
                 float reach = definition.HearingRange * noise;
                 if ((enemy.transform.position - position).sqrMagnitude <= reach * reach)
-                    enemy.Hear(position, urgent: false);
+                    enemy.Senses.Hear(position, urgent: false);
             }
         }
 
@@ -89,9 +89,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     continue;
                 Vector3 at = enemy.transform.position + Vector3.up * BodyHeight;
                 if (IsShotAt(at, shot, definition.ShotAtRadius))
-                    enemy.Provoke(shot.Source);
+                    enemy.Senses.Provoke(shot.Source);
                 else if (Hears(at, shot, definition.HearingRange))
-                    enemy.Hear(from, urgent: IsClose(at, shot, definition.HearingRange, _settings != null ? _settings.CloseShotShare : 0f));
+                    enemy.Senses.Hear(from, urgent: IsClose(at, shot, definition.HearingRange, _settings != null ? _settings.CloseShotShare : 0f));
             }
         }
 

@@ -112,7 +112,7 @@ namespace MB13.Aipocalypse.Core.UI
                 Vector3 screen = view.WorldToScreenPoint(top);
                 if (screen.z <= 0f || !InSight(eye, enemy.transform.position, body.Height))
                     continue;
-                Show(used, screen, distance, body.Health, enemy.IsElite, enemy.Rank, alpha);
+                Show(used, screen, distance, body.Health, enemy.Mods.IsElite, enemy.Mods.Rank, alpha);
                 used++;
             }
             HideFrom(used);

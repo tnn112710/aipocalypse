@@ -113,6 +113,11 @@ public static class EnemyStatsTable
                     top = Mathf.Max(top, skin.transform.TransformPoint(vertex).y);
             }
             Object.DestroyImmediate(mesh);
+            // Unanimated kinds (placeholders of primitives): the top of their plain meshes.
+            if (top <= 0f)
+                foreach (MeshRenderer renderer in instance.GetComponentsInChildren<MeshRenderer>(false))
+                    if (!renderer.name.StartsWith("EyeGlow"))
+                        top = Mathf.Max(top, renderer.bounds.max.y);
             return top;
         }
         finally

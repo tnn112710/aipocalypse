@@ -54,7 +54,7 @@ namespace MB13.Aipocalypse.Core.UI
             if (!shown)
                 return;
             _fill.fillAmount = _boss.Body.Health.Normalized;
-            _fill.color = _boss.Invulnerable ? _guardedColor : _fillColor;
+            _fill.color = _boss.Mods.Invulnerable ? _guardedColor : _fillColor;
         }
 
         EnemyBrain Find()
@@ -68,7 +68,7 @@ namespace MB13.Aipocalypse.Core.UI
             {
                 EnemyBrain e = _enemies[i];
                 BossSettings boss = e.Definition != null ? e.Definition.Boss : null;
-                if (boss == null || e.IsDead || !e.Alerted)
+                if (boss == null || e.IsDead || !e.Senses.Alerted)
                     continue;
                 float distance = Vector3.Distance(from, e.transform.position);
                 if (distance <= boss.BarRange && distance < bestDistance)

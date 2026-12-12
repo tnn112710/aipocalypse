@@ -42,7 +42,7 @@ public static class ProbeLab
         for (int i = 0; i < enemies.Count; i++)
         {
             EnemyBrain e = enemies[i];
-            report.AppendLine($"{e.name}: alerted={e.Alerted} engaged={e.Engaged} dist={Vector3.Distance(e.transform.position, player):0.0} pos={e.transform.position}");
+            report.AppendLine($"{e.name}: alerted={e.Senses.Alerted} engaged={e.Combat.Engaged} dist={Vector3.Distance(e.transform.position, player):0.0} pos={e.transform.position}");
         }
         return report.ToString();
     }
@@ -81,7 +81,7 @@ public static class ProbeLab
                 Animator a = e.Animation != null ? e.Animation.Animator : null;
                 string clip = a != null && a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
                 string hit = a != null && a.layerCount > 1 && a.GetCurrentAnimatorClipInfoCount(1) > 0 ? "+" + a.GetCurrentAnimatorClipInfo(1)[0].clip.name : "";
-                report.Append($" [{e.name} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} y={e.transform.position.y:0.0} v={e.Mover.Velocity.magnitude:0.0} {clip}{hit} hp={e.Body.Health.Current:0}{(e.Engaged ? " engaged" : "")}{(e.Mover.Airborne ? " AIR" : "")}]");
+                report.Append($" [{e.name} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} y={e.transform.position.y:0.0} v={e.Mover.Velocity.magnitude:0.0} {clip}{hit} hp={e.Body.Health.Current:0}{(e.Combat.Engaged ? " engaged" : "")}{(e.Mover.Airborne ? " AIR" : "")}]");
             }
             report.AppendLine();
             await Task.Delay((int)(every * 1000));
@@ -116,7 +116,7 @@ public static class ProbeLab
         var enemies = Container.Resolve<EnemyRegistry>();
         int elite = 0;
         for (int i = 0; i < enemies.Count; i++)
-            elite += enemies[i].IsElite ? 1 : 0;
+            elite += enemies[i].Mods.IsElite ? 1 : 0;
         return $"{elite} elite of {enemies.Count}";
     }
 

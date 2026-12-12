@@ -95,7 +95,7 @@ public static class ProbeKoboldCombat
             for (int i = 0; i < enemies.Count; i++)
             {
                 EnemyBrain e = enemies[i];
-                report.Append($" | {e.name}: alerted {e.Alerted} searching {e.Searching} to-last {Vector3.Distance(e.transform.position, e.LastKnown):0.0} m, speed {e.Mover.OwnSpeed:0.0}, {State(e)}");
+                report.Append($" | {e.name}: alerted {e.Senses.Alerted} searching {e.Senses.Searching} to-last {Vector3.Distance(e.transform.position, e.Senses.LastKnown):0.0} m, speed {e.Mover.OwnSpeed:0.0}, {State(e)}");
             }
             report.AppendLine();
             await Task.Delay((int)(every * 1000));

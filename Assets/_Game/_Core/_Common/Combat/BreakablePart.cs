@@ -96,5 +96,7 @@ namespace MB13.Aipocalypse.Core.Combat
         public float SpeedMultiplier = 1f;
         [Tooltip("Attacks (EnemyAttack.Name) it can't make any more: the horn charge without the horn")]
         public string[] DisablesAttacks = Array.Empty<string>();
+        [Tooltip("Tag it gets for good (ArmBroken): its attacks BlockedBy it stop, weak spots OpenWhile it open")]
+        public CreatureTag Grants;
     }
 }

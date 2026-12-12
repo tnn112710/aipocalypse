@@ -662,7 +662,7 @@ public static class DogPlayCheck
         if (kobold == null)
             return "FAIL skirmish: no kobold spawned";
         kobold.Mover.Teleport(Ground(Player.transform.position + YardRight * 6f));
-        kobold.Notice(true);
+        kobold.Senses.Notice(true);
         float firstBite = -1f, escapedTo = 0f, chaseAt = -1f;
         float bitAt = -1f;
         float t0 = Time.time;
@@ -713,7 +713,7 @@ public static class DogPlayCheck
             if (kobold == null)
                 return "FAIL takedown: no kobold";
             kobold.Mover.Teleport(Ground(Player.transform.position + YardRight * 6f));
-        kobold.Notice(true);
+        kobold.Senses.Notice(true);
             var animator = dog.GetComponentInChildren<Animator>();
             bool pinned = false, pinFlag = false, bit = false;
             float startReady = dog.State.BiteReadyAt;
@@ -755,7 +755,7 @@ public static class DogPlayCheck
         if (kobold == null)
             return "FAIL sic: no kobold";
         kobold.Mover.Teleport(Ground(Player.transform.position + YardRight * 6f));
-        kobold.Notice(true);
+        kobold.Senses.Notice(true);
         float ready = dog.State.BiteReadyAt;
         await Seconds(5f, null);
         bool bitWhilePassive = dog.State.BiteReadyAt != ready;
@@ -800,7 +800,7 @@ public static class DogPlayCheck
         if (kobold == null)
             return "FAIL back off: no kobold";
         kobold.Mover.Teleport(Ground(Player.transform.position + YardRight * 6f));
-        kobold.Notice(true);
+        kobold.Senses.Notice(true);
         await Seconds(3f, null);
         Vector3 sky = Player.transform.position + Vector3.up * 40f + YardRight;
         AimAt(sky);
@@ -853,7 +853,7 @@ public static class DogPlayCheck
         await Seconds(7f, () =>
         {
             if (frame++ % 60 == 0)
-                trace += $" [warn {wm.WarnId} target {wm.TargetId} infight {wm.InFight} foes {wm.Foes.Count} alerted {kobold.Alerted} pose {dog.Pose}]";
+                trace += $" [warn {wm.WarnId} target {wm.TargetId} infight {wm.InFight} foes {wm.Foes.Count} alerted {kobold.Senses.Alerted} pose {dog.Pose}]";
             growled |= animator.GetCurrentAnimatorStateInfo(0).IsName("Act Growl") || animator.GetCurrentAnimatorStateInfo(0).IsName("Combat");
             bit |= dog.State.BiteReadyAt != ready;
         });
@@ -906,12 +906,12 @@ public static class DogPlayCheck
         if (kobold != null)
         {
             kobold.Mover.Teleport(Ground(Player.transform.position + YardRight * 6f));
-            kobold.Notice(true);
+            kobold.Senses.Notice(true);
         }
         for (int i = 0; i < 6; i++)
         {
             await Seconds(1f, null);
-            sb.AppendLine($"t{i}: foes {m.Foes.Count} target {m.TargetId} infight {m.InFight} hurt {m.PlayerHurt} alerted {kobold?.Alerted} gd {(kobold != null ? Flat(kobold.transform.position - dog.transform.position) : -1f):0.0} pd {(kobold != null ? Flat(kobold.transform.position - Player.transform.position) : -1f):0.0} hasPlayer {dog.Roster.HasPlayer} retreat {dog.State.Retreating(m.Stats)} limp {dog.State.Limping(Time.time)} stance {dog.State.Stance}");
+            sb.AppendLine($"t{i}: foes {m.Foes.Count} target {m.TargetId} infight {m.InFight} hurt {m.PlayerHurt} alerted {kobold?.Senses.Alerted} gd {(kobold != null ? Flat(kobold.transform.position - dog.transform.position) : -1f):0.0} pd {(kobold != null ? Flat(kobold.transform.position - Player.transform.position) : -1f):0.0} hasPlayer {dog.Roster.HasPlayer} retreat {dog.State.Retreating(m.Stats)} limp {dog.State.Limping(Time.time)} stance {dog.State.Stance}");
         }
         return sb.ToString();
     }

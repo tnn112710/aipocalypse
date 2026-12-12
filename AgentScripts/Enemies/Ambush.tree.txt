@@ -1,0 +1,20 @@
+# The ambushers' tree (119; placeholders first: Placeholder_Ambusher): the Melee tree, but with nothing to hunt or search it walks
+# home and lies there buried (LieInWait; MeleeSettings.HideDepth) instead of wandering. A short SpotRange on the kind makes it
+# notice only a player who comes close; a noise or a hit makes it search like any other. The hunt's abort (Both) cuts into the
+# waiting the moment ChooseTarget finds the player, and LieInWait's OnEnd raises it (the spotted beat is its reveal).
+# Build: unity command script run --file .agents/skills/aipocalypse-enemy-ai/scripts/TreeKit.cs --entry TreeKit.Build
+#        --args '["AgentScripts/Enemies/Ambush.tree.txt"]'
+tree Assets/_Game/Content/Enemies/_Shared/Ambush.asset
+Repeater "Repeat forever"
+  Selector "Hunt, else search, else celebrate, else lie in wait"
+    Sequence AbortType=Both "Hunt (aborts both ways)"
+      ChooseTarget "Target?"
+      ChaseTarget "Chase"
+      MeleeAttack "Swing"
+    Sequence AbortType=LowerPriority "Search (cuts into the waiting)"
+      IsSearching "Searching?"
+      SearchLastKnown "Run to the last known spot, look round"
+    Sequence "Celebrate the kill"
+      TargetDefeated "Target died?"
+      Celebrate "Dance in place"
+    LieInWait "Walk home, lie in wait buried"

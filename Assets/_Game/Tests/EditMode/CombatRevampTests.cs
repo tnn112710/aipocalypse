@@ -151,9 +151,9 @@ namespace MB13.Aipocalypse.Tests
         [Test]
         public void BlowDamage_IsAttackTimesScale_CappedByTheKind()
         {
-            Assert.That(EnemyBrain.BlowDamage(45.5f, 1.8f, 0f), Is.EqualTo(81.9f).Within(1e-3f), "no cap");
-            Assert.That(EnemyBrain.BlowDamage(45.5f, 1.8f, 60f), Is.EqualTo(60f), "a rank III Guardian's double smash stops at its cap");
-            Assert.That(EnemyBrain.BlowDamage(35f, 1f, 60f), Is.EqualTo(35f), "under the cap: unchanged");
+            Assert.That(EnemyCombat.BlowDamage(45.5f, 1.8f, 0f), Is.EqualTo(81.9f).Within(1e-3f), "no cap");
+            Assert.That(EnemyCombat.BlowDamage(45.5f, 1.8f, 60f), Is.EqualTo(60f), "a rank III Guardian's double smash stops at its cap");
+            Assert.That(EnemyCombat.BlowDamage(35f, 1f, 60f), Is.EqualTo(35f), "under the cap: unchanged");
         }
 
         [Test]
@@ -190,7 +190,9 @@ namespace MB13.Aipocalypse.Tests
                 var prefab = AssetDatabase.FindAssets("t:Prefab", new[] { folder }).Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)))
                     .FirstOrDefault(p => p.TryGetComponent(out EnemyBrain brain) && brain.Definition == definition);
                 Assert.That(prefab, Is.Not.Null, $"{definition.name}: no prefab uses it");
-                int clips = prefab.GetComponent<EnemyAnimator>().AttackClips;
+                // Unanimated kinds (placeholders) have no clips to point at.
+                var animator = prefab.GetComponent<EnemyAnimator>();
+                int clips = animator != null ? animator.AttackClips : int.MaxValue;
                 foreach (EnemyAttack attack in definition.Melee.Attacks)
                 {
                     Assert.That(attack.Clip, Is.LessThan(clips), $"{definition.name}/{attack.Name}: clip {attack.Clip} of {clips}");

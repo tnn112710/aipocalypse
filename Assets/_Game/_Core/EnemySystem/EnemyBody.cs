@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MB13.Aipocalypse.Core.Combat;
+using MB13.Aipocalypse.Core.Entities;
 using MB13.Aipocalypse.Core.Effects;
 using MB13.Aipocalypse.Core.EquipmentSystem;
 using MB13.Aipocalypse.Core.RandomSystem;
@@ -16,7 +17,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     // (enabling revives it). No Update: EnemyBodyManager advances it while it moves or dies. A body that rolled loot (its
     // kind's LootTable, into its LootContainer) lies until it's emptied, then sinks a little later.
     [RequireComponent(typeof(EnemyBrain), typeof(EnemyMover))]
-    public sealed class EnemyBody : MonoBehaviour, IDamageable, IShowsOwnHits, IFinishable
+    public sealed class EnemyBody : MonoBehaviour, ITargetable, IShowsOwnHits, IFinishable
     {
         const string LootStream = "loot";
         // A broken plate staggers it this many times its profile's StaggerTime.
@@ -34,7 +35,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemySystemSettings _system;
         RandomStream _lootRandom;
         EnemyBrain _brain;
-        EnemyMover _mover;
         EnemyReactionSettings _settings;
         Knockback _knockback;
         StaggerMeter _stagger;
@@ -63,6 +63,17 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public bool IsDead { get; private set; }
         public Health Health => _health;
         public Transform Visual => _visual;
+
+        // Lying in wait (the Ambush tree): its body sunk `depth` metres into the ground; 0 = back up.
+        public void SetBuried(float depth)
+        {
+            if (_visual != null && !IsDead)
+                _visual.localPosition = _visualRest + Vector3.down * (depth / Mathf.Max(0.01f, transform.lossyScale.y));
+        }
+        // A target for enemies of a hostile faction (EnemyEcology).
+        public Transform Transform => transform;
+        public TargetKind Kind => TargetKind.Creature;
+        public bool IsTargetable => !IsDead && isActiveAndEnabled;
 
         // Metres from its feet to the top of its body at its current size (its skinned meshes' bounds, measured once at scale
         // 1): where things shown over it go (health bars).
@@ -118,7 +129,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (_brain == null)
             {
                 _brain = GetComponent<EnemyBrain>();
-                _mover = GetComponent<EnemyMover>();
                 _eyes = GetComponent<EnemyEyes>();
                 foreach (Collider c in GetComponentsInChildren<Collider>(true))
                     if (!c.isTrigger)
@@ -182,7 +192,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
         // A flinch's slow, eased by its rank (EnemyBrain.StaggerTaken): steady rifle fire holds a rank I rusher back, a rank III
         // pushes through it (user, 2026-12-12 playtest: a rank III Fighter never reached a standing AK).
-        float FlinchSlow(float slow) => Mathf.Lerp(slow, 1f, 1f - _brain.StaggerTaken);
+        float FlinchSlow(float slow) => Mathf.Lerp(slow, 1f, 1f - _brain.Mods.StaggerTaken);
 
         static readonly ProfilerMarker TakeDamageMarker = new("Aipocalypse.EnemyBody.TakeDamage");
         static readonly ProfilerMarker DieMarker = new("Aipocalypse.EnemyBody.Die");
@@ -196,7 +206,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             if (IsDead || _health == null)
                 return default;
             // A boss roaring into its next phase shrugs everything off (its bar shows it can't be hurt).
-            if (_brain.Invulnerable)
+            if (_brain.Mods.Invulnerable)
             {
                 Flash();
                 return default;
@@ -206,7 +216,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 LastHurtAt = Time.time;
             bool killed = _health.IsDead;
             // The player's hit makes it notice the player (and alarm its neighbours), even the one that kills it.
-            _brain.NoticeHitFrom(info.Source);
+            _brain.Senses.NoticeHitFrom(info.Source);
 
             // This frame's gunshot power, all pellets of a blast added up (hit stop and point blank read it).
             _shots.Add(info, Time.frameCount);
@@ -225,9 +235,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             // Committed to a blow (a charge, or a rank that holds its wind-up), hits don't push it back off its swing (user,
             // 2026-12-12: rifle fire shoved every lunge and hook short of the player).
-            else if (!_brain.PushesThrough)
+            else if (!_brain.Combat.PushesThrough)
                 _knockback?.Add(push * pushScale);
-            HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower * _brain.StaggerTaken, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
+            HitReaction reaction = _stagger != null ? _stagger.Add(info.StaggerPower * _brain.Mods.StaggerTaken, info.Zone, info.Critical, Time.time) : HitReaction.Twitch;
             if (pointBlank)
                 reaction = HitReaction.Stagger;
             if (push.sqrMagnitude < 0.0001f)
@@ -247,16 +257,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                     if (info.Type != DamageType.Shove)
                         Glow(weight.StaggerTime);
                 }
-                else if (reaction == HitReaction.Stumble && !_brain.PushesThrough)
+                else if (reaction == HitReaction.Stumble && !_brain.Combat.PushesThrough)
                     _brain.Stagger(weight.StumbleTime);
-                else if ((reaction == HitReaction.Stumble || reaction == HitReaction.Flinch) && !_brain.PushesThrough)
+                else if ((reaction == HitReaction.Stumble || reaction == HitReaction.Flinch) && !_brain.Combat.PushesThrough)
                     _brain.Flinch(FlinchSlow(weight.FlinchSlow), weight.FlinchTime);
                 // A stagger plays its own full-body clip when the kind has one, instead of the hit on top.
-                _brain.CheckMorale(_health.Normalized);
-                _brain.CheckPhase(_health.Normalized);
+                _brain.Combat.CheckMorale(_health.Normalized);
+                _brain.Mods.CheckPhase(_health.Normalized, _health.Max > 0f ? applied / _health.Max : 0f);
                 bool staggerClip = reaction == HitReaction.Stagger && _brain.Animation != null && _brain.Animation.HasStagger;
                 // Pushing through, it doesn't play a full-body hit over its run or its swing.
-                float hold = _brain.Animation != null && !staggerClip && !(_brain.PushesThrough && reaction != HitReaction.Stagger) ? _brain.Animation.Hit(push, heavy) : 0f;
+                float hold = _brain.Animation != null && !staggerClip && !(_brain.Combat.PushesThrough && reaction != HitReaction.Stagger) ? _brain.Animation.Hit(push, heavy) : 0f;
                 if (hold > 0f)
                     _brain.Hold(hold);
                 _brain.Voice?.Hurt();
@@ -309,7 +319,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (IsDead || _brain == null)
                 return;
-            _brain.LosePlate(plate);
+            _brain.Mods.LosePlate(plate);
             StaggerProfile weight = _settings != null ? _settings.Stagger : null;
             if (weight != null && weight.Staggers)
             {
@@ -325,7 +335,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         {
             if (IsDead || _brain == null)
                 return;
-            _brain.BreakPart(part);
+            _brain.Mods.BreakPart(part);
             if (part.Effect.Stagger > 0f)
                 Glow(part.Effect.Stagger);
             ThrowOff(part);
@@ -415,7 +425,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             using var _ = LootMarker.Auto();
             if (_loot == null || _brain.Definition == null || _brain.Definition.Loot == null || _lootRandom == null)
                 return;
-            CorpseLoot.Roll(_brain.Definition.Loot, _brain.Definition.LootRolls + _brain.ExtraLootRolls, _lootRandom, _lootRoll);
+            CorpseLoot.Roll(_brain.Definition.Loot, _brain.Definition.LootRolls + _brain.Mods.ExtraLootRolls, _lootRandom, _lootRoll);
             CorpseLoot.Burst(_lootRoll, transform.position, _system, _spawns, _manager?.LyingLoot);
             _loot.Fill(_lootRoll);
             HoldsLoot = !_loot.Items.IsEmpty;
@@ -460,16 +470,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 Vector3 step = _knockback.Advance(deltaTime);
                 if (step != Vector3.zero)
-                    _mover.Push(step);
+                    _brain.Legs.Push(step);
             }
             bool lunging = !IsDead && Time.time < _lungeEnd;
-            if (lunging && _brain.LungeBlocked(_lungeVelocity * deltaTime))
+            if (lunging && _brain.Combat.LungeBlocked(_lungeVelocity * deltaTime))
             {
                 _lungeEnd = 0f;
                 lunging = false;
             }
             if (lunging)
-                _mover.Push(_lungeVelocity * deltaTime);
+                _brain.Legs.Push(_lungeVelocity * deltaTime);
             if (!IsDead)
                 return (_knockback != null && _knockback.Active) || _tint.Busy || lunging;
 

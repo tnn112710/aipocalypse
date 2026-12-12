@@ -49,8 +49,18 @@ perfect aim and no armour (EnemyToughnessTests checks each rank's band). Rank (w
 | MushroomMinionFighter | 1.2–1.3 | I (70) | 260 | 12 | 4.2 | 1.2 | 1 | hook → (50 %) combo cross, cross, lunging punch | no |
 |  | 1.34–1.45 | II (25) | 416 | 14 | 4.4 | 2.0 | 2 | hook → combo cross → (85 %) combo finisher, cross, lunging punch |  |
 |  | 1.5–1.62 | III (5) | 650 | 17 | 4.6 | 3.2 | 3 | hook → combo cross → combo finisher, cross, lunging punch, charging tackle |  |
-| WanderCapsule | 0.0 | — | 100 | 0 | 2 | 0.4 | 1 | — | no |
+| Placeholder_Ambusher | 1.0 | — | 140 | 16 | 9 | 0.6 | 1 | pounce, bite | no |
+| Placeholder_Bat | 0.45 | — | 30 | 6 | 8.8 | 0.1 | 1 | swoop bite | no |
+| Placeholder_Charger | 1.41 | — | 260 | 18 | 10.5 | 1.2 | 1 | charge, gore | no |
+| Placeholder_Drake | 1.44 | — | 450 | 20 | 8 | 2.2 | 1 | bite, tail swipe, spit, spit volley, swoop claw, dive slam | no |
+| Placeholder_Packling | 1.16 | I (70) | 60 | 8 | 8.5 | 0.2 | 1 | swipe, lunge | no |
+|  | 1.29 | II (25) | 96 | 10 | 8.9 | 0.4 | 2 | swipe, lunge |  |
+|  | 1.44 | III (5) | 150 | 11 | 9.4 | 0.7 | 3 | swipe, lunge |  |
+| Placeholder_Spitter | 1.2 | — | 90 | 12 | 6.5 | 0.4 | 1 | spit | no |
+| Placeholder_Summoner | 1.92 | — | 180 | 14 | 7 | 0.8 | 1 | summon, war cry, bolt | no |
+| WanderCapsule | 2.0 | — | 100 | 0 | 2 | 0.4 | 1 | — | no |
 | KoboldWarchief | 2.49 | — | 1500 | 30 | 4.6 | 7.4 | 5 | jab, stepping slash, shield bash, overhead smash | no |
+| Placeholder_Giant | 6.02 | — | 3000 | 30 | 5 | 14.9 | 5 | slam, overhead smash, sweep, stomp | no |
 <!-- built:end -->
 
 ## Measured

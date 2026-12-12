@@ -12,7 +12,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     // push it (EnemyBody). Off-mesh links are one-way drops (off a ledge or a rock, NodeLink2): it walks to the edge and hops
     // down in a short arc, Airborne meanwhile (its fall clip), instead of A*'s straight glide.
     [RequireComponent(typeof(FollowerEntity))]
-    public sealed class EnemyMover : MonoBehaviour
+    public sealed class EnemyMover : MonoBehaviour, IEnemyLegs
     {
         // Face re-targets once the wanted facing turns past this (cos 10 deg).
         const float FacingTolerance = 0.985f;

@@ -13,8 +13,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         // Index into `attacks`, or -1. `readyAt[i]`: Time.time attack i is off cooldown (missing = ready). `maneuver`: pick among
         // Maneuvers (dodges) instead of attacks. `roll` in [0, 1); `weights` is a reused buffer. `rank`: the attacker's
         // (EnemyAttack.Ranks; 0 = unranked).
+        // `context`: its situation for the attacks' tags, flight mode and Score curves (default: no tags, on the ground, neutral).
         public static int Pick(IReadOnlyList<EnemyAttack> attacks, IReadOnlyList<float> readyAt, float now, float distance, bool maneuver, float roll,
-            List<float> weights, int rank = 0)
+            List<float> weights, int rank = 0, in AttackContext context = default)
         {
             weights.Clear();
             for (int i = 0; i < attacks.Count; i++)
@@ -22,9 +23,11 @@ namespace MB13.Aipocalypse.Core.EnemySystem
                 EnemyAttack attack = attacks[i];
                 bool kind = maneuver ? attack.Kind == AttackKind.Maneuver : attack.Kind != AttackKind.Maneuver;
                 bool ready = i >= readyAt.Count || now >= readyAt[i];
-                float weight = kind && ready && attack.UsedAt(rank) ? Mathf.Max(0f, attack.Weight) : 0f;
+                float weight = kind && ready && attack.UsedAt(rank) && context.Allows(attack) ? Mathf.Max(0f, attack.Weight) : 0f;
                 if (weight > 0f && !maneuver && attack.InRange(distance))
                     weight *= InRangeBoost;
+                if (weight > 0f && context.Scored)
+                    weight *= attack.Score.Evaluate(context, distance);
                 weights.Add(weight);
             }
             return WeightedPick.Index(weights, roll);

@@ -12,6 +12,8 @@ namespace MB13.Aipocalypse.Core.Entities
         Farm,
         // The companion dog: never chosen by weight, only fought back at when it provoked an enemy (EnemyBrain.Retaliate).
         Dog,
+        // Another creature (an enemy of a hostile faction: EnemyEcology).
+        Creature,
     }
 
     // Something enemies may choose as a target (EnemySystem's TargetSelector) and hurt through DamageService.

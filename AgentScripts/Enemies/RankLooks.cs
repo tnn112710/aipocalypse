@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using MB13.Aipocalypse.Core.EnemySystem;
+using MB13.Aipocalypse.Editor.Enemies;
 using UnityEditor;
 using UnityEngine;
 
@@ -50,21 +51,18 @@ public static class RankLooks
         ("MushroomGuardianFighter", new Color(1f, 0.32f, 0.22f, 0.75f), new Color(1f, 0.62f, 0.3f, 0.6f)),
     };
     static readonly string[] Held = { "Bow", "Arrow", "Spear", "Sword", "Shield", "Axe", "Dagger", "Staff", "Weapon" };
-    const string SporeWisps = "Assets/_Game/Content/Enemies/_Shared/Effects/SporeWisps.prefab";
 
     public static string Auras()
     {
-        var wisps = AssetDatabase.LoadAssetAtPath<GameObject>(SporeWisps) ?? throw new Exception("missing " + SporeWisps);
-        Material material = wisps.GetComponentInChildren<ParticleSystemRenderer>(true)?.sharedMaterial ?? throw new Exception("no wisp material");
         var report = new StringBuilder();
         foreach (var k in AuraColours)
-            report.AppendLine(Aura(k.Kind, k.From, k.To, material));
+            report.AppendLine(Aura(k.Kind, k.From, k.To));
         return report.ToString();
     }
 
     // A RankAura child on the entity prefab (rebuilt if there): a looping, world-space particle system over the body's bounds,
     // off by default (RankLook turns it on at the top rank).
-    static string Aura(string kind, Color from, Color to, Material material)
+    static string Aura(string kind, Color from, Color to)
     {
         string path = $"{Enemies}{kind}/{kind}.prefab";
         GameObject root = PrefabUtility.LoadPrefabContents(path);
@@ -72,56 +70,11 @@ public static class RankLooks
         {
             if (!root.TryGetComponent(out RankLook look))
                 throw new Exception(kind + ": no RankLook (run All)");
-            Transform old = root.transform.Find("RankAura");
-            if (old != null)
-                UnityEngine.Object.DestroyImmediate(old.gameObject);
             // The body's height, measured on a throwaway copy (posing this one would save the idle pose into the prefab).
             (float bottom, float top) = Measure(path, kind);
-            float height = top - bottom;
-            float radius = height * 0.3f;
-            Vector3 centre = new(0f, (top + bottom) * 0.5f, 0f);
-
-            var go = new GameObject("RankAura");
-            go.transform.SetParent(root.transform, false);
-            go.transform.localPosition = centre;
-            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            var ps = go.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = true;
-            main.prewarm = true;
-            main.playOnAwake = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.05f * height, 0.1f * height);
-            main.startColor = new ParticleSystem.MinMaxGradient(from, to);
-            main.gravityModifier = -0.04f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.maxParticles = 40;
-            ParticleSystem.EmissionModule emission = ps.emission;
-            emission.rateOverTime = 9f;
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = radius;
-            shape.radiusThickness = 0.3f;
-            shape.scale = new Vector3(1f, 1f, Mathf.Max(1f, height / (2f * shape.radius)));
-            ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
-            fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.8f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
-            ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            go.SetActive(false);
-
-            var so = new SerializedObject(look);
-            so.FindProperty("_topRankAura").objectReferenceValue = go;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            EnemyKit.RankAura(root, look, bottom, top, from, to);
             PrefabUtility.SaveAsPrefabAsset(root, path);
-            return $"{kind}: aura {height:0.00} m tall, radius {shape.radius:0.00} at {centre}";
+            return $"{kind}: aura {top - bottom:0.00} m tall";
         }
         finally
         {

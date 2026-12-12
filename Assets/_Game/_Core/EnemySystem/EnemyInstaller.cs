@@ -17,6 +17,9 @@ namespace MB13.Aipocalypse.Core.EnemySystem
     {
         [SerializeField, InlineEditor] EnemySystemSettings _settings;
         [SerializeField, ReadOnly, Tooltip("Collected on save / Play")] List<EnemyBrain> _sceneEnemies = new();
+        [SerializeField, ReadOnly, Tooltip("Marked spots enemies may use (EnemySpot); collected on save / Play")] List<EnemySpot> _sceneSpots = new();
+        [SerializeField, ReadOnly, Tooltip("Tree crowns that hide the player from flyers (TreeCrown); collected on save / Play")]
+        List<TreeCrown> _sceneCrowns = new();
 
         public override string Problem =>
             _settings == null ? "no Enemy System Settings assigned" :
@@ -31,6 +34,15 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             builder.Register<TargetSelector>(Lifetime.Singleton);
             builder.Register<AttackSlots>(Lifetime.Singleton);
             builder.Register<AttackDirector>(Lifetime.Singleton);
+            builder.Register<EnemyPacks>(Lifetime.Singleton);
+            builder.Register<EnemyEcology>(Lifetime.Singleton);
+            builder.Register<SpotQuery>(Lifetime.Singleton);
+            var spots = new EnemySpots();
+            foreach (EnemySpot spot in _sceneSpots)
+                spots.Add(spot);
+            builder.RegisterInstance(spots);
+            builder.RegisterInstance(new CanopyMap(_settings, _sceneCrowns));
+            builder.RegisterEntryPoint<FlightSystem>().AsSelf();
             builder.RegisterInstance(new EnemyVoiceBudget(_settings.MaxVoicesPerSecond));
             builder.RegisterEntryPoint<EnemyManager>().AsSelf();
             builder.RegisterEntryPoint<EnemyAnimationManager>();
@@ -61,7 +73,12 @@ namespace MB13.Aipocalypse.Core.EnemySystem
 
 #if UNITY_EDITOR
         [Button("Collect scene enemies"), PropertyOrder(-1)]
-        public void CollectSceneEnemies() => SceneCollection.Collect(this, _sceneEnemies);
+        public void CollectSceneEnemies()
+        {
+            SceneCollection.Collect(this, _sceneEnemies);
+            SceneCollection.Collect(this, _sceneSpots);
+            SceneCollection.Collect(this, _sceneCrowns);
+        }
 
         [UnityEditor.InitializeOnLoadMethod]
         static void HookCollection() => SceneCollection.Hook<EnemyInstaller>(installer => installer.CollectSceneEnemies());

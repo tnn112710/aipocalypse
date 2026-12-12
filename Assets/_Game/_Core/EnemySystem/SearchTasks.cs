@@ -13,7 +13,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         EnemyBrain _brain;
 
         public override void OnAwake() => _brain = GetComponent<EnemyBrain>();
-        public override TaskStatus OnUpdate() => _brain.Searching ? TaskStatus.Success : TaskStatus.Failure;
+        public override TaskStatus OnUpdate() => _brain.Senses.Searching ? TaskStatus.Success : TaskStatus.Failure;
     }
 
     // Searches where it last saw or heard the player (EnemyBrain.LastKnown). A fresh noise first makes it stop and stare that
@@ -28,7 +28,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         const float LookDistance = 4f;
 
         EnemyBrain _brain;
-        EnemyMover _mover;
+        IEnemyLegs Legs => _brain.Legs;
         bool _arrived;
         bool _moving;
         bool _urgent;
@@ -39,7 +39,6 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnAwake()
         {
             _brain = GetComponent<EnemyBrain>();
-            _mover = GetComponent<EnemyMover>();
         }
 
         public override void OnStart()
@@ -47,30 +46,30 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _arrived = false;
             _moving = false;
             _nextLook = 0f;
-            _version = _brain.SearchVersion;
+            _version = _brain.Senses.SearchVersion;
             _interruptions = _brain.Interruptions;
-            if (Time.time < _brain.StareUntil)
-                _mover.Face(_brain.LastKnown);
+            if (Time.time < _brain.Senses.StareUntil)
+                Legs.Face(_brain.Senses.LastKnown);
             else
                 SetOff();
         }
 
         public override TaskStatus OnUpdate()
         {
-            if (!_brain.Searching)
+            if (!_brain.Senses.Searching)
             {
-                _brain.GiveUpSearch();
+                _brain.Senses.GiveUpSearch();
                 return TaskStatus.Success;
             }
-            if (_version != _brain.SearchVersion || _interruptions != _brain.Interruptions)
+            if (_version != _brain.Senses.SearchVersion || _interruptions != _brain.Interruptions)
             {
-                _version = _brain.SearchVersion;
+                _version = _brain.Senses.SearchVersion;
                 _interruptions = _brain.Interruptions;
                 _arrived = false;
-                if (Time.time < _brain.StareUntil)
+                if (Time.time < _brain.Senses.StareUntil)
                 {
                     _moving = false;
-                    _mover.Face(_brain.LastKnown);
+                    Legs.Face(_brain.Senses.LastKnown);
                 }
                 else
                     SetOff();
@@ -78,16 +77,16 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             }
             if (!_moving)
             {
-                if (Time.time < _brain.StareUntil)
+                if (Time.time < _brain.Senses.StareUntil)
                     return TaskStatus.Running;
                 SetOff();
                 return TaskStatus.Running;
             }
             if (!_arrived)
             {
-                if (_urgent != _brain.SearchUrgent)
+                if (_urgent != _brain.Senses.SearchUrgent)
                     Pace();
-                if (!_mover.Settled)
+                if (!Legs.Settled)
                     return TaskStatus.Running;
                 _arrived = true;
                 _brain.Stats.RemoveModifiers(this);
@@ -96,7 +95,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 _nextLook = Time.time + Random.Range(LookInterval.x, LookInterval.y);
                 Vector2 look = Random.insideUnitCircle.normalized * LookDistance;
-                _mover.Face(_brain.transform.position + new Vector3(look.x, 0f, look.y));
+                Legs.Face(_brain.transform.position + new Vector3(look.x, 0f, look.y));
             }
             return TaskStatus.Running;
         }
@@ -104,7 +103,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         public override void OnEnd()
         {
             _brain.Stats.RemoveModifiers(this);
-            _mover.Halt();
+            Legs.Halt();
         }
 
         void SetOff()
@@ -112,14 +111,14 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             _moving = true;
             Pace();
             // A guess off the walkable ground (past a wall, outside the area) searches the nearest walkable spot instead.
-            Vector3 spot = _mover.OnGround(_brain.LastKnown, float.PositiveInfinity, out Vector3 snapped) ? snapped : _brain.LastKnown;
-            _mover.MoveTo(spot, _brain.Definition.SearchTime);
+            Vector3 spot = Legs.OnGround(_brain.Senses.LastKnown, float.PositiveInfinity, out Vector3 snapped) ? snapped : _brain.Senses.LastKnown;
+            Legs.MoveTo(spot, _brain.Definition.SearchTime);
         }
 
         // Runs when the search is urgent, else walks.
         void Pace()
         {
-            _urgent = _brain.SearchUrgent;
+            _urgent = _brain.Senses.SearchUrgent;
             _brain.Stats.RemoveModifiers(this);
             MeleeSettings melee = _brain.Definition.Melee;
             if (_urgent && melee != null)

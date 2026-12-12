@@ -103,7 +103,7 @@ public static class LabAutoplay
             // Already hunting: the fight is measured from the charge, not from an unaware enemy standing still.
             var enemies = container.Resolve<EnemyRegistry>();
             for (int i = 0; i < enemies.Count; i++)
-                enemies[i].Notice(true);
+                enemies[i].Senses.Notice(true);
         }
         var bot = new LabBot(player, container.Resolve<EnemyRegistry>(), mode, aimAt, wobble, SlotOf(player, item), item != "AK47", item == "FireAxe",
             item == "Watch");
@@ -209,8 +209,8 @@ public static class LabAutoplay
             EnemyBrain e = enemies[i];
             Animator a = e.Animation != null ? e.Animation.Animator : null;
             string clip = a != null && a.GetCurrentAnimatorClipInfoCount(0) > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
-            string next = (e.PendingAttack != null ? e.PendingAttack.Name : "-") + (e.CurrentPhase != null ? $" [{e.CurrentPhase.Name}{(e.Invulnerable ? ", roaring" : "")}]" : "");
-            line.Append($" | {e.Definition.name.Replace("Kobold", "")} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} v={e.Mover.Velocity.magnitude:0.0} hp={e.Body.Health.Current:0} {clip} next={next}{(e.HoldsToken ? "*" : "")}");
+            string next = (e.Combat.PendingAttack != null ? e.Combat.PendingAttack.Name : "-") + (e.Mods.CurrentPhase != null ? $" [{e.Mods.CurrentPhase.Name}{(e.Mods.Invulnerable ? ", roaring" : "")}]" : "");
+            line.Append($" | {e.Definition.name.Replace("Kobold", "")} d={Vector3.Distance(e.transform.position, player.transform.position):0.0} v={e.Mover.Velocity.magnitude:0.0} hp={e.Body.Health.Current:0} {clip} next={next}{(e.Combat.HoldsToken ? "*" : "")}");
         }
         return line.ToString();
     }

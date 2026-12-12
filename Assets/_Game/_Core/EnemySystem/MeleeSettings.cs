@@ -106,6 +106,10 @@ namespace MB13.Aipocalypse.Core.EnemySystem
         [Min(0.1f), Tooltip("Attack rate multiplier once its guard is broken (a shield lost): shorter warnings and cooldowns, it fights angry")]
         public float GuardBrokenMultiplier = 1f;
 
+        [Header("Ambush (the Ambush tree)")]
+        [Min(0f), Tooltip("Metres its body sinks into the ground while it lies in wait at home")] public float HideDepth = 1f;
+        [Min(0f), Tooltip("Metres from home it walks back to before it hides again")] public float HideAtHome = 1.5f;
+
         [Header("Swing")]
         [Min(0.1f), Tooltip("Metres from the target (horizontal) a swing starts at")] public float AttackRange = 1.5f;
         [Min(0.1f), Tooltip("Seconds a swing takes, standing (cover the attack clips)")] public float AttackDuration = 1.2f;

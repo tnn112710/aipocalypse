@@ -79,7 +79,7 @@ namespace MB13.Aipocalypse.Core.EnemySystem
             {
                 EnemyBrain enemy = _enemies[i];
                 Vector3 offset = enemy.transform.position - at;
-                if (enemy.Alerted && !enemy.IsDead && offset.sqrMagnitude <= range)
+                if (enemy.Senses.Alerted && !enemy.IsDead && offset.sqrMagnitude <= range)
                     count++;
             }
             return count;
