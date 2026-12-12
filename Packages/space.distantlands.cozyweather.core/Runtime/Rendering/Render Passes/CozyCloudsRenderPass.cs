@@ -23,7 +23,10 @@ namespace DistantLands.Cozy
             public readonly BufferedRTHandleSystem storage = new();
             public int colorId;
             public int depthId;
+            public int sceneDepthId;
             public Hash128 descKey;
+            public int sceneWidth;
+            public int sceneHeight;
             public int renderingMode = -1;
             public int lastSwapFrame = -1;
             public int lastRenderedFrame = -1;
@@ -51,8 +54,9 @@ namespace DistantLands.Cozy
             base.OnCreate(owner, typeId);
             for (int i = 0; i < m_Eyes.Length; i++)
             {
-                m_Eyes[i].colorId = MakeId((uint)(i * 2));
-                m_Eyes[i].depthId = MakeId((uint)(i * 2 + 1));
+                m_Eyes[i].colorId = MakeId((uint)(i * 3));
+                m_Eyes[i].depthId = MakeId((uint)(i * 3 + 1));
+                m_Eyes[i].sceneDepthId = MakeId((uint)(i * 3 + 2));
             }
         }
 
@@ -64,8 +68,9 @@ namespace DistantLands.Cozy
             m_Eyes = new[] { new EyeHistory(), new EyeHistory() };
             for (int i = 0; i < m_Eyes.Length; i++)
             {
-                m_Eyes[i].colorId = MakeId((uint)(i * 2));
-                m_Eyes[i].depthId = MakeId((uint)(i * 2 + 1));
+                m_Eyes[i].colorId = MakeId((uint)(i * 3));
+                m_Eyes[i].depthId = MakeId((uint)(i * 3 + 1));
+                m_Eyes[i].sceneDepthId = MakeId((uint)(i * 3 + 2));
             }
         }
 
@@ -73,6 +78,8 @@ namespace DistantLands.Cozy
         public RTHandle PreviousColor(int eyeIndex) => m_Eyes[eyeIndex].storage.GetFrameRT(m_Eyes[eyeIndex].colorId, 1);
         public RTHandle CurrentDepth(int eyeIndex) => m_Eyes[eyeIndex].storage.GetFrameRT(m_Eyes[eyeIndex].depthId, 0);
         public RTHandle PreviousDepth(int eyeIndex) => m_Eyes[eyeIndex].storage.GetFrameRT(m_Eyes[eyeIndex].depthId, 1);
+        public RTHandle CurrentSceneDepth(int eyeIndex) => m_Eyes[eyeIndex].storage.GetFrameRT(m_Eyes[eyeIndex].sceneDepthId, 0);
+        public RTHandle PreviousSceneDepth(int eyeIndex) => m_Eyes[eyeIndex].storage.GetFrameRT(m_Eyes[eyeIndex].sceneDepthId, 1);
 
         public void Update(int eyeIndex, int renderingMode, int width, int height, TextureDimension dimension, int slices, RenderTextureDescriptor cameraDescriptor)
         {
@@ -88,16 +95,25 @@ namespace DistantLands.Cozy
             colorDesc.bindMS = false;
 
             Hash128 key = Hash128.Compute(ref colorDesc);
-            if (CurrentColor(eyeIndex) == null || eye.descKey != key)
+            if (CurrentColor(eyeIndex) == null || eye.descKey != key ||
+                eye.sceneWidth != cameraDescriptor.width || eye.sceneHeight != cameraDescriptor.height)
             {
                 RenderTextureDescriptor depthDesc = colorDesc;
                 depthDesc.graphicsFormat = GraphicsFormat.D32_SFloat;
+                RenderTextureDescriptor sceneDepthDesc = colorDesc;
+                sceneDepthDesc.width = cameraDescriptor.width;
+                sceneDepthDesc.height = cameraDescriptor.height;
+                sceneDepthDesc.graphicsFormat = GraphicsFormat.R32_SFloat;
 
                 eye.storage.ReleaseBuffer(eye.colorId);
                 eye.storage.ReleaseBuffer(eye.depthId);
+                eye.storage.ReleaseBuffer(eye.sceneDepthId);
                 eye.storage.AllocBuffer(eye.colorId, 2, ref colorDesc, FilterMode.Bilinear, TextureWrapMode.Clamp, false, 0, 0, "CozyCloudsColorHistory");
                 eye.storage.AllocBuffer(eye.depthId, 2, ref depthDesc, FilterMode.Bilinear, TextureWrapMode.Clamp, false, 0, 0, "CozyCloudsDepthHistory");
+                eye.storage.AllocBuffer(eye.sceneDepthId, 2, ref sceneDepthDesc, FilterMode.Point, TextureWrapMode.Clamp, false, 0, 0, "CozyCloudsSceneDepthHistory");
                 eye.descKey = key;
+                eye.sceneWidth = cameraDescriptor.width;
+                eye.sceneHeight = cameraDescriptor.height;
                 eye.lastRenderedFrame = -1;
                 eye.hasPreviousFrame = false;
             }
@@ -177,7 +193,9 @@ namespace DistantLands.Cozy
         private static readonly int kSkyTexPropertyId = Shader.PropertyToID("_SkyTex");
         private static readonly int kHistoryTexPropertyId = Shader.PropertyToID("_HistoryTex");
         private static readonly int kDepthHistoryTexPropertyId = Shader.PropertyToID("_DepthHistoryTex");
+        private static readonly int kSceneDepthHistoryTexPropertyId = Shader.PropertyToID("_CozySceneDepthHistoryTex");
         private static readonly int kPrevViewProjMatrixId = Shader.PropertyToID("_CozyPrevViewProjMatrix");
+        private static readonly int kPrevInvViewProjMatrixId = Shader.PropertyToID("_CozyPrevInvViewProjMatrix");
         private static readonly int kPrevViewPositionsId = Shader.PropertyToID("_CozyPrevViewPositions");
         private static readonly int kCloudHistorySizeId = Shader.PropertyToID("_CozyCloudHistorySize");
         private static readonly int kHistoryWeightPropertyId = Shader.PropertyToID("_HistoryWeight");
@@ -191,9 +209,11 @@ namespace DistantLands.Cozy
             public MaterialPropertyBlock propertyBlock;
             public TextureHandle historyTexture;
             public TextureHandle depthHistoryTexture;
+            public TextureHandle sceneDepthHistoryTexture;
             public TextureHandle fogTexture;
             public TextureHandle skyTexture;
             public Matrix4x4[] prevViewProjMatrices;
+            public Matrix4x4[] prevInvViewProjMatrices;
             public Vector4[] prevViewPositions;
             public Vector4 historySize;
             public float historyWeight;
@@ -211,6 +231,11 @@ namespace DistantLands.Cozy
         private class ReadbackPassData
         {
             public TextureHandle cloud;
+        }
+
+        private class SceneDepthCopyPassData
+        {
+            public TextureHandle source;
         }
 
         public CozyCloudsRenderPass(Material volumetricMaterial, Material backgroundMaterial)
@@ -282,6 +307,8 @@ namespace DistantLands.Cozy
                 int targetHeight = Mathf.Max(1, (int)(cameraDesc.height / (float)CozyPreferences.CloudDownsampling));
 
                 TextureHandle historyWrite, historyRead, historyDepthWrite, historyDepthRead;
+                TextureHandle sceneDepthHistoryWrite = TextureHandle.nullHandle;
+                TextureHandle sceneDepthHistoryRead = clearTexture;
                 bool xrEnabled = cameraData.xr.enabled;
                 bool xrSinglePass = xrEnabled && cameraData.xr.singlePassEnabled;
                 int eyeIndex = xrEnabled && !xrSinglePass ? cameraData.xr.multipassId : 0;
@@ -319,6 +346,8 @@ namespace DistantLands.Cozy
                     historyDepthWrite = renderGraph.ImportTexture(cloudsHistory.CurrentDepth(eyeIndex), clearParams);
                     historyRead = renderGraph.ImportTexture(cloudsHistory.PreviousColor(eyeIndex));
                     historyDepthRead = renderGraph.ImportTexture(cloudsHistory.PreviousDepth(eyeIndex));
+                    sceneDepthHistoryWrite = renderGraph.ImportTexture(cloudsHistory.CurrentSceneDepth(eyeIndex));
+                    sceneDepthHistoryRead = renderGraph.ImportTexture(cloudsHistory.PreviousSceneDepth(eyeIndex));
                 }
                 else
                 {
@@ -398,8 +427,10 @@ namespace DistantLands.Cozy
                 float rotMovement = Quaternion.Angle(currentCamRot, prevCamRot);
 
                 float currentHistoryWeight = 0.8f;
+                // Dynamic-resolution history needs per-frame viewport scaling to compare depths reliably.
                 if (!hasPrevCameraFrame || posMovement > positionThreshold ||
-                    rotMovement > (xrEnabled ? 5f : rotationThreshold) || timeMovement > timeThreshold)
+                    rotMovement > (xrEnabled ? 5f : rotationThreshold) || timeMovement > timeThreshold ||
+                    cameraDesc.useDynamicScale || cameraData.cameraTargetDescriptor.useDynamicScale)
                 {
                     currentHistoryWeight = 0.0f;
                 }
@@ -419,7 +450,9 @@ namespace DistantLands.Cozy
                         : clearTexture;
                     passData.historyTexture = historyRead;
                     passData.depthHistoryTexture = historyDepthRead;
+                    passData.sceneDepthHistoryTexture = sceneDepthHistoryRead;
                     passData.prevViewProjMatrices = prevViewProjMatrices;
+                    passData.prevInvViewProjMatrices = new[] { prevViewProjMatrices[0].inverse, prevViewProjMatrices[1].inverse };
                     passData.prevViewPositions = prevViewPositions;
                     passData.historySize = new Vector4(targetWidth, targetHeight, 0f, 0f);
                     passData.historyWeight = currentHistoryWeight;
@@ -430,6 +463,7 @@ namespace DistantLands.Cozy
 
                     builder.UseTexture(passData.historyTexture, AccessFlags.Read);
                     builder.UseTexture(passData.depthHistoryTexture, AccessFlags.Read);
+                    builder.UseTexture(passData.sceneDepthHistoryTexture, AccessFlags.Read);
                     builder.UseTexture(resourceData.cameraDepthTexture, AccessFlags.Read);
 
                     builder.SetRenderAttachment(historyWrite, 0, AccessFlags.Write);
@@ -438,6 +472,19 @@ namespace DistantLands.Cozy
                     if (cloudsHistory != null)
                         builder.AllowPassCulling(false);
                     builder.SetRenderFunc<VolumetricPassData>(ExecuteVolumetricsPass);
+                }
+
+                if (cloudsHistory != null)
+                {
+                    using (var builder = renderGraph.AddRasterRenderPass<SceneDepthCopyPassData>("Cozy Cloud Scene Depth History", out var passData))
+                    {
+                        passData.source = resourceData.cameraDepthTexture;
+                        builder.UseTexture(passData.source, AccessFlags.Read);
+                        builder.SetRenderAttachment(sceneDepthHistoryWrite, 0, AccessFlags.Write);
+                        builder.AllowPassCulling(false);
+                        builder.SetRenderFunc<SceneDepthCopyPassData>((data, context) =>
+                            Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), 0, false));
+                    }
                 }
             }
 
@@ -505,7 +552,11 @@ namespace DistantLands.Cozy
             if (data.depthHistoryTexture.IsValid())
                 data.propertyBlock.SetTexture(kDepthHistoryTexPropertyId, data.depthHistoryTexture);
 
+            if (data.sceneDepthHistoryTexture.IsValid())
+                data.propertyBlock.SetTexture(kSceneDepthHistoryTexPropertyId, data.sceneDepthHistoryTexture);
+
             data.propertyBlock.SetMatrixArray(kPrevViewProjMatrixId, data.prevViewProjMatrices);
+            data.propertyBlock.SetMatrixArray(kPrevInvViewProjMatrixId, data.prevInvViewProjMatrices);
             data.propertyBlock.SetVectorArray(kPrevViewPositionsId, data.prevViewPositions);
             data.propertyBlock.SetVector(kCloudHistorySizeId, data.historySize);
             data.propertyBlock.SetFloat(kHistoryWeightPropertyId, data.historyWeight);

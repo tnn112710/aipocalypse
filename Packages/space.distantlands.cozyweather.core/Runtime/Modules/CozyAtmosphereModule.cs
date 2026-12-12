@@ -1089,12 +1089,10 @@ namespace DistantLands.Cozy
 #endif
             FlareOcclusion.TargetCamera = flareCamera;
             bool updateFlareOcclusion = Time.frameCount % framesBetweenLensFlareOcclusionRendering == 0;
-            float flareOcclusionLerp = 0.9f * Time.deltaTime;
 #if UNITY_EDITOR
             if (!Application.isPlaying)
             {
                 updateFlareOcclusion = true;
-                flareOcclusionLerp = 1f;
             }
 #endif
 
@@ -1172,7 +1170,7 @@ namespace DistantLands.Cozy
                                 Vector3 screenPoint = GetFlareScreenPoint(flareCamera, sunDirection);
 
                                 if (screenPoint.z > 0)
-                                    sunFlareOcclusion = Mathf.Lerp(sunFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, sunFlareEntityID), flareOcclusionLerp);
+                                    sunFlareOcclusion = Mathf.Lerp(sunFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, sunFlareEntityID), 1);
                             }
                         }
                     }
@@ -1230,7 +1228,7 @@ namespace DistantLands.Cozy
                                 Vector3 screenPoint = GetFlareScreenPoint(flareCamera, moonDirection);
 
                                 if (screenPoint.z > 0)
-                                    moonFlareOcclusion = Mathf.Lerp(moonFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, moonFlareEntityID), flareOcclusionLerp);
+                                    moonFlareOcclusion = Mathf.Lerp(moonFlareOcclusion, FlareOcclusion.GetFlareOcclusion(screenPoint, moonFlareEntityID), 1);
                             }
                         }
                     }

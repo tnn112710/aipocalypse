@@ -9,7 +9,9 @@ TEXTURE2D_X(_FogTex); SAMPLER(sampler_FogTex);
 TEXTURE2D_X(_SkyTex); SAMPLER(sampler_SkyTex);
 TEXTURE2D_X(_HistoryTex); SAMPLER(sampler_HistoryTex);
 TEXTURE2D_X(_DepthHistoryTex); SAMPLER(sampler_DepthHistoryTex);
+TEXTURE2D_X_FLOAT(_CozySceneDepthHistoryTex);
 float4x4 _CozyPrevViewProjMatrix[2];
+float4x4 _CozyPrevInvViewProjMatrix[2];
 float4 _CozyPrevViewPositions[2];
 float4 _CozyCloudHistorySize;
 float _HistoryWeight;
@@ -162,6 +164,29 @@ bool CloudHistoryFootprintValid(float2 uv)
         SAMPLE_TEXTURE2D_X(_DepthHistoryTex, sampler_PointClamp, uv00 + float2(0, texel.y)).r > 0.0 &&
         SAMPLE_TEXTURE2D_X(_DepthHistoryTex, sampler_PointClamp, uv00 + float2(texel.x, 0)).r > 0.0 &&
         SAMPLE_TEXTURE2D_X(_DepthHistoryTex, sampler_PointClamp, uv00 + texel).r > 0.0;
+}
+
+bool CloudSceneDepthHistoryValid(float2 historyUV, float currentRawDepth, float3 currentWorldPos, uint eyeIndex)
+{
+    float previousRawDepth = SAMPLE_TEXTURE2D_X(_CozySceneDepthHistoryTex, sampler_PointClamp, historyUV).r;
+    #if UNITY_REVERSED_Z
+    bool currentSky = currentRawDepth <= 0.000001;
+    bool previousSky = previousRawDepth <= 0.000001;
+    #else
+    bool currentSky = currentRawDepth >= 0.999999;
+    bool previousSky = previousRawDepth >= 0.999999;
+    #endif
+
+    if (currentSky || previousSky)
+        return currentSky && previousSky;
+
+    #if !UNITY_REVERSED_Z
+    previousRawDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, previousRawDepth);
+    #endif
+    float3 previousWorldPos = ComputeWorldSpacePosition(historyUV, previousRawDepth, _CozyPrevInvViewProjMatrix[eyeIndex]);
+    float currentDistance = distance(_WorldSpaceCameraPos.xyz, currentWorldPos);
+    float previousDistance = distance(_WorldSpaceCameraPos.xyz, previousWorldPos);
+    return abs(currentDistance - previousDistance) <= max(5.0, 0.02 * min(currentDistance, previousDistance));
 }
 
 float Jitter(float2 uv) {
@@ -509,6 +534,7 @@ void COZYVolumetricClouds_float(float2 screenUV, out float4 output, out float de
 
     #if defined(CZY_USE_CLOUDSVOLUMETRIC)
     float rawDepth = SampleSceneDepth(screenUV);
+    float sceneRawDepth = rawDepth;
     float depth01 = Linear01Depth(rawDepth, _ZBufferParams);
     #if !UNITY_REVERSED_Z
     rawDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, rawDepth);
@@ -585,7 +611,9 @@ void COZYVolumetricClouds_float(float2 screenUV, out float4 output, out float de
             historyUV.y = 1.0 - historyUV.y;
             #endif
 
-            if (all(historyUV >= 0.0) && all(historyUV <= 1.0))
+            if (all(historyUV >= 0.0) && all(historyUV <= 1.0) &&
+                CloudHistoryFootprintValid(historyUV) &&
+                CloudSceneDepthHistoryValid(historyUV, sceneRawDepth, worldPos, eyeIndex))
             {
                 float4 historyColor = SAMPLE_TEXTURE2D_X(_HistoryTex, sampler_HistoryTex, historyUV);
                 // Linear depth filtering would mix cloud depths with the empty-sky sentinel.
